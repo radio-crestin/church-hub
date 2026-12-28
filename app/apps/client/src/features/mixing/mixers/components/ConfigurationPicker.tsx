@@ -2,6 +2,7 @@ import { FileSliders } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfigurationList } from './ConfigurationList'
+import { ConsoleSnapshotsRow } from './ConsoleSnapshotsRow'
 import { Picker } from './Picker'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import { configurationName } from '../utils/configurationName'
@@ -26,7 +27,12 @@ export function ConfigurationPicker() {
       })}
       testId="mixer-configuration"
       listTestId="mixer-configurations"
-      list={(close) => <ConfigurationList mixer={mixer} onSwitched={close} />}
+      list={(close) => (
+        <>
+          <ConfigurationList mixer={mixer} onSwitched={close} />
+          <ConsoleSnapshotsRow onOpened={close} />
+        </>
+      )}
     >
       <FileSliders
         aria-hidden="true"

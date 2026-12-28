@@ -15,7 +15,7 @@ interface PaneButtonsProps {
 /** The panels used often, in the control bar: grey while open, a press opens or closes one. */
 export function PaneButtons({ marksAgent }: PaneButtonsProps) {
   const { t } = useTranslation('mixing')
-  const { layout, toggle } = useMixingPanes()
+  const { isOpen, toggle } = useMixingPanes()
   return (
     <div
       role="group"
@@ -37,7 +37,7 @@ export function PaneButtons({ marksAgent }: PaneButtonsProps) {
             icon={PANE_ICONS[pane]}
             tooltip={isMixing ? `${t('bar.agentMixing')} · ${name}` : name}
             description={isMixing ? t('bar.agentMixing') : undefined}
-            pressed={layout[pane]}
+            pressed={isOpen(pane)}
             onClick={() => toggle(pane)}
             testId={`mixing-bar-pane-${pane}`}
           >

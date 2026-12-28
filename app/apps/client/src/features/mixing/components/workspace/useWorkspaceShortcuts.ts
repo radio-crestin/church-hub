@@ -29,7 +29,7 @@ function isResting(target: EventTarget | null): boolean {
 }
 
 /**
- * The workspace's keys on a computer: 1-4 open a tab, Ctrl/Cmd+Alt+B/D/C/A
+ * The workspace's keys on a computer: 1-4 open a tab, Ctrl/Cmd+Alt+D/C/A
  * show the panes, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z undo and redo, ← → move the selection.
  * Keys typed into a field are left alone. Registered above the app's slide
  * keys, so ← → move the selection here instead of the projector's slide.
@@ -50,7 +50,9 @@ export function useWorkspaceShortcuts({
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (mod && event.altKey) {
-        const pane = (Object.keys(PANE_KEYS) as MixingPane[]).find(
+        const pane = (
+          Object.keys(PANE_KEYS) as (keyof typeof PANE_KEYS)[]
+        ).find(
           (candidate) =>
             event.code === `Key${PANE_KEYS[candidate].toUpperCase()}`,
         )

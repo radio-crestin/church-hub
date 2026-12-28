@@ -1,16 +1,19 @@
-import { AudioWaveform, History, Library, Sparkles } from 'lucide-react'
+import {
+  AudioWaveform,
+  History,
+  ListChecks,
+  type LucideIcon,
+  Sparkles,
+} from 'lucide-react'
 
 import type { MixingPane } from '../../types'
 
-/** The panes that can be shown or hidden, in the order the bar names them. */
-export const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
+/** The panes at the right of the faders, by name in the bar, or in More when it has no room. */
+export const BAR_PANES = ['changes', 'agent'] as const satisfies MixingPane[]
 
-/** Those used often, in the bar itself; the others are in More. */
-export const BAR_PANES: MixingPane[] = ['changes', 'agent']
-
-export const PANE_ICONS = {
-  browser: Library,
+export const PANE_ICONS: Record<MixingPane, LucideIcon> = {
   detail: AudioWaveform,
   changes: History,
   agent: Sparkles,
+  guides: ListChecks,
 }

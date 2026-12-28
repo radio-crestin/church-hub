@@ -9,18 +9,20 @@ import {
 } from 'react'
 
 import type { WorkspaceControl } from '~/features/workspace'
-import { type PaneLayout, type PaneTab, usePaneLayout } from './usePaneLayout'
+import { usePersistedStore } from './usePersistedStore'
 import type { MixingPane, MixingView } from '../types'
+import { openPanesSetting } from '../utils/mixingSettings'
+import { panesOpenIn, withPane } from '../utils/openPanes'
 
 interface MixingPanes {
-  /** The panes shown in this view (a tab each on a narrow screen), and not in a column dragged shut. What the bar shows. */
-  layout: PaneLayout
-  /** The panes open in this view (the workspace renders them, even in a column dragged shut). */
-  open: PaneLayout
-  /** Shows a pane (bringing its column back when it was dragged shut, or opening its tab) or hides it; `open` forces one. */
-  toggle: (pane: MixingPane, open?: boolean) => void
-  tab: PaneTab
-  setTab: (tab: PaneTab) => void
+  /** Whether a pane is on screen in this view (not in a column dragged shut). What the bar shows. */
+  isOpen: (pane: MixingPane) => boolean
+  /** The panes open in this view (the workspace renders them, even in a column dragged shut); on a narrow screen the one in the sheet. */
+  open: MixingPane[]
+  /** Shows a pane (bringing its column back when it was dragged shut) or hides it; `show` forces one. One side pane is open at a time. */
+  toggle: (pane: MixingPane, show?: boolean) => void
+  /** Closes the sheet of a narrow screen; around a wide one the panes stay. */
+  closeSheet: () => void
   onHiddenPanelsChange: (panelIds: string[]) => void
   workspaceRef: RefObject<WorkspaceControl | null>
 }
@@ -29,46 +31,44 @@ const MixingPanesContext = createContext<MixingPanes | null>(null)
 
 interface MixingPanesProviderProps {
   view: MixingView
+  /** The panes sit around the view, as they were left on this device. Narrower, one covers it as a sheet, until it is closed. */
   isWide: boolean
   children: ReactNode
 }
 
 /**
- * The workspace's panes, for the page and for what opens one from inside a
- * view (a snapshot opening Changes). One state for the bar, the shortcuts and
- * the workspace's divider: a pane in a column dragged shut is hidden, and
- * showing it again brings the column back.
+ * The panes around Mixer's pages, closed until someone asks for one. One state
+ * for the bar, the shortcuts, what opens a pane from inside a page (a strip's
+ * name, a snapshot compared) and the workspace's divider: a pane in a column
+ * dragged shut is hidden, and showing it again brings the column back.
  */
 export function MixingPanesProvider({
   view,
   isWide,
   children,
 }: MixingPanesProviderProps) {
-  const panes = usePaneLayout(view, isWide)
+  const [chosen, setChosen] = usePersistedStore(openPanesSetting)
+  const [sheet, setSheet] = useState<{
+    view: MixingView
+    pane: MixingPane
+  } | null>(null)
   const [hidden, setHidden] = useState<string[]>([])
   const [showing, setShowing] = useState<MixingPane | null>(null)
   const workspaceRef = useRef<WorkspaceControl | null>(null)
 
-  const shownNow = (pane: MixingPane) =>
-    panes.layout[pane] && !(isWide && hidden.includes(pane))
-  const layout: PaneLayout = {
-    browser: shownNow('browser'),
-    detail: shownNow('detail'),
-    changes: shownNow('changes'),
-    agent: shownNow('agent'),
-  }
+  // The sheet goes with its page.
+  const inSheet = !isWide && sheet?.view === view ? [sheet.pane] : []
+  const open = isWide ? panesOpenIn(view, chosen) : inSheet
+  const isOpen = (pane: MixingPane) =>
+    open.includes(pane) && !(isWide && hidden.includes(pane))
 
-  const toggle = (pane: MixingPane, open?: boolean) => {
+  const toggle = (pane: MixingPane, show = !isOpen(pane)) => {
     if (!isWide) {
-      panes.toggle(pane, open)
+      setSheet(show ? { view, pane } : null)
       return
     }
-    if (!(open ?? !layout[pane])) {
-      panes.toggle(pane, false)
-      return
-    }
-    if (!panes.layout[pane]) panes.toggle(pane, true)
-    setShowing(pane)
+    setChosen(withPane(openPanesSetting.get(), view, pane, show))
+    if (show) setShowing(pane)
   }
 
   // Once the pane is in the workspace, its column opens if it was shut.
@@ -81,11 +81,10 @@ export function MixingPanesProvider({
   return (
     <MixingPanesContext.Provider
       value={{
-        layout,
-        open: panes.layout,
+        isOpen,
+        open,
         toggle,
-        tab: panes.tab,
-        setTab: panes.setTab,
+        closeSheet: () => setSheet(null),
         onHiddenPanelsChange: setHidden,
         workspaceRef,
       }}

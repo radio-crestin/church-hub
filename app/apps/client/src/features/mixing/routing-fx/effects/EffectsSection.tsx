@@ -25,7 +25,10 @@ export function EffectsSection() {
   )
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      data-testid="mixing-fx-racks"
+      className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start gap-3"
+    >
       {Array.from({ length: slots }, (_, i) => i + 1).map((slot) => (
         <section
           key={slot}

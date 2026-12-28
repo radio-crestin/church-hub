@@ -6,8 +6,6 @@ export const MIXING_VIEWS: MixingView[] = [
   'agents',
   'recordings',
   'rooms',
-  'console',
-  'stream',
 ]
 
 /** The view Mixing opens on (`/mixing` with no `view`): the full desk. */

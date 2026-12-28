@@ -8,11 +8,14 @@ import { MixingRequestError } from '../../service/MixingRequestError'
 import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { useTerminals } from '../hooks/useTerminals'
 
-/** Mixing's Agents view, for who may see the terminals from here; else why they can't. */
+/** The agents' conversations, on Agents or beside the faders, for who may see the terminals from here; else why they can't. */
 export function TerminalsView({
+  isInPane = false,
   onOpenChanges,
 }: {
-  /** Opens what the agent changed on the mixer (the pane on the right). */
+  /** Beside the faders, in a pane that frames it already. */
+  isInPane?: boolean
+  /** Opens what the agent changed on the mixer (the Changes pane). */
   onOpenChanges: () => void
 }) {
   const { t } = useTranslation('mixing')
@@ -42,5 +45,7 @@ export function TerminalsView({
     )
   }
 
-  return <TerminalsWorkspace onOpenChanges={onOpenChanges} />
+  return (
+    <TerminalsWorkspace isInPane={isInPane} onOpenChanges={onOpenChanges} />
+  )
 }

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 
-interface SongPanelSheetProps {
+interface PanelSheetProps {
   isOpen: boolean
   onClose: () => void
   /** The panel, with its own header and close button. */
@@ -9,16 +9,16 @@ interface SongPanelSheetProps {
 }
 
 /**
- * A side panel of the song (its versions, its music) on a phone, opened from
- * the song's ⋯ menu: a modal sheet over the bottom of the screen. A tap outside it, Escape or its close button
- * closes it.
+ * A page's side panel on a phone (a song's versions, the Mixer's channel): a
+ * modal sheet over the bottom of the screen. A tap outside it, Escape or its
+ * close button closes it.
  */
-export function SongPanelSheet({
+export function PanelSheet({
   isOpen,
   onClose,
   children,
   testId,
-}: SongPanelSheetProps) {
+}: PanelSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {

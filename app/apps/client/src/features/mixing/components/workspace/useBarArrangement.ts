@@ -45,10 +45,10 @@ export function useBarArrangement(
           Number.parseFloat(paddingLeft) -
           Number.parseFloat(paddingRight),
         mixer: 0,
-        tools: 0,
         history: 0,
         clipboard: 0,
         panes: 0,
+        listen: 0,
         more: 0,
       }
       for (const part of partsOf()) {

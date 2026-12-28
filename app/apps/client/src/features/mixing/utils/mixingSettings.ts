@@ -1,11 +1,11 @@
 import { createPersistedStore } from './createPersistedStore'
+import { type OpenPanes, parseOpenPanes } from './openPanes'
 import { STRIP_TABS, type StripTab } from './stripTabs'
 import type { StripSize } from '../components/strip/ChannelStrip'
 import {
   parseTabArrangement,
   type TabArrangement,
 } from '../tabs/utils/tabArrangement'
-import type { MixingPane, MixingView } from '../types'
 
 export const STRIP_SIZES: StripSize[] = ['compact', 'standard', 'tall']
 
@@ -34,24 +34,8 @@ export const tabArrangementSetting = createPersistedStore<TabArrangement>(
   parseTabArrangement,
 )
 
-/** Only the panes someone opened or closed, per view: a default is never stored, so it never leaks to another width. */
-export type ToggledPanes = Partial<
-  Record<MixingView, Partial<Record<MixingPane, boolean>>>
->
-
-const parseToggledPanes = (raw: unknown): ToggledPanes =>
-  raw && typeof raw === 'object' && !Array.isArray(raw)
-    ? (raw as ToggledPanes)
-    : {}
-
-/** The panes open beside each view on a wide screen. */
-export const panesSetting = createPersistedStore<ToggledPanes>(
-  'mixing-panes',
-  parseToggledPanes,
-)
-
-/** The panes that have a tab beside each view on a phone or a narrow window. */
-export const paneTabsSetting = createPersistedStore<ToggledPanes>(
-  'mixing-pane-tabs',
-  parseToggledPanes,
+/** The panes open around each of Mixer's pages on a wide screen. */
+export const openPanesSetting = createPersistedStore<OpenPanes>(
+  'mixing-open-panes',
+  parseOpenPanes,
 )

@@ -6,9 +6,7 @@
       "mixer": "Mixer",
       "agents": "Agents",
       "recordings": "Recordings",
-      "rooms": "Room",
-      "console": "Routing & FX",
-      "stream": "Stream"
+      "rooms": "Room"
     },
     "shortcut": "{{tab}} ({{key}})",
     "list": "Tabs",
@@ -261,7 +259,12 @@
       }
     },
     "mixerRemoved": "Not undone: that mixer was removed since. Undo its removal first.",
-    "redo": "Redo"
+    "redo": "Redo",
+    "lists": {
+      "label": "What the list shows",
+      "all": "All changes",
+      "snapshots": "Snapshots"
+    }
   },
   "bar": {
     "noConsole": "No mixer",
@@ -274,16 +277,18 @@
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, back to {{value}}",
-    "more": "More"
+    "more": "More",
+    "meters": "All meters",
+    "metersAbout": "Every level the mixer measures: its inputs, USB, effects and outputs.",
+    "mixerSettings": "Settings of {{name}}"
   },
   "panes": {
     "label": "Panels",
-    "browser": "Browser",
-    "detail": "Detail",
-    "detailOf": "Detail · {{name}}",
+    "detail": "Channel",
     "changes": "Changes",
     "agent": "Agent",
-    "close": "Close {{pane}}"
+    "close": "Close {{pane}}",
+    "guides": "Guides"
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -314,10 +319,11 @@
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
-    "empty": "No assistant has changed the mixer yet."
-  },
-  "browser": {
-    "search": "Search"
+    "empty": "No assistant has changed the mixer yet.",
+    "waiting_one": "{{count}} change waits for your OK",
+    "waiting_other": "{{count}} changes wait for your OK",
+    "see": "See",
+    "large": "Large"
   },
   "param": {
     "level": "Fader",
@@ -485,7 +491,7 @@
     "geq": {
       "label": "Graphic EQ"
     },
-    "noSelection": "Select a strip to see its processing here.",
+    "noSelection": "Tap a channel's name to see its sound here.",
     "loading": "Reading the mixer…",
     "unavailable": "The mixer isn’t answering, so its processing can’t be shown.",
     "noProcessing": "{{name}} has no processing of its own: it moves the faders assigned to it.",
@@ -737,7 +743,8 @@
     "unreadKept_one": "The mixer didn't answer for 1 setting; it stays as it is.",
     "unreadKept_other": "The mixer didn't answer for {{count}} settings; they stay as they are.",
     "partial": "Some settings weren't read",
-    "partialHint": "The mixer didn't answer for some of its settings when this was saved. A restore leaves those as they are."
+    "partialHint": "The mixer didn't answer for some of its settings when this was saved. A restore leaves those as they are.",
+    "search": "Search snapshots"
   },
   "meters": {
     "levelInfo": "{{name}}'s level: the bar is how loud it is now, the tick the loudest of the last moment. Channels are measured before the fader, buses and the main after it.",
@@ -1018,10 +1025,10 @@
     },
     "pane": {
       "sections": {
-        "playbooks": "Sunday",
-        "changes": "Agent changes",
+        "playbooks": "Step by step",
+        "changes": "Changed by agents",
         "pages": "Pages",
-        "proposals": "Proposals"
+        "proposals": "Waiting for your OK"
       },
       "menu": "Arrange {{section}}",
       "moveUp": "Move up",
@@ -1123,15 +1130,10 @@
     }
   },
   "settings": {
-    "open": "Mixing settings",
+    "open": "All mixing settings",
     "strips": {
       "title": "Strips",
       "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
-    },
-    "panes": {
-      "title": "Panes",
-      "description": "Which panes open beside each view on a wide screen; Arrange panels on the Mixing page moves and resizes them. On a phone or a narrow window, the view and the panes are tabs.",
-      "view": "View"
     }
   },
   "signal": {
@@ -1644,7 +1646,7 @@
     }
   },
   "hostFx": {
-    "title": "Host FX",
+    "title": "Effects on this computer",
     "close": "Close",
     "cancel": "Cancel",
     "back": "Back",
@@ -1652,8 +1654,7 @@
     "reading": "Reading the console…",
     "connectFirst": "Connect the console to add a slot or change its routing.",
     "empty": {
-      "title": "No effects on this computer yet",
-      "text": "Add a slot: a bus sends its sound to this computer over USB and the effects come back on a channel, or a channel goes through them. Then add effects to it from the browser."
+      "text": "None yet. Open a channel or a bus in Mixer, by its name, and press Add effects: its sound goes to this computer over USB and comes back with the effects."
     },
     "kind": {
       "send": "Send",
@@ -1708,9 +1709,9 @@
       "chainDelay": "Effects add {{ms}}"
     },
     "chain": {
-      "drop": "Drop effects here",
       "addTo": "Add an effect to {{name}}",
-      "empty": "No effects yet"
+      "empty": "No effects yet",
+      "add": "Add an effect"
     },
     "effect": {
       "on": "{{name}} on",
@@ -1841,10 +1842,6 @@
     },
     "browser": {
       "search": "Search effects",
-      "addsTo": "Click to add to {{name}}, or drag onto a slot.",
-      "addsToBroadcast": "Click to add to {{name}} in the broadcast mix.",
-      "noSlot": "Add a slot first: effects go into a slot.",
-      "viewOnly": "You can look at the effects; changing them needs mixing control.",
       "builtIn": "Built-in",
       "plugins": "Plug-ins on this computer",
       "noPlugins": "None found yet.",
@@ -1914,7 +1911,9 @@
       "noEffects": "No effects",
       "on": "On",
       "bypassed": "Bypassed"
-    }
+    },
+    "running": "The effects",
+    "addHere": "Add effects"
   },
   "plan": {
     "raw": "{{value}}",
@@ -3187,11 +3186,11 @@
     "restoreFailed_other": "{{count}} solos didn't come back on the console, so the listen stays on. Stop it again to retry."
   },
   "monitor": {
-    "title": "Monitor audio",
-    "intro": "Hear the console or the virtual mixer on this phone or computer, in headphones.",
-    "idle": "Pick a mix below to hear it here.",
-    "idleRouteFirst": "No mix is on the mixer's USB yet. Route one to USB below, then listen.",
-    "idleAskToRoute": "No mix can be heard yet: none is on the mixer's USB. Ask the sound team to route one to USB.",
+    "title": "Listen",
+    "intro": "Hear the hall, the stream or a monitor in headphones, on this phone or computer.",
+    "idle": "Pick what you want to hear.",
+    "idleRouteFirst": "Nothing can be heard here yet. Press Set up beside the one you want: the mixer then sends it to this computer over USB.",
+    "idleAskToRoute": "Nothing can be heard here yet. Ask the sound team to set it up in this window.",
     "connecting": "Connecting…",
     "listening": "Listening",
     "listen": "Listen",
@@ -3207,12 +3206,12 @@
     "dropouts_other": "{{count}} dropouts",
     "mixes": "Mixes",
     "usb": "USB {{channels}}",
-    "notOnUsb": "Not on USB",
+    "notOnUsb": "Not set up yet",
     "listeners_one": "{{count}} listening",
     "listeners_other": "{{count}} listening",
-    "soloHint": "Whatever the console solos",
-    "route": "Route to USB",
-    "routeLabel": "Put {{name}} on the console's USB",
+    "soloHint": "What is on Listen on the mixer",
+    "route": "Set up",
+    "routeLabel": "Set up {{name}} to be heard here",
     "routeTitle": "What changes on the console",
     "routeNothing": "Nothing changes: it is on USB already.",
     "routeChange": "{{from}} → {{to}}",
@@ -3274,9 +3273,18 @@
       "group": "Group",
       "fx": "Effect",
       "channel": "Input, heard alone",
-      "off": "It isn't playing, so there is nothing to hear yet.",
+      "off": "It isn't playing now",
       "open": "Open it"
-    }
+    },
+    "soloIsOn": "The mixer's headphones hear only what is on Listen there",
+    "onMixer": "The mixer's headphones hear {{name}}",
+    "onMixerSome": "The mixer's headphones hear only some channels",
+    "hall": "Hall",
+    "hallHint": "What the speakers play",
+    "stream": "Stream",
+    "streamHint": "What people hear at home",
+    "streamParts": "Parts of the stream's mix",
+    "soloRow": "The mixer's headphones"
   },
   "rooms": {
     "list": {
@@ -3677,8 +3685,6 @@
     }
   },
   "routingFx": {
-    "label": "Routing & FX sections",
-    "offline": "Connect a console to see its routing, effects and snapshots.",
     "sections": {
       "routing": "In/Out",
       "effects": "Effects",
@@ -4064,22 +4070,22 @@
     "virtualFedBy": "From {{name}} over USB, processed for the stream",
     "onComputer": "Mixed on this computer",
     "asleep": "Mixed on this computer · asleep until you use it",
-    "on": "On"
+    "on": "On",
+    "heard": {
+      "hall": "Heard in the hall",
+      "both": "Heard in the hall and on the stream",
+      "stream": "Heard on the stream",
+      "notOnStream": "On, not on the stream",
+      "off": "For the stream, off now",
+      "practice": "For practice, heard nowhere"
+    },
+    "streamMix": "The stream's mix"
   },
   "broadcast": {
     "title": "Broadcast mix",
     "desk": "Broadcast desk",
     "noChannels": "No sounds yet: add this computer's.",
     "noChannelsConsole": "No sounds yet. Add input takes them from this computer or, over USB, from the console.",
-    "place": {
-      "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
-      "enable": "Broadcast mix",
-      "open": "Open the desk",
-      "running_one": "Running · {{count}} channel · {{latency}} ms",
-      "running_other": "Running · {{count}} channels · {{latency}} ms",
-      "starting": "Starting…",
-      "stopped": "On, but its sound input isn’t here. It starts by itself once it is."
-    },
     "onAir": {
       "title": "On air",
       "mix": "Mix",

@@ -6,9 +6,7 @@
       "mixer": "Mixer",
       "agents": "Agenți",
       "recordings": "Înregistrări",
-      "rooms": "Sală",
-      "console": "Rutare și efecte",
-      "stream": "Transmisiune"
+      "rooms": "Sală"
     },
     "shortcut": "{{tab}} ({{key}})",
     "list": "File",
@@ -266,7 +264,12 @@
       }
     },
     "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui.",
-    "redo": "Refă"
+    "redo": "Refă",
+    "lists": {
+      "label": "Ce arată lista",
+      "all": "Toate modificările",
+      "snapshots": "Instantanee"
+    }
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -279,16 +282,18 @@
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, înapoi la {{value}}",
-    "more": "Mai multe"
+    "more": "Mai multe",
+    "meters": "Toate nivelurile",
+    "metersAbout": "Toate nivelurile pe care le măsoară mixerul: intrări, USB, efecte și ieșiri.",
+    "mixerSettings": "Setările pentru {{name}}"
   },
   "panes": {
     "label": "Panouri",
-    "browser": "Bibliotecă",
-    "detail": "Detalii",
-    "detailOf": "Detalii · {{name}}",
+    "detail": "Canal",
     "changes": "Modificări",
     "agent": "Asistent",
-    "close": "Închide {{pane}}"
+    "close": "Închide {{pane}}",
+    "guides": "Ghiduri"
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -321,10 +326,12 @@
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
-    "empty": "Niciun asistent n-a modificat încă mixerul."
-  },
-  "browser": {
-    "search": "Caută"
+    "empty": "Niciun asistent n-a modificat încă mixerul.",
+    "waiting_one": "{{count}} schimbare așteaptă OK-ul tău",
+    "waiting_few": "{{count}} schimbări așteaptă OK-ul tău",
+    "waiting_other": "{{count}} de schimbări așteaptă OK-ul tău",
+    "see": "Vezi",
+    "large": "Mare"
   },
   "param": {
     "level": "Fader",
@@ -492,7 +499,7 @@
     "geq": {
       "label": "EQ grafic"
     },
-    "noSelection": "Alege un canal ca să-i vezi procesarea aici.",
+    "noSelection": "Atinge numele unui canal ca să-i vezi sunetul aici.",
     "loading": "Citesc mixerul…",
     "unavailable": "Mixerul nu răspunde, așa că procesarea nu poate fi afișată.",
     "noProcessing": "{{name}} nu are procesare proprie: mișcă faderele care îi sunt atribuite.",
@@ -747,7 +754,8 @@
     "unreadKept_few": "Mixerul n-a răspuns pentru {{count}} setări; rămân cum sunt.",
     "unreadKept_other": "Mixerul n-a răspuns pentru {{count}} de setări; rămân cum sunt.",
     "partial": "Unele setări nu s-au citit",
-    "partialHint": "Mixerul n-a răspuns pentru unele setări când s-a salvat. Restaurarea le lasă cum sunt."
+    "partialHint": "Mixerul n-a răspuns pentru unele setări când s-a salvat. Restaurarea le lasă cum sunt.",
+    "search": "Caută instantanee"
   },
   "meters": {
     "levelInfo": "Nivelul pe {{name}}: bara arată cât de tare e acum, liniuța, vârful din ultimele clipe. Canalele se măsoară înainte de fader, busurile și principalul după.",
@@ -1032,10 +1040,10 @@
     },
     "pane": {
       "sections": {
-        "playbooks": "Duminică",
-        "changes": "Modificările agenților",
+        "playbooks": "Pas cu pas",
+        "changes": "Schimbat de agenți",
         "pages": "Pagini",
-        "proposals": "Propuneri"
+        "proposals": "Așteaptă OK-ul tău"
       },
       "menu": "Aranjează {{section}}",
       "moveUp": "Mută mai sus",
@@ -1138,15 +1146,10 @@
     }
   },
   "settings": {
-    "open": "Setările mixerului",
+    "open": "Toate setările de mixaj",
     "strips": {
       "title": "Canale",
       "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
-    },
-    "panes": {
-      "title": "Panouri",
-      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixer le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
-      "view": "Vedere"
     }
   },
   "signal": {
@@ -1684,7 +1687,7 @@
     }
   },
   "hostFx": {
-    "title": "Efecte pe calculator",
+    "title": "Efecte pe acest calculator",
     "close": "Închide",
     "cancel": "Anulează",
     "back": "Înapoi",
@@ -1692,8 +1695,7 @@
     "reading": "Se citește mixerul…",
     "connectFirst": "Conectează mixerul ca să adaugi un slot sau să-i schimbi rutarea.",
     "empty": {
-      "title": "Încă nu sunt efecte pe acest calculator",
-      "text": "Adaugă un slot: un bus trimite sunetul pe USB la acest calculator, iar efectele se întorc pe un canal, sau un canal trece prin ele. Apoi adaugă efecte din listă."
+      "text": "Încă niciunul. Deschide în Mixer un canal sau un bus, după nume, și apasă Adaugă efecte: sunetul lui vine pe USB la acest calculator și se întoarce cu efectele."
     },
     "kind": {
       "send": "Trimitere",
@@ -1749,9 +1751,9 @@
       "chainDelay": "Efectele adaugă {{ms}}"
     },
     "chain": {
-      "drop": "Trage efectele aici",
       "addTo": "Adaugă un efect la {{name}}",
-      "empty": "Încă nu are efecte"
+      "empty": "Încă nu are efecte",
+      "add": "Adaugă un efect"
     },
     "effect": {
       "on": "{{name}} pornit",
@@ -1887,10 +1889,6 @@
     },
     "browser": {
       "search": "Caută efecte",
-      "addsTo": "Apasă ca să adaugi la {{name}} sau trage pe un slot.",
-      "addsToBroadcast": "Apasă ca să adaugi la {{name}} în mixajul transmisiunii.",
-      "noSlot": "Adaugă întâi un slot: efectele intră într-un slot.",
-      "viewOnly": "Poți vedea efectele; ca să le schimbi îți trebuie control asupra mixajului.",
       "builtIn": "Incluse",
       "plugins": "Pluginuri pe acest calculator",
       "noPlugins": "Încă nu s-a găsit niciunul.",
@@ -1960,7 +1958,9 @@
       "noEffects": "Fără efecte",
       "on": "Pornit",
       "bypassed": "Ocolit"
-    }
+    },
+    "running": "Efectele",
+    "addHere": "Adaugă efecte"
   },
   "plan": {
     "raw": "{{value}}",
@@ -3258,11 +3258,11 @@
     "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci."
   },
   "monitor": {
-    "title": "Monitor în căști",
-    "intro": "Ascultă în căști, pe acest telefon sau calculator, sunetul de la consolă sau de la mixerul virtual.",
-    "idle": "Alege mai jos un mix ca să-l asculți aici.",
-    "idleRouteFirst": "Niciun mix nu e încă pe USB-ul mixerului. Trimite unul pe USB mai jos, apoi ascultă-l.",
-    "idleAskToRoute": "Încă nu poți asculta niciun mix: niciunul nu e pe USB-ul mixerului. Roagă echipa de sunet să trimită unul pe USB.",
+    "title": "Ascultă",
+    "intro": "Ascultă în căști sala, transmisiunea sau un monitor, pe acest telefon sau calculator.",
+    "idle": "Alege ce vrei să asculți.",
+    "idleRouteFirst": "Încă nu se poate asculta nimic aici. Apasă Pregătește lângă ce vrei să auzi: mixerul îl trimite apoi pe USB la calculator.",
+    "idleAskToRoute": "Încă nu se poate asculta nimic aici. Roagă echipa de sunet să pregătească asta din această fereastră.",
     "connecting": "Se conectează…",
     "listening": "Asculți",
     "listen": "Ascultă",
@@ -3279,13 +3279,13 @@
     "dropouts_other": "{{count}} de întreruperi",
     "mixes": "Mixuri",
     "usb": "USB {{channels}}",
-    "notOnUsb": "Nu e pe USB",
+    "notOnUsb": "Încă nepregătit",
     "listeners_one": "{{count}} ascultă",
     "listeners_few": "{{count}} ascultă",
     "listeners_other": "{{count}} ascultă",
-    "soloHint": "Ce e pus pe solo la mixer",
-    "route": "Trimite pe USB",
-    "routeLabel": "Trimite {{name}} pe USB-ul mixerului",
+    "soloHint": "Ce e pus pe Ascultă la mixer",
+    "route": "Pregătește",
+    "routeLabel": "Pregătește {{name}} ca să se audă aici",
     "routeTitle": "Ce se schimbă la mixer",
     "routeNothing": "Nu se schimbă nimic: e deja pe USB.",
     "routeChange": "{{from}} → {{to}}",
@@ -3347,9 +3347,18 @@
       "group": "Grup",
       "fx": "Efect",
       "channel": "Intrare, ascultată singură",
-      "off": "Nu redă sunet acum, deci nu se aude nimic încă.",
+      "off": "Nu merge acum",
       "open": "Deschide-l"
-    }
+    },
+    "soloIsOn": "Căștile mixerului aud doar ce e pus pe Ascultă",
+    "onMixer": "Căștile mixerului aud {{name}}",
+    "onMixerSome": "Căștile mixerului aud doar câteva canale",
+    "hall": "Sala",
+    "hallHint": "Ce se aude în boxe",
+    "stream": "Transmisiunea",
+    "streamHint": "Ce aud oamenii acasă",
+    "streamParts": "Părți din mixul transmisiunii",
+    "soloRow": "Căștile mixerului"
   },
   "rooms": {
     "list": {
@@ -3758,8 +3767,6 @@
     }
   },
   "routingFx": {
-    "label": "Secțiunile de rutare și efecte",
-    "offline": "Conectează o consolă ca să-i vezi rutarea, efectele și instantaneele.",
     "sections": {
       "routing": "Intrări/ieșiri",
       "effects": "Efecte",
@@ -4152,23 +4159,22 @@
     "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "onComputer": "Se mixează pe acest calculator",
     "asleep": "Se mixează pe acest calculator · doarme până îl folosești",
-    "on": "Pornit"
+    "on": "Pornit",
+    "heard": {
+      "hall": "Se aude în sală",
+      "both": "Se aude în sală și pe transmisiune",
+      "stream": "Se aude pe transmisiune",
+      "notOnStream": "Pornit, nu e pe transmisiune",
+      "off": "Pentru transmisiune, oprit acum",
+      "practice": "Pentru exersat, nu se aude nicăieri"
+    },
+    "streamMix": "Mixul transmisiunii"
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",
     "desk": "Pupitrul transmisiunii",
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
     "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
-    "place": {
-      "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
-      "enable": "Mixajul transmisiunii",
-      "open": "Deschide pupitrul",
-      "running_one": "Pornit · {{count}} canal · {{latency}} ms",
-      "running_few": "Pornit · {{count}} canale · {{latency}} ms",
-      "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
-      "starting": "Pornește…",
-      "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
-    },
     "onAir": {
       "title": "În emisie",
       "mix": "Mixaj",

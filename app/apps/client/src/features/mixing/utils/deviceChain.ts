@@ -1,6 +1,6 @@
 import type { MixParamInfo } from '../types'
 
-/** The Detail pane's devices, in signal order. */
+/** The channel panel's devices, in signal order, its setup last. */
 export type DeviceKind =
   | 'setup'
   | 'input'
@@ -18,13 +18,13 @@ export interface Device {
 }
 
 const ORDER: DeviceKind[] = [
-  'setup',
   'input',
   'gate',
   'eq',
   'dyn',
   'insert',
   'sends',
+  'setup',
 ]
 
 /** What the strip is and where it goes: its name, colour, source, USB return, main and group assignments. */
@@ -57,9 +57,9 @@ function deviceOf({ target, param }: MixParamInfo): DeviceKind | null {
 }
 
 /**
- * A block's parameters as the chain of devices the Detail pane shows, left to
- * right: its setup, then in signal order input, gate, EQ, compressor, insert,
- * sends. Only the devices this block has: a DCA has only its setup.
+ * A block's parameters as the chain of devices its panel shows, left to right
+ * in signal order: input, gate, EQ, compressor, insert, sends, then its setup.
+ * Only the devices this block has: a DCA has only its setup.
  */
 export function deviceChain(params: MixParamInfo[]): Device[] {
   const byKind = new Map<DeviceKind, MixParamInfo[]>()

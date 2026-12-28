@@ -25,6 +25,7 @@ import {
   Tv,
   User,
   Users,
+  Video,
   Webhook,
   Wifi,
   Wrench,
@@ -161,6 +162,9 @@ export interface SettingsNavGroupDef {
   labelKey: string
   items: SettingsNavItemDef[]
 }
+
+const canSeeMixer = (ctx: SettingsVisibilityContext) =>
+  ctx.hasPermission('mixing.view')
 
 const canEdit = (ctx: SettingsVisibilityContext) =>
   ctx.hasPermission('settings.edit')
@@ -364,10 +368,13 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: Radio,
         to: '/settings/livestream',
         pcOnly: true,
-        visible: canEdit,
+        // Who mixes lines the cameras up with the sound, without the rest.
+        opensWith: 'mixing.view',
+        visible: (ctx) => canEdit(ctx) || canSeeMixer(ctx),
         subpages: [
           {
             id: 'source',
+            visible: canEdit,
             labelKey: 'livestream:settingsPages.rail.source',
             descriptionKey: 'livestream:settingsPages.overview.source',
             icon: Cable,
@@ -381,6 +388,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
           },
           {
             id: 'youtube',
+            visible: canEdit,
             labelKey: 'livestream:settingsPages.rail.youtube',
             descriptionKey: 'livestream:settingsPages.overview.youtube',
             icon: Youtube,
@@ -398,6 +406,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
           },
           {
             id: 'obs',
+            visible: canEdit,
             labelKey: 'livestream:settingsPages.rail.obs',
             descriptionKey: 'livestream:settingsPages.overview.obs',
             icon: Monitor,
@@ -412,6 +421,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
           },
           {
             id: 'scenes',
+            visible: canEdit,
             labelKey: 'livestream:settingsPages.rail.scenes',
             descriptionKey: 'livestream:settingsPages.overview.scenes',
             icon: Clapperboard,
@@ -420,7 +430,17 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
             settings: ['livestream:scenes.title'],
           },
           {
+            id: 'cameras',
+            labelKey: 'livestream:settingsPages.rail.cameras',
+            descriptionKey: 'livestream:settingsPages.overview.cameras',
+            icon: Video,
+            to: '/settings/livestream/cameras',
+            visible: canSeeMixer,
+            settings: ['mixing:cameras.title'],
+          },
+          {
             id: 'hls',
+            visible: canEdit,
             labelKey: 'livestream:settingsPages.rail.hls',
             descriptionKey: 'livestream:settingsPages.overview.hls',
             icon: CloudUpload,
@@ -460,7 +480,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         inDemo: true,
         // Who mixes sets it up too, without the app's other settings.
         opensWith: 'mixing.view',
-        visible: (ctx) => ctx.hasPermission('mixing.view'),
+        visible: canSeeMixer,
         subpages: MIXING_SETTINGS_SUBPAGES,
       },
     ],

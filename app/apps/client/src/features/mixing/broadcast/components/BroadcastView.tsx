@@ -28,9 +28,7 @@ import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import { MixerInObs } from '../../obs/components/MixerInObs'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
-import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
-import { atName } from '../utils/atName'
 
 const BROADCAST = ['broadcast'] as const
 
@@ -61,7 +59,6 @@ export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
   const running = status.data?.running === true
   useMeterWatch(BROADCAST, null, running)
   const config = saved.data?.config
-  useShareBroadcastTarget(config ? atName(config, node) || null : null)
 
   return (
     <div

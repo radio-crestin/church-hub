@@ -54,7 +54,7 @@ export function DevicePanel({
       data-testid={testId}
       data-folded={folded}
       data-off={isOff}
-      className={`flex max-h-full shrink-0 snap-start flex-col rounded-xl border border-line bg-panel max-sm:w-full ${
+      className={`flex max-h-full shrink-0 flex-col rounded-xl border border-line bg-panel max-sm:w-full ${
         folded ? 'self-start' : ''
       }`}
     >

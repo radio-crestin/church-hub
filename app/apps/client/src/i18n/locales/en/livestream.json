@@ -266,14 +266,16 @@
       "youtube": "YouTube",
       "obs": "OBS",
       "scenes": "Scenes",
-      "hls": "HLS & S3"
+      "hls": "HLS & S3",
+      "cameras": "Cameras"
     },
     "overview": {
       "source": "Stream from OBS directly to YouTube, through Church Hub, or from a camera.",
       "youtube": "Choose the channel, template, and details for each new livestream.",
       "obs": "Connect to OBS Studio and set the password.",
       "scenes": "Change the order of the OBS scenes and what each scene does.",
-      "hls": "Upload each livestream to your S3 bucket with subtitles and a log."
+      "hls": "Upload each livestream to your S3 bucket with subtitles and a log.",
+      "cameras": "Line each camera's picture up with the mixer's sound."
     }
   },
   "youtubeSettings": {
@@ -433,8 +435,8 @@
     },
     "cameraSync": {
       "title": "Camera sync",
-      "description": "Line the cameras’ picture up with the mixer’s sound: a flash and beep test in Mixing measures each camera and sets OBS for you.",
-      "open": "Open camera sync in Mixing"
+      "description": "Line the cameras’ picture up with the mixer’s sound: a flash and beep test measures each camera and sets OBS for you.",
+      "open": "Open Cameras"
     }
   },
   "sourceSettings": {
