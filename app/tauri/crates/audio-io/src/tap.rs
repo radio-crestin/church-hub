@@ -149,6 +149,11 @@ impl TapReader {
         self.state.dropped_frames.load(Ordering::Relaxed)
     }
 
+    /// Whether the stream is gone, or the tap was taken off it: nothing more comes.
+    pub fn is_over(&self) -> bool {
+        self.ring.is_abandoned()
+    }
+
     /// The stream position of the tap's first frame, once it has one.
     pub fn start_position(&self) -> Option<u64> {
         Some(self.state.start_position.load(Ordering::Relaxed)).filter(|p| *p != u64::MAX)

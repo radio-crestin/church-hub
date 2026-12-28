@@ -1,19 +1,18 @@
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Switch } from '~/ui/switch/Switch'
+import { BroadcastSwitch } from './BroadcastSwitch'
 import { FeedState } from './FeedState'
 import { LufsReadout } from './LufsReadout'
-import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { MixerTag } from '../../mixers/components/MixerTag'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
-import { useBroadcastAction } from '../hooks/useBroadcastAction'
+import { stoppedText } from '../utils/stoppedText'
 
 const BROADCAST = ['broadcast'] as const
 
 interface BroadcastPlaceProps {
-  /** Opens the broadcast mix's desk. */
+  /** Opens the virtual mixer's desk. */
   onOpen: () => void
 }
 
@@ -23,13 +22,10 @@ interface BroadcastPlaceProps {
  */
 export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
   const { t } = useTranslation('mixing')
-  const { canControl } = useMixingConsole()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
-  const enable = useBroadcastAction<{ enabled: boolean }>('broadcast_enable')
   const running = status.data?.running === true
   useMeterWatch(BROADCAST, null, running)
-  const enabled = saved.data?.live.enabled ?? false
   const channels = saved.data?.config.channels.length ?? 0
   const mixFeed = status.data?.output?.feeds?.[0]
 
@@ -51,21 +47,7 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
           {t('broadcast.place.description')}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="flex items-center gap-3">
-            <Switch
-              checked={enabled}
-              disabled={!canControl || enable.isPending}
-              onCheckedChange={(next) => enable.run({ enabled: next })}
-              aria-labelledby="broadcast-enable-label"
-              data-testid="broadcast-enable"
-            />
-            <span
-              id="broadcast-enable-label"
-              className="text-sm font-medium text-fg"
-            >
-              {t('broadcast.place.enable')}
-            </span>
-          </span>
+          <BroadcastSwitch />
           <span
             className="text-sm text-fg-hint"
             data-testid="broadcast-place-state"
@@ -75,9 +57,9 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
                   count: channels,
                   latency: Math.round(status.data?.latencyMs ?? 0),
                 })
-              : enabled
-                ? (status.data?.problem ?? t('broadcast.place.stopped'))
-                : t('broadcast.place.disabled')}
+              : status.data?.enabled
+                ? stoppedText(status.data, t)
+                : t('virtual.desk.off')}
           </span>
         </div>
         {running && (

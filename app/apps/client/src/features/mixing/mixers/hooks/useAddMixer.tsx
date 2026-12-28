@@ -8,20 +8,28 @@ import {
 } from 'react'
 
 import { usePermissions } from '~/provider/permissions-provider'
+import { useOpenMixer } from './useOpenMixer'
 import { AddMixerWindow } from '../settings/add/AddMixerWindow'
 
 const AddMixerContext = createContext<(() => void) | null>(null)
 
-/** Keeps the Add window over the page it wraps, so adding a mixer never leaves it. */
+/** Keeps the Add window over Mixing (inside OpenMixerProvider), so adding a mixer never leaves it. */
 export function AddMixerProvider({ children }: { children: ReactNode }) {
   const canSetup = usePermissions().hasPermission('mixing.setup')
   const [isAdding, setIsAdding] = useState(false)
+  const { open: openMixer } = useOpenMixer()
   const open = useCallback(() => setIsAdding(true), [])
   return (
     <AddMixerContext.Provider value={open}>
       {children}
       {isAdding && canSetup && (
-        <AddMixerWindow onClose={() => setIsAdding(false)} />
+        <AddMixerWindow
+          onClose={() => setIsAdding(false)}
+          onVirtualMade={(id) => {
+            setIsAdding(false)
+            openMixer({ kind: 'virtual', id })
+          }}
+        />
       )}
     </AddMixerContext.Provider>
   )

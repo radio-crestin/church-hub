@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { getServerPort } from '~/config'
 import { LanLinkGate } from '~/features/lan-access'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input/Input'
 import { Select, type SelectOption } from '~/ui/select'
@@ -112,13 +113,16 @@ export function ScreenExportModal({
 
     if (isOpen) {
       dialog.showModal()
-      // Reset state when opening
-      setSelectedMode('staticFile')
-      setSelectedUrlOption(LOCALHOST_VALUE)
-      setCustomUrl('')
     } else {
       dialog.close()
     }
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (!isOpen) return
+    setSelectedMode('staticFile')
+    setSelectedUrlOption(LOCALHOST_VALUE)
+    setCustomUrl('')
   }, [isOpen])
 
   const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDialogElement>) => {

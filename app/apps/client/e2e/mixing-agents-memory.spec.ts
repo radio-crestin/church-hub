@@ -193,8 +193,8 @@ test.describe('Mixing: memory and sound notes', () => {
     ).length
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(open).toHaveAccessibleName(`Sound notes: ${count}`)
-    await expect(open).toHaveText(String(count))
+    await expect(open).toHaveAccessibleName(`Sound notes ${count}`)
+    await expect(open).toHaveText(`Sound notes${count}`)
 
     // Deleted in the dialog: gone everywhere.
     await open.click()

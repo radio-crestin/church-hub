@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
 import type { ParamWrite } from './paramWrite'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { MixParamInfo } from '../../types'
 
 interface DeviceActivatorProps {
@@ -24,12 +23,10 @@ export function DeviceActivator({
   const { t } = useTranslation('mixing')
   const isOn = info.value === true
   const label = t('detail.activator', { name })
-  const infoProps = useInfo(
-    t('detail.switchInfo', {
-      info: label,
-      state: isOn ? t('detail.on') : t('detail.off'),
-    }),
-  )
+  const tooltip = t('detail.switchInfo', {
+    info: label,
+    state: isOn ? t('detail.on') : t('detail.off'),
+  })
   return (
     <button
       type="button"
@@ -39,7 +36,7 @@ export function DeviceActivator({
       disabled={disabled || info.readonly}
       onClick={() => onWrite(info, !isOn)}
       data-testid={testId}
-      {...infoProps}
+      data-tooltip={tooltip}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
     >
       <span

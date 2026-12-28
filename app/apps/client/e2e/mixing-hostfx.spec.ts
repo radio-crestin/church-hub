@@ -167,7 +167,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing?view=stream')
     // The catalog's description and a knob's help, from the app's texts: the server keeps English for agents.
-    const info = page.getByTestId('mixing-info-line')
+    const info = page.getByRole('tooltip')
     await page.getByTestId('hostfx-browser-plate').hover()
     await expect(info).toContainText('Reverb plate Dattorro: dens, lin')
     await expect(info).not.toContainText('smooth')

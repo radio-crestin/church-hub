@@ -10,6 +10,7 @@ import { BackupComparison } from './BackupComparison'
 import { DemoBadge } from './DemoBadge'
 import { MixerNameSection } from './MixerNameSection'
 import { RemoveMixerSection } from './RemoveMixerSection'
+import { VirtualMixerSettingsPage } from './VirtualMixerSettingsPage'
 import { MixingNotice } from '../../components/MixingNotice'
 import { SceneList } from '../../components/scenes/SceneList'
 import { SoloLoopCard } from '../../components/setup/SoloLoopCard'
@@ -19,6 +20,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useSavedConsoles } from '../../hooks/useSavedConsoles'
 import { PreferencesSection } from '../../routing-fx/preferences/PreferencesSection'
+import { useMixers } from '../hooks/useMixers'
 
 /** Settings › Mixing › Devices › one: its connection, name, headphones, backups and own preferences, and taking it off the list. */
 export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
@@ -28,8 +30,13 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
   const { data } = useSavedConsoles()
   const { connect } = useSavedConsoleActions()
   const { disconnect } = useConsoleConnection()
+  const { data: mixers } = useMixers()
+  const virtual = mixers?.find(
+    (mixer) => mixer.kind === 'virtual' && mixer.id === mixerId,
+  )
   const saved = data?.consoles.find((mixer) => mixer.id === mixerId)
-  if (!data) return null
+  if (virtual) return <VirtualMixerSettingsPage mixer={virtual} />
+  if (!data || !mixers) return null
   if (!saved) {
     return (
       <SettingsSubpage title={t('settingsPages.rail.devices')}>

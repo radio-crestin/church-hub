@@ -84,9 +84,23 @@ test.describe('Right-click menus', () => {
           .first()
         await expect(row).toBeVisible({ timeout: 15000 })
 
+        // In the window's corner it opens inwards.
+        const panel = menu(page, 'song-context-menu')
+        const rowBox = (await row.boundingBox())!
+        const corner = { x: rowBox.width - 5, y: rowBox.height - 5 }
+        await page.setViewportSize({
+          width: 1440,
+          height: Math.ceil(rowBox.y + rowBox.height),
+        })
+        await row.click({ button: 'right', position: corner })
+        await expect(panel).toBeVisible()
+        await expectOnScreen(page, panel)
+        await page.keyboard.press('Escape')
+        await expect(panel).toHaveCount(0)
+        await page.setViewportSize({ width: 1440, height: 900 })
+
         // Right-click: the menu opens at the pointer, nothing is opened.
         await row.click({ button: 'right' })
-        const panel = menu(page, 'song-context-menu')
         await expect(panel).toBeVisible()
         await expect(page).toHaveURL(/\/songs(\?|$)/)
         await expectOnScreen(page, panel)

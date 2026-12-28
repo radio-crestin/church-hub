@@ -8,7 +8,6 @@ import {
 } from './AnalyserViewSwitch'
 import { RtaSpectrum } from './RtaSpectrum'
 import { SPECTROGRAM_SECONDS, Spectrogram } from './Spectrogram'
-import { useInfo } from '../../hooks/useInfoLine'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { allStrips } from '../../utils/allStrips'
 import { useMeterStrip } from '../context/MeterStripContext'
@@ -49,11 +48,10 @@ export function AnalyserPanel() {
       : source === null
         ? t('analyser.consoleSource')
         : t('analyser.source', { name: sourceName })
-  const info = useInfo(
+  const info =
     view === 'spectrum'
       ? t('analyser.info')
-      : t('analyser.spectrogramInfo', { seconds: SPECTROGRAM_SECONDS }),
-  )
+      : t('analyser.spectrogramInfo', { seconds: SPECTROGRAM_SECONDS })
 
   return (
     <section
@@ -75,7 +73,10 @@ export function AnalyserPanel() {
       <div className="flex w-full flex-col gap-1 px-3 pb-3 sm:w-80">
         <div className="flex gap-1">
           <div className="min-w-0 flex-1">
-            <div {...info} className="overflow-hidden rounded-lg bg-field">
+            <div
+              data-tooltip={info}
+              className="overflow-hidden rounded-lg bg-field"
+            >
               {view === 'spectrum' ? (
                 <RtaSpectrum
                   variant="analyser"

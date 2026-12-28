@@ -1,4 +1,4 @@
-import { FlaskConical, Keyboard, X } from 'lucide-react'
+import { Cpu, FlaskConical, Keyboard, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,20 +10,27 @@ import { addMixerToList } from './addMixerToList'
 import { FoundMixers } from './FoundMixers'
 import { useMixingMutation } from '../../../hooks/useMixingMutation'
 import { useSavedConsoleActions } from '../../../hooks/useSavedConsoleActions'
+import { NewVirtualMixerDialog } from '../../virtual/components/NewVirtualMixerDialog'
 
 interface AddMixerWindowProps {
   onClose: () => void
+  /** A virtual mixer was made here, by its id: what opens next. */
+  onVirtualMade: (id: string) => void
 }
 
 /**
  * Adds a mixer: it searches the network by itself while it is open, takes an
- * address typed in, or makes a demo mixer.
+ * address typed in, or makes a demo or a virtual mixer.
  */
-export function AddMixerWindow({ onClose }: AddMixerWindowProps) {
+export function AddMixerWindow({
+  onClose,
+  onVirtualMade,
+}: AddMixerWindowProps) {
   const { t } = useTranslation('mixing')
   const { showToast } = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
   const [byAddress, setByAddress] = useState(false)
+  const [isMakingVirtual, setIsMakingVirtual] = useState(false)
   const add = useMixingMutation(addMixerToList, 'consoles')
   const { connect } = useSavedConsoleActions()
 
@@ -43,6 +50,9 @@ export function AddMixerWindow({ onClose }: AddMixerWindowProps) {
         onClose()
       },
     })
+
+  if (isMakingVirtual)
+    return <NewVirtualMixerDialog onClose={onClose} onCreated={onVirtualMade} />
 
   return (
     <dialog
@@ -97,6 +107,13 @@ export function AddMixerWindow({ onClose }: AddMixerWindowProps) {
                   description={t('mixersPage.byAddressHint')}
                   onClick={() => setByAddress(true)}
                   testId="add-mixer-by-address"
+                />
+                <AddWayRow
+                  icon={Cpu}
+                  title={t('mixers.virtual')}
+                  description={t('mixersPage.virtualHint')}
+                  onClick={() => setIsMakingVirtual(true)}
+                  testId="add-mixer-virtual"
                 />
                 <AddWayRow
                   icon={FlaskConical}

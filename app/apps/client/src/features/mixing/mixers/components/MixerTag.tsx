@@ -1,13 +1,13 @@
-import { Cpu, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { MixerKind } from '../../types'
+import { MIXER_ICONS } from '../utils/mixerIcons'
 
 interface MixerTagProps {
   kind: MixerKind
-  /** The console's name, said in the tag's title ("On the console XR18 Main"). */
+  /** Its name; a console's is said in the tag's title too ("On the console XR18 Main"). */
   name?: string | null
-  /** Shows the console's name too: a change made on a console other than the connected one. */
+  /** Shows its name too: a console other than the connected one, a virtual mixer other than the ready-made one. */
   showName?: boolean
   className?: string
 }
@@ -24,7 +24,7 @@ export function MixerTag({
   className = '',
 }: MixerTagProps) {
   const { t } = useTranslation('mixing')
-  const Icon = kind === 'console' ? SlidersHorizontal : Cpu
+  const Icon = MIXER_ICONS[kind]
   const title =
     kind === 'console'
       ? name

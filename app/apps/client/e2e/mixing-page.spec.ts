@@ -6,6 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
@@ -124,7 +125,7 @@ test.describe('Mixing page', () => {
     await page.goto('/mixing')
     const badge = page.getByTestId('mixing-console-badge')
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
-    await expect(page.getByText('No mixer connected')).toBeVisible()
+    await expect(page.getByText('Which mixer do you use?')).toBeVisible()
 
     await page.getByTestId('mixing-add-mixer').click()
     await page.getByTestId('add-mixer-demo').click()
@@ -358,6 +359,7 @@ test.describe('Mixing page', () => {
     await expect(connection).toContainText('Nothing answered at this address', {
       timeout: 20_000,
     })
+    await expect(connection).toContainText('Mixer not answering')
     await openMixingView(page, 'mixer')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
@@ -443,10 +445,10 @@ test.describe('Mixing page', () => {
       if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
         undos.push(req.url())
     })
-    await expect(watcher.getByTestId('mixing-undo')).toHaveAccessibleName(
-      /^Undo /,
-    )
-    await expect(watcher.getByTestId('mixing-undo')).toBeDisabled()
+    await expect(
+      watcher.getByTestId('mixing-change-group').first(),
+    ).toBeVisible()
+    await expect(watcher.getByTestId('mixing-undo')).toHaveCount(0)
     await watcher.evaluate(() =>
       (document.activeElement as HTMLElement | null)?.blur(),
     )
@@ -455,9 +457,9 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=console/)
     expect(undos).toEqual([])
-    // The sidebar has no Settings for them: the gear in Mixer is their way in.
+    // The sidebar has no Settings for them: the bar's menu in Mixer is their way in.
     await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
-    await watcher.getByTestId('mixing-open-settings').click()
+    await selectAction(watcher, 'mixing-actions-menu', 'mixing-open-settings')
     await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixers-list')).toBeVisible()

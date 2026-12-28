@@ -14,6 +14,15 @@ export const RUN_LIVESTREAM: Permission[] = [
 ]
 
 /**
+ * Who hears over the WebSocket how the livestream does: who reads or runs it.
+ * Those messages carry the video's id, which opens an unlisted video for
+ * anyone who has it.
+ */
+export const LIVESTREAM_VIEWERS: readonly Permission[] = [
+  ...new Set([...READ_LIVESTREAM, ...RUN_LIVESTREAM]),
+]
+
+/**
  * Who may use each Live Stream route. The page shows to `livestream.use`,
  * which reads it and starts or stops what goes out (the stream, a
  * broadcast, a scene, the OBS connection); changing its setup (accounts,
@@ -66,7 +75,8 @@ export const LIVESTREAM_PERMISSIONS: RoutePermission[] = [
   {
     method: 'POST',
     path: `${OBS}/connect`,
-    permission: RUN_LIVESTREAM,
+    // Mixing connects it too: for the cameras, and to give OBS its sound.
+    permission: [...RUN_LIVESTREAM, 'mixing.setup'],
   },
   {
     method: 'POST',
@@ -120,5 +130,15 @@ export const LIVESTREAM_PERMISSIONS: RoutePermission[] = [
     method: 'GET',
     path: '/api/livestream/message',
     permission: READ_LIVESTREAM,
+  },
+  {
+    method: 'GET',
+    path: '/api/livestream/message/template',
+    permission: READ_LIVESTREAM,
+  },
+  {
+    method: 'PUT',
+    path: '/api/livestream/message/template',
+    permission: 'settings.edit',
   },
 ]

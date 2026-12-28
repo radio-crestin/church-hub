@@ -1,5 +1,7 @@
 import { optionalName, readBody } from './mixing-request'
 import { MixingInputError } from '../service/mixing'
+import type { ToolCaller } from '../service/mixing/mcp/types'
+import { writerOf } from '../service/mixing/mcp/writerOf'
 import { applyConfiguration } from '../service/mixing/mixers/configurations/applyConfiguration'
 import {
   deleteConfiguration,
@@ -7,14 +9,16 @@ import {
 } from '../service/mixing/mixers/configurations/editConfiguration'
 import { saveConfiguration } from '../service/mixing/mixers/configurations/saveConfiguration'
 import { listMixers } from '../service/mixing/mixers/listMixers'
-import { type MixerRef, VIRTUAL_MIXER_ID } from '../service/mixing/mixers/types'
+import type { MixerRef } from '../service/mixing/mixers/types'
+import { isVirtualMixer } from '../service/mixing/mixers/virtual/isVirtualMixer'
+import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
 
-/** `/api/mixing/mixers/<mixer>/configurations[/<id>[/save|/apply]]`: the mixer by its id, `virtual` for the virtual mixer. */
+/** `/api/mixing/mixers/<mixer>/configurations[/<id>[/save|/apply]]`: the mixer by its id. */
 const CONFIGS =
   /^\/api\/mixing\/mixers\/([\w-]+)\/configurations(?:\/(\d+)(?:\/(save|apply))?)?$/
 
 const mixerRef = (id: string): MixerRef => ({
-  kind: id === VIRTUAL_MIXER_ID ? 'virtual' : 'console',
+  kind: isVirtualMixer(id) ? 'virtual' : 'console',
   id,
 })
 
@@ -24,11 +28,11 @@ function requiredName(body: Record<string, unknown>): string {
   return name
 }
 
-/** /api/mixing/mixers: the consoles and the virtual mixer, and their saved configurations (the mixer picker). */
+/** /api/mixing/mixers: the consoles and the virtual mixers, and their saved configurations (the mixer picker). */
 export async function answerMixingMixers(
   req: Request,
   url: URL,
-  userId: number | null,
+  caller: ToolCaller,
 ): Promise<Response | null> {
   if (url.pathname === '/api/mixing/mixers') {
     return req.method === 'GET' ? Response.json({ data: listMixers() }) : null
@@ -40,9 +44,13 @@ export async function answerMixingMixers(
   const action = match[3]
   if (configId === null) {
     if (req.method !== 'POST') return null
-    const saved = await saveConfiguration(mixer, {
-      name: requiredName(await readBody(req)),
-    })
+    const saved = await saveConfiguration(
+      mixer,
+      {
+        name: requiredName(await readBody(req)),
+      },
+      mixerWriter(caller),
+    )
     return Response.json({ data: saved }, { status: 201 })
   }
   switch (`${req.method} ${action ?? ''}`) {
@@ -52,14 +60,15 @@ export async function answerMixingMixers(
           mixer,
           configId,
           requiredName(await readBody(req)),
+          mixerWriter(caller),
         ),
       })
     case 'DELETE ':
-      deleteConfiguration(mixer, configId)
+      await deleteConfiguration(mixer, configId, mixerWriter(caller))
       return Response.json({ data: { deleted: configId } })
     case 'POST save':
       return Response.json({
-        data: await saveConfiguration(mixer, { configId }),
+        data: await saveConfiguration(mixer, { configId }, mixerWriter(caller)),
       })
     case 'POST apply': {
       const body = await readBody(req)
@@ -68,7 +77,7 @@ export async function answerMixingMixers(
         mixer,
         configId,
         { dryRun: body.dryRun === true },
-        { source: 'operator', reason: null, userId },
+        writerOf(caller, null),
       )
       return Response.json({ data: result })
     }

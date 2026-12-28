@@ -15,6 +15,8 @@ const WINDOW_LEVELS: usize = 20;
 const WINDOW_S: f32 = 2.0;
 /// A minute of listening before the first decision, so the quiet levels mean something.
 const WARMUP_WINDOWS: u32 = 30;
+/// Below any microphone's own noise: nothing comes from its card.
+const GONE_DB: f32 = -120.0;
 /// How far back the quiet levels look.
 const FLOOR_MEMORY_S: f32 = 1800.0;
 /// A remembered quiet level counts as this many windows (10 minutes) of listening.
@@ -46,6 +48,8 @@ pub struct DetectStatus {
 pub struct Listened {
     pub name: String,
     pub column: usize,
+    /// On an extra card, which may be gone: the silence it leaves is no quiet level.
+    pub may_be_gone: bool,
 }
 
 pub struct Detector {
@@ -102,11 +106,13 @@ impl Detector {
         }
     }
 
-    /// Each channel's quiet level (dB) as learned so far, by name: kept for the next detector.
+    /// Each channel's quiet level (dB) as learned so far, by name: kept for the next detector. One never heard has
+    /// none.
     pub fn quiet_levels(&self) -> BTreeMap<String, f32> {
         self.channels
             .iter()
             .zip(&self.floors)
+            .filter(|(_, f)| f.heard())
             .map(|(c, f)| (c.name.clone(), f.quantile(QUANTILE)))
             .collect()
     }
@@ -170,7 +176,9 @@ impl Detector {
         for (c, levels) in self.levels.iter_mut().enumerate() {
             levels.sort_unstable_by(|a, b| a.total_cmp(b));
             self.window_db[c] = levels[WINDOW_LEVELS * 9 / 10];
-            self.floors[c].add(self.window_db[c], decay);
+            if !(self.channels[c].may_be_gone && self.window_db[c] < GONE_DB) {
+                self.floors[c].add(self.window_db[c], decay);
+            }
         }
         self.windows += 1;
         let above = |c: usize| self.window_db[c] - self.floors[c].quantile(QUANTILE);

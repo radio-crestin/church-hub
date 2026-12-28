@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { clearStage } from './helpers/clear-stage'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * A section uses the room it is given (CH-357): an empty state alone in its
@@ -229,11 +230,21 @@ test.describe('panes and lists', () => {
   })
 })
 
-test('the stream mix with no channels shows every fader, Master too, beside its message', async ({
+test('the stream mix with no channels shows every fader, Master too, with its message', async ({
   page,
+  request,
 }) => {
+  // Whatever channels an earlier spec left in the stream's mix.
+  const tool = (name: string, data: object = {}) =>
+    request.post(`/api/mixing/tools/${name}`, { data })
+  const { config } = (await (await tool('broadcast_get')).json()).data
+  const emptied = await tool('broadcast_apply', {
+    config: { ...config, channels: [] },
+    label: 'No channels',
+  })
+  expect(emptied.ok(), await emptied.text()).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/mixing?view=stream&place=broadcast')
+  await page.goto('/mixing?mixer=virtual')
   const desk = page.getByRole('region', { name: 'Pupitrul transmisiunii' })
   await expect(desk).toBeVisible()
   expect(
@@ -252,13 +263,13 @@ test('the no-mixer message takes the room of a pane that is closed, and gives it
   const [before, below] = [await boxOf(empty), await boxOf(detail)]
   expect(below.y - bottom(before)).toBeLessThanOrEqual(24)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', false)
   await expect(detail).toBeHidden()
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(below)))
     .toBeLessThanOrEqual(2)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', true)
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(before)))
     .toBeLessThanOrEqual(2)
@@ -357,6 +368,38 @@ test('with a microphone open, the stage list beside it still shows what is on ea
       )
       expect(cut, `the name is cut at ${width}px`).toBeLessThanOrEqual(1)
     }
+  } finally {
+    await clearStage(request)
+  }
+})
+
+test('at 1280 a Settings list stays beside what is open, however wide its names make the side menu', async ({
+  page,
+  request,
+}) => {
+  await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+  await clearStage(request)
+  try {
+    const made = await request.post('/api/mixing/tools/room_set_mic', {
+      data: { name: 'Mic Ana', input: { channel: 1 } },
+    })
+    expect(made.ok()).toBe(true)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    // As wide as its own names may stretch it (“Remote access unavailable”).
+    await page.addInitScript(() => localStorage.setItem('sidebar-width', '288'))
+    await page.goto('/settings/mixing/equipment')
+    const row = page.getByTestId('mixing-equipment-list-row-shure-sm58')
+    await row.click()
+    await expect(page.getByTestId('mixing-equipment-detail')).toBeVisible()
+    await expect(row).toBeVisible()
+
+    await page.goto('/settings/mixing/stage')
+    const mic = page
+      .locator('[data-testid^="mixing-stage-item-mic-"]')
+      .filter({ hasText: 'Mic Ana' })
+    await mic.click()
+    await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
+    await expect(mic).toBeVisible()
   } finally {
     await clearStage(request)
   }

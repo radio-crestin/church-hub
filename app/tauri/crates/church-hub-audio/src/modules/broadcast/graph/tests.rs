@@ -1,6 +1,6 @@
 use super::super::config::{BroadcastConfig, ChannelConfig, InsertConfig, StripParams};
-use super::super::node::{Node, ProbePoint, Stage};
-use super::probe::Probe;
+use super::super::layout::Layout;
+use super::super::node::Node;
 use super::Graph;
 
 const SR: f32 = 48_000.0;
@@ -34,7 +34,7 @@ fn run(graph: &mut Graph, inputs: usize, blocks: usize) -> (f32, f32) {
 
 #[test]
 fn a_centred_open_channel_reaches_both_sides_at_minus_3_db_and_a_closed_one_not_at_all() {
-    let mut graph = Graph::build(&config(1), SR, BLOCK).unwrap();
+    let mut graph = Graph::build(&config(1), &Layout::one_card(2), SR, BLOCK).unwrap();
     assert_eq!(
         run(&mut graph, 1, 20),
         (0.0, 0.0),
@@ -56,7 +56,7 @@ fn a_fader_at_minus_90_takes_a_channel_out() {
         fader_db: -90.0,
         ..Default::default()
     };
-    let mut graph = Graph::build(&cfg, SR, BLOCK).unwrap();
+    let mut graph = Graph::build(&cfg, &Layout::one_card(2), SR, BLOCK).unwrap();
     graph.set_open(1, true);
     assert_eq!(run(&mut graph, 2, 20), (0.0, 0.0));
     graph.set_open(0, true);
@@ -73,7 +73,7 @@ fn a_lookahead_insert_on_one_channel_delays_the_others_to_match() {
     });
     cfg.channels[0].strip.pan = -1.0;
     cfg.channels[1].strip.pan = 1.0;
-    let mut graph = Graph::build(&cfg, SR, BLOCK).unwrap();
+    let mut graph = Graph::build(&cfg, &Layout::one_card(2), SR, BLOCK).unwrap();
     assert!(graph.channel_latency > 0);
     assert!(graph.latency() >= graph.channel_latency);
     graph.jump_open(0, true);
@@ -111,7 +111,7 @@ fn a_lookahead_insert_on_one_channel_delays_the_others_to_match() {
 
 #[test]
 fn the_master_always_ends_with_the_safety_limiter() {
-    let graph = Graph::build(&config(1), SR, BLOCK).unwrap();
+    let graph = Graph::build(&config(1), &Layout::one_card(2), SR, BLOCK).unwrap();
     let inserts = graph.inserts();
     let last = inserts.last().unwrap();
     assert_eq!(
@@ -121,32 +121,10 @@ fn the_master_always_ends_with_the_safety_limiter() {
 }
 
 #[test]
-fn a_probe_hears_its_point_and_moves_to_a_new_graph() {
-    let mut graph = Graph::build(&config(1), SR, BLOCK).unwrap();
-    graph.set_open(0, true);
-    let point = ProbePoint {
-        node: Node::Channel { index: 0 },
-        stage: Stage::Input,
-    };
-    let (probe, mut reader) = Probe::new(1, point, 48_000, 1.0);
-    graph.add_probe(probe).map_err(|_| ()).unwrap();
-    run(&mut graph, 1, 2);
-    let mut heard = Vec::new();
-    reader.drain(&mut heard);
-    assert_eq!(heard.len(), 2 * BLOCK);
-    let mut next = Graph::build(&config(1), SR, BLOCK).unwrap();
-    graph.move_probes_to(&mut next);
-    run(&mut next, 1, 1);
-    heard.clear();
-    reader.drain(&mut heard);
-    assert_eq!(heard.len(), BLOCK);
-}
-
-#[test]
 fn a_bad_setup_is_refused_with_why() {
     let mut cfg = config(2);
     cfg.channels[1].name = "Ch 1".into();
-    assert!(Graph::build(&cfg, SR, BLOCK)
+    assert!(Graph::build(&cfg, &Layout::one_card(2), SR, BLOCK)
         .err()
         .unwrap()
         .contains("Two channels"));
@@ -156,7 +134,7 @@ fn a_bad_setup_is_refused_with_why() {
         effect: "no-such".into(),
         ..Default::default()
     });
-    assert!(Graph::build(&cfg, SR, BLOCK).is_err());
+    assert!(Graph::build(&cfg, &Layout::one_card(2), SR, BLOCK).is_err());
 }
 
 #[test]
@@ -172,7 +150,7 @@ fn the_graph_never_allocates_per_block() {
         effect: "ss-dynamics".into(),
         ..Default::default()
     });
-    let mut graph = Graph::build(&cfg, SR, BLOCK).unwrap();
+    let mut graph = Graph::build(&cfg, &Layout::one_card(2), SR, BLOCK).unwrap();
     for c in 0..3 {
         graph.set_open(c, true);
     }

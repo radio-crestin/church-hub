@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { timelineArg } from './cueSchema'
+import { mixerArg } from './mixerArg'
 import { trackIndex } from './recordingTracks'
 import { requireRunning } from './requireRunning'
 import { nodeOf } from '../../broadcast/config/nodeOf'
@@ -8,6 +9,7 @@ import { callBroadcast } from '../../broadcast/engine/callBroadcast'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 import { getRecording } from '../../recordings/getRecording'
 import { trackPath } from '../../recordings/recordingPaths'
 
@@ -26,6 +28,7 @@ export const broadcastPlayTool = defineTool({
     '(its number or name) and a trim. timeline: which channels are open when (default: all, throughout). Stops at the ' +
     "end or with broadcast_play_stop; the console's inputs take over again.",
   input: z.object({
+    mixer: mixerArg,
     recordingId: z.string().min(1),
     channels: z.record(
       z.string(),
@@ -40,7 +43,8 @@ export const broadcastPlayTool = defineTool({
   }),
   permission: 'mixing.control',
   run: (input) => {
-    requireRunning()
+    const mixerId = virtualMixerId(input.mixer)
+    requireRunning(mixerId)
     const recording = getRecording(input.recordingId)
     const job = {
       name: recording.name,

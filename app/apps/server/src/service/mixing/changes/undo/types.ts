@@ -4,12 +4,19 @@ import type { MixChange } from '../types'
 /**
  * Why a change wasn't undone: the parameter moved since (`changed_since`,
  * with what the console has now), it was undone already, it can't be
- * (skipped, or its value before wasn't known), or it was made on another
- * console than the one connected now (`other_mixer`: pick that one first).
+ * (skipped, or its value before wasn't known), it was made on another
+ * console than the one connected now (`other_mixer`: pick that one first), or
+ * on a virtual mixer removed since (`mixer_removed`: bring that one back
+ * first).
  */
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
+  reason:
+    | 'changed_since'
+    | 'already_undone'
+    | 'not_undoable'
+    | 'other_mixer'
+    | 'mixer_removed'
   current?: MixParamValue
 }
 

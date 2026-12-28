@@ -8,6 +8,12 @@ export interface Located {
   index: number
 }
 
+/** Every node's name: channels, groups, effects buses, then the master. */
+export const nodeNames = (config: BroadcastConfig): string[] =>
+  [...config.channels, ...config.groups, ...config.fx, config.master].map(
+    (node) => node.name,
+  )
+
 /** The node `at` names (a channel, group or effects bus, or "Master"), case-insensitive; refused when none is. */
 export function nodeOf(config: BroadcastConfig, at: string): Located {
   const wanted = at.trim().toLowerCase()
@@ -23,14 +29,8 @@ export function nodeOf(config: BroadcastConfig, at: string): Located {
       ? { node: 'master' as const, name: config.master.name, index: 0 }
       : null)
   if (found) return found
-  const names = [
-    ...config.channels,
-    ...config.groups,
-    ...config.fx,
-    config.master,
-  ].map((item) => item.name)
   throw new MixingInputError(
-    `No channel, group or bus "${at}" in the broadcast mix: ${names.join(', ')}`,
+    `No channel, group or bus "${at}" in the broadcast mix: ${nodeNames(config).join(', ')}`,
   )
 }
 

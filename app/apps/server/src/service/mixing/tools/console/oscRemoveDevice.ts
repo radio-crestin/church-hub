@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 import { defineTool } from '../../mcp/defineTool'
+import { trackConsoles } from '../../mixers/changes/trackConsoles'
+import { mixerWriter } from '../mixers/mixerWriter'
 import { removeConsole } from '../removeConsole'
 
 export const oscRemoveDeviceTool = defineTool({
@@ -11,8 +13,8 @@ export const oscRemoveDeviceTool = defineTool({
     deviceId: z.string().describe('The console to forget (osc_list_devices)'),
   }),
   permission: 'mixing.setup',
-  run: async ({ deviceId }) => {
-    await removeConsole(deviceId)
+  run: async ({ deviceId }, caller) => {
+    await trackConsoles(mixerWriter(caller), () => removeConsole(deviceId))
     return { removed: deviceId }
   },
 })

@@ -801,7 +801,8 @@ async function main() {
           text(playbooks).includes('line-check') &&
           pythonPackage === join(resourcesDir, 'python') &&
           existsSync(join(pythonPackage, 'church_hub', '__init__.py')) &&
-          existsSync(join(pythonPackage, 'libraries.json'))
+          existsSync(join(pythonPackage, 'libraries.json')) &&
+          existsSync(join(pythonPackage, 'constraints.txt'))
         )
       },
     )

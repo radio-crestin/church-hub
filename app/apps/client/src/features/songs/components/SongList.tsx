@@ -9,6 +9,7 @@ import {
   useSyncUpdatesMap,
 } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import {
@@ -151,7 +152,7 @@ export function SongList({
   const [sortBy, setSortBy] = useState<SongSortBy | undefined>(readStoredSortBy)
 
   // Sync with props when they change
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (propCategoryIds !== undefined) {
       setCategoryIds(propCategoryIds)
     }
@@ -303,8 +304,8 @@ export function SongList({
   // Search query for search mode
   const {
     data: searchResults,
-    isLoading: searchLoading,
     isFetching,
+    isPlaceholderData,
   } = useSearchSongs(
     debouncedQuery,
     categoryIds.length > 0 ? categoryIds : undefined,
@@ -415,7 +416,7 @@ export function SongList({
   ])
 
   // Update AI results when initialAIResults is loaded (async fetch)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (initialAIResults && initialAIResults.length > 0) {
       setAiSearchResults(initialAIResults)
       setIsAISearchActive(true)
@@ -440,7 +441,7 @@ export function SongList({
   }, [localQuery, isAISearchActive])
 
   // Save regular searches to history when search completes
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (
       searchPath &&
       debouncedQuery.trim() &&
@@ -494,7 +495,7 @@ export function SongList({
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (focusTrigger && focusTrigger > 0) {
       // Small delay to ensure window is fully focused and state updates have settled
       const timeoutId = setTimeout(() => {
@@ -530,7 +531,8 @@ export function SongList({
   const isLoading = showsAlphabet
     ? false
     : hasSearchQuery
-      ? searchLoading || isFetching
+      ? // Not while the same search is only asked again: its list stays.
+        isFetching && (!searchResults || isPlaceholderData)
       : songsLoading
   const showPendingIndicator = isPending && localQuery.length > 0
 

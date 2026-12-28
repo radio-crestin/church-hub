@@ -62,6 +62,14 @@ export const LIVE_AUDIO_KINDS = new Set([
   'jack_output_capture',
 ])
 
+/** Those that capture everything the computer plays: OBS's "Desktop Audio". */
+export const COMPUTER_AUDIO_KINDS = new Set([
+  'coreaudio_output_capture',
+  'sck_audio_capture',
+  'wasapi_output_capture',
+  'pulse_output_capture',
+])
+
 /** Names for the audio kinds in messages. */
 export const KIND_NAMES: Record<string, string> = {
   wasapi_input_capture: 'WASAPI',
@@ -83,3 +91,6 @@ export const RENDER_DELAY_KIND = 'gpu_delay'
 
 /** obs-websocket's answer to an audio request for an input without audio ("does not support audio"). */
 export const NO_AUDIO = 604
+
+/** obs-websocket's answer about something it doesn't have (any more). */
+export const NOT_IN_OBS = 600

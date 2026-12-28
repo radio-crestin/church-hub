@@ -1,6 +1,7 @@
 /**
- * The broadcast mix (CH-299): the livestream's own mix, made on this
- * computer from the console's USB inputs, apart from the hall's. The server
+ * A virtual mixer's mix (CH-299), first made for the livestream: mixed on
+ * this computer from its sound inputs and the console's USB ones, apart from
+ * the hall's. The server
  * owns its setup (`BroadcastConfig`, saved in app_settings) and sends it whole
  * to the audio process's `broadcast` module (docs/broadcast-mix.md).
  */
@@ -43,10 +44,19 @@ export interface Insert {
   keyGroup: number | null
 }
 
-/** A channel: one of the console's USB inputs. */
+/** A sound input of this computer (a microphone, line in, a USB card), by the audio process's id for it. */
+export interface InputDevice {
+  id: string
+  /** Its name, to find it by when its id changed, and to say which one is missing. */
+  name: string
+}
+
+/** A channel: one input of a sound card. */
 export interface Strip {
   name: string
-  /** The USB input, 1-based. */
+  /** The computer's sound input it comes from; absent: the console's USB. */
+  device?: InputDevice
+  /** Which of the card's inputs, 1-based. */
   source: number
   follow: Follow
   strip: StripParams
@@ -204,6 +214,8 @@ export interface RenderState {
 export interface BroadcastStatus {
   enabled: boolean
   running: boolean
+  /** Switched on, and not playing yet: its sound cards are being opened. */
+  starting: boolean
   problem: string | null
   deviceId: string | null
   sampleRate: number

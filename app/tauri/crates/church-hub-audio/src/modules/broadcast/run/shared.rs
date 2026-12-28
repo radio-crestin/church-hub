@@ -26,7 +26,7 @@ pub struct Levels {
     pub seq: u64,
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Loudness {
     pub momentary_lufs: f64,
@@ -35,6 +35,22 @@ pub struct Loudness {
     pub range_lu: f64,
     pub true_peak_dbtp: f64,
 }
+
+/// Before the first measurement: silence.
+impl Default for Loudness {
+    fn default() -> Self {
+        Self {
+            momentary_lufs: SILENT_LUFS,
+            short_term_lufs: SILENT_LUFS,
+            integrated_lufs: SILENT_LUFS,
+            range_lu: 0.0,
+            true_peak_dbtp: -200.0,
+        }
+    }
+}
+
+/// The least loudness it says.
+pub const SILENT_LUFS: f64 = -70.0;
 
 #[derive(Default)]
 pub struct Shared {

@@ -5,6 +5,8 @@ import { onConsoleValue } from '../../console/consoleValueListeners'
 import { readConsoleValues } from '../../console/readStripValues'
 import { mixingLogger } from '../../logger'
 import { followsChosenConsole } from '../../mixers/virtual/device/followsChosenConsole'
+import { findVirtualMixer } from '../../mixers/virtual/findVirtualMixer'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { emitMixingEvent } from '../../mixingEvents'
 import { currentConsole } from '../../recordings/currentConsole'
 import { readRouting } from '../../routing/readRouting'
@@ -67,16 +69,18 @@ function follow(): Promise<Following> {
   return following
 }
 
-/** The channels that follow the console. */
+/** The console's inputs whose channels follow it. */
 function followedSources(): number[] {
   return readBroadcast()
-    .config.channels.filter((channel) => channel.follow === 'console')
+    .config.channels.filter(
+      (channel) => channel.follow === 'console' && !channel.device,
+    )
     .map((channel) => channel.source)
 }
 
 /**
  * Tells the running broadcast mix which of its console-following inputs the console has open (all of them while it
- * reads from another console than the chosen one, device_add_software_mixer): the ones that changed,
+ * reads from another console than the chosen one): the ones that changed,
  * or all of them (`force`, after a start).
  */
 export async function sendConsoleStates({
@@ -85,9 +89,12 @@ export async function sendConsoleStates({
   force: boolean
 }): Promise<void> {
   if (!broadcastRun().running || !isConsoleConnected()) return
+  if (followedSources().length === 0) return
   const { snapshot, sent } = await follow()
   // Reading from another console than the chosen one: its mutes say nothing of these inputs, so they stay open.
-  const states: ConsoleState[] = followsChosenConsole()
+  const states: ConsoleState[] = followsChosenConsole(
+    findVirtualMixer(playingMixerId()),
+  )
     ? consoleStates(snapshot, followedSources())
     : followedSources().map((source) => ({ source, open: true }))
   const changed = states.filter(

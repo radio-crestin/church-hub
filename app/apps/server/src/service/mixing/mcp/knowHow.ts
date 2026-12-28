@@ -61,12 +61,15 @@ import questionUi from '../know-how/commands/question-ui.md' with {
 import roomMeasure from '../know-how/commands/room-measure.md' with {
   type: 'text',
 }
+import virtualMixer from '../know-how/commands/virtual-mixer.md' with {
+  type: 'text',
+}
 import instructions from '../know-how/instructions.md' with { type: 'text' }
 
 /** The server's instructions: how an agent mixes in Church Hub (AI Mixing's plugin CLAUDE.md). */
 export const KNOW_HOW_INSTRUCTIONS: string = instructions
 
-/** The 30 commands of mixing know-how (AI Mixing's plugin/commands), as MCP prompts. Imported as text so the compiled sidecar carries them. */
+/** The commands of mixing know-how (AI Mixing's plugin/commands, and Church Hub's own), as MCP prompts. Imported as text so the compiled sidecar carries them. */
 export const KNOW_HOW_PROMPTS = Object.entries({
   'analyze-python': analyzePython,
   'host-fx': hostFx,
@@ -98,4 +101,5 @@ export const KNOW_HOW_PROMPTS = Object.entries({
   'osc-undo': oscUndo,
   'question-ui': questionUi,
   'room-measure': roomMeasure,
+  'virtual-mixer': virtualMixer,
 }).map(([name, markdown]) => parseCommand(name, markdown))

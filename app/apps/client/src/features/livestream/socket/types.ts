@@ -4,6 +4,7 @@ import type {
   OBSConnectionStatus,
   OBSStreamingStatus,
   StreamStartProgress,
+  YouTubeVideoStatus,
 } from '../types'
 
 /** What the server's socket says about OBS, YouTube and the stream. */
@@ -29,10 +30,13 @@ export type LivestreamMessage =
       }
     }
   | { type: 'stream_start_progress'; payload: StreamStartProgress }
+  | { type: 'youtube_video_status'; payload: YouTubeVideoStatus }
   | { type: 'hls_status'; payload: HlsUploadStatus }
 
 /** What the stream's socket messages leave for the page to show. */
 export interface LivestreamSocketState {
   livestreamStatus: LivestreamStatus | null
   streamStartProgress: StreamStartProgress | null
+  /** The last livestream's; its `broadcastId` says which one it is about. */
+  youtubeVideoStatus: YouTubeVideoStatus | null
 }

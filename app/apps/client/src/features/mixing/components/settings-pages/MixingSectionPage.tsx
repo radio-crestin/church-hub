@@ -1,6 +1,7 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSlot } from '~/features/kept-pages/hooks/useSlot'
 import { SettingsSubpage } from '~/features/settings'
 import { usePermissions } from '~/provider/permissions-provider'
 import { MixingNotice } from '../MixingNotice'
@@ -29,14 +30,14 @@ export function MixingSectionPage({
 }: MixingSectionPageProps) {
   const { t } = useTranslation('mixing')
   const canSetup = usePermissions().hasPermission('mixing.setup')
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [slot, slotRef] = useSlot()
 
   return (
     <SettingsSubpage
       title={t(titleKey)}
       description={t(descriptionKey)}
       descriptionActions={
-        headerActions && <div ref={setSlot} className="contents" />
+        headerActions && <div ref={slotRef} className="contents" />
       }
       testId={testId}
     >

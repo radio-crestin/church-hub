@@ -50,6 +50,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
         'mixing:mixersPage.addTitle',
         'mixing:mixersPage.byAddress',
         'mixing:mixersPage.demo',
+        'mixing:virtual.new.title',
         'mixing:setup.soloLoop.title',
         'mixing:mixersPage.backups',
         'mixing:routingFx.sections.preferences',
@@ -126,11 +127,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
   ...group('mixing:settingsPages.groups.device', [
     {
       ...page('layout', PanelsTopLeft),
-      settings: [
-        'mixing:settings.strips.title',
-        'mixing:settings.infoLine.label',
-        'mixing:settings.panes.title',
-      ],
+      settings: ['mixing:settings.strips.title', 'mixing:settings.panes.title'],
     },
   ]),
 ]

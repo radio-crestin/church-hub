@@ -46,8 +46,8 @@ import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
-import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
 import { handleLanAccessRoutes } from '../routes/lan-access'
+import { handleLastSongShownRoute } from '../routes/last-song-shown'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
@@ -404,6 +404,10 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import {
+  listenerSignIn,
+  MONITOR_STREAM_PATH,
+} from '../websocket/listenerSignIn'
 import { socketHolds, socketTokens } from '../websocket/socketAuth'
 
 /**
@@ -948,7 +952,10 @@ export function createFetchHandler(): (
 
     // All other /api/* routes require authentication
     if (url.pathname.startsWith('/api/')) {
-      const authResult = await combinedAuthMiddleware(req)
+      const authResult =
+        url.pathname === MONITOR_STREAM_PATH
+          ? await listenerSignIn(req, url)
+          : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
@@ -2866,7 +2873,7 @@ export function createFetchHandler(): (
       }
       const denied = checkPermission('logs.view')
       if (denied) return denied
-      const result = openLogsFolder()
+      const result = await openLogsFolder()
       return handleCors(
         req,
         new Response(JSON.stringify({ data: result }), {
@@ -4551,18 +4558,6 @@ export function createFetchHandler(): (
       },
     )
     if (galleryMediaResponse) return galleryMediaResponse
-
-    const interruptedSlideResponse = handleInterruptedSlideRoutes(
-      req,
-      url,
-      handleCors,
-      checkPermission,
-      (state) => {
-        broadcastPresentationState(state)
-        triggerSceneAutomation(state)
-      },
-    )
-    if (interruptedSlideResponse) return interruptedSlideResponse
 
     // ============================================================
     // Songs API Endpoints
@@ -7746,7 +7741,7 @@ export function createFetchHandler(): (
       url,
       handleCors,
       checkPermission,
-      _context?.userId ?? null,
+      _context,
     )
     if (mixingResponse) return mixingResponse
 
@@ -7851,6 +7846,15 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (musicResponse) return musicResponse
+
+    // The song shown last on the screens
+    const lastSongShownResponse = handleLastSongShownRoute(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (lastSongShownResponse) return lastSongShownResponse
 
     // Per-song edit history (list, entry detail, restore)
     const songHistoryResponse = await handleSongHistoryRoutes(

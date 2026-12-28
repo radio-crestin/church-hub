@@ -43,7 +43,8 @@ export const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex')
 
 export function withDatabase<T>(path: string, use: (db: DatabaseSync) => T): T {
-  const db = new DatabaseSync(path)
+  // The server may be writing.
+  const db = new DatabaseSync(path, { timeout: 5000 })
   try {
     return use(db)
   } finally {
