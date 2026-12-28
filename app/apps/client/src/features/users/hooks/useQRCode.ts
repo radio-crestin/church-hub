@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 
 interface UseQRCodeResult {
   qrDataUrl: string | null
@@ -11,7 +13,7 @@ export function useQRCode(url: string | null): UseQRCodeResult {
   const [error, setError] = useState<Error | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!url) {
       setQrDataUrl(null)
       setError(null)

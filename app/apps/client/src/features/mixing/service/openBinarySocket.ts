@@ -13,7 +13,8 @@ export interface BinarySocketHandlers {
 }
 
 export interface BinarySocket {
-  send: (text: string) => void
+  /** Returns whether it was open to send it. */
+  send: (text: string) => boolean
   close: () => void
 }
 
@@ -31,7 +32,9 @@ function openBrowserSocket(
   ws.onclose = handlers.onClose
   return {
     send: (text) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(text)
+      if (ws.readyState !== WebSocket.OPEN) return false
+      ws.send(text)
+      return true
     },
     close: () => {
       ws.onmessage = null
@@ -72,7 +75,11 @@ function openTauriSocket(
       if (!closed) handlers.onClose()
     })
   return {
-    send: (text) => void socket?.send(text).catch(() => undefined),
+    send: (text) => {
+      if (!socket || closed) return false
+      void socket.send(text).catch(() => undefined)
+      return true
+    },
     close: () => {
       closed = true
       void socket?.disconnect().catch(() => undefined)

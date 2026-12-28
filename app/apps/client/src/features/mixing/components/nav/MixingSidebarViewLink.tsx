@@ -1,9 +1,11 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import type { HTMLAttributes } from 'react'
 
+import { isPlainClick } from '~/ui/sidebar/isPlainClick'
 import type { SidebarPageTarget } from '~/ui/sidebar/openPageElsewhere'
 import { useSidebarLinkHandlers } from '~/ui/sidebar/use-sidebar-link-handlers'
 import { MIXING_VIEW_ICONS } from './mixingViewIcons'
+import { openMixingViewAsLeft } from '../../service/openMixingViewAsLeft'
 import type { MixingView } from '../../types'
 import { DEFAULT_MIXING_VIEW, MIXING_VIEWS } from '../../utils/isMixingView'
 
@@ -30,7 +32,13 @@ export function MixingSidebarViewLink({
   isCollapsed,
   onNavigate,
 }: MixingSidebarViewLinkProps) {
-  const linkHandlers = useSidebarLinkHandlers(target, onNavigate)
+  const router = useRouter()
+  const linkHandlers = useSidebarLinkHandlers(target, (event) => {
+    if (isPlainClick(event) && openMixingViewAsLeft(router, view)) {
+      event.preventDefault()
+    }
+    onNavigate()
+  })
   const Icon = MIXING_VIEW_ICONS[view]
   return (
     <Link

@@ -17,12 +17,17 @@ import { isCompiledSidecar } from './isCompiledSidecar'
 import { requireInstallAllowed } from './requireInstallAllowed'
 import { runStep } from './runStep'
 import { uvAsset } from './uvAsset'
+import { builtForOtherCpu } from '../../../utils/builtForOtherCpu'
 
 /** Windows 10+ ships bsdtar, which unpacks zips; a tar from Git or MSYS on PATH would not. */
 const tar = () =>
   process.platform === 'win32'
     ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
     : 'tar'
+
+/** A uv for another CPU would bring that CPU's Python, so it is never even started. */
+const usable = async (uv: string) =>
+  !builtForOtherCpu(uv) && (await commandWorks(uv))
 
 /**
  * uv: $CHURCH_HUB_UV, one beside the sidecar, uv on PATH, the one downloaded
@@ -33,17 +38,14 @@ export async function findOrFetchUv(log: string): Promise<string> {
   const exe = exeName('uv')
   if (process.env.CHURCH_HUB_UV) return process.env.CHURCH_HUB_UV
   const beside = join(dirname(process.execPath), exe)
-  if (
-    isCompiledSidecar() &&
-    existsSync(beside) &&
-    (await commandWorks(beside))
-  ) {
+  if (isCompiledSidecar() && existsSync(beside) && (await usable(beside))) {
     return beside
   }
-  if (await commandWorks('uv')) return 'uv'
+  const onPath = Bun.which('uv')
+  if (onPath && (await usable(onPath))) return onPath
   const { uvDir } = analysisPaths().python
   const local = findFile(uvDir, exe)
-  if (local && (await commandWorks(local))) return local
+  if (local && (await usable(local))) return local
 
   requireInstallAllowed()
   const asset = uvAsset(process.platform, process.arch)

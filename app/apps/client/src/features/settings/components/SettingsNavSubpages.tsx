@@ -1,8 +1,9 @@
 import { useLocation } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { SettingsNavItem } from './SettingsNavItem'
 import { SettingsStatusDot } from './SettingsStatusDot'
 import {
@@ -27,7 +28,7 @@ export function SettingsNavSubpages({ item }: { item: SettingsNavItemDef }) {
   const label = t(item.labelKey)
 
   // Opening the item or one of its pages shows its subpages again.
-  useEffect(() => setChosen(undefined), [isWithin])
+  useEffectOnChange(() => setChosen(undefined), [isWithin])
 
   return (
     <div>

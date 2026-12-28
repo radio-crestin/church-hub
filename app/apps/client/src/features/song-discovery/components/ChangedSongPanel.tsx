@@ -1,7 +1,8 @@
 import { Check, Download } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { LyricsDiffView } from './LyricsDiffView'
@@ -30,7 +31,7 @@ export function ChangedSongPanel({
   const { t } = useTranslation('songDiscovery')
   const ref = useRef<HTMLDivElement>(null)
   // On a phone the panel sits under the list: bring it into view.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (ref.current) smoothScrollIntoView(ref.current, 'nearest')
   }, [item.key])
   const libraryLines = useMemo(

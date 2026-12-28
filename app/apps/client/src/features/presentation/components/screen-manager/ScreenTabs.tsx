@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { Screen } from '../../types'
 
 interface ScreenTabsProps {
@@ -19,7 +20,7 @@ export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
   const { t } = useTranslation(['settings', 'presentation'])
   const selectedRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!selectedId) return
     selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selectedId])

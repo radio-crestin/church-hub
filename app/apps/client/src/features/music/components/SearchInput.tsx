@@ -31,6 +31,7 @@ export function SearchInput({
       <Input
         ref={inputRef}
         type="text"
+        inputMode="search"
         placeholder={placeholder ?? t('files.search')}
         value={value}
         onChange={(e) => onChange(e.target.value)}

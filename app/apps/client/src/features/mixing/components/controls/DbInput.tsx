@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useEffect, useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { MAX_DB, MIN_DB } from '../../constants'
 
 interface DbInputProps {
@@ -13,7 +14,7 @@ interface DbInputProps {
 /** A level typed in dB (-90 is off, +10 the top); a typo puts the saved value back. */
 export function DbInput({ value, label, disabled, onCommit }: DbInputProps) {
   const [text, setText] = useState(String(value))
-  useEffect(() => setText(String(value)), [value])
+  useEffectOnChange(() => setText(String(value)), [value])
 
   const commit = () => {
     const db = Number.parseFloat(text.replace(',', '.'))

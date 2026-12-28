@@ -3,6 +3,14 @@ import { join } from 'node:path'
 
 import type { EngineJob } from './engineJob'
 import { createLogger } from '../../../../utils/logger'
+import { forgetObsAttempts, obsAttemptProblem } from '../obs-relay/obsAttempts'
+import {
+  onRelayConnected,
+  onRelayDropped,
+  readRelayLine,
+  relayProblem,
+  resetRelayProblem,
+} from '../obs-relay/relayProblem'
 import { appendEndList } from '../outputs/appendEndList'
 import { HLS_PLAYLIST } from '../outputs/teeOutputArgs'
 import { ffmpegLogLevel } from '../process/ffmpegLogLevel'
@@ -52,7 +60,12 @@ const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
 export function getStreamEngineStatus(): StreamEngineStatus {
-  return { ...status }
+  const problem = job
+    ? job.source === 'obs-relay'
+      ? relayProblem()
+      : null
+    : (status.problem ?? obsAttemptProblem())
+  return { ...status, problem }
 }
 
 /** Whether a relay or camera stream runs. */
@@ -79,8 +92,11 @@ function handleLine(line: string) {
   const level = isRelayInputEnd(line) ? 'verbose' : ffmpegLogLevel(line)
   logger[level](`ffmpeg: ${line}`)
   if (level === 'error') lastError = messageOf(line)
-  if (/\bInput #0\b/.test(line) && job?.source === 'obs-relay') {
+  if (job?.source !== 'obs-relay') return
+  readRelayLine(line)
+  if (/\bInput #0\b/.test(line)) {
     status.receiving = true
+    onRelayConnected()
     logger.info('OBS is connected: relaying its stream')
   }
 }
@@ -174,6 +190,7 @@ function handleExit(ended: FfmpegProcess, code: number) {
   }
   if (job.source === 'obs-relay' && code === 0) {
     logger.info('OBS stopped sending: listening for it again')
+    onRelayDropped()
     respawn()
     return
   }
@@ -244,6 +261,8 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   stopping = false
   failures = 0
   restartAsked = false
+  resetRelayProblem()
+  forgetObsAttempts()
   status = {
     ...IDLE,
     running: true,

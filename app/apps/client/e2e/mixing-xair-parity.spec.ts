@@ -10,6 +10,12 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import {
+  holdPageUpAtNextPress,
+  loggedTaps,
+  logTaps,
+  pressMouse,
+} from './helpers/timed-taps'
 
 /**
  * What X AIR Edit does that the Mixing workspace gained in CH-336, against an
@@ -248,16 +254,26 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await lock.click()
     await expect.poll(async () => Number(fxPar(4, 16))).toBe(1)
 
-    // A delay's Time, tapped in: three taps 400 ms apart.
+    // A delay's Time, tapped in: the taps' own pace, whatever pace this computer gives them, though the page is
+    // held up as the last one comes.
     await page.getByTestId('mixing-detail-fx:2-type').selectOption('DLY')
     await expect.poll(() => fxType(2)).toBe('DLY')
-    const tap = page.getByTestId('mixing-fx-tap-2')
-    for (let i = 0; i < 3; i++) {
-      await tap.click()
-      await page.waitForTimeout(400)
-    }
-    await expect.poll(async () => Number(fxPar(2, 2))).toBeGreaterThan(300)
-    expect(Number(fxPar(2, 2))).toBeLessThan(600)
+    await logTaps(page, 'mixing-fx-tap-2')
+    await page.getByTestId('mixing-fx-tap-2').hover()
+    await pressMouse(page)
+    await page.waitForTimeout(400)
+    await pressMouse(page)
+    await page.waitForTimeout(400)
+    await holdPageUpAtNextPress(page, 500)
+    await pressMouse(page)
+    await expect.poll(async () => (await loggedTaps(page)).length).toBe(3)
+    const taps = await loggedTaps(page)
+    expect(taps[2]!.handledAt - taps[2]!.pressedAt).toBeGreaterThan(400)
+    const beat = (taps[2]!.pressedAt - taps[0]!.pressedAt) / 2
+    // The console keeps a time on its own steps: within 2 %.
+    await expect
+      .poll(() => Math.abs(Number(fxPar(2, 2)) / beat - 1))
+      .toBeLessThan(0.02)
 
     // The insert panel edits the inserted effect as the rack does: every setting.
     const detail = await openStrip(page, 'ch/03', 'channel:3')

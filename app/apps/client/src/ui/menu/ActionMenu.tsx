@@ -1,6 +1,7 @@
 import { Check, ChevronDown, type LucideIcon, MoreVertical } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 
 /**
  * A single row in the menu. `active` turns the row into a toggle
@@ -382,7 +383,7 @@ export function ActionMenu({
           />
         )}
       </button>
-      {isOpen && createPortal(panel, getPortalContainer(buttonRef.current))}
+      {isOpen && createPagePortal(panel, getPortalContainer(buttonRef.current))}
     </div>
   )
 }

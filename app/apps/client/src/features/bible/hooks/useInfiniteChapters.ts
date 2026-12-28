@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { versesQuery } from './useVerses'
 import type { BibleBook, BibleVerse } from '../types'
 import {
@@ -50,7 +51,7 @@ export function useInfiniteChapters({
   const [loadedRange, setLoadedRange] = useState(OPENING_CHAPTER_RANGE)
 
   // Reset range when current chapter changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     setLoadedRange(OPENING_CHAPTER_RANGE)
   }, [currentBookId, currentChapter])
 
