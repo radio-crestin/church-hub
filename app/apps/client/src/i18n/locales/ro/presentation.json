@@ -723,7 +723,10 @@
     "label": "Slide-ul dinainte să se oprească Church Hub",
     "place": "slide-ul {{current}} din {{total}}",
     "shownAt": "Pe ecran de la {{time}}, până s-a oprit Church Hub",
+    "wasOnScreen": "Era pe ecran",
     "putBack": "Pune înapoi pe ecran",
+    "putBackShort": "Pune înapoi",
+    "putBackNamed": "Pune înapoi pe ecran: {{slide}}",
     "dismiss": "Închide"
   },
   "openOnScreen": {

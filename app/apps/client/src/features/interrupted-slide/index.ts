@@ -1,3 +1,5 @@
-export { InterruptedSlideBar } from './components/InterruptedSlideBar'
+export { InterruptedSlideInPreview } from './components/InterruptedSlideInPreview'
+export { InterruptedSlideInSidebar } from './components/InterruptedSlideInSidebar'
+export { InterruptedSlideStrip } from './components/InterruptedSlideStrip'
 export { interruptedSlideKey } from './hooks/interruptedSlideKey'
 export type { InterruptedSlide } from './types'
