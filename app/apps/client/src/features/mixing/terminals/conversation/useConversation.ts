@@ -10,7 +10,8 @@ import type {
 export interface ConversationState {
   items: ConversationItem[]
   busy: boolean
-  canInput: boolean
+  /** May write; null until the server says. */
+  canInput: boolean | null
   running: boolean
   connected: boolean
   /** It went away (closed), or this person may not watch it. */
@@ -22,7 +23,7 @@ export interface ConversationState {
 const INITIAL: ConversationState = {
   items: [],
   busy: false,
-  canInput: false,
+  canInput: null,
   running: true,
   connected: false,
   gone: null,

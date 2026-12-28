@@ -318,6 +318,40 @@ test.describe('Mixing › Agents: a conversation', () => {
     }
   })
 
+  test('the box says an administrator writes only to who may just watch, never while it still connects', async ({
+    page,
+  }) => {
+    const box = page.getByTestId('mixing-conversation-input')
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route('**/api/mixing/terminals/*/ticket', async (route) => {
+      await held
+      await route.continue()
+    })
+    await openAgent(page, 'claude-code')
+    await expect(box).toBeDisabled()
+    await expect(box).toHaveAttribute('placeholder', 'Write to Claude…')
+    answer()
+    await expect(box).toBeEnabled()
+
+    // The server says this person only watches.
+    await page.routeWebSocket(/\/ws\/terminal/, (ws) => {
+      const server = ws.connectToServer()
+      server.onMessage((message) =>
+        ws.send(
+          typeof message === 'string'
+            ? message.replace('"canInput":true', '"canInput":false')
+            : message,
+        ),
+      )
+    })
+    await page.reload()
+    await expect(box).toHaveAttribute('placeholder', /an administrator writes/)
+    await expect(box).toBeDisabled()
+  })
+
   test('Codex answers through its app server, and its approvals are Allow and Deny', async ({
     page,
   }) => {
