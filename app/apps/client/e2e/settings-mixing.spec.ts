@@ -223,7 +223,26 @@ test.describe('Settings › Mixing', () => {
     await allow.click()
     await expect(allow).toBeChecked()
     await expect(page.getByTestId('hostfx-manage-plugins')).toBeVisible()
+
+    // The list of plug-ins, read again, may answer that they are off before the switch does.
+    let answer = () => {}
+    const isListRead = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route('**/api/mixing/tools/host_fx_settings', async (route) => {
+      if (route.request().postDataJSON()?.pluginsAllowed === undefined)
+        await isListRead
+      await route.continue()
+    })
+    const listed = page.waitForResponse(
+      async (response) =>
+        response.url().endsWith('/host_fx_plugins') &&
+        !(await response.json()).data.allowed,
+    )
     await allow.click()
+    await listed
+    await expect(page.getByTestId('mixing-settings-effects')).toBeVisible()
+    answer()
     await expect(allow).not.toBeChecked()
     await expect(page.getByTestId('hostfx-manage-plugins')).toHaveCount(0)
   })

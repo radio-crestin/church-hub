@@ -26,7 +26,7 @@ export function PluginSettings() {
   const ours = catalog.data?.plugins.filter((plugin) => plugin.removable) ?? []
   // A standard folder that isn't on this computer says nothing: only the ones there, Church Hub's and those added.
   const shownFolders =
-    catalog.data?.folders.filter((f) => f.exists || f.own || !f.standard) ?? []
+    catalog.data?.folders?.filter((f) => f.exists || f.own || !f.standard) ?? []
 
   return (
     <SettingsSection

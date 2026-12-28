@@ -345,6 +345,11 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       )
       expect(read.canAllow).toBe(false)
       await tool(view, 'host_fx_settings', { pluginsAllowed: true }, 403)
+      // Nor beside it, through the settings API: not even an administrator.
+      const beside = await request.post('/api/settings/app_settings', {
+        data: { key: 'mixing_hostfx', value: '{"pluginsAllowed":true}' },
+      })
+      expect(beside.status()).toBe(403)
 
       await tool(request, 'host_fx_settings', { pluginsAllowed: true })
       const listed = await tool<{
