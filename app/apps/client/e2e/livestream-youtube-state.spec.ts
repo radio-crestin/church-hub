@@ -19,7 +19,9 @@ import { openSocket } from './helpers/open-socket'
 /**
  * T-419: the Live Stream page says how the video does on YouTube, by
  * YouTube's own word: its link shows from the start, but it is called live,
- * and the link ready, only once YouTube says viewers can watch it. YouTube and OBS are local stand-ins.
+ * and the link ready, only once YouTube says viewers can watch it. The section
+ * is always there: without a link it shows that one is waited for. YouTube and
+ * OBS are local stand-ins.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -38,6 +40,15 @@ const notReady = () => page.getByTestId('broadcast-link-not-ready')
 const open = () =>
   page.getByRole('button', { name: /^(Open on YouTube|Deschide pe YouTube)$/ })
 const button = () => page.getByTestId('stream-button')
+const waitsForLink = () => page.getByTestId('broadcast-link-loading')
+
+/** No livestream: the section stays, with no link and nothing to open. */
+async function showsNoVideo() {
+  await expect(status()).toHaveAttribute('data-state', 'idle')
+  await expect(waitsForLink()).toBeVisible()
+  await expect(link()).toHaveCount(0)
+  await expect(open()).toBeDisabled()
+}
 
 /** YouTube says `video`; the page shows `state`, and the link ready or not. */
 async function shows(
@@ -48,7 +59,8 @@ async function shows(
   youtube.video = video
   await expect(status()).toHaveAttribute('data-state', state)
   await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
-  await expect(open()).toBeVisible()
+  await expect(open()).toBeEnabled()
+  await expect(waitsForLink()).toHaveCount(0)
   await expect(notReady()).toHaveCount(ready ? 0 : 1)
   // The button says "Live" only while YouTube does.
   const label = button().getByText('Live', { exact: true })
@@ -115,12 +127,13 @@ test.afterAll(async () => {
 test('the page follows the video from its start on YouTube', async () => {
   youtube.video = { lifeCycleStatus: 'ready', streamStatus: 'ready' }
   await page.goto('/livestream')
+  await showsNoVideo()
   await button().click()
   // The link is there, beside the countdown, before the video starts.
-  const starting = page.getByTestId('stream-start-countdown').locator('..')
-  await expect(starting.getByTestId('broadcast-link')).toContainText(
-    `https://youtu.be/${CREATED_BROADCAST_ID}`,
-  )
+  await expect(page.getByTestId('stream-start-countdown')).toBeVisible()
+  await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
+  await expect(notReady()).toBeVisible()
+  await expect(button()).toHaveAttribute('data-state', 'starting')
   await expect(button()).toHaveAttribute('data-state', 'live', {
     timeout: 30_000,
   })
@@ -165,8 +178,7 @@ test('a page opened mid-stream hears the state too', async () => {
 test('once stopped, the page is clear and YouTube is asked no more', async () => {
   await button().click()
   await expect(button()).toHaveAttribute('data-state', 'idle')
-  await expect(status()).toHaveCount(0)
-  await expect(link()).toHaveCount(0)
+  await showsNoVideo()
   await isAskedNoMore()
 })
 

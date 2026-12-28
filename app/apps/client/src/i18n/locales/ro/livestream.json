@@ -76,16 +76,26 @@
       "message": "Dacă oprești acum, transmisiunea nu va începe.",
       "confirm": "Oprește transmisiunea",
       "cancel": "Continuă"
-    }
+    },
+    "notLiveYet": "Nu e live încă",
+    "checkingYouTube": "Se verifică pe YouTube…",
+    "stoppingHint": "Durează câteva secunde."
   },
   "broadcast": {
     "loading": "Se încarcă detaliile transmisiunii…",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
     "openOnYouTube": "Deschide pe YouTube",
-    "linkNotReady": "Linkul nu e gata încă. Se poate urmări când transmisiunea e live.",
+    "linkNotReady": "nu e gata încă",
     "openStudio": "Deschide YouTube Studio",
+    "link": "Linkul transmisiunii",
+    "linkAfterStart": "Linkul apare aici după ce pornești.",
+    "linkComing": "Se pregătește linkul…",
+    "noLink": "Fără link pe YouTube",
     "youtube": {
+      "idle": "Nicio transmisiune acum",
+      "notConnected": "YouTube nu e conectat. Conectează-l ca să ai un link.",
+      "webOnly": "Transmisiunea asta nu e pe YouTube.",
       "waiting": "YouTube pregătește transmisiunea…",
       "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
       "live": "Live pe YouTube",

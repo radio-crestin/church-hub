@@ -2,19 +2,24 @@ import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsStatusDot } from '~/features/settings'
-import type { YouTubeVideoState } from '../../types'
+import type { YouTubeSectionState } from './useYouTubeSection'
 
 const LABELS = {
+  loading: 'broadcast.loading',
+  idle: 'broadcast.youtube.idle',
+  stopping: 'stream.stopping',
+  'not-connected': 'broadcast.youtube.notConnected',
+  'web-only': 'broadcast.youtube.webOnly',
   waiting: 'broadcast.youtube.waiting',
   'needs-go-live': 'broadcast.youtube.needsGoLive',
   live: 'broadcast.youtube.live',
   'no-signal': 'broadcast.youtube.noSignal',
   ended: 'broadcast.youtube.ended',
   unknown: 'broadcast.youtube.unknown',
-} as const satisfies Record<YouTubeVideoState, string>
+} as const satisfies Record<YouTubeSectionState, string>
 
 /** The states the operator has something to do about. */
-const WARNINGS = new Set<YouTubeVideoState>([
+const WARNINGS = new Set<YouTubeSectionState>([
   'needs-go-live',
   'no-signal',
   'ended',
@@ -24,7 +29,7 @@ const WARNINGS = new Set<YouTubeVideoState>([
 export function YouTubeVideoStatusLine({
   state,
 }: {
-  state: YouTubeVideoState
+  state: YouTubeSectionState
 }) {
   const { t } = useTranslation('livestream')
   return (
@@ -32,7 +37,7 @@ export function YouTubeVideoStatusLine({
       role="status"
       data-testid="youtube-video-status"
       data-state={state}
-      className="flex min-w-0 flex-1 items-start gap-2 text-sm font-medium text-fg"
+      className="mt-0.5 flex items-start gap-2 text-sm text-fg-body"
     >
       <span className="flex h-5 items-center">
         {WARNINGS.has(state) ? (
