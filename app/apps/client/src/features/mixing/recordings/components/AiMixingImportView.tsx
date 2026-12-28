@@ -42,6 +42,7 @@ export function AiMixingImportView({
   const chosen = news.filter((r) => !left.has(r.id))
   const bytes = chosen.reduce((sum, r) => sum + r.bytes, 0)
   const fits = bytes <= free
+  const silent = recordings.filter((r) => r.state === 'silent').length
 
   const choose = (id: string, selected: boolean) => {
     const next = new Set(left)
@@ -79,6 +80,14 @@ export function AiMixingImportView({
               }
               className="px-3 max-md:min-h-11"
             />
+          )}
+          {silent > 0 && (
+            <p
+              data-testid="mixing-recordings-ai-mixing-left-out"
+              className="text-sm text-warning"
+            >
+              {t('recordings.aiMixing.leftOut', { count: silent })}
+            </p>
           )}
           <ul
             aria-label={t('recordings.aiMixing.title')}

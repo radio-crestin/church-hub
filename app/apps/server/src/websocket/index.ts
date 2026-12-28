@@ -1944,6 +1944,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'broadcast',
   'signal',
   'recordings',
+  'waveform',
   'rooms',
   'obs_sync',
   'ringout',
@@ -1965,7 +1966,7 @@ export function broadcastMixingChanged(event: MixingEvent) {
     type: 'mixing_changed',
     payload: {
       what: event.type,
-      ...((event.type === 'params' || event.type === 'pages') && {
+      ...('targets' in event && {
         targets: event.targets,
       }),
       updatedAt: Date.now(),

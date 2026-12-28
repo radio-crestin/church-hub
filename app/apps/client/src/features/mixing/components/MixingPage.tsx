@@ -62,9 +62,15 @@ interface MixingPageProps {
   section: SetupSection | undefined
   /** The virtual mixer the address names. */
   mixerId: string | undefined
+  /** The recording open in Recordings. */
+  recording: string | undefined
   onNavigate: (
     view: MixingView,
-    options?: { section?: SetupSection; mixerId?: string },
+    options?: {
+      section?: SetupSection
+      mixerId?: string
+      recording?: string
+    },
   ) => void
 }
 
@@ -148,6 +154,7 @@ export function MixingPage(props: MixingPageProps) {
 function MixingWorkspace({
   view,
   section,
+  recording,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
@@ -283,7 +290,12 @@ function MixingWorkspace({
           {showsVirtual && <BroadcastView key={openMixer.id} />}
           {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
-          {view === 'recordings' && <RecordingsView />}
+          {view === 'recordings' && (
+            <RecordingsView
+              selectedId={recording}
+              onSelect={(id) => onNavigate('recordings', { recording: id })}
+            />
+          )}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (
             <StreamView onBrowse={() => toggle('browser', true)} />

@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { planText } from '../../utils/planText'
 import type { Recording } from '../types'
 
-/** What an imported recording doesn't have (a track whose sound was gone), over its tracks; nothing for a whole one. */
+/** What an imported recording doesn't have (a track whose sound was gone, any sound at all), over its tracks; nothing for a whole one. */
 export function IncompleteText({ recording }: { recording: Recording }) {
   const { t } = useTranslation('mixing')
   const { imported, error, status } = recording
   const lines = [
     ...(imported && status === 'interrupted' && error ? [error] : []),
     ...(imported?.missing ?? []),
+    ...(imported?.silent ? [{ key: 'aiMixingRecordings.silentHere' }] : []),
   ].map((text) => planText(text, t))
   if (lines.length === 0) return null
   return (

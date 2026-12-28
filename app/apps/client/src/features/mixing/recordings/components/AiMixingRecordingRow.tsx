@@ -26,8 +26,13 @@ export function AiMixingRecordingRow({
   const id = useId()
   const { state } = recording
   const lacks = [
-    ...(recording.interrupted ? [t('recordings.aiMixing.interrupted')] : []),
-    ...recording.missing.map((text) => planText(text, t)),
+    ...(recording.noSound ? [planText(recording.noSound, t)] : []),
+    ...(state === 'new' && recording.interrupted
+      ? [t('recordings.aiMixing.interrupted')]
+      : []),
+    ...(state === 'new'
+      ? recording.missing.map((text) => planText(text, t))
+      : []),
   ]
   const facts = [
     formatDateTime(recording.createdAt, i18n.language),
@@ -77,7 +82,7 @@ export function AiMixingRecordingRow({
           <span className="text-xs text-fg-hint tabular-nums">
             {facts.join(' · ')}
           </span>
-          {state === 'new' &&
+          {(state === 'new' || recording.noSound) &&
             lacks.map((line) => (
               <span key={line} className="text-xs text-warning">
                 {line}
