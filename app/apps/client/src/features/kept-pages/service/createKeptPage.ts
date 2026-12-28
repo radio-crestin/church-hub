@@ -38,6 +38,7 @@ export function createKeptPage(router: AnyRouter, open: OpenPage): KeptPage {
     stopFollowingScroll: () => {},
     onLetGo: new Set(),
     playing: [],
+    live: undefined,
     data: null,
     text: null,
   }

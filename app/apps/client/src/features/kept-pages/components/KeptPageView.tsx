@@ -9,9 +9,11 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
+import { presentationStateQueryKey } from '~/features/presentation/hooks/usePresentationState'
 import { EffectEdge } from './EffectEdge'
 import { LayoutEdge } from './LayoutEdge'
 import { KeptPageContext } from '../context/KeptPageContext'
+import { LiveReturnsContext } from '../context/LiveReturnsContext'
 import { hidePage } from '../service/hidePage'
 import { holdQueries } from '../service/holdQueries'
 import { letGoOfPage } from '../service/letGoOfPage'
@@ -21,6 +23,7 @@ import type { KeptPage } from '../types'
 
 interface KeptPageViewProps {
   page: KeptPage
+  liveReturns: number
   /** On screen, as it was left. */
   isShown: boolean
   /** Its effects run: it follows what changes and answers the keys. */
@@ -39,6 +42,7 @@ interface KeptPageViewProps {
  */
 export const KeptPageView = memo(function KeptPageView({
   page,
+  liveReturns,
   isShown,
   isRunning,
   slot,
@@ -64,11 +68,15 @@ export const KeptPageView = memo(function KeptPageView({
             <>
               <EffectEdge
                 onEnd={() => {
-                  if (!page.isLetGo) page.data = holdQueries(client)
+                  if (page.isLetGo) return
+                  page.data = holdQueries(client)
+                  page.live = client.getQueryData(presentationStateQueryKey)
                 }}
               />
               <RouterContextProvider router={page.router}>
-                {children}
+                <LiveReturnsContext.Provider value={liveReturns}>
+                  {children}
+                </LiveReturnsContext.Provider>
               </RouterContextProvider>
               <EffectEdge
                 onStart={() => {

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useRouter, useRouterState } from '@tanstack/react-router'
 import {
   type ReactNode,
@@ -9,6 +10,7 @@ import {
 } from 'react'
 
 import { watchTypedText } from '~/features/app-runtime/service/unsavedText'
+import { presentationStateQueryKey } from '~/features/presentation/hooks/usePresentationState'
 import { KeptPageView } from './KeptPageView'
 import { useIsAnotherUser } from '../hooks/useIsAnotherUser'
 import { useOpenPage } from '../hooks/useOpenPage'
@@ -23,11 +25,13 @@ import { pagesToKeep } from '../utils/pagesToKeep'
  * The app's pages (`children`, the router's outlet, for each). A page the
  * user leaves is hidden, not closed, so going back to it shows it at once as
  * it was left; it does no work until then. The one shown again is painted
- * first and starts its work right after. Another person signing in finds none
- * of them.
+ * first and starts its work right after, unless something else is live by now:
+ * then it runs from its first frame, so it never shows the old slide as live.
+ * Another person signing in finds none of them.
  */
 export function KeptPages({ children }: { children: ReactNode }) {
   const router = useRouter()
+  const client = useQueryClient()
   const open = useOpenPage()
   const address = useRouterState({
     // While another page is on its way, this is already that one's.
@@ -44,6 +48,7 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const next = open
     ? openPage(own, open, {
         limit,
+        live: client.getQueryData(presentationStateQueryKey),
         create: () => createKeptPage(router, open),
       })
     : own
@@ -51,8 +56,9 @@ export function KeptPages({ children }: { children: ReactNode }) {
     setKept(next)
     // Nothing of a page opened for the first time is on screen yet: its
     // effects run with its first paint, as any component's.
-    const isNew = !kept.some(({ page }) => page === next.at(-1)?.page)
-    if (isNew) setRunningId(next.at(-1)?.page.id)
+    const last = next.at(-1)
+    const before = kept.find(({ page }) => page === last?.page)
+    if (before?.liveReturns !== last?.liveReturns) setRunningId(last?.page.id)
   }
 
   const shown = open && next.at(-1)?.page
@@ -70,13 +76,13 @@ export function KeptPages({ children }: { children: ReactNode }) {
   return (
     <>
       <div ref={slot} className="contents" />
-      {next
-        .map(({ page }) => page)
-        .sort((a, b) => a.id - b.id)
-        .map((page) => (
+      {[...next]
+        .sort((a, b) => a.page.id - b.page.id)
+        .map(({ page, liveReturns }) => (
           <KeptPageView
             key={page.id}
             page={page}
+            liveReturns={liveReturns}
             isShown={page.id === shownId}
             isRunning={page.id === shownId && page.id === runningId}
             slot={slot}

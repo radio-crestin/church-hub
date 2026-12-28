@@ -40,6 +40,8 @@ export interface KeptPage {
   onLetGo: Set<() => void>
   /** The backgrounds that were playing when it was left. */
   playing: HTMLVideoElement[]
+  /** What was live when it was left: what it still shows as live. */
+  live: unknown
   /** While it is hidden. */
   data: HeldData | null
   text: HiddenPageText | null
@@ -55,4 +57,6 @@ export interface OpenPage {
 
 export interface KeptEntry extends OpenPage {
   page: KeptPage
+  /** How often it came back to something else live (useLiveReturns). */
+  liveReturns: number
 }
