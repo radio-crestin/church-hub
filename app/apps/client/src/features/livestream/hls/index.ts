@@ -1,5 +1,6 @@
+export { HlsPlayer } from './components/HlsPlayer'
 export { HlsSettingsPage } from './components/HlsSettingsPage'
-export { WatchPageRow } from './components/WatchPageRow'
 export { useHlsSettingsStatus } from './hooks/useHlsSettingsStatus'
 export { HLS_STATUS_KEY } from './hooks/useHlsStatus'
+export { useLiveUpload } from './hooks/useLiveUpload'
 export type { HlsUploadStatus } from './types'

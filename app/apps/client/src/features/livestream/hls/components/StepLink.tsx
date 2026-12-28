@@ -2,8 +2,8 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 
 import { usePermissions } from '~/provider/permissions-provider'
 
-/** To the settings page that puts a row right, for who may open it. */
-export function RowSettingsLink({
+/** To the settings page that does the missing step, for who may open it. */
+export function StepLink({
   to,
   testId,
   children,

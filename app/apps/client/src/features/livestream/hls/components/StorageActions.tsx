@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StorageRequestDialog } from '~/features/church-videos'
 import { Button } from '~/ui/button/Button'
-import { RowSettingsLink } from './RowSettingsLink'
+import { StepLink } from './StepLink'
 
 /**
  * A church with nowhere to put its videos adds its own S3 storage, or asks
@@ -15,9 +15,9 @@ export function StorageActions({ canRequest }: { canRequest: boolean }) {
 
   return (
     <>
-      <RowSettingsLink to="/settings/livestream/hls" testId="watch-add-storage">
+      <StepLink to="/settings/livestream/hls" testId="watch-add-storage">
         {t('watch.storageLink')}
-      </RowSettingsLink>
+      </StepLink>
       {canRequest && (
         <Button
           type="button"

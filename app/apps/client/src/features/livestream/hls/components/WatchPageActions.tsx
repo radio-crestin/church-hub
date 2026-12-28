@@ -3,17 +3,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EmbedDialog } from '~/features/church-videos'
-import { LinkField } from '../../components/stream-panel/LinkField'
-import { RowIconButton } from '../../components/stream-panel/RowIconButton'
+import { PanelIconButton } from '../../components/stream-panel/PanelIconButton'
 import { openExternalUrl } from '../../utils/openInBrowser'
 
-/** A livestream's watch page: its address to copy, open or embed. */
-export function WatchPageLink({
+/** Opens a livestream's watch page, or puts it on a website; dimmed with none. */
+export function WatchPageActions({
   url,
   title,
 }: {
   /** `<web app>/live/<id>`. */
-  url: string
+  url: string | null
   /** The livestream's title, for the embed code; its church's page names it otherwise. */
   title?: string
 }) {
@@ -21,26 +20,19 @@ export function WatchPageLink({
   const [embeds, setEmbeds] = useState(false)
   return (
     <>
-      <LinkField
-        url={url}
-        onCopy={() => navigator.clipboard.writeText(url)}
-        copyLabel={t('copyLink')}
-        tooltip={t('watch.liveHint')}
-        testId="watch-url"
-      />
-      <RowIconButton
+      <PanelIconButton
         icon={ExternalLink}
         label={t('open')}
-        onClick={() => void openExternalUrl(url)}
+        onClick={url ? () => void openExternalUrl(url) : undefined}
         testId="watch-open"
       />
-      <RowIconButton
+      <PanelIconButton
         icon={Code}
         label={t('embed.button')}
-        onClick={() => setEmbeds(true)}
+        onClick={url ? () => setEmbeds(true) : undefined}
         testId="watch-embed"
       />
-      {embeds && (
+      {url && embeds && (
         <EmbedDialog
           title={title ?? t('watch.title')}
           embedUrl={url.replace('/live/', '/embed/')}

@@ -85,20 +85,18 @@
   },
   "watch": {
     "title": "Pagina de vizionare",
-    "liveHint": "Oricine are această adresă poate privi, acum și după ce se încheie transmisiunea.",
     "lastHint": "Ultima transmisiune",
-    "nextHint": "Următoarea transmisiune își primește adresa aici.",
     "allVideos": "Toate videourile",
     "cloud": "Conectează biserica la Church Hub Cloud, iar fiecare transmisiune va avea propria pagină de vizionare.",
     "cloudLink": "Conectează la cloud",
-    "storage": "Are nevoie de un loc pentru fișierele video.",
+    "storage": "Pagina de vizionare are nevoie de un loc pentru fișierele video.",
     "storageLink": "Adaugă spațiu S3",
     "requestStorage": "Cere spațiu",
-    "source": "OBS trebuie să transmită prin Church Hub.",
+    "source": "Pentru playerul HLS, OBS trebuie să transmită prin Church Hub. Transmisiunea ajunge în continuare și pe YouTube.",
     "sourceLink": "Configurează OBS",
     "listed": "În așteptare: oricine poate vedea lista fișierelor tale. Oprește listarea publică și păstrează citirea publică.",
     "listedLink": "Deschide setările de stocare",
-    "cloudNeeded": "Are nevoie de Church Hub Cloud."
+    "cloudNeeded": "Pagina de vizionare are nevoie de Church Hub Cloud."
   },
   "storageRequest": {
     "title": "Cere spațiu pentru videouri",

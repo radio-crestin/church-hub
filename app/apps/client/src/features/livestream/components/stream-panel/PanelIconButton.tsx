@@ -2,8 +2,8 @@ import type { ComponentType } from 'react'
 
 import { Button } from '~/ui/button/Button'
 
-/** What else can be done with a row's link; dimmed while there is none. */
-export function RowIconButton({
+/** What else can be done with the player's link; dimmed while there is none. */
+export function PanelIconButton({
   icon: Icon,
   label,
   onClick,

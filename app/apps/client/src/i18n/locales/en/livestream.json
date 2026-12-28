@@ -88,7 +88,7 @@
     "openOnYouTube": "Open on YouTube",
     "linkNotReady": "Link not ready yet",
     "openStudio": "Open YouTube Studio",
-    "linkAfterStart": "It shows here after you start.",
+    "linkAfterStart": "The link shows here after you start.",
     "linkComing": "Getting the link…",
     "noLink": "No YouTube link",
     "youtube": {
@@ -595,7 +595,10 @@
       "behind": "{{seconds}} s behind",
       "upToDate": "Up to date",
       "lastError": "Last error: {{error}}",
-      "copyLink": "Copy HLS link"
+      "copyLink": "Copy HLS link",
+      "failing": "The upload has a problem.",
+      "details": "Details",
+      "noPage": "No watch page yet"
     }
   },
   "youtubeConnection": {
@@ -610,5 +613,27 @@
     "stop": "stop the livestream before changing the source",
     "failed": "no confirmation from the church computer",
     "invalid": "check the source settings"
+  },
+  "player": {
+    "label": "Link to share",
+    "hls": "HLS player",
+    "hasProblem": "It has a problem",
+    "onlyHls": "This livestream has no watch page. Its HLS link is for a video player."
+  },
+  "message": {
+    "label": "Message to share",
+    "edit": "Edit message",
+    "title": "Message to share",
+    "hint": "Church Hub fills in the day, the date and the link for each livestream. You copy the message; it’s never sent by itself.",
+    "text": "Your message",
+    "places": {
+      "day": "Add day",
+      "date": "Add date",
+      "link": "Add link"
+    },
+    "useDefault": "Use default",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveFailed": "Couldn’t save the message ({{error}}). Try again."
   }
 }

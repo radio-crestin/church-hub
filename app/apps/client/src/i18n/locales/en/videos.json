@@ -85,20 +85,18 @@
   },
   "watch": {
     "title": "Watch page",
-    "liveHint": "Anyone with this address can watch, now and after the livestream ends.",
     "lastHint": "Your last livestream",
-    "nextHint": "Your next livestream gets its address here.",
     "allVideos": "All videos",
     "cloud": "Connect your church to Church Hub Cloud to give each livestream its own watch page.",
     "cloudLink": "Connect to the cloud",
-    "storage": "It needs a place for the video files.",
+    "storage": "The watch page needs a place for the video files.",
     "storageLink": "Add S3 storage",
     "requestStorage": "Request storage",
-    "source": "It needs OBS to send through Church Hub.",
+    "source": "The HLS player needs OBS to send its video through Church Hub. It still goes to YouTube.",
     "sourceLink": "Set up OBS",
     "listed": "On hold: anyone can list your storage’s files. Turn off public listing there and keep public reads.",
     "listedLink": "Open the storage settings",
-    "cloudNeeded": "It needs Church Hub Cloud."
+    "cloudNeeded": "The watch page needs Church Hub Cloud."
   },
   "storageRequest": {
     "title": "Request video storage",

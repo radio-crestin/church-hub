@@ -88,7 +88,7 @@
     "openOnYouTube": "Deschide pe YouTube",
     "linkNotReady": "Linkul nu e gata încă",
     "openStudio": "Deschide YouTube Studio",
-    "linkAfterStart": "Apare aici după ce pornești.",
+    "linkAfterStart": "Linkul apare aici după ce pornești.",
     "linkComing": "Se pregătește linkul…",
     "noLink": "Fără link pe YouTube",
     "youtube": {
@@ -598,7 +598,10 @@
       "behind": "{{seconds}} s în urmă",
       "upToDate": "Încărcare la zi",
       "lastError": "Ultima eroare: {{error}}",
-      "copyLink": "Copiază linkul HLS"
+      "copyLink": "Copiază linkul HLS",
+      "failing": "Încărcarea are o problemă.",
+      "details": "Detalii",
+      "noPage": "Fără pagină de vizionare încă"
     }
   },
   "youtubeConnection": {
@@ -613,5 +616,27 @@
     "stop": "oprește transmisiunea live înainte de a schimba sursa",
     "failed": "nicio confirmare de la calculatorul bisericii",
     "invalid": "verifică setările sursei"
+  },
+  "player": {
+    "label": "Linkul de trimis",
+    "hls": "Player HLS",
+    "hasProblem": "Are o problemă",
+    "onlyHls": "Transmisiunea asta nu are pagină de vizionare. Linkul HLS e pentru un player video."
+  },
+  "message": {
+    "label": "Mesajul de trimis",
+    "edit": "Editează mesajul",
+    "title": "Mesajul de trimis",
+    "hint": "Church Hub completează ziua, data și linkul la fiecare transmisiune. Tu copiezi mesajul; nu se trimite niciodată singur.",
+    "text": "Mesajul tău",
+    "places": {
+      "day": "Adaugă ziua",
+      "date": "Adaugă data",
+      "link": "Adaugă linkul"
+    },
+    "useDefault": "Folosește mesajul implicit",
+    "cancel": "Anulează",
+    "save": "Salvează",
+    "saveFailed": "Nu s-a putut salva mesajul ({{error}}). Încearcă din nou."
   }
 }

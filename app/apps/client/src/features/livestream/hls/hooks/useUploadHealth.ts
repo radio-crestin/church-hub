@@ -8,8 +8,18 @@ export function useUploadHealth(status: HlsUploadStatus) {
   const uploaded = t('hls.live.uploaded', { count: status.segmentsUploaded })
 
   if (status.lastError) {
-    const words = t('hls.live.lastError', { error: status.lastError })
-    return { tone: 'error', words, details: words } as const
+    return {
+      tone: 'error',
+      words: t('hls.live.failing'),
+      details: t('hls.live.lastError', { error: status.lastError }),
+    } as const
+  }
+  if (status.watchProblem) {
+    return {
+      tone: 'error',
+      words: t('hls.live.noPage'),
+      details: uploaded,
+    } as const
   }
   if (status.state === 'finishing') {
     return {

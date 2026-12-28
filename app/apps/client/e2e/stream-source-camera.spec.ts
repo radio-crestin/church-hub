@@ -123,11 +123,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   await page
     .getByRole('button', { name: /^(Start livestream|Pornește transmisiunea)/ })
     .click()
-  const status = page.getByTestId('stream-source-status')
-  await expect(status).toHaveAttribute('data-receiving', 'true', {
-    timeout: 60_000,
-  })
-  await expect(status).toHaveAttribute('data-youtube', 'true')
+  await expect
+    .poll(engine, { timeout: 60_000 })
+    .toMatchObject({ receiving: true, youtube: true })
   // A page opened mid-stream shows it live too, with no OBS to say so.
   const later = await context.newPage()
   await later.goto('/livestream')
@@ -164,9 +162,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   await page
     .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
-  await expect(status).toHaveAttribute('data-receiving', 'false', {
-    timeout: 30_000,
-  })
+  await expect
+    .poll(engine, { timeout: 30_000 })
+    .toMatchObject({ running: false })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
   expect(
     youtube.requests.some(

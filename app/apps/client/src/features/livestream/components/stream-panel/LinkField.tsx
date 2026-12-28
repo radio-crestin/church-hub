@@ -1,36 +1,23 @@
+import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { LINK_FIELD } from './linkFieldClass'
-import { CheckIcon, CopyIcon } from '../youtube-video/videoIcons'
-
-interface LinkFieldProps {
-  url: string
-  /** Puts it, or the message that shares it, on the clipboard. */
-  onCopy: () => Promise<void>
-  copyLabel: string
-  tooltip?: string
-  /** The words that say something about it. */
-  describedBy?: string
-  testId: string
-}
-
-/** A link to give away: a press copies it. */
+/** A link alone, with no message for it: a press copies it. */
 export function LinkField({
   url,
-  onCopy,
   copyLabel,
-  tooltip,
-  describedBy,
   testId,
-}: LinkFieldProps) {
+}: {
+  url: string
+  copyLabel: string
+  testId: string
+}) {
   const { t } = useTranslation('livestream')
   const [copied, setCopied] = useState(false)
-  const Icon = copied ? CheckIcon : CopyIcon
-  const [, scheme = '', address = url] = url.match(/^(https?:\/\/)(.*)$/) ?? []
+  const Icon = copied ? Check : Copy
 
   const copy = async () => {
-    await onCopy()
+    await navigator.clipboard.writeText(url)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -39,16 +26,12 @@ export function LinkField({
     <button
       type="button"
       data-testid={`${testId}-copy`}
-      data-link
-      aria-describedby={describedBy}
-      data-tooltip-side="top"
-      data-tooltip={copied ? t('broadcast.copied') : (tooltip ?? copyLabel)}
+      data-tooltip={copied ? t('broadcast.copied') : copyLabel}
       onClick={copy}
-      className={`${LINK_FIELD} cursor-pointer text-left text-fg-body transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
+      className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-field px-2.5 text-left text-sm text-fg-body transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus touch:h-11"
     >
       <span data-testid={testId} className="min-w-0 flex-1 truncate">
-        <span className="sr-only">{scheme}</span>
-        {address}
+        {url}
       </span>
       <span aria-live="polite" className="sr-only">
         {copied ? t('broadcast.copied') : copyLabel}
