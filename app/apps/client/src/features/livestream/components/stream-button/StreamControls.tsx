@@ -98,10 +98,13 @@ export function StreamControls() {
         data-state={state}
         aria-label={t(STREAM_BUTTON_LABELS[state])}
         aria-describedby={detailId}
-        className={`relative flex h-36 w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-stream-fill px-4 text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white enabled:hover:bg-stream-fill-hover disabled:cursor-not-allowed lg:h-52 xl:h-44 ${isLocked ? 'opacity-50' : ''}`}
+        className="relative flex h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-stream-fill px-4 pt-5 text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white enabled:hover:bg-stream-fill-hover disabled:cursor-not-allowed xl:h-44"
       >
-        <StreamStateIcon state={icon} />
-        <span className="mt-2 text-xl font-semibold lg:text-2xl">
+        {/* Locked, only these dim: the line under them says what to do. */}
+        <span
+          className={`flex flex-col items-center gap-2 text-xl font-semibold lg:text-2xl ${isLocked ? 'opacity-50' : ''}`}
+        >
+          <StreamStateIcon state={icon} />
           {t(STREAM_BUTTON_LABELS[state])}
         </span>
         <StreamButtonDetail

@@ -25,7 +25,8 @@ function liveDetail(
 
 /**
  * The line under the button's name: what the livestream does now, or what it
- * waits for. A start shows its steps, its countdown and how far it is.
+ * waits for. A start shows its steps, its countdown and how far it is. It has
+ * room for two lines, so the icon and the name above it stay put.
  */
 export function StreamButtonDetail({
   id,
@@ -60,7 +61,7 @@ export function StreamButtonDetail({
             ? 'stream-start-countdown'
             : 'stream-button-detail'
         }
-        className="mt-1 min-h-6 text-sm font-medium tabular-nums lg:text-base"
+        className="mt-1 h-10 text-sm font-medium tabular-nums lg:h-12 lg:text-base"
       >
         {words}
       </span>

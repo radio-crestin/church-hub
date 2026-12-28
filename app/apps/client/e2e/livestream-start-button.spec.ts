@@ -237,6 +237,7 @@ test('on a computer the button is big, on the right and below the settings', asy
 for (const [device, viewport] of [
   ['computer', { width: 1366, height: 768 }],
   ['phone', { width: 390, height: 844 }],
+  ['small phone', { width: 320, height: 568 }],
 ] as const) {
   test(`whatever the livestream does, nothing on the page moves (${device})`, async ({
     page,
@@ -257,10 +258,16 @@ for (const [device, viewport] of [
         ].map((part) => part.boundingBox()),
       )
     const before = await places()
+    // The button and YouTube's section are of one size, on every screen.
+    expect(before[1]?.width).toBeCloseTo(before[0]?.width ?? 0, 0)
+    expect(before[1]?.height).toBe(before[0]?.height)
+    const icon = () => button.locator('svg').first().boundingBox()
+    const iconAt = await icon()
     const stays = async (state: string, videoState: string) => {
       await expect(button).toHaveAttribute('data-state', state)
       await expect(video).toHaveAttribute('data-state', videoState)
       expect(await places()).toEqual(before)
+      expect(await icon()).toEqual(iconAt)
       // What YouTube says fits above the link.
       const words = await video.boundingBox()
       const label = await page
@@ -302,6 +309,34 @@ for (const [device, viewport] of [
     stopped()
     await expect(page.getByTestId('hls-live-status')).toHaveCount(0)
     await stays('idle', 'idle')
+
+    // A start that failed, with the longest words it can have.
+    progress('error', {
+      problem: {
+        kind: 'capture',
+        device: 'camera',
+        reason: 'busy',
+        name: 'Cam Link 4K',
+        usedBy: null,
+      },
+    })
+    const error = page.getByTestId('stream-start-error')
+    await expect(error).toBeVisible()
+    const [buttonAt, sectionAt, , scenesAt] = before
+    expect(await button.boundingBox()).toEqual(buttonAt)
+    expect(await page.getByTestId('youtube-section').boundingBox()).toEqual(
+      sectionAt,
+    )
+    expect(await scenes.boundingBox()).toEqual(scenesAt)
+    const words = await error.boundingBox()
+    expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
+      scenesAt?.y ?? 0,
+    )
+    // It hides nothing YouTube says.
+    const said = await video.boundingBox()
+    expect(words?.y).toBeGreaterThanOrEqual(
+      (said?.y ?? 0) + (said?.height ?? 0),
+    )
   })
 }
 
