@@ -144,10 +144,16 @@ test.describe
     })
 
     test('the offer stands where the projector is shown, once on every page, and moves nothing on it', async ({
-      page,
+      browser,
     }) => {
       await showSong(1)
       await crash()
+      // Signed in, and already asked about usage data, whose question would
+      // cover the page's corner.
+      const context = await browser.newContext({
+        storageState: await api.storageState(),
+      })
+      const page = await context.newPage()
       const song = `/songs/${songId}`
       const program = `/schedules/${programId}`
       const offered = page
@@ -158,25 +164,30 @@ test.describe
       const pageArea = page.locator('[data-page-area]')
       const box = async (of: Locator) => (await of.boundingBox())!
 
-      /** `offered` lies wholly in `place`, and its button can be pressed. */
+      /** The one offer lies wholly in `place`, and its button can be pressed. */
       async function expectIn(place: Locator) {
-        await expect(offered).toHaveCount(1)
-        await offered.getByTestId('interrupted-slide-resume').click({
-          trial: true,
-        })
-        const inner = await box(offered)
-        const outer = await box(place)
-        expect(inner.x).toBeGreaterThanOrEqual(outer.x)
-        expect(inner.y).toBeGreaterThanOrEqual(outer.y)
-        expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
-        expect(inner.y + inner.height).toBeLessThanOrEqual(
-          outer.y + outer.height,
-        )
+        await expect(async () => {
+          await expect(offered).toHaveCount(1)
+          const inner = await box(offered)
+          const outer = await box(place)
+          expect(inner.x).toBeGreaterThanOrEqual(outer.x)
+          expect(inner.y).toBeGreaterThanOrEqual(outer.y)
+          expect(inner.x + inner.width).toBeLessThanOrEqual(
+            outer.x + outer.width,
+          )
+          expect(inner.y + inner.height).toBeLessThanOrEqual(
+            outer.y + outer.height,
+          )
+        }).toPass()
+        await offered
+          .getByTestId('interrupted-slide-resume')
+          .click({ trial: true })
       }
 
       for (const [width, height] of [
         [1440, 900],
         [1100, 720],
+        [820, 1180],
       ]) {
         await test.step(`a ${width} px window`, async () => {
           await page.setViewportSize({ width, height })
@@ -228,6 +239,7 @@ test.describe
           expect(await box(pageArea)).toMatchObject({ x, y })
         }
       })
+      await context.close()
     })
 
     test('a program step: it goes on with the next step, from its page', async ({
