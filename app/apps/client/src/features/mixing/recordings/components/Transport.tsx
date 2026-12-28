@@ -1,6 +1,5 @@
 import {
   AlignStartVertical,
-  Flag,
   Pause,
   Play,
   Square,
@@ -10,9 +9,11 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
+import { AddMarkerButton } from './AddMarkerButton'
 import { LiveClock } from './LiveClock'
 import { SectionControls } from './SectionControls'
 import type { AddMarker } from '../hooks/useAddMarker'
+import type { NoteMenu } from '../hooks/useNoteMenu'
 import type { Player } from '../hooks/usePlayer'
 import type { TimelineView } from '../hooks/useTimelineView'
 import { formatDuration } from '../utils/formatDuration'
@@ -25,8 +26,8 @@ interface TransportProps {
   blocked: string | null
   /** The timeline below: its zoom, and how much of it is on screen. */
   view: Pick<TimelineView, 'zoomIn' | 'zoomOut' | 'visibleMs'>
-  /** Puts a marker at the playhead; absent for who may only look. */
-  marker?: AddMarker
+  /** Adds a marker or a note at the playhead; absent for who may only look. */
+  addNotes?: { marker: AddMarker; noteMenu: NoteMenu }
   /** Line up two mics: open, and how to open or close it; absent while it can't be read. */
   align?: { open: boolean; onToggle: () => void }
 }
@@ -41,7 +42,7 @@ export function Transport({
   durationMs,
   blocked,
   view,
-  marker,
+  addNotes,
   align,
 }: TransportProps) {
   const { t } = useTranslation('mixing')
@@ -92,16 +93,8 @@ export function Transport({
         <span className="text-fg-hint"> / {formatDuration(durationMs)}</span>
       </span>
       <SectionControls player={player} visibleMs={view.visibleMs} />
-      {marker && (
-        <HeaderIconButton
-          label={t('changes.addMarker')}
-          tooltip={t('recordings.info.marker')}
-          disabled={marker.isPending}
-          onClick={() => marker.add(player.positionAt(performance.now()))}
-          data-testid="mixing-recordings-marker"
-        >
-          <Flag strokeWidth={1.5} className="h-4 w-4" />
-        </HeaderIconButton>
+      {addNotes && (
+        <AddMarkerButton {...addNotes} positionAt={player.positionAt} />
       )}
       <HeaderIconButton
         label={t('recordings.player.zoomOut')}

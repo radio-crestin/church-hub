@@ -1471,6 +1471,7 @@
     "notes": {
       "title": "Notes",
       "add": "Add a note",
+      "addEither": "Add a note or a marker",
       "addButton": "Add",
       "addPlaceholder": "Add a note at this moment",
       "menu": "At {{time}}",

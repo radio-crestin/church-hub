@@ -1,19 +1,24 @@
 import type { RecordingNote } from '../types'
 
-/** Notes in time order, those closer than `apartMs` to the first of them together: their dots would cover each other. */
+export interface NoteGroup {
+  /** Where its dot goes, in px of the timeline. */
+  x: number
+  notes: RecordingNote[]
+}
+
+/** The notes from left to right by where their dots go (`xOf`), those nearer than `apartPx` to the first of them together: their dots would cover each other. */
 export function groupNotes(
   notes: RecordingNote[],
-  apartMs: number,
-): RecordingNote[][] {
+  xOf: (note: RecordingNote) => number,
+  apartPx: number,
+): NoteGroup[] {
+  const groups: NoteGroup[] = []
   const inOrder = [...notes].sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0))
-  const groups: RecordingNote[][] = []
   for (const note of inOrder) {
+    const x = xOf(note)
     const group = groups.at(-1)
-    if (group && (note.atMs ?? 0) - (group[0]?.atMs ?? 0) < apartMs) {
-      group.push(note)
-    } else {
-      groups.push([note])
-    }
+    if (group && x - group.x < apartPx) group.notes.push(note)
+    else groups.push({ x, notes: [note] })
   }
   return groups
 }

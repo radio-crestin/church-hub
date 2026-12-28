@@ -9,10 +9,11 @@ interface NoteRowProps {
   note: RecordingNote
   tracks: RecordingTrack[]
   canEdit: boolean
-  editing: boolean
-  onEditing: (on: boolean) => void
+  /** Its text while it is being changed; else null. */
+  draft: string | null
+  onDraft: (text: string) => void
+  onKeep: () => void
   onSeek: (ms: number) => void
-  onSave: (text: string) => void
   onDelete: () => void
 }
 
@@ -21,21 +22,15 @@ export function NoteRow({
   note,
   tracks,
   canEdit,
-  editing,
-  onEditing,
+  draft,
+  onDraft,
+  onKeep,
   onSeek,
-  onSave,
   onDelete,
 }: NoteRowProps) {
   const { t } = useTranslation('mixing')
   const { atMs, marker, text } = note
   const { time, track, author } = noteFacts(note, tracks, t)
-  const save = (typed: string) => {
-    const clean = typed.trim()
-    // Only a marker may have no note: its name is still there.
-    if (clean !== text && (clean || marker)) onSave(clean)
-    onEditing(false)
-  }
   return (
     <li
       data-testid={`mixing-recordings-note-${note.id}`}
@@ -58,11 +53,11 @@ export function NoteRow({
         <span className="min-w-0 flex-1 truncate">
           {track} · {author}
         </span>
-        {canEdit && !editing && (
+        {canEdit && draft === null && (
           <span className="flex shrink-0">
             <HeaderIconButton
               label={t('recordings.notes.edit')}
-              onClick={() => onEditing(true)}
+              onClick={() => onDraft(text)}
             >
               <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
             </HeaderIconButton>
@@ -88,14 +83,15 @@ export function NoteRow({
           </span>
         </span>
       )}
-      {editing ? (
+      {draft !== null ? (
         <input
           autoFocus
-          defaultValue={text}
+          value={draft}
           aria-label={t('recordings.notes.edit')}
-          onBlur={(e) => save(e.target.value)}
+          onChange={(e) => onDraft(e.target.value)}
+          onBlur={onKeep}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') save(e.currentTarget.value)
+            if (e.key === 'Enter') onKeep()
           }}
           className="h-9 w-full min-w-0 rounded-[10px] bg-field px-3 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:h-11 max-md:text-base"
         />

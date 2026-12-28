@@ -1,5 +1,5 @@
 import { LocateFixed } from 'lucide-react'
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LaneHeader } from './LaneHeader'
@@ -9,10 +9,9 @@ import { NoteDot } from './NoteDot'
 import { Playhead } from './Playhead'
 import { SectionShade } from './SectionShade'
 import { TimeRuler } from './TimeRuler'
-import type { AddMarker } from '../hooks/useAddMarker'
 import type { NoteActions } from '../hooks/useNoteActions'
 import { useNoteDots } from '../hooks/useNoteDots'
-import { useNoteMenu } from '../hooks/useNoteMenu'
+import type { NoteMenu } from '../hooks/useNoteMenu'
 import type { Player } from '../hooks/usePlayer'
 import { useSectionDrag } from '../hooks/useSectionDrag'
 import type { TimelineView } from '../hooks/useTimelineView'
@@ -31,9 +30,11 @@ interface TimelineProps {
   waveform: RecordingWaveform | undefined
   /** Channel choices for a lane: number and name. */
   channels: { value: number; label: string }[]
-  marker: AddMarker
+  /** What the time runs across, for `noteMenu`: as wide as the timeline. */
+  area: RefObject<HTMLDivElement | null>
+  noteMenu: NoteMenu
   noteActions: NoteActions
-  /** May add, change and delete notes and markers. */
+  /** May change and delete notes and markers. */
   canEdit: boolean
 }
 
@@ -52,7 +53,8 @@ export function Timeline({
   headers,
   waveform,
   channels,
-  marker,
+  area,
+  noteMenu,
   noteActions,
   canEdit,
 }: TimelineProps) {
@@ -65,15 +67,6 @@ export function Timeline({
     onSection: (section, edge) => setLoop(section, !edge || loopOn),
   })
   const section = drag.draft ?? loop
-  const area = useRef<HTMLDivElement>(null)
-  const noteMenu = useNoteMenu({
-    recording,
-    durationMs,
-    area,
-    positionAt: player.positionAt,
-    marker,
-    canEdit,
-  })
   const dots = useNoteDots({
     recording,
     actions: noteActions,

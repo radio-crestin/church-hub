@@ -800,6 +800,22 @@ test('a note is a dot on the timeline: pointed at it says the note, pressed it c
     )
   })
 
+  await test.step('while one is being changed, a press on another one of the dot is not lost', async () => {
+    await dots.nth(1).click()
+    const [first, second] = ['Sermon starts', 'Mic swapped'].map((text) =>
+      notes.getByRole('listitem').filter({ hasText: text }),
+    )
+    await first!.getByRole('button', { name: 'Edit note' }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' now')
+    await second!.getByRole('button', { name: 'Edit note' }).click()
+    await expect(notes.getByRole('textbox')).toHaveValue('Mic swapped')
+    await expect(notes).toContainText('Sermon starts now')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(notes).toHaveCount(0)
+  })
+
   await test.step('deleted one by one; the last one takes the dot with it', async () => {
     await dots.nth(1).click()
     await expect(notes.getByRole('listitem')).toHaveCount(2)
@@ -829,7 +845,9 @@ test('on a phone a tap on a dot opens its note, inside the screen, and two close
   await dropNotes(request)
   await addNote(request, 'First', LONG_MS * 0.4)
   await addNote(request, 'Second', LONG_MS * 0.4 + LONG_MS * 0.12)
-  await addNote(request, 'At the end', LONG_MS)
+  // Past the end, as an agent may put it: one dot, at the end.
+  await addNote(request, 'At the end', LONG_MS + 5000)
+  await addNote(request, 'After it', LONG_MS * 2)
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 390, height: 844 },
@@ -839,10 +857,10 @@ test('on a phone a tap on a dot opens its note, inside the screen, and two close
   const phone = await context.newPage()
   await openRecording(phone, LONG)
   const notes = phone.getByTestId('mixing-recordings-notes')
-  for (const text of ['First', 'Second', 'At the end']) {
-    await ruler(phone)
-      .getByRole('button', { name: new RegExp(text) })
-      .tap()
+  const dots = ruler(phone).getByRole('button')
+  await expect(dots).toHaveCount(3)
+  for (const [i, text] of ['First', 'Second', 'After it'].entries()) {
+    await dots.nth(i).tap()
     await expect(notes).toContainText(text)
     const box = (await notes.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)
@@ -906,6 +924,19 @@ test('from the keyboard the menu is about the playhead, and on a phone a long pr
     .toEqual(['Too loud'])
   const [note] = await notesOf(request)
   expect(Math.abs(note!.atMs - LONG_MS / 2)).toBeLessThan(5000)
+
+  // Nothing says that by touch, so a button offers the same at the playhead.
+  await phone.getByRole('button', { name: 'Add a note or a marker' }).tap()
+  await expect(menuRow(phone, 'marker')).toBeVisible()
+  await menuRow(phone, 'note').tap()
+  await phone.keyboard.type('At the start')
+  await phone.keyboard.press('Enter')
+  await expect
+    .poll(
+      async () =>
+        (await notesOf(request)).map(({ text, atMs }) => [text, atMs])[0],
+    )
+    .toEqual(['At the start', 0])
   await context.close()
   await dropNotes(request)
 })
@@ -1100,6 +1131,33 @@ test('gone back to, Recordings is as it was left: the view, the place chosen and
     await page.keyboard.press('Escape')
     await expect(noteHere(page)).toHaveCount(0)
     expect(await notesOf(request)).toEqual([])
+  })
+
+  await test.step('a press on another page keeps the note, and leaves no field behind', async () => {
+    const box = (await timeline(page).boundingBox())!
+    await page.mouse.click(box.x + box.width - 200, box.y + 80, {
+      button: 'right',
+    })
+    await menuRow(page, 'note').click()
+    await page.keyboard.type('Sermon starts')
+    // Saved only once the page is gone.
+    let save = () => {}
+    const left = new Promise<void>((resolve) => {
+      save = resolve
+    })
+    await page.route('**/recording_note_add', async (route) => {
+      await left
+      await route.continue()
+    })
+    await page.getByTestId('sidebar-link-songs').click()
+    await expect(page.getByTestId('mixing-recordings')).toHaveCount(0)
+    save()
+    await expect.poll(async () => (await notesOf(request)).length).toBe(1)
+    await page.goBack()
+    await expect(ruler(page).getByRole('button')).toHaveCount(1)
+    await expect(noteHere(page)).toHaveCount(0)
+    await page.unroute('**/recording_note_add')
+    await dropNotes(request)
   })
   await tool(request, 'playback_stop')
 

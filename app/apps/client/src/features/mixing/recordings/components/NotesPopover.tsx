@@ -17,7 +17,11 @@ interface NotesPopoverProps {
   onClose: () => void
 }
 
-/** The notes of a dot, each changed and deleted in place. Escape leaves the text being changed as it was, then closes. */
+/**
+ * The notes of a dot, each changed and deleted in place. A text being changed
+ * is kept by Enter and by a press anywhere else; Escape leaves it as it was,
+ * and the next one closes.
+ */
 export function NotesPopover({
   notes,
   tracks,
@@ -29,7 +33,8 @@ export function NotesPopover({
 }: NotesPopoverProps) {
   const { t } = useTranslation('mixing')
   const panel = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState<{ id: string; text: string } | null>(null)
+  const isChanging = draft !== null
   const [point] = useState(() => {
     const { left, bottom } = dot.getBoundingClientRect()
     return { x: left - 12, y: bottom + 8 }
@@ -37,17 +42,26 @@ export function NotesPopover({
 
   // The keys go to the notes as they open, and back to them once a text is changed.
   useLayoutEffect(() => {
-    if (editing === null) panel.current?.focus()
-  }, [editing])
+    if (!isChanging) panel.current?.focus()
+  }, [isChanging])
 
+  const keepDraft = () => {
+    if (!draft) return
+    const note = notes.find(({ id }) => id === draft.id)
+    const text = draft.text.trim()
+    // Only a marker may have no note: its name is still there.
+    if (note && text !== note.text && (text || note.marker)) {
+      actions.save(note.id, text)
+    }
+    setDraft(null)
+  }
   const onEscape = () => {
-    if (editing !== null) return setEditing(null)
+    if (draft) return setDraft(null)
     onClose()
     dot.focus()
   }
   const onPressOutside = (event: PointerEvent) => {
-    // A text being changed is kept: its field saves as it loses the keys.
-    if (editing !== null) (document.activeElement as HTMLElement | null)?.blur()
+    keepDraft()
     // A dot opens or closes its own.
     if (!(event.target as Element).closest('[data-note-dot]')) onClose()
   }
@@ -61,18 +75,32 @@ export function NotesPopover({
       onEscape={onEscape}
       onPressOutside={onPressOutside}
     >
-      <ul className="flex flex-col gap-3">
+      <ul
+        className="flex flex-col gap-3"
+        // The field keeps the keys while a button is pressed: closing it then
+        // would move the button from under the pointer.
+        onMouseDown={(event) => {
+          if ((event.target as Element).closest('button'))
+            event.preventDefault()
+        }}
+      >
         {notes.map((note) => (
           <NoteRow
             key={note.id}
             note={note}
             tracks={tracks}
             canEdit={canEdit}
-            editing={editing === note.id}
-            onEditing={(on) => setEditing(on ? note.id : null)}
+            draft={draft?.id === note.id ? draft.text : null}
+            onDraft={(text) => {
+              if (draft?.id !== note.id) keepDraft()
+              setDraft({ id: note.id, text })
+            }}
+            onKeep={keepDraft}
             onSeek={onSeek}
-            onSave={(text) => actions.save(note.id, text)}
-            onDelete={() => actions.remove(note.id)}
+            onDelete={() => {
+              keepDraft()
+              actions.remove(note.id)
+            }}
           />
         ))}
       </ul>

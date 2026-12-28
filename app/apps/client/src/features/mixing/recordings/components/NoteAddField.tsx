@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { ToolError } from './ToolError'
-import { useRecordingAction } from '../hooks/useRecordingAction'
+import { useNoteAdd } from '../hooks/useNoteAdd'
 
 interface NoteAddFieldProps {
   recordingId: string
@@ -28,26 +28,20 @@ export function NoteAddField({
 }: NoteAddFieldProps) {
   const { t } = useTranslation('mixing')
   const [text, setText] = useState('')
-  const add = useRecordingAction<object>('recording_note_add')
-  const submit = (event: React.FormEvent) => {
+  const { add, isPending, error } = useNoteAdd()
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     const clean = text.trim()
-    if (!clean || add.isPending) return
-    add.mutate(
-      {
-        recordingId,
-        text: clean,
-        by: 'user',
-        track,
-        ...(atMs && { atMs: Math.round(atMs()) }),
-      },
-      {
-        onSuccess: () => {
-          setText('')
-          onAdded?.()
-        },
-      },
-    )
+    if (!clean || isPending) return
+    const added = await add({
+      recordingId,
+      text: clean,
+      track,
+      ...(atMs && { atMs: Math.round(atMs()) }),
+    })
+    if (!added) return
+    setText('')
+    onAdded?.()
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-1">
@@ -64,13 +58,13 @@ export function NoteAddField({
           type="submit"
           size="sm"
           variant="secondary"
-          disabled={!text.trim() || add.isPending}
+          disabled={!text.trim() || isPending}
           className="h-9 max-md:h-11"
         >
           {t('recordings.notes.addButton')}
         </Button>
       </div>
-      <ToolError error={add.error} />
+      <ToolError error={error} />
     </form>
   )
 }

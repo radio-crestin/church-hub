@@ -9,6 +9,7 @@ import { Transport } from './Transport'
 import { WaveformStatus } from './WaveformStatus'
 import { useAddMarker } from '../hooks/useAddMarker'
 import { useNoteActions } from '../hooks/useNoteActions'
+import { useNoteMenu } from '../hooks/useNoteMenu'
 import { usePlayer } from '../hooks/usePlayer'
 import { useRecordingWaveform } from '../hooks/useRecordingWaveform'
 import { useShowWhenOpened } from '../hooks/useShowWhenOpened'
@@ -41,7 +42,6 @@ export function PlayerPanel({
 }: PlayerPanelProps) {
   const { t } = useTranslation('mixing')
   const player = usePlayer(recording, playing)
-  const marker = useAddMarker(recording)
   const noteActions = useNoteActions(recording.id)
   const panel = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
@@ -57,6 +57,16 @@ export function PlayerPanel({
     scroller,
     headers,
     area: panel,
+  })
+  const marker = useAddMarker(recording)
+  const area = useRef<HTMLDivElement>(null)
+  const noteMenu = useNoteMenu({
+    recording,
+    durationMs,
+    area,
+    positionAt: player.positionAt,
+    marker,
+    canEdit: canControl,
   })
   const blocked = finished ? playBlocked : t('recordings.player.notFinished')
   const [aligning, setAligning] = useState(false)
@@ -85,7 +95,7 @@ export function PlayerPanel({
         durationMs={recording.durationMs}
         blocked={blocked}
         view={view}
-        marker={canControl ? marker : undefined}
+        addNotes={canControl ? { marker, noteMenu } : undefined}
         align={
           canAlign
             ? { open: aligning, onToggle: () => setAligning(!aligning) }
@@ -121,7 +131,8 @@ export function PlayerPanel({
         headers={headers}
         waveform={waveform.data}
         channels={channels}
-        marker={marker}
+        area={area}
+        noteMenu={noteMenu}
         noteActions={noteActions}
         canEdit={canControl}
       />

@@ -2,7 +2,7 @@ import { Flag, StickyNote } from 'lucide-react'
 import { type RefObject, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
+import { type ContextMenuItem, type MenuPoint, useContextMenu } from '~/ui/menu'
 import type { AddMarker } from './useAddMarker'
 import { type NotePlace, NotePopover } from '../components/NotePopover'
 import type { Recording, RecordingTrack } from '../types'
@@ -41,8 +41,8 @@ export function useNoteMenu({
   const menu = useContextMenu('mixing-recordings-note-menu')
   const [place, setPlace] = useState<NotePlace | null>(null)
 
-  const triggerProps = (track: RecordingTrack | null) =>
-    menu.triggerProps((point, pointer) => {
+  const content =
+    (track: RecordingTrack | null) => (point: MenuPoint, pointer: boolean) => {
       const atMs =
         pointer && area.current
           ? timeAtX(point.x, area.current, durationMs)
@@ -82,7 +82,14 @@ export function useNoteMenu({
         items: canEdit ? items : [],
         label: t('recordings.notes.menu', { time }),
       }
-    })
+    }
+  const triggerProps = (track: RecordingTrack | null) =>
+    menu.triggerProps(content(track))
+  /** Under a button, about the playhead's moment. */
+  const openUnder = (button: HTMLElement) => {
+    const { left, bottom } = button.getBoundingClientRect()
+    menu.openFor(button, content(null)({ x: left, y: bottom }, false))
+  }
 
   const element = (
     <>
@@ -96,9 +103,8 @@ export function useNoteMenu({
       )}
     </>
   )
-  return { triggerProps, element }
+  return { triggerProps, openUnder, element }
 }
 
-export type NoteMenuTrigger = ReturnType<
-  ReturnType<typeof useNoteMenu>['triggerProps']
->
+export type NoteMenu = ReturnType<typeof useNoteMenu>
+export type NoteMenuTrigger = ReturnType<NoteMenu['triggerProps']>

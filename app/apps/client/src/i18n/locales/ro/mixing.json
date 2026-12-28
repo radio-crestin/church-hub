@@ -1495,6 +1495,7 @@
     "notes": {
       "title": "Notițe",
       "add": "Adaugă o notiță",
+      "addEither": "Adaugă o notiță sau un marcaj",
       "addButton": "Adaugă",
       "addPlaceholder": "Adaugă o notiță în acest moment",
       "menu": "La {{time}}",
