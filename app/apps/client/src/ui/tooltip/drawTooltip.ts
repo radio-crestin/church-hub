@@ -1,5 +1,6 @@
 import { type FoundTooltip, labelOf } from './findTooltip'
 import { placeTooltip, type TooltipSide } from './placeTooltip'
+import { visibleRect } from './visibleRect'
 
 const TOOLTIP_ID = 'app-tooltip'
 
@@ -54,7 +55,7 @@ export function drawTooltip({ anchor, text }: FoundTooltip): DrawnTooltip {
     const side = (sideFrom?.dataset.tooltipSide as TooltipSide) ?? 'bottom'
     const placement = placeTooltip(
       side,
-      anchor.getBoundingClientRect(),
+      visibleRect(anchor),
       { width, height },
       { width: window.innerWidth, height: window.innerHeight },
     )
