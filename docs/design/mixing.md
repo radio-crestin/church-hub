@@ -41,10 +41,10 @@ The control bar is the top row, always visible, and holds what would else take a
 - **Undo and Redo:** at hand whichever panes are open.
 - **Copy and Paste:** the selected channel's settings, onto another of its kind.
 - **The panes' names:** Browser, Detail, Changes, Agent, grey while open; a press opens or closes one. Only those the view has a use for.
-- **Agent activity:** a small "AI is mixing" indicator while an agent session has changes in flight. It is grey and doesn't pulse; clicking it opens that session.
+- **Agent activity:** "AI is mixing" while an agent session has changes in flight, where there is room for the words; else a dot on Agent's name. It is grey and doesn't pulse; clicking it opens that session.
 - **More:** a menu, with names, for what is used now and then: the sound on this device and Arrange panels, and whatever the bar has no room for.
 
-**When it doesn't all fit** (`utils/arrangeBar.ts` measures it, whatever the language or the mixer's name): Copy and Paste go in More first; then the view's tabs take a second row; then Undo and Redo, and at last the panes' names, go in More. Nothing is in both places. What comes by itself ("AI is mixing", Clear solo) never moves the tabs to another row: the faders would jump under a hand.
+**When it doesn't all fit** (`utils/arrangeBar.ts` measures it, whatever the language or the mixer's name): Copy and Paste go in More first; then the view's tabs take a second row; then Undo and Redo, and at last the panes' names, go in More. Nothing is in both places. What comes by itself never moves the faders, as they would jump under a hand: Clear solo keeps the tabs where they are, and an agent at work moves nothing. A mute group that is on puts an orange dot on Groups, seen from every tab.
 
 On a phone the mixer and its configuration (under the title "Mixing") are in the page's top bar, and all the rest under its ⋯ menu, Undo, Redo, Copy and Paste too; the control bar has two rows, the views and the view's own tabs, each of which scrolls sideways.
 

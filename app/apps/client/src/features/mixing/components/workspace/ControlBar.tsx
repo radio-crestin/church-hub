@@ -7,6 +7,7 @@ import { MixingMenu } from './MixingMenu'
 import { PaneButtons } from './PaneButtons'
 import { useBarArrangement } from './useBarArrangement'
 import { ViewSwitcher } from './ViewSwitcher'
+import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { ConfigurationPicker } from '../../mixers/components/ConfigurationPicker'
@@ -59,11 +60,18 @@ export function ControlBar({
   const { toggle } = useMixingPanes()
   // Who only watches has nothing to undo.
   const { canControl } = useMixingConsole()
+  const agentIsMixing = useAgentIsMixing()
   const barRef = useRef<HTMLDivElement>(null)
   // The terminals' tabs take all the room the rest leaves them.
   const tabsGrow = view === 'agents'
-  const { viewsAbove, tabsBelow, showsHistory, showsClipboard, showsPanes } =
-    useBarArrangement(barRef, !isPhone, tabsGrow)
+  const {
+    viewsAbove,
+    tabsBelow,
+    showsHistory,
+    showsClipboard,
+    showsPanes,
+    showsAgent,
+  } = useBarArrangement(barRef, !isPhone, tabsGrow)
   return (
     <div
       ref={barRef}
@@ -103,7 +111,7 @@ export function ControlBar({
       />
       <div className="ml-auto flex shrink-0 items-center gap-2 max-md:w-full max-md:has-[>:first-child>:empty]:hidden">
         <div
-          data-bar-part="notices"
+          data-bar-part="tools"
           className="flex shrink-0 items-center gap-1 max-md:w-full"
         >
           <div
@@ -111,10 +119,14 @@ export function ControlBar({
             data-testid="mixing-control-bar-tools"
             className="flex items-center gap-1 empty:hidden max-md:w-full"
           />
-          {!isPhone && <AgentActivity onOpen={() => toggle('agent', true)} />}
         </div>
         {!isPhone && (
           <>
+            {agentIsMixing && (
+              <div data-bar-part="agent" className={partLook(showsAgent)}>
+                <AgentActivity onOpen={() => toggle('agent', true)} />
+              </div>
+            )}
             {!tabsGrow && canControl && (
               <div data-bar-part="history" className={partLook(showsHistory)}>
                 <HistoryButtons />
@@ -135,7 +147,10 @@ export function ControlBar({
                   aria-hidden="true"
                   className={`mr-1 h-5 w-px ${showsHistory ? 'bg-line' : ''}`}
                 />
-                <PaneButtons hidden={hiddenPanes} />
+                <PaneButtons
+                  hidden={hiddenPanes}
+                  marksAgent={agentIsMixing && !showsAgent}
+                />
               </div>
             )}
             <div data-bar-part="more" className="flex shrink-0">
@@ -147,6 +162,8 @@ export function ControlBar({
                   history: !tabsGrow && canControl && showsHistory,
                   clipboard: showsClipboard,
                   panes: showsPanes,
+                  // In words, or as a mark on its panel's name.
+                  agent: showsAgent || (isWide && showsPanes),
                 }}
               />
             </div>

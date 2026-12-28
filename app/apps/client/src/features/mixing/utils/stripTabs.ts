@@ -33,3 +33,11 @@ export function tabGroups(
 export function stripTabsOf(groups: StripGroupDef[]): StripTab[] {
   return STRIP_TABS.filter((tab) => tabGroups(groups, tab).length > 0)
 }
+
+/** The tab open on this console: the chosen one, or the whole desk where it has no such strips. */
+export function openStripTab(
+  groups: StripGroupDef[],
+  chosen: StripTab,
+): StripTab {
+  return stripTabsOf(groups).includes(chosen) ? chosen : 'all'
+}

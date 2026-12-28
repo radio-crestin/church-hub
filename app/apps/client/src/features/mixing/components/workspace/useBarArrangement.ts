@@ -21,6 +21,7 @@ const ONE_ROW: BarArrangement = {
   showsHistory: true,
   showsClipboard: true,
   showsPanes: true,
+  showsAgent: true,
 }
 
 const isSame = (a: BarArrangement, b: BarArrangement) =>
@@ -47,6 +48,8 @@ export function useBarArrangement(
       ...bar.querySelectorAll<HTMLElement>('[data-bar-part]'),
     ]
     const measure = () => {
+      // A page kept while another is shown has no size.
+      if (bar.clientWidth === 0) return
       const { paddingLeft, paddingRight } = getComputedStyle(bar)
       const widths: BarWidths = {
         bar:
@@ -57,7 +60,8 @@ export function useBarArrangement(
         mixer: 0,
         views: 0,
         tabs: tabsGrow ? GROWING_TABS + GAP : 0,
-        notices: 0,
+        tools: 0,
+        agent: 0,
         history: 0,
         clipboard: 0,
         panes: 0,

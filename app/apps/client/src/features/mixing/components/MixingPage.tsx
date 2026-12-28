@@ -54,7 +54,7 @@ import { allStrips } from '../utils/allStrips'
 import { mixerGroups } from '../utils/mixerGroups'
 import { stripTabSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
-import { tabGroups } from '../utils/stripTabs'
+import { openStripTab, tabGroups } from '../utils/stripTabs'
 import { stripTarget } from '../utils/stripTarget'
 import { targetLabel } from '../utils/targetLabel'
 
@@ -220,11 +220,10 @@ function MixingWorkspace({
     (step: number) => {
       if (!mix) return
       // On the console's desk, along the strips its tab shows.
+      const groups = mixerGroups(mix)
+      const shown = tabGroups(groups, openStripTab(groups, stripTab))
       const strips = showsDesk
-        ? [
-            ...tabGroups(mixerGroups(mix), stripTab).flatMap((g) => g.strips),
-            mix.main,
-          ]
+        ? [...shown.flatMap((group) => group.strips), mix.main]
         : allStrips(mix)
       const index = strips.findIndex(
         (strip) => mixTargetKey(stripTarget(strip)) === selectedKey,

@@ -7,6 +7,8 @@ interface BarButtonProps {
   tooltip: string
   /** Its name for a screen reader, when the one in the bar says too little. */
   label?: string
+  /** What a screen reader says after the name. */
+  description?: string
   /** On or off, for one that stays pressed. */
   pressed?: boolean
   disabled?: boolean
@@ -19,6 +21,7 @@ export function BarButton({
   children,
   tooltip,
   label,
+  description,
   pressed,
   disabled,
   onClick,
@@ -28,6 +31,7 @@ export function BarButton({
     <button
       type="button"
       aria-label={label}
+      aria-description={description}
       aria-pressed={pressed}
       data-tooltip={tooltip}
       disabled={disabled}

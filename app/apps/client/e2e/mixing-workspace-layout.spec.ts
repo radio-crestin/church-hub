@@ -257,27 +257,33 @@ test.describe('Mixing: the panes as a workspace', () => {
     }
   })
 
-  test('the faders are where they were while the agent mixes, at every width', async ({
+  test('the faders and Undo stay where they are while the agent mixes, at every width', async ({
     page,
     context,
     request,
   }) => {
-    /** Where the first fader is at each width, "AI is mixing" shown or not. */
-    const faders = async (tab: Page, isMixing: boolean) => {
+    /** Where they are at each width, the agent at work or not. */
+    const places = async (tab: Page, isMixing: boolean) => {
       await tab.goto('/mixing?view=mixer')
-      const places: Record<number, unknown> = {}
+      // In words where there is room, else as a mark on Agent: never both.
+      const said = tab
+        .getByTestId('mixing-agent-activity')
+        .or(tab.getByTestId('mixing-agent-mark'))
+        .filter({ visible: true })
+      const found: Record<number, unknown> = {}
       for (const width of [1920, 1440, 1366, 1280]) {
         await tab.setViewportSize({ width, height: 800 })
-        await expect(tab.getByTestId('mixing-agent-activity')).toHaveCount(
-          isMixing ? 1 : 0,
-        )
-        places[width] = await boxOf(tab, 'mixing-strip-ch/01-fader')
+        await expect(said, `${width}`).toHaveCount(isMixing ? 1 : 0)
+        found[width] = [
+          await boxOf(tab, 'mixing-strip-ch/01-fader'),
+          await boxOf(tab, 'mixing-undo'),
+        ]
       }
-      return places
+      return found
     }
     // Later than any change an earlier test made as the agent.
     await page.clock.install({ time: Date.now() + 10 * 60_000 })
-    const before = await faders(page, false)
+    const before = await places(page, false)
     const res = await request.post('/api/mixing/test/apply-tracked', {
       data: {
         source: 'ai',
@@ -291,7 +297,7 @@ test.describe('Mixing: the panes as a workspace', () => {
       },
     })
     expect(res.ok()).toBe(true)
-    expect(await faders(await context.newPage(), true)).toEqual(before)
+    expect(await places(await context.newPage(), true)).toEqual(before)
   })
 
   test('Changes resized from its divider keeps its width after a reload', async ({

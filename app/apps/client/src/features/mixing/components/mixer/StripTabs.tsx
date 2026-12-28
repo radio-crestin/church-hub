@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { StripTab } from '../../utils/stripTabs'
+import { BarMark } from '../workspace/BarMark'
 
 interface StripTabsProps {
   tabs: StripTab[]
@@ -70,13 +71,8 @@ export function StripTabs({
         >
           <span className="relative">
             {t(`mixer.tabs.${tab}`)}
-            {/* In the corner: it takes no width, so the bar never moves for it. */}
             {tab === 'groups' && muting && (
-              <span
-                aria-hidden="true"
-                data-testid="mixing-muting-mark"
-                className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-warning"
-              />
+              <BarMark className="bg-warning" testId="mixing-muting-mark" />
             )}
           </span>
         </button>

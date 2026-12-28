@@ -16,7 +16,7 @@ import type { MixState, MixStrip } from '../../types'
 import { mixerGroups } from '../../utils/mixerGroups'
 import { stripSizeSetting, stripTabSetting } from '../../utils/mixingSettings'
 import { spillGroups } from '../../utils/spillGroups'
-import { stripTabsOf, tabGroups } from '../../utils/stripTabs'
+import { openStripTab, stripTabsOf, tabGroups } from '../../utils/stripTabs'
 import { ConsoleGate } from '../ConsoleGate'
 import type { StripSize } from '../strip/ChannelStrip'
 import { StripDesk } from '../strip/StripDesk'
@@ -95,8 +95,7 @@ function MixerDesk({
   const spilledDca = mix.dcas.find((strip) => strip.number === spilled)
   const muteGroups = useMuteGroups()
   const groups = mixerGroups(mix)
-  const tabs = stripTabsOf(groups)
-  const tab = tabs.includes(chosenTab) ? chosenTab : 'all'
+  const tab = openStripTab(groups, chosenTab)
   const shown = spilledDca
     ? spillGroups(groups, spilledDca.number)
     : tabGroups(groups, tab)
@@ -115,7 +114,7 @@ function MixerDesk({
       {/* In the control bar, so the strips keep the height a row of them took. */}
       <ControlBarPortal place="tabs">
         <StripTabs
-          tabs={tabs}
+          tabs={stripTabsOf(groups)}
           value={spilledDca ? null : tab}
           onChange={(next) => {
             setSpilled(null)

@@ -7,8 +7,10 @@ export interface BarWidths {
   views: number
   /** The view's own tabs and buttons. */
   tabs: number
-  /** What comes and goes by itself: "AI is mixing", Clear solo. */
-  notices: number
+  /** What the view adds for a while: Clear solo. */
+  tools: number
+  /** "AI is mixing", which comes and goes by itself. */
+  agent: number
   /** Undo and Redo. */
   history: number
   /** Copy and Paste. */
@@ -27,14 +29,16 @@ export interface BarArrangement {
   showsHistory: boolean
   showsClipboard: boolean
   showsPanes: boolean
+  /** Not shown in words: a mark on the Agent panel's name. */
+  showsAgent: boolean
 }
 
 /**
  * What the bar shows at its width: one row for as long as the view's tabs
  * and Undo fit beside the mixer and the panels. What doesn't fit is in More:
- * Copy and Paste first, then Undo and Redo, the panels at the last. A notice
- * never moves the tabs to another row: the faders would jump while someone
- * holds one. `tabsGrow`: the tabs take what room is left and are never
+ * Copy and Paste first, then Undo and Redo, the panels at the last. Clear
+ * solo never moves the tabs to another row, as the faders would jump while
+ * someone holds one, and an agent at work moves nothing at all. `tabsGrow`: the tabs take what room is left and are never
  * under the rest (the terminals'); `tabs` is then the least they need.
  */
 export function arrangeBar(
@@ -48,13 +52,15 @@ export function arrangeBar(
   const showsPanes = panes + (tabsGrow ? tabs : 0) <= beside
   const withPanes = beside - (showsPanes ? panes : 0)
   const tabsBelow = !tabsGrow && tabs + history > withPanes
-  const left = withPanes - (tabsBelow ? 0 : tabs) - widths.notices
+  const left = withPanes - (tabsBelow ? 0 : tabs) - widths.tools
   const showsHistory = history <= left
+  const showsClipboard = showsHistory && history + clipboard <= left
   return {
     viewsAbove,
     tabsBelow,
     showsHistory,
-    showsClipboard: showsHistory && history + clipboard <= left,
+    showsClipboard,
     showsPanes,
+    showsAgent: showsClipboard && history + clipboard + widths.agent <= left,
   }
 }

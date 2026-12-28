@@ -28,14 +28,19 @@ interface MixingMenuProps {
   /** The panes this view has no use for, on a wide screen. */
   hiddenPanes?: ReadonlySet<MixingPane>
   /** What the control bar shows itself, by name; not given on a phone, where it is all here. */
-  inBar?: { history: boolean; clipboard: boolean; panes: boolean }
+  inBar?: {
+    history: boolean
+    clipboard: boolean
+    panes: boolean
+    agent: boolean
+  }
 }
 
 /**
  * What is needed now and then in Mixing, in one menu, each by its name:
  * Monitor audio, the panels' places, and what the control bar has no room
- * for (undo and redo, Copy and Paste, the panels' names). Narrower, where
- * the panes are tabs, which tabs there are; on a phone, the agent at work.
+ * for (undo and redo, Copy and Paste, the panels' names, the agent at work).
+ * Narrower, where the panes are tabs, which tabs there are.
  */
 export function MixingMenu({
   showsStrips,
@@ -107,7 +112,7 @@ export function MixingMenu({
       },
     )
   }
-  if (isPhone && agentIsMixing) {
+  if (agentIsMixing && !inBar?.agent) {
     items.unshift({
       id: 'agent-activity',
       label: t('bar.agentMixing'),
