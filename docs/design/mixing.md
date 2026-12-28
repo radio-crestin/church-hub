@@ -164,7 +164,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Safety rules show where they act:** a blocked change shows its reason on its line in the Changes pane, never as a toast that disappears. The preacher's channel, which agents and automation can't mute or turn down, is marked nowhere else on the Mixing pages.
 
 ## Phones
-The Mixing views are a row of tabs under the control bar (and a submenu in the menu), and under them the current view and its panes are tabs of their own (44px high):
+The Mixing views are the control bar's first row of tabs (and a submenu in the menu), the view's own tabs and buttons its second; under the bar the current view and its panes are tabs of their own (44px high):
 - the browser
 - the Detail pane: one device at a time, swiped sideways
 - Changes
