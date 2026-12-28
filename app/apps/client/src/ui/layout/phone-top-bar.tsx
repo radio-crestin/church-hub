@@ -3,8 +3,7 @@ import { createContext, type ReactNode, useContext } from 'react'
 import { ChurchPcStatus } from '~/features/app-runtime'
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { InPhoneTopBarContext } from './in-phone-top-bar'
-import { PhoneMenuButton } from './phone-menu-button'
-import { usePhoneTopBarMount } from './usePhoneTopBarMount'
+import { PhoneMenuButton, PhoneMenuContext } from './phone-menu-button'
 
 /**
  * Where the phone layout puts the page's top bar (see PhoneTopBar): above the
@@ -46,7 +45,7 @@ export function PhoneTopBar({
   standalone = false,
 }: PhoneTopBarProps) {
   const slot = useContext(PhoneTopBarSlotContext)
-  usePhoneTopBarMount(!standalone)
+  const onBarMount = useContext(PhoneMenuContext)?.onBarMount
   if (!slot) return null
   return createPagePortal(
     <InPhoneTopBarContext.Provider value>
@@ -83,5 +82,7 @@ export function PhoneTopBar({
       </header>
     </InPhoneTopBarContext.Provider>,
     slot,
+    // Told before the first paint, so the layout's own bar never flashes in.
+    standalone ? undefined : onBarMount,
   )
 }

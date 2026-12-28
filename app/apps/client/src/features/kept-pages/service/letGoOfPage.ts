@@ -1,4 +1,5 @@
 import { leftPages } from './leftPages'
+import { takePortalAway } from './placePortal'
 import type { KeptPage } from '../types'
 
 /** Frees all that a page no longer kept still holds. */
@@ -10,7 +11,7 @@ export function letGoOfPage(page: KeptPage): void {
   page.text?.release()
   for (const free of page.onLetGo) free()
   page.onLetGo.clear()
-  for (const box of page.portals.keys()) box.remove()
+  for (const [box, place] of page.portals) takePortalAway(box, place)
   page.portals.clear()
   page.scrolled.clear()
   page.playing = []

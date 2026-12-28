@@ -1,5 +1,6 @@
 import { holdHiddenPage } from '~/features/app-runtime/service/unsavedText'
 import { leftPages } from './leftPages'
+import { takePortalAway } from './placePortal'
 import { withoutOpenDialogs } from './withoutOpenDialogs'
 import type { KeptPage } from '../types'
 import { staysInDocument } from '../utils/staysInDocument'
@@ -23,5 +24,5 @@ export function hidePage(page: KeptPage): void {
     for (const media of page.box.querySelectorAll('video')) media.pause()
   })
   // Portals take their boxes away themselves, unless the page never ran.
-  for (const box of page.portals.keys()) box.remove()
+  for (const [box, place] of page.portals) takePortalAway(box, place)
 }

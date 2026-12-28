@@ -7,6 +7,9 @@ export interface PagePortalPlace {
   container: Element | DocumentFragment
   /** Whether the page still renders it: one closed on return goes away. */
   isOpen: boolean
+  /** Told when it is put there, from its page's first frame on; what it returns, when it is taken away. */
+  onPut?: () => () => void
+  onTaken?: () => void
 }
 
 /** The data a hidden page shows, kept in memory for its return. */

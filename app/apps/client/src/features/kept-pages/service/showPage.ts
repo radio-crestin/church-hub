@@ -1,6 +1,7 @@
 import { createLogger } from '~/utils/logger'
 import { followScroll } from './followScroll'
 import { leftPages } from './leftPages'
+import { putPortal } from './placePortal'
 import type { KeptPage } from '../types'
 
 const logger = createLogger('app:kept-pages')
@@ -12,9 +13,7 @@ export function showPage(page: KeptPage, slot: HTMLElement): void {
   // One with a website in it stayed there (hidePage).
   page.box.style.removeProperty('display')
   if (!page.box.isConnected) slot.append(page.box)
-  for (const [box, { container }] of page.portals) {
-    if (!box.isConnected) container.append(box)
-  }
+  for (const [box, place] of page.portals) putPortal(box, place)
 
   const outer = slot.closest('[data-page-scroll]')
   // The pages share it: a page opened for the first time starts at its top.
