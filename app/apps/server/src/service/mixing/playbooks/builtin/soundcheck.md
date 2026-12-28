@@ -64,7 +64,7 @@ Rules for this playbook:
 ### 8. The stream loudness
 **Mixer:** virtual
 **Opens:** stream
-**Agent:** If the service isn't streamed, say so and skip. Otherwise, in Church Hub's virtual mixer, ask the user to watch the stream bus meter in Mixing › Stream while the band plays and then while someone speaks: aim for -17 LUFS integrated with the limiter at -2 dBTP. Speech that sits far below the music online means the stream needs more vocal than the room. `obs_status` confirms OBS receives the mix once.
+**Agent:** If the service isn't streamed, say so and skip. Otherwise, in Church Hub's virtual mixer, ask the user to watch the stream's meter in Mixer, with the stream's mix chosen, while the band plays and then while someone speaks: aim for -17 LUFS integrated with the limiter at -2 dBTP. Speech that sits far below the music online means the stream needs more vocal than the room. `obs_status` confirms OBS receives the mix once.
 **User:** Read the stream loudness meter and listen on headphones to the stream.
 
 ### 9. Save the mix as a scene
