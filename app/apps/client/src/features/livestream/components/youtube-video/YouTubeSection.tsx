@@ -9,8 +9,8 @@ import { Button } from '../../../../ui/button/Button'
 import { openExternalUrl } from '../../utils/openInBrowser'
 
 /**
- * The livestream on YouTube, always on the page and always of the button's
- * size: what YouTube says of the video, and the
+ * The livestream on YouTube, always on the page and always as tall as the
+ * button: what YouTube says of the video, and the
  * link to share, or what the link waits for.
  */
 export function YouTubeSection() {
@@ -21,7 +21,7 @@ export function YouTubeSection() {
     <section
       aria-label="YouTube"
       data-testid="youtube-section"
-      className="flex h-52 min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 xl:h-44"
+      className="flex h-52 min-w-0 flex-col @2xl:flex-1 gap-3 rounded-xl border border-line bg-panel p-4 xl:h-44"
     >
       <div className="min-h-0 flex-1">
         <div className="flex items-center justify-between">

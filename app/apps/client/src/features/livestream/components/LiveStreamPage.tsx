@@ -34,9 +34,11 @@ export function LiveStreamPage() {
 
       {/* Each part has its place and its height, whatever the livestream does:
           nothing under them moves. */}
-      <div className="flex shrink-0 flex-col gap-4 lg:grid lg:grid-cols-2">
-        <StreamControls />
-        <YouTubeSection />
+      <div className="@container shrink-0">
+        <div className="flex flex-col gap-4 @2xl:flex-row-reverse">
+          <StreamControls />
+          <YouTubeSection />
+        </div>
       </div>
       <StreamStatusStrip />
 

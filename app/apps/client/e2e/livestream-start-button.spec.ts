@@ -225,12 +225,12 @@ test('on a computer the button is big, on the right and below the settings', asy
   live(true)
   await expect(button).toHaveAttribute('data-state', 'live')
   expect(await right()).toBe(edge)
-  // YouTube's section is beside it, on its left, and of its size.
+  // YouTube's section is beside it, on its left, as tall and much wider.
   const video = await page.getByTestId('youtube-section').boundingBox()
   const at = await button.boundingBox()
   expect((video?.x ?? 0) + (video?.width ?? 0)).toBeLessThan(at?.x ?? 0)
   expect(video?.y).toBe(at?.y)
-  expect(video?.width).toBeCloseTo(at?.width ?? 0, 0)
+  expect(video?.width).toBeGreaterThan(2 * (at?.width ?? 0))
   expect(video?.height).toBe(at?.height)
 })
 
@@ -258,8 +258,7 @@ for (const [device, viewport] of [
         ].map((part) => part.boundingBox()),
       )
     const before = await places()
-    // The button and YouTube's section are of one size, on every screen.
-    expect(before[1]?.width).toBeCloseTo(before[0]?.width ?? 0, 0)
+    // The button and YouTube's section are equally tall, on every screen.
     expect(before[1]?.height).toBe(before[0]?.height)
     const icon = () => button.locator('svg').first().boundingBox()
     const iconAt = await icon()

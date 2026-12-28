@@ -89,7 +89,7 @@ export function StreamControls() {
   }
 
   return (
-    <div className="lg:order-last">
+    <div className="shrink-0 @2xl:w-80">
       <button
         type="button"
         onClick={handleClick}
