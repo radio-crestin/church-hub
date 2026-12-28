@@ -264,16 +264,16 @@ test.describe('Mixing: the panes as a workspace', () => {
       .toBe(true)
     await page.getByTestId('workspace-done-editing').click()
 
-    // Two columns, two widths: the browser keeps its narrow share and the
-    // view's column takes the rest, out to the page's edge.
+    // Two columns, two widths: the browser stays in the side column, as wide as
+    // it was, and the view's column takes the rest; both reach the page's edge.
     const browser = await boxOf(page, 'mixing-pane-browser')
     const changes = await boxOf(page, 'mixing-pane-changes')
     const view = await boxOf(page, 'mixing-view-panel-console')
     expect(changes.y).toBeGreaterThan(view.y)
     const bar = await boxOf(page, 'mixing-actions-menu')
     const share = browser.width / (browser.width + changes.width)
-    expect(share).toBeGreaterThan(0.18)
-    expect(share).toBeLessThan(0.34)
+    expect(share).toBeGreaterThan(0.25)
+    expect(share).toBeLessThan(0.4)
     expect(browser.x).toBeGreaterThanOrEqual(changes.x + changes.width)
     expect(browser.x + browser.width).toBeGreaterThan(bar.x)
   })

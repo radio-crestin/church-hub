@@ -92,9 +92,9 @@ const PANEL_SHARES: Record<string, number> = {
 }
 
 /**
- * The columns' widths as they are arranged now, with the panes open now: a
- * closed browser gives its share to the others, and Changes moved into the
- * view's column adds none.
+ * The columns' widths as they are arranged now. A column keeps its width
+ * whichever of its panes are open, and Changes moved into the view's column
+ * adds none.
  */
 function columnSizes(columns: WorkspaceColumn[]): string[] {
   const shares = columns.map((column) =>
