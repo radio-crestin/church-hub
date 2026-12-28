@@ -278,6 +278,48 @@ test.describe('Mixing: the panes as a workspace', () => {
     expect(browser.x + browser.width).toBeGreaterThan(bar.x)
   })
 
+  test('an arrangement made while the Browser had its column on the left keeps every move, and a Browser nobody moved opens on the right', async ({
+    page,
+  }) => {
+    const openWith = async (columns: { id: string; panelIds: string[] }[]) => {
+      await page.goto('/mixing?view=mixer')
+      await page.evaluate(
+        ([key, value]) => window.localStorage.setItem(key, value),
+        [LAYOUT_KEY, JSON.stringify({ columns })],
+      )
+      await page.reload()
+      await setMixingPane(page, 'browser', true)
+      return {
+        browser: await boxOf(page, 'mixing-pane-browser'),
+        view: await boxOf(page, 'mixing-view-panel-mixer'),
+        changes: await boxOf(page, 'mixing-pane-changes'),
+      }
+    }
+    const view = { id: 'col-view', panelIds: ['view', 'detail'] }
+
+    // Only Changes was moved, under the agent.
+    const untouched = await openWith([
+      { id: 'col-browser', panelIds: ['browser'] },
+      view,
+      { id: 'col-side', panelIds: ['agent', 'changes'] },
+    ])
+    expect(untouched.browser.x).toBeGreaterThanOrEqual(
+      untouched.view.x + untouched.view.width,
+    )
+    expect(await arrangement(page)).toContainEqual(['view', 'detail'])
+
+    // Changes was put with the Browser on the left: both stay there.
+    const chosen = await openWith([
+      { id: 'col-browser', panelIds: ['browser', 'changes'] },
+      view,
+      { id: 'col-side', panelIds: ['agent'] },
+    ])
+    expect(chosen.browser.x + chosen.browser.width).toBeLessThanOrEqual(
+      chosen.view.x,
+    )
+    expect(chosen.changes.x).toBeLessThan(chosen.view.x)
+  })
+
   test('Settings › Mixing › Layout sets which views open with Changes', async ({
     page,
   }) => {

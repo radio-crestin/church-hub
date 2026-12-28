@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import {
+  useUntouchedColumnMigration,
   Workspace,
   type WorkspaceColumn,
   type WorkspaceLayout,
@@ -79,6 +80,12 @@ const MIXING_LAYOUT: WorkspaceLayout = {
   ],
 }
 
+/** The browser's own column on the left, up to v0.1.119. */
+const FORMER_BROWSER_COLUMN: WorkspaceColumn = {
+  id: 'col-browser',
+  panelIds: ['browser'],
+}
+
 /** Detail opens this tall under the view; the page's minimum height below counts it. */
 const DETAIL_HEIGHT = '22rem'
 
@@ -144,6 +151,7 @@ function MixingWorkspace({
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
+  useUntouchedColumnMigration('mixing', FORMER_BROWSER_COLUMN, MIXING_LAYOUT)
   // The sidebar lists the views beside the page; without it, the control bar does.
   const showViews = !useSidebarShown()
   const {
