@@ -164,7 +164,9 @@ test('a camera streams to YouTube and the local HLS, with no OBS', async ({
   await page
     .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
-  await expect(status).toHaveCount(0, { timeout: 30_000 })
+  await expect(status).toHaveAttribute('data-receiving', 'false', {
+    timeout: 30_000,
+  })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
   expect(
     youtube.requests.some(
