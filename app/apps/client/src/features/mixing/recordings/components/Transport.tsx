@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
 import { LiveClock } from './LiveClock'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { Player } from '../hooks/usePlayer'
 import { formatDuration } from '../utils/formatDuration'
 
@@ -31,11 +30,10 @@ export function Transport({
   const { t } = useTranslation('mixing')
   const playing = player.status === 'playing'
   const disabled = blocked !== null || player.busy
-  const playInfo = useInfo(blocked ?? t('recordings.info.play'))
-  const stopInfo = useInfo(t('recordings.info.stop'))
-  const loopInfo = useInfo(
-    player.loop ? t('recordings.info.loop') : t('recordings.player.loopHint'),
-  )
+  const stopInfo = t('recordings.info.stop')
+  const loopInfo = player.loop
+    ? t('recordings.info.loop')
+    : t('recordings.player.loopHint')
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
       <button
@@ -51,7 +49,6 @@ export function Transport({
             : t('recordings.player.playKey'))
         }
         disabled={disabled}
-        {...playInfo}
         onClick={playing ? player.pause : player.play}
         className={button}
       >
@@ -65,7 +62,7 @@ export function Transport({
         type="button"
         data-testid="mixing-recordings-stop"
         aria-label={t('recordings.player.stop')}
-        {...stopInfo}
+        data-tooltip={stopInfo}
         disabled={player.status === 'stopped' || player.busy}
         onClick={player.stop}
         className={button}
@@ -90,7 +87,7 @@ export function Transport({
         pressed={player.loopOn}
         disabled={!player.loop}
         onClick={player.toggleLoop}
-        {...loopInfo}
+        data-tooltip={loopInfo}
         data-testid="mixing-recordings-loop"
       >
         <Repeat strokeWidth={1.5} className="h-4 w-4" />

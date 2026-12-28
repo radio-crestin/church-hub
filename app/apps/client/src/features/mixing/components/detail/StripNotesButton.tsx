@@ -2,7 +2,7 @@ import { StickyNote } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CountedIconButton } from './CountedIconButton'
+import { CountedButton } from './CountedButton'
 import { StripNotes } from '../../agents/components/notes/StripNotes'
 import { useStripNotes } from '../../agents/hooks/useStripNotes'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
@@ -13,7 +13,7 @@ interface StripNotesButtonProps {
   name: string
 }
 
-/** The strip's sound notes behind an icon with how many there are; they open in a dialog. */
+/** The strip's sound notes behind a button with how many there are; they open in a dialog. */
 export function StripNotesButton({ stripKey, name }: StripNotesButtonProps) {
   const { t } = useTranslation('mixing')
   const [isOpen, setIsOpen] = useState(false)
@@ -21,9 +21,9 @@ export function StripNotesButton({ stripKey, name }: StripNotesButtonProps) {
   const title = t('agents.notes.title')
   return (
     <>
-      <CountedIconButton
+      <CountedButton
         icon={StickyNote}
-        label={count > 0 ? `${title}: ${count}` : title}
+        label={title}
         count={count}
         onClick={() => setIsOpen(true)}
         testId="mixing-detail-notes"

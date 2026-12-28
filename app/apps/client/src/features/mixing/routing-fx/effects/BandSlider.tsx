@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { BandFace } from './BandFace'
 import { DragReadout } from '../../components/controls/DragReadout'
 import { useValueGesture } from '../../components/controls/useValueGesture'
-import { useInfo } from '../../hooks/useInfoLine'
 import { formatParamNumber } from '../../utils/formatParamNumber'
 import type { ValueScale } from '../../utils/valueScale'
 
@@ -44,9 +43,7 @@ export function BandSlider({
   const position = scale.toPosition(shown)
   const zero = scale.toPosition(0)
   const text = formatParamNumber(shown, 'dB')
-  const infoProps = useInfo(
-    t('routingFx.effects.bandInfo', { band: label, value: text }),
-  )
+  const tooltip = t('routingFx.effects.bandInfo', { band: label, value: text })
   return (
     <div className="flex w-7 shrink-0 flex-col items-center gap-1">
       <div
@@ -62,11 +59,7 @@ export function BandSlider({
         aria-disabled={disabled || undefined}
         data-testid={testId}
         {...gesture.handlers}
-        {...infoProps}
-        onBlur={() => {
-          gesture.handlers.onBlur()
-          infoProps.onBlur()
-        }}
+        data-tooltip={tooltip}
         className={`group relative h-32 w-6 touch-pan-x rounded-md outline-none focus-visible:ring-1 focus-visible:ring-focus ${
           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
         }`}

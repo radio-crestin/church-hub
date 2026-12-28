@@ -46,6 +46,7 @@ export function BroadcastDesk({
   const solo = useBroadcastAction<{ at: string; on: boolean }>('broadcast_solo')
   const soloed = new Set(status?.solo?.strips ?? [])
   const running = status?.running === true
+  const isEmpty = config.channels.length === 0
   const toggleSolo = (at: string) => solo.run({ at, on: !soloed.has(at) })
   const buses = [
     ...config.groups.map((bus, index) => ({
@@ -67,11 +68,11 @@ export function BroadcastDesk({
   return (
     <section
       aria-label={t('broadcast.desk')}
-      className="@container flex min-w-0 flex-[1_0_auto] gap-2 overflow-x-auto rounded-xl border border-line bg-app p-2 scrollbar-thin"
+      className={`@container flex min-w-0 flex-[1_0_auto] gap-2 overflow-x-auto rounded-xl border border-line bg-app p-2 scrollbar-thin ${isEmpty ? 'flex-wrap' : ''}`}
     >
-      {/* A wide desk scrolls its channels beside the groups and Master; a narrow one (a phone) scrolls as one row. */}
+      {/* A wide desk scrolls its channels beside the groups and Master; a narrow one (a phone) scrolls as one row. With none, the message goes over the faders where it has no room beside them. */}
       <div
-        className={`flex gap-1.5 scrollbar-thin @3xl:min-w-0 @3xl:flex-1 @3xl:shrink @3xl:overflow-x-auto ${config.channels.length === 0 ? 'min-w-36 flex-1' : 'shrink-0'}`}
+        className={`flex gap-1.5 scrollbar-thin @3xl:min-w-0 @3xl:flex-1 @3xl:shrink @3xl:overflow-x-auto ${isEmpty ? 'min-w-36 flex-1' : 'shrink-0'}`}
       >
         {config.channels.map((channel, index) => (
           <BroadcastStrip
@@ -94,13 +95,15 @@ export function BroadcastDesk({
             onSolo={() => toggleSolo(channel.name)}
           />
         ))}
-        {config.channels.length === 0 && (
+        {isEmpty && (
           <p className="m-auto max-w-64 text-balance px-2 text-center text-sm text-fg-hint">
             {t('broadcast.noChannels')}
           </p>
         )}
       </div>
-      <div className="flex shrink-0 gap-1.5 border-l border-line pl-2">
+      <div
+        className={`flex shrink-0 gap-1.5 ${isEmpty ? '' : 'border-l border-line pl-2'}`}
+      >
         {buses.map((item) => (
           <BusStrip
             key={item.testId}

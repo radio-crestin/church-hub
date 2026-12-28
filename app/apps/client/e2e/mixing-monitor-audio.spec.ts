@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -83,10 +84,10 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(main).toContainText('Not on USB')
   })
 
-  test('opens from the Mixing control bar', async ({ page }) => {
+  test("opens from the Mixing bar's More menu", async ({ page }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing')
-    await page.getByTestId('mixing-open-monitor').click()
+    await selectAction(page, 'mixing-actions-menu', 'mixing-open-monitor')
     await expect(page).toHaveURL(/\/mixing\/monitor/)
     await expect(
       page.getByRole('heading', { name: 'Monitor audio' }),
