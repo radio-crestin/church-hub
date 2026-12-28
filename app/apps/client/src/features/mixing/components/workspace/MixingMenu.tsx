@@ -37,7 +37,7 @@ export function MixingMenu(options: MixingMenuOptions) {
             <span className="relative">
               {t('bar.more')}
               {/* Where Agent, which has the dot, is in here. */}
-              {agentIsMixing && !inBar?.panes && (
+              {agentIsMixing && !inBar?.agent && (
                 <BarMark className="bg-fg" testId="mixing-agent-mark" />
               )}
             </span>

@@ -142,11 +142,14 @@ function MixerDesk({
       <div
         className={
           showsRacks
-            ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scrollbar-thin'
+            ? // A phone's page scrolls as a whole.
+              'flex min-h-0 min-w-0 flex-1 flex-col gap-3 scrollbar-thin md:overflow-y-auto'
             : 'contents'
         }
       >
-        <div className={showsRacks ? 'flex h-108 shrink-0' : 'contents'}>
+        <div
+          className={showsRacks ? 'flex min-w-0 shrink-0 md:h-108' : 'contents'}
+        >
           <StripDesk
             main={mix.main}
             size={size}

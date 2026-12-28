@@ -75,6 +75,7 @@ async function scopeOf(request: APIRequestContext, slot: number) {
 
 async function openStrip(page: Page, strip: string, target: string) {
   await page.goto('/mixing?view=mixer')
+  await page.getByTestId('mixing-strip-tab-all').click()
   await page.getByTestId(`mixing-strip-${strip}-select`).click()
   const detail = page.getByTestId('mixing-detail')
   await expect(detail).toHaveAttribute('data-target', target)

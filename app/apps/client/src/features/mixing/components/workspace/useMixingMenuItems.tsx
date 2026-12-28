@@ -28,6 +28,7 @@ import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
 import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import type { MixingView } from '../../types'
+import type { BarArrangement } from '../../utils/arrangeBar'
 import type { useStripClipboard } from '../detail/copy-strip/useStripClipboard'
 
 export interface MixingMenuOptions {
@@ -35,11 +36,7 @@ export interface MixingMenuOptions {
   /** The console's strips can be selected. */
   showsStrips: boolean
   /** What the control bar shows itself; not given on a phone, where it is all here. */
-  inBar?: {
-    history: boolean
-    clipboard: boolean
-    panes: boolean
-  }
+  inBar?: BarArrangement
   /** On a virtual mixer's desk: opens what sets it up. */
   onVirtualDialog?: (dialog: VirtualMixerDialog) => void
   /** A phone: opens the list that arranges Mixer's tabs. */
@@ -70,7 +67,7 @@ export function useMixingMenuItems(
 
   const items: ActionMenuItem[] = []
   const isMixer = view === 'mixer'
-  if (canControl && !inBar?.history && view !== 'recordings') {
+  if (canControl && !inBar && view !== 'recordings') {
     items.push(
       {
         id: 'undo',
@@ -118,32 +115,31 @@ export function useMixingMenuItems(
     : view === 'agents'
       ? (['changes'] as const)
       : []
-  if (!inBar?.panes) {
-    for (const pane of panes) {
-      const Icon = PANE_ICONS[pane]
-      items.push({
-        id: pane,
-        label: t(`panes.${pane}`),
-        description:
-          pane === 'agent' && agentIsMixing ? t('bar.agentMixing') : undefined,
-        icon: <Icon strokeWidth={1.5} />,
-        active: isOpen(pane),
-        onSelect: () => toggle(pane),
-        testId: `mixing-pane-toggle-${pane}`,
-      })
-    }
+  for (const pane of panes) {
+    if (inBar?.[pane]) continue
+    const Icon = PANE_ICONS[pane]
+    items.push({
+      id: pane,
+      label: t(`panes.${pane}`),
+      description:
+        pane === 'agent' && agentIsMixing ? t('bar.agentMixing') : undefined,
+      icon: <Icon strokeWidth={1.5} />,
+      active: isOpen(pane),
+      onSelect: () => toggle(pane),
+      testId: `mixing-pane-toggle-${pane}`,
+    })
   }
   const configuration = mixer?.configurations.find(
     (c) => c.id === mixer.activeConfigId,
   )
-  if (isMixer && isPhone && configuration) {
+  if (isMixer && !inBar?.configuration && configuration) {
     items.push({
       id: 'configuration',
       label: t('mixers.configuration'),
       description: configurationName(configuration, t),
       icon: <FileSliders strokeWidth={1.5} />,
       onSelect: () => openDialog('configuration'),
-      testId: 'mixer-configuration',
+      testId: 'mixing-menu-configuration',
     })
   }
   if (onVirtualDialog) {

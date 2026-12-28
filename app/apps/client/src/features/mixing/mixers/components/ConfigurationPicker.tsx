@@ -37,8 +37,7 @@ export function ConfigurationPicker() {
       <FileSliders
         aria-hidden="true"
         strokeWidth={1.5}
-        // On the narrowest tablet Undo and Redo need its room.
-        className="h-4 w-4 shrink-0 md:max-[50rem]:hidden"
+        className="h-4 w-4 shrink-0"
       />
       {/* Its room goes to the bar's buttons first. */}
       <span className="shrink-0 text-fg-hint max-[90rem]:hidden">

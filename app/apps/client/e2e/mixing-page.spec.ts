@@ -361,7 +361,7 @@ test.describe('Mixing page', () => {
       timeout: 20_000,
     })
     await expect(connection).toContainText('Mixer not answering')
-    await openMixingTab(page, 'mixer')
+    await page.getByTestId('sidebar-link-mixing').click()
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
     await openMixerSettings(page)
@@ -382,7 +382,7 @@ test.describe('Mixing page', () => {
             .preacherChannel,
       )
       .toBe(13)
-    await openMixingTab(page, 'mixer')
+    await page.getByTestId('sidebar-link-mixing').click()
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
     // Only a change it stopped, today or in an earlier run, names it: in Changes.
     await expect(page.getByTestId('mixing-view-panel-mixer')).not.toContainText(

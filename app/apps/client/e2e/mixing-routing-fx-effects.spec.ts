@@ -97,6 +97,7 @@ test.describe('Mixer: the console’s effects', () => {
     await expect(mode).toHaveValue('M')
 
     // Changes names it as the delay does, in its words: Mode, X → M.
+    await setMixingPane(page, 'changes', true)
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('Mode')
     await expect(changes).toContainText('X → M')

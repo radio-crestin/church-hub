@@ -2,7 +2,6 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
 import { setMixingPane } from './helpers/mixing-panes'
-import { openMixingTab } from './helpers/mixing-tabs'
 import { PublicAppServer } from './helpers/public-app'
 import { pageApi, waitForApp } from './helpers/web-app'
 
@@ -179,7 +178,7 @@ test.describe
         on: before.on,
         level: expect.closeTo(lowered, 0),
       })
-      await openMixingTab(page, 'mixer')
+      await page.getByTestId('sidebar-link-mixing').click()
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-level`),
       ).toHaveText(`${lowered.toFixed(1)} dB`)

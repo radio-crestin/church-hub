@@ -204,7 +204,7 @@
       "operator": "Cineva din Church Hub",
       "automation": "Automat",
       "undo": "Anulare",
-      "ai": "Asistent",
+      "ai": "Agent",
       "console": "Din mixer"
     },
     "skipped": {
@@ -273,7 +273,7 @@
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
     "practice": "demo",
-    "agentMixing": "Asistentul mixează",
+    "agentMixing": "Agentul mixează",
     "undo": "Anulează {{what}}",
     "redo": "Refă {{what}}",
     "nothingToUndo": "Nimic de anulat",
@@ -289,7 +289,7 @@
     "label": "Panouri",
     "detail": "Canal",
     "changes": "Modificări",
-    "agent": "Asistent",
+    "agent": "Agent",
     "close": "Închide {{pane}}",
     "guides": "Ghiduri"
   },
@@ -323,8 +323,8 @@
     "onlySetupSince": "De atunci s-au schimbat doar {{kinds}}; rămân cum sunt."
   },
   "agent": {
-    "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
-    "empty": "Niciun asistent n-a modificat încă mixerul.",
+    "hint": "Ce a modificat un agent la mixer, fiecare cu Anulează.",
+    "empty": "Niciun agent n-a modificat încă mixerul.",
     "waiting_one": "{{count}} schimbare așteaptă OK-ul tău",
     "waiting_few": "{{count}} schimbări așteaptă OK-ul tău",
     "waiting_other": "{{count}} de schimbări așteaptă OK-ul tău",
@@ -2747,7 +2747,12 @@
       "answer": "Răspunde",
       "later": "Mai târziu"
     },
-    "review": "Doar propune"
+    "review": "Doar propune",
+    "noAgent": {
+      "title": "Încă nu e niciun agent pe acest calculator",
+      "about": "Un agent răspunde pe înțelesul tău și poate mixa în locul tău. Merg Claude Code și Codex.",
+      "install": "Cum se instalează"
+    }
   },
   "stage": {
     "description": "Ce e conectat și cine stă acolo. Nimic de aici nu schimbă mixerul.",
@@ -3358,12 +3363,13 @@
     "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi.",
     "virtualMixer": "Mixerul virtual Church Hub",
     "virtual": {
-      "whole": "Tot mixul",
       "group": "Grup",
       "fx": "Efect",
       "channel": "Intrare, ascultată singură",
       "off": "Nu merge acum",
-      "open": "Deschide-l"
+      "open": "Deschide-l",
+      "notOnStream": "Tot mixul, nu se transmite acum",
+      "partsOf": "Părți din {{name}}"
     },
     "soloIsOn": "Căștile mixerului aud doar ce e pus pe Ascultă",
     "onMixer": "Căștile mixerului aud {{name}}",
@@ -3373,7 +3379,8 @@
     "stream": "Transmisiunea",
     "streamHint": "Ce aud oamenii acasă",
     "streamParts": "Părți din mixul transmisiunii",
-    "soloRow": "Căștile mixerului"
+    "soloRow": "Căștile mixerului",
+    "hallAndStreamHint": "Ce se aude în boxe și acasă, pe transmisiune"
   },
   "rooms": {
     "list": {
@@ -4177,9 +4184,9 @@
       "hall": "Se aude în sală",
       "both": "Se aude în sală și pe transmisiune",
       "stream": "Se aude pe transmisiune",
-      "notOnStream": "Pornit, nu e pe transmisiune",
-      "off": "Pentru transmisiune, oprit acum",
-      "practice": "Pentru exersat, nu se aude nicăieri"
+      "notOnStream": "Pornit, nu se transmite",
+      "off": "Oprit, nu se transmite",
+      "practice": "De exersat, nu se aude"
     },
     "streamMix": "Mixul transmisiunii"
   },

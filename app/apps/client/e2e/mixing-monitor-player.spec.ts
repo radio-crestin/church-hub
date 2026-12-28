@@ -312,7 +312,7 @@ test.describe('Mixing: the player of Listen', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing/monitor')
     await page.getByTestId('monitor-listen-main').click()
-    await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Sala')
     await expect.poll(() => streams(request)).toHaveLength(1)
 
     await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })

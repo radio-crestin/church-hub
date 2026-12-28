@@ -9,6 +9,7 @@ import { MixingMenu } from './MixingMenu'
 import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
+import { useOpenMixerName } from '../../mixers/hooks/useOpenMixerName'
 import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import type { MixingView } from '../../types'
 
@@ -21,9 +22,9 @@ interface MixingPhoneHeaderProps {
 }
 
 /**
- * Mixer's top bar on a phone. Over the faders: the mixer they belong to under
- * the page's name, tapped to choose another, Listen and the agent. On Agents:
- * the guides. The rest is under ⋮.
+ * Mixer's top bar on a phone. Over the faders: the mixer they belong to and,
+ * under its name, who hears it, tapped to choose another; Listen and the
+ * agent. On Agents: the guides. The rest is under ⋮.
  */
 export function MixingPhoneHeader({
   view,
@@ -34,13 +35,14 @@ export function MixingPhoneHeader({
   const { t } = useTranslation('mixing')
   const { toggle } = useMixingPanes()
   const agentIsMixing = useAgentIsMixing()
+  const mixerName = useOpenMixerName()
   const pane =
     view === 'mixer' ? 'agent' : view === 'agents' ? 'guides' : undefined
   const Icon = pane && PANE_ICONS[pane]
   const isMixing = pane === 'agent' && agentIsMixing
   return (
     <PageHeader
-      title={t('title')}
+      title={(view === 'mixer' && mixerName) || t('title')}
       meta={view === 'mixer' && <MixerPicker />}
       actions={
         <>

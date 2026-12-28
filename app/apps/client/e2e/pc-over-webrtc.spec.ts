@@ -263,9 +263,7 @@ test.describe
           await page
             .getByTestId('monitor-listen-main')
             .click({ timeout: 60_000 })
-          await expect(page.getByTestId('monitor-now-label')).toHaveText(
-            'Main L/R',
-          )
+          await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
           await expectHeard(page)
           await page.getByTestId('monitor-stop').click()
           await expectNothingHeard(page)

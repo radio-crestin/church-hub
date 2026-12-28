@@ -40,7 +40,9 @@ export function TabsListRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-testid={`mixing-tabs-list-row-${view}`}
-      className={`flex h-10 items-center gap-1 rounded-lg bg-panel pr-2 text-sm max-md:h-12 max-md:pr-0 pointer-coarse:h-12 ${
+      // Dragged by any part of it; the keys only by its handle.
+      {...listeners}
+      className={`flex h-10 cursor-grab touch-none items-center gap-1 rounded-lg bg-panel pr-2 text-sm max-md:h-12 max-md:pr-0 pointer-coarse:h-12 ${
         isDragging ? 'relative z-10 shadow-popover' : ''
       }`}
     >
@@ -48,10 +50,9 @@ export function TabsListRow({
         ref={setActivatorNodeRef}
         type="button"
         {...attributes}
-        {...listeners}
         aria-label={t('tabs.drag', { tab: name })}
         data-testid={`mixing-tabs-list-drag-${view}`}
-        className={`grid h-full w-8 shrink-0 cursor-grab touch-none place-items-center text-fg-hint hover:text-fg max-md:w-11 max-md:-ml-3 ${FOCUS}`}
+        className={`grid h-full w-8 shrink-0 cursor-grab place-items-center text-fg-hint hover:text-fg max-md:w-11 max-md:-ml-3 ${FOCUS}`}
       >
         <GripVertical
           aria-hidden="true"

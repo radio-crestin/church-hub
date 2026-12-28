@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
 import { setMixingPane } from './helpers/mixing-panes'
@@ -77,7 +78,15 @@ async function openPicker(page: Page) {
 async function openConfigurations(page: Page) {
   const panel = page.getByTestId('mixer-configurations')
   if (!(await panel.isVisible())) {
-    await page.getByTestId('mixer-configuration').click()
+    // On a phone it is under ⋮.
+    const isPhone = (page.viewportSize()?.width ?? 0) < 768
+    if (isPhone) {
+      await selectAction(
+        page,
+        'mixing-actions-menu',
+        'mixing-menu-configuration',
+      )
+    } else await page.getByTestId('mixer-configuration').click()
   }
   await expect(panel).toBeVisible()
   return panel
@@ -226,7 +235,10 @@ test.describe('Mixing: the mixer picker', () => {
     const panel = await openConfigurations(page)
     const add = panel.getByTestId('mixer-configs-console-add')
     expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await saveNew(page, 'Rehearsal')
+    await add.click()
+    await panel.getByTestId('mixer-configs-console-name').fill('Rehearsal')
+    await panel.getByTestId('mixer-configs-console-name-save').click()
+    await expect(panel.locator('[data-on]')).toContainText('Rehearsal')
   })
 
   for (const screen of [

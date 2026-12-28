@@ -121,9 +121,9 @@ test.describe('Mixing: the broadcast mix desk', () => {
       view.getByTestId('mixing-meter-broadcast:master'),
     ).toBeVisible()
 
-    // Named over the faders with who hears it, so nobody takes it for the hall's.
+    // It says who hears it, so nobody takes it for the hall's: OBS plays nothing here.
     await expect(page.getByTestId('mixer-heard')).toHaveText(
-      /^Heard on the stream/,
+      'On, not on the stream',
     )
   })
 

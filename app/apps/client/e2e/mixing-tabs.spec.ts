@@ -262,8 +262,13 @@ test.describe('Mixer’s tabs', () => {
     await page.goto('/songs')
     await expect.poll(windows).toEqual([RECORDINGS])
 
-    await emitShellEvent(page, 'tauri://destroyed', null)
-    await expect.poll(keptOpen).not.toContain('mixing-recordings')
+    // Closed as soon as the page listens for it, which it does once the window is there.
+    await expect
+      .poll(async () => {
+        await emitShellEvent(page, 'tauri://destroyed', null)
+        return keptOpen()
+      })
+      .not.toContain('mixing-recordings')
     await page.goto('/mixing')
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     expect(await windows()).toEqual([])

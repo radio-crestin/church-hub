@@ -8,14 +8,12 @@ export type MixingPane = 'detail' | 'changes' | 'agent' | 'guides'
 export const mixingPane = (page: Page, id: MixingPane) =>
   page.getByTestId(`mixing-pane-${id}`)
 
-/** Presses an open pane's own Close, whatever it is called now. */
+/** Presses an open pane's own Close, in its title row. */
 export async function closeMixingPane(
   page: Page,
   id: MixingPane,
 ): Promise<void> {
-  await mixingPane(page, id)
-    .getByRole('button', { name: /^Close / })
-    .click()
+  await mixingPane(page, id).getByTestId('mixing-pane-close').click()
   await expect(mixingPane(page, id)).toHaveCount(0)
 }
 

@@ -339,7 +339,7 @@ test.describe('Mixing › Agents', () => {
     await openMixingTab(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
     // The number keys reach it too.
-    await page.keyboard.press('6')
+    await page.keyboard.press('2')
     await expect(page).toHaveURL(/view=agents/)
   })
 

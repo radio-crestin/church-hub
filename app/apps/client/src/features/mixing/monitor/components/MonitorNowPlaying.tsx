@@ -46,10 +46,13 @@ const codeKey = (code: string) =>
 export function MonitorNowPlaying({
   player,
   idleText,
+  mixName,
 }: {
   player: MonitorPlayerControls
   /** What to do to hear something, where it is shown while nothing plays. */
   idleText?: string
+  /** What the virtual mixer's whole mix is called here, when not by its mixer's name. */
+  mixName?: string
 }) {
   const { t } = useTranslation('mixing')
   const { state, suspended, volume, subscribeStats } = player
@@ -57,7 +60,7 @@ export function MonitorNowPlaying({
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
-  const name = usePlayingName(player)
+  const name = usePlayingName(player, mixName)
   const notHeard =
     state.kind === 'error' ||
     (player.listening !== null && suspended) ||

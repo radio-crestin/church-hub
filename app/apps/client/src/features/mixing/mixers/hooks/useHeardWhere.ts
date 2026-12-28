@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { useObsSound } from '~/features/livestream/hooks/useObsSound'
-import { usePermissions } from '~/provider/permissions-provider'
+import { useStreamSource } from './useStreamSource'
 import type { Mixer } from '../types'
 
 /**
@@ -11,19 +10,17 @@ import type { Mixer } from '../types'
  */
 export function useHeardWhere() {
   const { t } = useTranslation('mixing')
-  const { hasPermission } = usePermissions()
-  const { data: stream } = useObsSound(hasPermission('mixing.view')).sound
+  const stream = useStreamSource()
 
   return (mixer: Pick<Mixer, 'id' | 'kind' | 'console' | 'virtual'>) => {
-    const playedBy = stream?.obsConnected ? stream.source : null
     if (mixer.kind === 'virtual') {
       if (!mixer.virtual?.enabled) return t('mixers.heard.off')
-      return playedBy === 'church-hub' && stream?.mixer === mixer.id
+      return stream !== 'console' && stream?.mixerId === mixer.id
         ? t('mixers.heard.stream')
         : t('mixers.heard.notOnStream')
     }
     if (mixer.console?.kind === 'practice') return t('mixers.heard.practice')
-    return playedBy === 'mixer'
+    return stream === 'console'
       ? t('mixers.heard.both')
       : t('mixers.heard.hall')
   }

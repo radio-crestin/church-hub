@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { useStreamSource } from '../../mixers/hooks/useStreamSource'
 import { targetLabel } from '../../utils/targetLabel'
 import type { useMonitorRouting } from '../hooks/useMonitorRouting'
 import type { MonitorMix } from '../types'
@@ -38,11 +39,12 @@ export function MonitorConsoleMix({
 }: MonitorConsoleMixProps) {
   const { t } = useTranslation('mixing')
   const { mix: state } = useMixingConsole()
+  const stream = useStreamSource()
   const isHall = mix.mix.kind === 'main'
   const label = isHall ? t('monitor.hall') : targetLabel(mix.mix, state, t)
   const isReady = mix.usbChannels.length > 0
   const what = isHall
-    ? t('monitor.hallHint')
+    ? t(stream === 'console' ? 'monitor.hallAndStreamHint' : 'monitor.hallHint')
     : mix.mix.kind === 'bus'
       ? t('strip.bus', { number: mix.mix.number })
       : null

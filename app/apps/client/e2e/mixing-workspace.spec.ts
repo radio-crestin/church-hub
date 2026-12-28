@@ -108,7 +108,7 @@ test.describe('Mixing workspace', () => {
     await expect(badge).toContainText('Practice mixer')
     await expect(badge).toContainText('demo')
     await expect(page.getByTestId('mixer-heard')).toHaveText(
-      'Heard in the hall',
+      'For practice, not heard',
     )
 
     for (const [key, view, shows] of [
@@ -563,12 +563,16 @@ test.describe('Mixing workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.reload()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
-    await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(0)
+    await expect(
+      page.locator('aside[data-testid^="mixing-pane-"]'),
+    ).toHaveCount(0)
     await page.getByTestId('mixing-bar-pane-agent').click()
     await expect(mixingPane(page, 'agent')).toBeVisible()
     await page.reload()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
-    await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(0)
+    await expect(
+      page.locator('aside[data-testid^="mixing-pane-"]'),
+    ).toHaveCount(0)
 
     // Back on the wide screen, the panes are as they were left there.
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -725,7 +729,9 @@ test.describe('Mixing workspace', () => {
     }) => {
       await page.goto('/mixing')
       // Nothing opens over the faders by itself.
-      await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(0)
+      await expect(
+        page.locator('aside[data-testid^="mixing-pane-"]'),
+      ).toHaveCount(0)
       const mixer = mixingTab(page, 'mixer')
       await expect(mixer).toHaveAttribute('aria-selected', 'true')
       // Whatever size was chosen on a computer, a phone shows compact strips.

@@ -5,19 +5,21 @@ import {
   arrangeBar,
   type BarArrangement,
   type BarWidths,
+  YIELDING_PARTS,
 } from '../../utils/arrangeBar'
 
 /** The space between two parts of the bar (its gap-x-2). */
 const GAP = 8
 
 const ONE_ROW: BarArrangement = {
-  showsHistory: true,
-  showsClipboard: true,
-  showsPanes: true,
+  agent: true,
+  configuration: true,
+  changes: true,
+  clipboard: true,
 }
 
 const isSame = (a: BarArrangement, b: BarArrangement) =>
-  (Object.keys(a) as (keyof BarArrangement)[]).every((key) => a[key] === b[key])
+  YIELDING_PARTS.every((part) => a[part] === b[part])
 
 /**
  * What the control bar shows at its width (arrangeBar). Its parts are the
@@ -45,10 +47,12 @@ export function useBarArrangement(
           Number.parseFloat(paddingLeft) -
           Number.parseFloat(paddingRight),
         mixer: 0,
+        configuration: 0,
         history: 0,
         clipboard: 0,
-        panes: 0,
         listen: 0,
+        changes: 0,
+        agent: 0,
         more: 0,
       }
       for (const part of partsOf()) {

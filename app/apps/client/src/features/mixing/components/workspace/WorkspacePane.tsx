@@ -43,6 +43,7 @@ export function WorkspacePane({
           <HeaderIconButton
             label={t('panes.close', { pane: title })}
             onClick={onClose}
+            data-testid="mixing-pane-close"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
           </HeaderIconButton>

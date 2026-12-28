@@ -29,13 +29,14 @@ interface TabsListProps {
   onOpenedWindow: () => void
 }
 
-/** Every tab, the hidden ones too: a row moves by its handle (a mouse, a finger, or Space and the arrows), shows or hides the tab, and opens it in its own window. */
+/** Every tab, the hidden ones too: a row moves dragged by a mouse or a finger, or from its handle with Space and the arrows, shows or hides the tab, and opens it in its own window. */
 export function TabsList({ tabs, onOpenedWindow }: TabsListProps) {
   const { t } = useTranslation('mixing')
   const { arrangement, windows, setHidden } = tabs
   const { all, isHidden, isFirst, move, reset } = arrangement
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    // A press on a row's buttons is not a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),

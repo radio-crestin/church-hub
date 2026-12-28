@@ -201,7 +201,7 @@
       "operator": "Someone in Church Hub",
       "automation": "Automation",
       "undo": "Undo",
-      "ai": "Assistant",
+      "ai": "Agent",
       "console": "On the mixer"
     },
     "skipped": {
@@ -316,8 +316,8 @@
     "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are."
   },
   "agent": {
-    "hint": "What an assistant changed on the mixer, each with Undo.",
-    "empty": "No assistant has changed the mixer yet.",
+    "hint": "What an agent changed on the mixer, each with Undo.",
+    "empty": "No agent has changed the mixer yet.",
     "waiting_one": "{{count}} change waits for your OK",
     "waiting_other": "{{count}} changes wait for your OK",
     "see": "See",
@@ -2683,7 +2683,12 @@
       "answer": "Answer",
       "later": "Later"
     },
-    "review": "Proposes only"
+    "review": "Proposes only",
+    "noAgent": {
+      "title": "No agent is on this computer yet",
+      "about": "An agent answers in plain words and can mix for you. Claude Code and Codex work here.",
+      "install": "How to install one"
+    }
   },
   "stage": {
     "description": "What is plugged in, and who stands there. Nothing here changes the mixer.",
@@ -3284,12 +3289,13 @@
     "routeAlready": "This mix is on USB already. Release it first.",
     "virtualMixer": "Church Hub's virtual mixer",
     "virtual": {
-      "whole": "The whole mix",
       "group": "Group",
       "fx": "Effect",
       "channel": "Input, heard alone",
       "off": "It isn't playing now",
-      "open": "Open it"
+      "open": "Open it",
+      "notOnStream": "The whole mix, not on the stream now",
+      "partsOf": "Parts of {{name}}"
     },
     "soloIsOn": "The mixer's headphones hear only what is on Listen there",
     "onMixer": "The mixer's headphones hear {{name}}",
@@ -3299,7 +3305,8 @@
     "stream": "Stream",
     "streamHint": "What people hear at home",
     "streamParts": "Parts of the stream's mix",
-    "soloRow": "The mixer's headphones"
+    "soloRow": "The mixer's headphones",
+    "hallAndStreamHint": "What the speakers play, and people hear at home"
   },
   "rooms": {
     "list": {
@@ -4089,8 +4096,8 @@
       "both": "Heard in the hall and on the stream",
       "stream": "Heard on the stream",
       "notOnStream": "On, not on the stream",
-      "off": "For the stream, off now",
-      "practice": "For practice, heard nowhere"
+      "off": "Off, not on the stream",
+      "practice": "For practice, not heard"
     },
     "streamMix": "The stream's mix"
   },

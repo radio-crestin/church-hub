@@ -13,7 +13,7 @@ import { useMoveSelection } from './workspace/useMoveSelection'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { MapBar } from '../agents/components/map/MapBar'
 import { BroadcastView } from '../broadcast/components/BroadcastView'
-import { useAskedStripTab } from '../hooks/useAskedStripTab'
+import { useConsoleLink } from '../hooks/useConsoleLink'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { useMixingPanes } from '../hooks/useMixingPanes'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
@@ -56,7 +56,7 @@ export function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const { isConnected, canControl } = useMixingConsole()
   useMixingSubscription()
-  useAskedStripTab()
+  useConsoleLink()
   // With Changes closed too: undo needs what was moved on the console itself.
   useTimelineWatch()
 

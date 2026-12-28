@@ -19,6 +19,7 @@ import { useNewTerminal } from '../hooks/useNewTerminal'
 import { useOpenFirst } from '../hooks/useOpenFirst'
 import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useShowAgentOf } from '../hooks/useShowAgentOf'
+import { useStartableAgents } from '../hooks/useStartableAgents'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
@@ -78,7 +79,8 @@ export function TerminalsWorkspace({
     if (terminal) select(terminal.id, takeOver)
   }
   // Nobody asked for the one that opens by itself: on a phone, no keyboard either.
-  const opening = useOpenFirst((agent) => void start(agent, !touch))
+  const opening = useOpenFirst((agent) => void start(agent, !touch), isInPane)
+  const { checked, preferred } = useStartableAgents()
   useShowAgentOf(current)
 
   // Another session shows, chosen here or elsewhere (also while this page was
@@ -159,6 +161,7 @@ export function TerminalsWorkspace({
         {!current && list.isSuccess && (
           <NoTerminals
             opening={opening}
+            lacksAgent={isInPane && canRun && checked && !preferred}
             onNew={canRun ? () => setChoosing(true) : undefined}
           />
         )}

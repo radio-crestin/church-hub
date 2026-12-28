@@ -10,11 +10,14 @@ import {
   MIX_SCENES_QUERY_KEY,
 } from '../constants'
 
+/** How many parts of the page on screen need the mixer's news now: one leaving never ends it for the others. */
+let subscribers = 0
+
 /**
  * Asks the server for every console parameter move (`params`), snapshot,
- * locator, broadcast mix and OBS sync change while a page that shows them is on screen (CH-259: pushed only
- * while visible), and reads them again after a time away, since they
- * weren't sent.
+ * locator, broadcast mix and OBS sync change while something that shows them is
+ * on screen (CH-259: pushed only while visible), and reads them again after a
+ * time away, since they weren't sent. Any part that shows them may ask.
  */
 export function useMixingSubscription(): void {
   const { status, send } = useWebSocket()
@@ -24,7 +27,9 @@ export function useMixingSubscription(): void {
 
   useEffect(() => {
     if (status !== 'connected' || !visible) return
-    void send({ type: 'mixing_subscribe', payload: { on: true } })
+    subscribers++
+    if (subscribers === 1)
+      void send({ type: 'mixing_subscribe', payload: { on: true } })
     if (subscribedBefore.current) {
       for (const queryKey of [
         MIX_PARAMS_QUERY_KEY,
@@ -38,7 +43,9 @@ export function useMixingSubscription(): void {
     }
     subscribedBefore.current = true
     return () => {
-      void send({ type: 'mixing_subscribe', payload: { on: false } })
+      subscribers--
+      if (subscribers === 0)
+        void send({ type: 'mixing_subscribe', payload: { on: false } })
     }
   }, [status, visible, send, queryClient])
 }

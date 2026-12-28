@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorMixRow } from './MonitorMixRow'
+import { useStreamSource } from '../../mixers/hooks/useStreamSource'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
-import { useIsOnStream } from '../hooks/useIsOnStream'
 import type { MonitorVirtual } from '../types'
 
 const WHOLE = 'broadcast'
@@ -29,7 +29,8 @@ export function MonitorVirtualMixer({
   canControl,
 }: MonitorVirtualMixerProps) {
   const { t } = useTranslation('mixing')
-  const isStream = useIsOnStream(mixer.id)
+  const stream = useStreamSource()
+  const isStream = stream !== 'console' && stream?.mixerId === mixer.id
   const name = mixerName({ ...mixer, kind: 'virtual' }, t)
   const row = (
     mixKey: string,
@@ -61,7 +62,7 @@ export function MonitorVirtualMixer({
           ? t('monitor.virtual.off')
           : isStream
             ? `${t('monitor.streamHint')} · ${name}`
-            : t('monitor.virtual.whole'),
+            : t('monitor.virtual.notOnStream'),
         !mixer.running && (
           <Link
             to="/mixing"
@@ -88,7 +89,9 @@ export function MonitorVirtualMixer({
                 strokeWidth={1.5}
                 className="h-4 w-4 transition-transform group-open:rotate-90"
               />
-              {t('monitor.streamParts')}
+              {isStream
+                ? t('monitor.streamParts')
+                : t('monitor.virtual.partsOf', { name })}
             </summary>
             <ul className="divide-y divide-line pl-5">
               {parts.map((part) =>

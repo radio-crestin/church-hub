@@ -38,7 +38,9 @@ async function streaming(request: APIRequestContext) {
 
 /** How many pixels of a meter's canvas are clearly the `meter` green. */
 async function greenInk(page: Page, testId: string): Promise<number> {
-  return page.getByTestId(testId).evaluate((node) => {
+  // The faders behind the window have some of the same meters.
+  const all = page.getByTestId('mixing-meters-dialog')
+  return all.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
     const { data } = canvas
       .getContext('2d')!

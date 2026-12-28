@@ -70,7 +70,9 @@ test.describe('What opens around the faders', () => {
   }) => {
     await page.goto('/mixing')
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
-    await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(0)
+    await expect(
+      page.locator('aside[data-testid^="mixing-pane-"]'),
+    ).toHaveCount(0)
     const bar = await boxOf(page, 'mixing-control-bar')
     const desk = await boxOf(page, 'mixing-desk')
     expect(desk.x).toBeLessThan(bar.x + 8)
@@ -120,7 +122,9 @@ test.describe('What opens around the faders', () => {
     await openMixingTab(page, 'recordings')
     await expect(page.getByTestId('mixing-recordings')).toBeVisible()
     await expect(
-      page.locator('[data-testid^="mixing-pane-"]').filter({ visible: true }),
+      page
+        .locator('aside[data-testid^="mixing-pane-"]')
+        .filter({ visible: true }),
     ).toHaveCount(0)
     await openMixingTab(page, 'mixer')
     await expect(mixingPane(page, 'agent')).toBeVisible()
