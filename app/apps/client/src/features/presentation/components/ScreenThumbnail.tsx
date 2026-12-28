@@ -3,13 +3,10 @@ import { ScreenPreview } from './ScreenPreview'
 import { useScreen } from '../hooks/useScreen'
 import { useScreenContent } from '../hooks/useScreenContent'
 import { useScreenSize } from '../hooks/useScreenSize'
-import type { PresentationState } from '../types'
 import { withoutClock } from '../utils/withoutClock'
 
 interface ScreenThumbnailProps {
   screenId: number
-  /** What to draw, in place of what the screens show now. */
-  state?: PresentationState
   /** Leave the screen's clock out of the picture (a phone's song page). */
   hideClock?: boolean
 }
@@ -24,7 +21,6 @@ export function ScreenThumbnail(props: ScreenThumbnailProps) {
 
 function ThumbnailPicture({
   screenId,
-  state,
   hideClock = false,
 }: ScreenThumbnailProps) {
   const { data: ownScreen } = useScreen(screenId)
@@ -36,7 +32,7 @@ function ThumbnailPicture({
     isVisible,
     nextSlideData,
     share,
-  } = useScreenContent({ screen: ownScreen, state })
+  } = useScreenContent({ screen: ownScreen })
   const size = useScreenSize(screen)
   const portrait = size ? size.height > size.width * (9 / 16) : false
 
