@@ -304,8 +304,8 @@ export function SongList({
   // Search query for search mode
   const {
     data: searchResults,
-    isLoading: searchLoading,
     isFetching,
+    isPlaceholderData,
   } = useSearchSongs(
     debouncedQuery,
     categoryIds.length > 0 ? categoryIds : undefined,
@@ -495,7 +495,7 @@ export function SongList({
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (focusTrigger && focusTrigger > 0) {
       // Small delay to ensure window is fully focused and state updates have settled
       const timeoutId = setTimeout(() => {
@@ -531,7 +531,8 @@ export function SongList({
   const isLoading = showsAlphabet
     ? false
     : hasSearchQuery
-      ? searchLoading || isFetching
+      ? // Not while the same search is only asked again: its list stays.
+        isFetching && (!searchResults || isPlaceholderData)
       : songsLoading
   const showPendingIndicator = isPending && localQuery.length > 0
 
