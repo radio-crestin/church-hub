@@ -1,12 +1,17 @@
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 import { inAppPage, withPage } from './helpers/sidebar-setting'
 
 /**
@@ -46,11 +51,15 @@ let programId = 0
 
 const songTitle = (n: number) => `${TITLE} ${String(n).padStart(2, '0')}`
 
-async function createSong(request: APIRequestContext, title: string) {
+async function createSong(
+  request: APIRequestContext,
+  title: string,
+  slideCount = 3,
+) {
   const created = await request.post('/api/songs', {
     data: {
       title,
-      slides: [1, 2, 3].map((n) => ({
+      slides: Array.from({ length: slideCount }, (_, i) => i + 1).map((n) => ({
         content: `<p>${title} ${n}</p>`,
         sortOrder: n,
       })),
@@ -96,6 +105,43 @@ async function showPath(page: Page, path: string) {
       return shown.evaluate((el, left) => el === left, left)
     })
     .toBe(false)
+}
+
+/** How far each area of the page is scrolled, those at their top aside. */
+const places = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-page-scroll], [data-page-scroll] *')]
+      .filter((area) => area.scrollTop > 0)
+      .map((area) => Math.round(area.scrollTop)),
+  )
+
+/**
+ * Scrolls on by hand from where the page put itself, `leave`s, comes `back`,
+ * and finds it in the same place.
+ */
+async function expectStaysScrolled(
+  page: Page,
+  scroll: () => Promise<unknown>,
+  leave: () => Promise<unknown>,
+  back: () => Promise<unknown>,
+) {
+  const shown = await page.evaluateHandle(shownBox)
+  const isShown = () =>
+    shown.evaluate((box) => box!.isConnected && box!.style.display !== 'none')
+  // The page's own scrolling, which ends 600 ms after what it follows moved,
+  // is over before, and would have moved it again after.
+  await page.waitForTimeout(900)
+  const before = await places(page)
+  await scroll()
+  await expect.poll(() => places(page)).not.toEqual(before)
+  await page.waitForTimeout(400)
+  const left = await places(page)
+  await leave()
+  await expect.poll(isShown).toBe(false)
+  await back()
+  await expect.poll(isShown).toBe(true)
+  await page.waitForTimeout(900)
+  expect(await places(page)).toEqual(left)
 }
 
 const presentation = async (request: APIRequestContext) =>
@@ -758,6 +804,125 @@ test.describe('on a computer', () => {
     await expect(text).toHaveValue(/last words$/)
   })
 
+  test('a list scrolled on from the live slide or the chosen row stays there', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const songId = await createSong(request, `${TITLE} long`, 30)
+    const program = await request.post('/api/schedules', {
+      data: { title: `${TITLE} long` },
+    })
+    const longProgramId = (await program.json()).data.id
+    await request.post(`/api/schedules/${longProgramId}/items`, {
+      data: { songId },
+    })
+    const stays = (over: Locator, section: string) =>
+      expectStaysScrolled(
+        page,
+        async () => {
+          await over.hover()
+          await page.mouse.wheel(0, 700)
+        },
+        () => link(page, 'gallery').click(),
+        () => link(page, section).click(),
+      )
+    try {
+      await test.step('a song with a slide live', async () => {
+        await request.post('/api/presentation/temporary-song', {
+          data: { songId, slideIndex: 2 },
+        })
+        await page.goto(`/songs/${songId}`)
+        const slide = page.locator('main').getByText(`${TITLE} long 3`).first()
+        await expect(slide).toBeVisible()
+        await stays(slide, 'songs')
+        await request.post('/api/presentation/clear-temporary')
+      })
+      await test.step('a program with a slide live', async () => {
+        await openPath(page, `/schedules/${longProgramId}`)
+        const slide = page.getByTestId('schedule-sub-item-2')
+        const item = page.locator('main').getByText(`${TITLE} long`)
+        await expect(item.first()).toBeVisible()
+        if (!(await slide.isVisible())) await item.nth(1).click()
+        await slide.click()
+        await expect(slide).toHaveClass(/ring-live/)
+        await stays(slide, 'schedules')
+        await request.post('/api/presentation/clear-temporary')
+      })
+      await test.step('a search with a result chosen by the arrows', async () => {
+        await openPath(page, '/songs')
+        const search = page.getByTestId('songs-search')
+        await search.fill(TITLE)
+        const card = page.getByTestId('song-card').first()
+        await expect(card).toContainText(TITLE)
+        await expect(page).toHaveURL(/q=E2E/)
+        await expect(async () => {
+          await search.press('ArrowDown')
+          await expect(card).toHaveClass(/bg-selected/, { timeout: 200 })
+        }).toPass()
+        await stays(card, 'songs')
+      })
+    } finally {
+      await request.post('/api/presentation/clear-temporary')
+      await request.delete(`/api/schedules/${longProgramId}`)
+      await request.delete(`/api/songs/${songId}`)
+    }
+  })
+
+  test('a search left long ago keeps its list while it is asked again, and its key brings it back too', async ({
+    page,
+  }) => {
+    await page.goto('/songs')
+    const search = page.getByTestId('songs-search')
+    const card = page.getByTestId('song-card').first()
+    const scroll = async () => {
+      await page.mouse.move(500, 600)
+      await page.mouse.wheel(0, 700)
+    }
+    await search.fill(TITLE)
+    await expect(card).toContainText(TITLE)
+    await expect(page).toHaveURL(/q=E2E/)
+
+    let answer = () => {}
+    let asked = 0
+    await test.step('by the menu, ten minutes later, the answer still on its way', async () => {
+      const held = new Promise<void>((resolve) => {
+        answer = resolve
+      })
+      await page.route(/\/api\/songs\/search/, async (route) => {
+        asked++
+        await held
+        await route.continue()
+      })
+      await expectStaysScrolled(
+        page,
+        scroll,
+        async () => {
+          await link(page, 'gallery').click()
+          await letTenMinutesPass(page)
+        },
+        () => link(page, 'songs').click(),
+      )
+      expect(asked, 'asked again').toBeGreaterThan(0)
+      const left = await places(page)
+      const answered = page.waitForResponse(/\/api\/songs\/search/)
+      answer()
+      await (await answered).finished()
+      await expect(card).toBeAttached()
+      expect(await places(page)).toEqual(left)
+    })
+    await test.step('by F5, ready for the next search', async () => {
+      await expectStaysScrolled(
+        page,
+        scroll,
+        () => link(page, 'bible').click(),
+        () => page.keyboard.press('F5'),
+      )
+      await expect(search).toHaveValue(TITLE)
+      await expect(search).toBeFocused()
+    })
+  })
+
   test('a hidden page asks for nothing and answers no key', async ({
     page,
     request,
@@ -846,6 +1011,37 @@ test.describe('on a phone', () => {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
+  })
+
+  test('a page scrolled past its tabs stays there', async ({
+    page,
+    request,
+  }) => {
+    const stays = (path: string) =>
+      expectStaysScrolled(
+        page,
+        () =>
+          page
+            .locator('[data-page-scroll]')
+            .evaluate((area) => area.scrollTo(0, area.scrollHeight)),
+        () => openPath(page, '/gallery'),
+        () => openPath(page, path),
+      )
+    await test.step('Automations', async () => {
+      await page.goto('/automations')
+      await expect(page.getByRole('tablist').first()).toBeVisible()
+      await stays('/automations')
+    })
+    await test.step('Mixing, with its tools in the bar', async () => {
+      await connectFreshPracticeMixer(request)
+      try {
+        await page.goto('/mixing')
+        await expect(page.getByTestId('mixing-mute-groups')).toBeVisible()
+        await stays('/mixing')
+      } finally {
+        await resetPracticeMixer(request)
+      }
+    })
   })
 
   test('the last four pages are kept, and those with text not saved', async ({
