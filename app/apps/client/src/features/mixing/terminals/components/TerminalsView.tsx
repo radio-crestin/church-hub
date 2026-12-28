@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { useOnPageReturn } from '~/hooks/useOnPageReturn'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -23,13 +24,14 @@ import { TerminalTabs } from './TerminalTabs'
 import { TerminalTools } from './TerminalTools'
 import { ControlBarPortal } from '../../components/workspace/ControlBarPortal'
 import { MixingRequestError } from '../../service/MixingRequestError'
-import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
+import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { ConversationPane } from '../conversation/components/ConversationPane'
 import { useNewTerminal } from '../hooks/useNewTerminal'
+import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
-import { OPEN_TERMINAL_EVENT } from '../openTerminal'
+import { OPEN_TERMINAL_EVENT, openTerminal } from '../openTerminal'
 import type { TerminalInfo } from '../types'
 
 /**
@@ -53,9 +55,7 @@ export function TerminalsView({
   const { restart, close } = useTerminalActions()
   const terminals = list.data?.terminals ?? []
   const canRun = list.data?.canRun ?? false
-  const [selected, setSelected] = useState<string | null>(() =>
-    localStorage.getItem(SELECTED_TERMINAL_KEY),
-  )
+  const selected = useSelectedTerminal()
   const [closing, setClosing] = useState<TerminalInfo | null>(null)
   const [searching, setSearching] = useState(false)
   // The terminal opened on this screen: it takes the size and the keyboard.
@@ -67,8 +67,7 @@ export function TerminalsView({
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
   const select = (id: string, takeOver: boolean) => {
-    localStorage.setItem(SELECTED_TERMINAL_KEY, id)
-    setSelected(id)
+    openTerminal(id)
     setSearching(false)
     setTakesOver(takeOver ? id : null)
   }
@@ -77,14 +76,13 @@ export function TerminalsView({
 
   const create = useNewTerminal(canRun, (terminal) => select(terminal.id, true))
 
-  // A playbook's Guide me or chat, or the notice of a question, shows its session.
+  // Another session shows, chosen here or elsewhere (also while this page was
+  // hidden): the search was for the one before.
+  useEffectOnChange(() => setSearching(false), [selected])
+
+  // A playbook's Guide me or chat, or the notice of a question, only shows its session.
   useEffect(() => {
-    const show = (event: Event) => {
-      const id = (event as CustomEvent<string>).detail
-      setSelected(id)
-      setSearching(false)
-      setTakesOver(null)
-    }
+    const show = () => setTakesOver(null)
     window.addEventListener(OPEN_TERMINAL_EVENT, show)
     return () => window.removeEventListener(OPEN_TERMINAL_EVENT, show)
   }, [])
