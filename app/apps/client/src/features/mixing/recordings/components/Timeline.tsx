@@ -85,6 +85,7 @@ export function Timeline({
         <div className={`flex ${view.zoomedWidth ? 'w-max' : ''}`}>
           <div
             ref={headers}
+            data-testid="mixing-recordings-names"
             className="sticky left-0 z-40 w-72 shrink-0 border-r border-line bg-panel max-md:w-[8.5rem]"
           >
             <div

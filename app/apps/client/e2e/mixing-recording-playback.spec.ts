@@ -1170,13 +1170,16 @@ test('gone back to, Recordings is as it was left: the view, the place chosen and
     await leaveAndReturn(page)
     await expect(back).toBeVisible()
     expect(await scrolled()).toBe(3000)
-    // The sound is drawn over all of the part in sight.
+    // The sound is drawn over all of the part in sight: from the tracks' names on.
     const view = (await timeline(page).boundingBox())!
+    const names = (await page
+      .getByTestId('mixing-recordings-names')
+      .boundingBox())!
     const sound = (await page
       .getByTestId('mixing-recordings-waveform-1')
       .locator('canvas')
       .boundingBox())!
-    expect(sound.x).toBeLessThanOrEqual(view.x)
+    expect(sound.x).toBeLessThanOrEqual(names.x + names.width)
     expect(sound.x + sound.width).toBeGreaterThanOrEqual(view.x + view.width)
   })
 
