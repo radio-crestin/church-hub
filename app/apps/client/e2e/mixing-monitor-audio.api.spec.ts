@@ -76,6 +76,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
   })
 
   test.afterAll(async ({ request }) => {
+    await tool(request, 'broadcast_enable', { enabled: false })
     await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
     await request.post('/api/mixing/disconnect')
   })
@@ -310,7 +311,9 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     await alone.closed
     expect(alone.texts.at(-1)).toMatchObject({ type: 'error', code: 'refused' })
 
-    // The virtual mixer isn't the console's: it is heard on without one.
+    // The virtual mixer isn't the console's: disconnecting that one ends its own mixes only.
+    const ofConsole = listen(baseURL as string, cookie, 'main')
+    await expect.poll(() => ofConsole.packets.length).toBeGreaterThan(5)
     const staying = listen(
       baseURL as string,
       cookie,
@@ -318,10 +321,9 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     )
     await expect.poll(() => staying.packets.length).toBeGreaterThan(5)
     await request.post('/api/mixing/disconnect')
-    const heardSoFar = staying.packets.length
-    await expect
-      .poll(() => staying.packets.length)
-      .toBeGreaterThan(heardSoFar + 50)
+    await ofConsole.closed
+    expect(ofConsole.texts.at(-1)).toMatchObject({ code: 'consoleChanged' })
+    expect(staying.socket.readyState).toBe(WebSocket.OPEN)
     expect(staying.texts).toHaveLength(1)
     staying.socket.close()
     await staying.closed
