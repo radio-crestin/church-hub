@@ -16,7 +16,7 @@ export interface ChosenInput {
 const match = (inputs: MixerInput[], device: string) =>
   inputs.find((input) =>
     input.device
-      ? input.device.id === device || input.device.name === device
+      ? input.device.id === device || input.name === device
       : device === 'console',
   )
 
@@ -32,7 +32,7 @@ function find(inputs: MixerInput[], device: string): MixerInput {
   const found = match(inputs, device)
   if (found) return found
   const known = inputs
-    .map(({ device }) => (device ? `"${device.name}"` : '"console"'))
+    .map(({ device, name }) => (device ? `"${name}"` : '"console"'))
     .join(', ')
   throw new MixingInputError(
     `No sound input "${device}" on this computer: ${known || 'none is plugged in'} (mixer_inputs)`,

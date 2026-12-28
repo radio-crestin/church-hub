@@ -25,7 +25,9 @@ export const obsSoundSetTool = defineTool({
   }),
   permission: 'mixing.setup',
   run: async ({ source, mixer }, caller) => {
-    const mixerId = virtualMixerId(mixer)
+    // The mixer's own sound needs no virtual mixer: a church may have removed them all.
+    const mixerId =
+      source === 'church-hub' || mixer ? virtualMixerId(mixer) : undefined
     upsertObsSound({ chosen: true })
     if (source) {
       await applyObsSound(source, broadcastWriter(caller, 'OBS sound'), mixerId)
