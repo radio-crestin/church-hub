@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Input } from '~/ui/input'
 import { ConfirmModal } from '~/ui/modal'
 
@@ -28,7 +29,7 @@ export function ChordVersionNameDialog({
 }: ChordVersionNameDialogProps) {
   const { t } = useTranslation('songs')
   const [name, setName] = useState(initialName)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) setName(initialName)
   }, [isOpen, initialName])
   const trimmed = name.trim()

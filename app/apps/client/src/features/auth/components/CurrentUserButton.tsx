@@ -11,12 +11,13 @@ import {
   Plus,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
+import { useAskToLeaveText } from '~/features/app-runtime/hooks/useAskToLeaveText'
 import { DeviceAppearanceChoices } from '~/features/device-appearance'
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { leavePhoneAccount } from '~/features/phone-accounts/service/leavePhoneAccount'
 import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
 import { nameOfJoinedChurch } from '~/features/phone-join/service/nameOfJoinedChurch'
@@ -65,6 +66,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   const { userId, userName, userEmail, isApp, isAuthenticated, refresh } =
     usePermissions()
   const queryClient = useQueryClient()
+  const { askToLeaveText, isAsking, question } = useAskToLeaveText()
   const [open, setOpen] = useState(false)
   // The super admin adds a user from here too (the Settings › Users form).
   const [adding, setAdding] = useState(false)
@@ -148,8 +150,8 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   }, [open])
 
   // Escape steps back from the password prompt, else closes the menu; the
-  // projection stays as it is.
-  useCloseOnEscape(open, () => {
+  // projection stays as it is. The question over it closes by itself.
+  useCloseOnEscape(open && !isAsking, () => {
     if (selected) backToList()
     else setOpen(false)
   })
@@ -393,7 +395,9 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                       <li key={user.id}>
                         <button
                           type="button"
-                          onClick={() => handleSelect(user)}
+                          onClick={() =>
+                            askToLeaveText(() => handleSelect(user))
+                          }
                           disabled={submitting}
                           className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-body transition-colors hover:bg-hover disabled:opacity-60"
                         >
@@ -447,7 +451,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
               {isMobile() && (
                 <button
                   type="button"
-                  onClick={() => leavePhoneAccount()}
+                  onClick={() => askToLeaveText(leavePhoneAccount)}
                   data-testid="account-menu-change-account"
                   className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg-body hover:bg-hover touch:min-h-11"
                 >
@@ -459,7 +463,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
               {/* Log out */}
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => askToLeaveText(handleLogout)}
                 className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-danger hover:bg-hover"
               >
                 <LogOut strokeWidth={1.5} className="h-4 w-4" />
@@ -509,7 +513,8 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
         )}
       </button>
 
-      {panel && createPortal(panel, document.body)}
+      {panel && createPagePortal(panel, document.body)}
+      {question}
       {/* The user made is listed in the menu, which opens again on it. */}
       <NewUserDialog
         open={adding}

@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import type { HearingChange, HearingSettings } from '../../hearingTypes'
@@ -21,7 +22,7 @@ export function OpenRouterFields({
   const id = useId()
   const [key, setKey] = useState('')
   const [address, setAddress] = useState(settings.openrouterBaseUrl)
-  useEffect(
+  useEffectOnChange(
     () => setAddress(settings.openrouterBaseUrl),
     [settings.openrouterBaseUrl],
   )

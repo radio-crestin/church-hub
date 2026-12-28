@@ -1,8 +1,8 @@
 import { Gauge } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useAnchoredPopover } from '~/features/schedules/hooks/useAnchoredPopover'
 import { HeaderIconButton } from '~/ui/button'
 import { Slider } from '~/ui/slider'
@@ -61,7 +61,7 @@ export function ReadingSpeedControl({ testId }: ReadingSpeedControlProps) {
         <Gauge size={16} strokeWidth={1.5} />
       </HeaderIconButton>
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={popoverRef}
             role="dialog"

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import type { ConsoleSnapshotSlot } from './types'
 
@@ -30,7 +31,7 @@ export function SaveSnapshotDialog({
   const [name, setName] = useState('')
   const held = slots.find((s) => s.slot === chosen)?.name ?? ''
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (slot === null) return
     setChosen(slot)
     setName(slots.find((s) => s.slot === slot)?.name ?? '')

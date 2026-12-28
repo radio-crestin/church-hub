@@ -1,4 +1,6 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useRef } from 'react'
+
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 
 interface SegmentedTab {
   id: string
@@ -28,7 +30,7 @@ export function SegmentedTabs({
   testIdPrefix,
 }: SegmentedTabsProps) {
   const activeRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!activeId) return
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [activeId])
