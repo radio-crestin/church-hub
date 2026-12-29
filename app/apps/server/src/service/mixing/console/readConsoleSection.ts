@@ -3,6 +3,7 @@ import { consoleParameters } from './consoleParameters'
 import { knownValue } from './knownValue'
 import { MixingInputError } from './mixingErrors'
 import { fromConsoleValue } from './paramValue'
+import { readKeepingChanges } from './readKeepingChanges'
 import { readConsoleValues } from './readStripValues'
 import type { MixParamInfo } from './readTargetParams'
 import { mixingLogger } from '../logger'
@@ -36,7 +37,9 @@ export async function readConsoleSection(
   const missing = params
     .map((p) => p.address)
     .filter((address) => !session.values.has(address))
-  const read = await readConsoleValues(session.driver, kind, missing)
+  const read = await readKeepingChanges(session, () =>
+    readConsoleValues(session.driver, kind, missing),
+  )
   for (const [address, value] of read) session.values.set(address, value)
   // Not in a scene: the mixer-wide leaves, asked one by one.
   for (const address of missing.filter((a) => !read.has(a))) {
