@@ -6,7 +6,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { startFakeX32 } from './helpers/fake-x32'
-import { startFlakyNetwork } from './helpers/flaky-network'
+import { type FlakyNetwork, startFlakyNetwork } from './helpers/flaky-network'
 
 /**
  * The network drops while Church Hub reads a mixer: from the first moment it
@@ -21,7 +21,18 @@ interface Desk {
   /** Told of each strip read (`ch/12`), before its answer goes out. */
   onRead(run: (strip: string) => void): void
   setNetwork(state: 'up' | 'down'): void
+  /** Told as Church Hub first asks for its changes (a WING tells them over a connection of its own). */
+  onAskedForChanges?(run: () => void): void
   close(): Promise<void>
+}
+
+/** Runs once, as Church Hub first asks the mixer behind this network for its changes. */
+const askedForChanges = (network: FlakyNetwork) => (run: () => void) => {
+  network.onSent = (address) => {
+    if (!address.startsWith('/xremote')) return
+    network.onSent = null
+    run()
+  }
 }
 
 const two = (n: number) => String(n).padStart(2, '0')
@@ -41,6 +52,7 @@ async function x32Desk(): Promise<Desk> {
     setNetwork: (state) => {
       network.isDown = state === 'down'
     },
+    onAskedForChanges: askedForChanges(network),
     close: async () => {
       await network.close()
       await x32.close()
@@ -64,6 +76,7 @@ async function xairDesk(channels: number): Promise<Desk> {
     setNetwork: (state) => {
       network.isDown = state === 'down'
     },
+    onAskedForChanges: askedForChanges(network),
     close: async () => {
       hand.close()
       await network.close()
@@ -107,50 +120,150 @@ const MOVED = 4
 const stateOf = async (request: APIRequestContext): Promise<string> =>
   (await (await request.get('/api/mixing/status')).json()).data.state
 
-for (const { name, kind, channels, start } of MIXERS) {
+/**
+ * Connects a mixer whose faders all stand at -5 dB, `prepare` having set what
+ * goes wrong, and returns every fader as Church Hub shows it from the first
+ * moment it says "connected", and what it said until then.
+ */
+async function connect(
+  request: APIRequestContext,
+  { kind, channels, start }: (typeof MIXERS)[number],
+  prepare: (desk: Desk) => () => void,
+) {
+  const desk = await start()
+  const all = Array.from({ length: channels }, (_, i) => i + 1)
+  for (const n of all) desk.move(n, -5)
+  const stop = prepare(desk)
+  try {
+    // Not waited for: what it says meanwhile counts too.
+    const connecting = request.post('/api/mixing/connect', {
+      data: { kind, host: '127.0.0.1', port: desk.port },
+    })
+    const said = new Set<string>()
+    await expect
+      .poll(
+        async () => {
+          const state = await stateOf(request)
+          said.add(state)
+          return state
+        },
+        { timeout: 45_000, intervals: [20] },
+      )
+      .toBe('connected')
+    const res = await request.get('/api/mixing/state')
+    expect(res.status(), await res.text()).toBe(200)
+    const strips: { level: number }[] = (await res.json()).data.channels
+    await connecting
+    return { levels: all.map((n) => strips[n - 1]?.level), said: [...said] }
+  } finally {
+    stop()
+    await request.post('/api/mixing/disconnect')
+    await desk.close()
+  }
+}
+
+/** All at -5 dB but the one that was moved. */
+const expected = (channels: number, moved: number) =>
+  Array.from({ length: channels }, (_, i) => (i + 1 === MOVED ? moved : -5))
+
+/** Takes the network down for a while; `stop` ends that. */
+function drops(desk: Desk) {
+  let back: ReturnType<typeof setTimeout> | undefined
+  return {
+    drop: (ms: number) => {
+      desk.setNetwork('down')
+      back = setTimeout(() => desk.setNetwork('up'), ms)
+    },
+    stop: () => clearTimeout(back),
+  }
+}
+
+for (const mixer of MIXERS) {
+  const { name, channels } = mixer
   for (const awayMs of DROPS_MS) {
     test(`${name}: network away for ${awayMs} ms while it is first read, connected only once every fader is right`, async ({
       request,
     }) => {
-      const desk = await start()
-      const all = Array.from({ length: channels }, (_, i) => i + 1)
-      for (const n of all) desk.move(n, -5)
-      let back: ReturnType<typeof setTimeout> | undefined
-      desk.onRead((strip) => {
-        if (strip !== DROPS_AT || back) return
-        desk.setNetwork('down')
-        desk.move(MOVED, 0)
-        back = setTimeout(() => desk.setNetwork('up'), awayMs)
-      })
-      try {
-        // Not waited for: what it says meanwhile counts too.
-        const connecting = request.post('/api/mixing/connect', {
-          data: { kind, host: '127.0.0.1', port: desk.port },
+      let isDropped = false
+      const { levels, said } = await connect(request, mixer, (desk) => {
+        const { drop, stop } = drops(desk)
+        desk.onRead((strip) => {
+          if (strip !== DROPS_AT || isDropped) return
+          isDropped = true
+          drop(awayMs)
+          desk.move(MOVED, 0)
         })
-        const said = new Set<string>()
-        await expect
-          .poll(
-            async () => {
-              const state = await stateOf(request)
-              if (back) said.add(state)
-              return state === 'connected' && back !== undefined
-            },
-            { timeout: 30_000, intervals: [20] },
-          )
-          .toBe(true)
-        const res = await request.get('/api/mixing/state')
-        expect(res.status(), await res.text()).toBe(200)
-        const strips: { level: number }[] = (await res.json()).data.channels
-        expect(all.map((n) => strips[n - 1]?.level)).toEqual(
-          all.map((n) => (n === MOVED ? 0 : -5)),
-        )
-        expect([...said], 'it says so while it reads').toContain('reading')
-        await connecting
-      } finally {
-        clearTimeout(back)
-        await request.post('/api/mixing/disconnect')
-        await desk.close()
-      }
+        return stop
+      })
+      expect(isDropped, 'its network dropped').toBe(true)
+      expect(levels).toEqual(expected(channels, 0))
+      expect(said, 'it says so while it reads').toContain('reading')
     })
   }
+
+  test(`${name}: network away in each of three reads, a fader moved each time, right once connected`, async ({
+    request,
+  }) => {
+    const moves = [0, -10, 2]
+    const { levels } = await connect(request, mixer, (desk) => {
+      const { drop, stop } = drops(desk)
+      let isMovedRead = false
+      desk.onRead((strip) => {
+        if (strip === `ch/${MOVED}`) isMovedRead = true
+        if (strip !== DROPS_AT || !isMovedRead) return
+        const db = moves.shift()
+        if (db === undefined) return
+        isMovedRead = false
+        drop(600)
+        desk.move(MOVED, db)
+      })
+      return stop
+    })
+    expect(moves, 'it dropped each time').toEqual([])
+    expect(levels).toEqual(expected(channels, 2))
+  })
+}
+
+for (const mixer of MIXERS.filter(({ kind }) => kind !== 'wing')) {
+  const { name, channels } = mixer
+  test(`${name}: network away as it is asked for its changes, a fader moved once read still shows`, async ({
+    request,
+  }) => {
+    let isMoved = false
+    const { levels } = await connect(request, mixer, (desk) => {
+      const { drop, stop } = drops(desk)
+      desk.onAskedForChanges?.(() => drop(700))
+      desk.onRead((strip) => {
+        if (strip !== DROPS_AT || isMoved) return
+        isMoved = true
+        desk.move(MOVED, 0)
+      })
+      return stop
+    })
+    expect(isMoved, 'it was moved').toBe(true)
+    expect(levels).toEqual(expected(channels, 0))
+  })
+
+  test(`${name}: network that comes and goes for 5 s, no channel is taken for one it doesn't have`, async ({
+    request,
+  }) => {
+    const { levels } = await connect(request, mixer, (desk) => {
+      const start = Date.now()
+      let next: ReturnType<typeof setTimeout>
+      const turn = (state: 'up' | 'down') => {
+        desk.setNetwork(state)
+        if (state === 'up' && Date.now() - start > 5000) return
+        next =
+          state === 'down'
+            ? setTimeout(turn, 400, 'up')
+            : setTimeout(turn, 200, 'down')
+      }
+      desk.onRead((strip) => {
+        if (strip !== DROPS_AT || next) return
+        turn('down')
+      })
+      return () => clearTimeout(next)
+    })
+    expect(levels).toEqual(expected(channels, -5))
+  })
 }

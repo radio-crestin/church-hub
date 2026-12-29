@@ -54,10 +54,29 @@ test('Mixer says the mixer is being read, and shows its faders only once they ar
     network.isDown = false
     await expect(page.getByTestId('mixing-reading-notice')).toBeVisible()
     await expect(fader).toBeDisabled()
+    // The page is told of the strips late, as over a slow Wi-Fi.
+    await page.route('**/api/mixing/state', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await route.continue()
+    })
+    // What the level says at the moment the fader can be moved again.
+    const levelOnceFree = page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const at = (part: string) =>
+            document.querySelector(`[data-testid="mixing-strip-ch/02-${part}"]`)
+          const look = () => {
+            const fader = at('fader')
+            if (!fader || fader.ariaDisabled === 'true')
+              return requestAnimationFrame(look)
+            resolve(at('level')?.textContent)
+          }
+          look()
+        }),
+    )
     release()
-    await expect(level).toHaveText(/0\.0/)
+    expect(await levelOnceFree).toMatch(/0\.0/)
     await expect(page.getByTestId('mixing-reading-notice')).toHaveCount(0)
-    await expect(fader).toBeEnabled()
   } finally {
     release()
     await request.post('/api/mixing/disconnect')

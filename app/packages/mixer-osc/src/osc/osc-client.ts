@@ -12,12 +12,20 @@ const OSC_BLOB = 'b' as const;
 /** A question that may get lost on the way (UDP) is asked again this often, this many times. */
 const ASK_AGAIN_MS = 500;
 const ASKS = 5;
-/** Asked again this many times beside a question the mixer answers, a node that stays silent isn't on this mixer. */
-const NODE_ASKS_AGAIN = 4;
-/** An answer still on its way comes within this long after the last one. */
-const ANSWERS_QUIET_MS = 300;
+/** During a read the mixer is asked this often whether it is there: this many times unheard in a row is a drop. */
+const PING_MS = 50;
+const DROP_PINGS = 4;
+/** Asked again this many times while the mixer is heard, a node that stays silent isn't on it. */
+const ABSENT_ASKS = 8;
+/** Asked this many times in all, with answers still going missing: the network is too poor to read the mixer. */
+const MOST_ASKS = 40;
+/** Between two asks: an answer on its way comes in the meantime, or is still taken after the next. */
+const ANSWERS_MS = 150;
 
-/** Nodes as the mixer has them: one without a line isn't on it. `isWhole`: no answer was lost, so no change was either. */
+/**
+ * Nodes as the mixer has them: one without a line isn't on it. Not `isWhole`: the network dropped, a change may have got
+ * lost with it, and the read may have stopped there.
+ */
 export interface NodesRead {
   lines: string[];
   isWhole: boolean;
@@ -235,31 +243,63 @@ export class OscClient {
 
   /**
    * Reads every one of these nodes the mixer has. Whether one that doesn't answer was lost on the way, or isn't on this
-   * mixer (a small X Air has fewer channels), is told by asking again beside `/info`, which every mixer answers.
-   * Throws when the mixer stopped answering: what it was asked meanwhile is unknown.
+   * mixer (a small X Air has fewer channels), is told by asking again while the mixer is heard. Throws when it stopped
+   * answering, or too much of what it says is lost.
    */
   async readNodes(paths: string[]): Promise<NodesRead> {
     const { lines, stop } = this.collectNodes();
+    const network = this.watchNetwork();
     let missing = paths;
-    let isWhole = true;
-    const stillMissing = () => missing.filter((path) => !lines.has('/' + path));
     try {
-      for (let again = 0; again <= NODE_ASKS_AGAIN && missing.length > 0; again++) {
-        await this.askNodes(missing, again === 0 ? 2 : 5);
-        const info = await this.ask('/info');
-        let left = stillMissing();
-        for (let before = Infinity; left.length > 0 && left.length < before; ) {
-          before = left.length;
-          await new Promise((r) => setTimeout(r, ANSWERS_QUIET_MS));
-          left = stillMissing();
-        }
-        if (!info.isFirst || (again > 0 && left.length < missing.length)) isWhole = false;
-        missing = left;
+      for (let asks = 0, inVain = 0; missing.length > 0 && inVain < ABSENT_ASKS && !network.hasDropped; asks++) {
+        if (asks === MOST_ASKS) throw new Error('The mixer loses too many answers');
+        network.longest = 0;
+        await this.askNodes(missing, asks === 0 ? 2 : 5);
+        await this.ask('/info');
+        const left = () => missing.filter((path) => !lines.has('/' + path));
+        if (left().length > 0) await new Promise((r) => setTimeout(r, ANSWERS_MS));
+        const found = missing.length - left().length;
+        missing = left();
+        if (found > 0) inVain = 0;
+        // Two pings lost in a row may have been a short drop: what it took with it says nothing.
+        else if (network.longest <= 2) inVain++;
       }
+      await this.ask('/info');
     } finally {
+      network.stop();
       stop();
     }
-    return { lines: paths.flatMap((path) => lines.get('/' + path)?.replace(/\n+$/, '') ?? []), isWhole };
+    return {
+      lines: paths.flatMap((path) => lines.get('/' + path)?.replace(/\n+$/, '') ?? []),
+      isWhole: !network.hasDropped,
+    };
+  }
+
+  /**
+   * Asks `/info` all the time and counts how often in a row it went out with nothing heard since. Counted, not timed: a
+   * busy computer that hears late isn't a drop.
+   */
+  private watchNetwork() {
+    let unheard = 0;
+    const network = {
+      /** The most in a row since it was last put back to 0; 1 when all is well. */
+      longest: 0,
+      hasDropped: false,
+      stop: () => {
+        clearInterval(timer);
+        unsub();
+      },
+    };
+    const unsub = this.onMessage(() => {
+      unheard = 0;
+    });
+    const timer = setInterval(() => {
+      this.send('/info');
+      unheard++;
+      network.longest = Math.max(network.longest, unheard);
+      if (unheard > DROP_PINGS) network.hasDropped = true;
+    }, PING_MS);
+    return network;
   }
 
   private stopIfClosed(): void {

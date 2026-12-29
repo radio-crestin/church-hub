@@ -109,6 +109,9 @@ export class MockDriver extends X32Driver {
     return lines.filter((line) => line.startsWith(prefix));
   }
 
+  /** Never on a network: its changes are always heard. */
+  override async listen(): Promise<void> {}
+
   override async readNodes(nodes: string[]): Promise<NodesRead> {
     return { lines: await this.getSnapshotScnNodes(nodes), isWhole: true };
   }

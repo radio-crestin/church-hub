@@ -6,6 +6,8 @@ export interface FlakyNetwork {
   port: number
   /** Everything sent while it is down is lost, both ways. */
   isDown: boolean
+  /** Told of what Church Hub sends (`/xremote`), before it goes on. */
+  onSent: ((address: string) => void) | null
   close(): Promise<void>
 }
 
@@ -25,6 +27,7 @@ export async function startFlakyNetwork(
   const network: FlakyNetwork = {
     port: (front.address() as AddressInfo).port,
     isDown: false,
+    onSent: null,
     close: async () => {
       for (const socket of [front, back]) {
         await new Promise<void>((resolve) => socket.close(() => resolve()))
@@ -33,6 +36,7 @@ export async function startFlakyNetwork(
   }
   front.on('message', (packet, from) => {
     app = from
+    network.onSent?.(packet.toString('latin1', 0, packet.indexOf(0)))
     if (!network.isDown) back.send(packet, mixerPort, '127.0.0.1')
   })
   back.on('message', (packet) => {

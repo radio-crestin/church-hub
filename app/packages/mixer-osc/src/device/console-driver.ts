@@ -22,7 +22,7 @@ export interface ConsoleDriver extends DeviceDriver {
   readNodes(nodes: string[]): Promise<NodesRead>
   /**
    * Settles once the mixer's changes are heard, so what is read after it misses none; `again` when the mixer was gone
-   * and is back, or an answer of its got lost.
+   * and is back, or the network dropped.
    */
   listen?(again: boolean): Promise<void>
 

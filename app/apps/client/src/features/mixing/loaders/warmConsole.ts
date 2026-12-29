@@ -1,6 +1,6 @@
 import { cacheQuery } from '~/features/navigation/service/cacheQuery'
 import { mixingStatusQuery } from '../hooks/useMixingStatus'
-import { mixStateQuery } from '../hooks/useMixState'
+import { mixStateQuery } from '../service/mixStateQuery'
 
 /** The console's strips, once its connection says it answers. */
 export async function warmConsole() {

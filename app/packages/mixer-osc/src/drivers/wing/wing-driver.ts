@@ -76,11 +76,14 @@ const MODELS: Record<string, string> = {
   'wing-rack': 'WING Rack',
 }
 
-/** What a read got no answer to: questions, and nodes however often they were asked for. */
+/** What a read got no answer to: questions, in a row and at most so, and nodes however often they were asked for. */
 interface Silent {
-  asks: number
+  inARow: number
+  most: number
   nodes: number
 }
+/** This many of the questions asked at once lost together is a drop, not a lost packet. */
+const DROP_ASKS = 3
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -243,14 +246,14 @@ export class WingDriver implements ConsoleDriver {
 
   /** It says so itself when it doesn't have a node: one that stays silent was lost on the way. */
   async readNodes(nodes: string[]): Promise<NodesRead> {
-    const silent: Silent = { asks: 0, nodes: 0 }
+    const silent: Silent = { inARow: 0, most: 0, nodes: 0 }
     const lines = await this.linesOf(
       nodes.map((node) => node.replace(/^\//, '')),
       silent,
     )
     if (silent.nodes > 0)
       throw new Error(`The WING did not answer for ${silent.nodes} nodes`)
-    return { lines, isWhole: silent.asks === 0 }
+    return { lines, isWhole: silent.most < DROP_ASKS }
   }
 
   getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
@@ -434,9 +437,10 @@ export class WingDriver implements ConsoleDriver {
           NODE_ANSWER_MS,
           arg,
         )
+        if (silent) silent.inARow = 0
         return args[0] ?? null
       } catch (error) {
-        if (silent) silent.asks++
+        if (silent) silent.most = Math.max(silent.most, ++silent.inARow)
         logger.debug('A WING node did not answer', {
           node,
           error: String(error),

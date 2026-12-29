@@ -318,9 +318,14 @@ export class X32Driver implements DeviceDriver {
     return () => this.stopMonitoring();
   }
 
-  /** A mixer that was gone may have forgotten who follows it: it is told before it is read. */
-  async listen(again: boolean): Promise<void> {
-    if (again && this.client) this.monitor.follow(this.client);
+  /** Asks for the mixer's changes until it surely heard: the question after it was answered at once. */
+  async listen(): Promise<void> {
+    this.ensureConnected();
+    let isHeard = false;
+    while (!isHeard) {
+      this.monitor.follow(this.client!);
+      isHeard = (await this.client!.ask('/info')).isFirst;
+    }
   }
 
   stopMonitoring(): void {

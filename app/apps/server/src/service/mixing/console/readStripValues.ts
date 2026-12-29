@@ -15,7 +15,7 @@ export type ConsoleValues = Map<string, string | number>
 /**
  * Reads every strip's desk values (name, colour, mute, fader, pan, DCAs) in
  * one read of their nodes: a strip without values isn't on this console.
- * `isWhole`: no answer was lost on the way. Throws when the console stopped
+ * `isWhole`: the network never dropped meanwhile. Throws when the console stopped
  * answering.
  */
 export async function readStripValues(

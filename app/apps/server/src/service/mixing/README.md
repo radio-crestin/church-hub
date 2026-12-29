@@ -178,7 +178,7 @@ Church Hub mixes on two kinds of mixer, and every change, proposal and tool resu
 
 ## Connection
 
-A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (writes refused, 409), and the next answer reads every strip again (`reading`) before `connected`: nothing queued while away is replayed. A console that never answered at connect stays `reconnecting` until disconnected. What the read lost on the way is asked for again beside a question every console answers, which tells a lost answer from a channel the console doesn't have; a read that lost anything is made again whole, and a console gone silent makes it `reconnecting` (`console/readWholeMix.ts`).
+A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (writes refused, 409), and the next answer reads every strip again (`reading`) before `connected`: nothing queued while away is replayed. A console that never answered at connect stays `reconnecting` until disconnected. What the read lost on the way is asked for again while the console is heard answering `/info`, which tells a lost answer from a channel the console doesn't have; a read during which the network dropped is made again whole, and a console gone silent, or a third drop, makes it `reconnecting` (`console/readWholeMix.ts`).
 
 ## What the console does by itself
 
