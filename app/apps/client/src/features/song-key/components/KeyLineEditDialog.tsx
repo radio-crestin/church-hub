@@ -49,6 +49,8 @@ export const KeyLineEditDialog = forwardRef<
 
     const dialog = dialogRef.current
     if (!dialog) return
+    // Shut with its page when the user went to another one.
+    if (!dialog.open) dialog.showModal()
 
     // Lock body scroll to prevent keyboard from moving the list
     const scrollY = window.scrollY
