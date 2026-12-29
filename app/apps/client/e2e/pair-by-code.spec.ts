@@ -251,7 +251,18 @@ test('a link to a computer it never connected to asks first; “Not now” leave
       new URL(own).pathname.split('/')[2],
     )
 
-    // Its own church's code again: nothing to ask.
+    // Another person's code of its own church asks too.
+    const others = new URL(code)
+    const theirs = new URLSearchParams(others.hash.slice(1))
+    theirs.set('t', 'usr_someone-else')
+    others.hash = theirs.toString()
+    await tapped.goto('about:blank')
+    await tapped.goto(others.href)
+    await expect(
+      tapped.getByText('Connect to the church computer?'),
+    ).toBeVisible()
+
+    // Its own code again: nothing to ask.
     await tapped.goto('about:blank')
     await tapped.goto(code)
     await expect

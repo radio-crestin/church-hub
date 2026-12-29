@@ -37,10 +37,12 @@ const computerOfCode = ({ token, link, relay }: PairingCode) =>
 
 /**
  * Keeps the code's computer and moves to its address, the code out of it.
- * One this browser never connected to is asked about first (askToPair).
+ * One this browser never connected to, or another person's account there, is
+ * asked about first (askToPair).
  */
 async function keep(computer: PairedComputer): Promise<void> {
-  if (!listPairedComputers().some(({ id }) => id === computer.id)) {
+  const known = listPairedComputers().find(({ id }) => id === computer.id)
+  if (known?.token !== computer.token) {
     await new Promise<void>((resolve) =>
       askToPair({
         onYes: resolve,

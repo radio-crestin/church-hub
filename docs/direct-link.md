@@ -63,7 +63,7 @@ What crossed the network before the update may have been copied, so a sign-in is
 
 ## Codes
 
-Settings › Phones shows one code. It opens the hub's `/pair` page, with everything after the `#`, which no browser sends: the sign-in, the relay's room, the computer's addresses and its fingerprint. A computer this browser never connected to is asked about first (`askToPair`): anyone can send such a link. The browser then keeps them for `/pc/<id>/`, and the code of every page (`keepEveryPage`), so the day the church has no internet it opens by itself, on any page.
+Settings › Phones shows one code. It opens the hub's `/pair` page, with everything after the `#`, which no browser sends: the sign-in, the relay's room, the computer's addresses and its fingerprint. A computer this browser never connected to, or another person's code there, is asked about first (`askToPair`): anyone can send such a link. The browser then keeps them for `/pc/<id>/`, and the code of every page (`keepEveryPage`), so the day the church has no internet it opens by itself, on any page.
 
 With no internet at the computer, or "Access from anywhere" off, the code is the network's own (`http://<computer>:3000/open-link#t=cod_…`).
 
