@@ -79,7 +79,11 @@ export function MixerPicker() {
           </>
         )}
       >
-        <span aria-hidden="true" className="relative shrink-0">
+        {/* Not on a narrow phone, where who hears it needs its room. */}
+        <span
+          aria-hidden="true"
+          className="relative shrink-0 max-[374px]:hidden"
+        >
           <Icon strokeWidth={1.5} className="h-4 w-4" />
           <span
             className={`absolute -right-1 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-panel ${

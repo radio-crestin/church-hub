@@ -1,6 +1,7 @@
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -15,6 +16,8 @@ import {
 } from './helpers/mixing-panes'
 import { mixingTab } from './helpers/mixing-tabs'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import enMixing from '../src/i18n/locales/en/mixing.json' with { type: 'json' }
+import roMixing from '../src/i18n/locales/ro/mixing.json' with { type: 'json' }
 
 /**
  * The Mixing workspace (docs/design/mixing.md) against the practice mixer:
@@ -27,6 +30,10 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 const LEAD_VOX = { kind: 'channel', number: 13 } as const
 /** The shortcut's modifier as the app shows it on this computer. */
 const MOD = process.platform === 'darwin' ? 'Cmd' : 'Ctrl'
+
+/** How many pixels of a line its end hides. */
+const cutOff = (line: Locator) =>
+  line.evaluate((el) => el.scrollWidth - el.clientWidth)
 
 interface LoggedChange {
   id: number
@@ -753,10 +760,25 @@ test.describe('Mixing workspace', () => {
             which ? /virtual/i : 'Practice mixer',
           )
           for (const id of ['page-title', 'mixer-heard']) {
-            const cut = await page
-              .getByTestId(id)
-              .evaluate((el) => el.scrollWidth - el.clientWidth)
-            expect(cut, `${id} ${language} ${which}`).toBeLessThanOrEqual(0)
+            expect(
+              await cutOff(page.getByTestId(id)),
+              `${id} ${language} ${which}`,
+            ).toBeLessThanOrEqual(0)
+          }
+        }
+      }
+      // Whatever that line can say is read whole, on a narrow phone too.
+      const says = page.getByTestId('mixer-heard')
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        for (const { mixers } of [enMixing, roMixing]) {
+          for (const text of Object.values(mixers.heard)) {
+            await says.evaluate((el, text) => {
+              el.textContent = text
+            }, text)
+            expect(await cutOff(says), `${width}: ${text}`).toBeLessThanOrEqual(
+              0,
+            )
           }
         }
       }

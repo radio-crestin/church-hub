@@ -4182,7 +4182,7 @@
     "on": "Pornit",
     "heard": {
       "hall": "Se aude în sală",
-      "both": "Se aude în sală și pe transmisiune",
+      "both": "În sală și pe transmisiune",
       "stream": "Se aude pe transmisiune",
       "notOnStream": "Pornit, nu se transmite",
       "off": "Oprit, nu se transmite",

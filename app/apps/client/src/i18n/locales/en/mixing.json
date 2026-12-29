@@ -4093,7 +4093,7 @@
     "on": "On",
     "heard": {
       "hall": "Heard in the hall",
-      "both": "Heard in the hall and on the stream",
+      "both": "In the hall and on stream",
       "stream": "Heard on the stream",
       "notOnStream": "On, not on the stream",
       "off": "Off, not on the stream",
