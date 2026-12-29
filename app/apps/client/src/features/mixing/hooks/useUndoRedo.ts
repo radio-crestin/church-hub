@@ -72,7 +72,9 @@ export function useUndoRedo(enabled: boolean) {
   const run = (way: HistoryWay, named: MixChange | null, canRun: boolean) => {
     const isBusy =
       queryClient.isMutating({ mutationKey: MIX_HISTORY_MUTATION_KEY }) > 0
-    if (canRun && !isBusy) press.mutate({ way, named, unread })
+    // A key pressed again meanwhile (the buttons are off): said, never kept for later.
+    if (isBusy) showToast(t('changes.stillUndoing'), 'info')
+    else if (canRun) press.mutate({ way, named, unread })
   }
   const canUndo = isBehind || undo !== null
   const canRedo = redo !== null

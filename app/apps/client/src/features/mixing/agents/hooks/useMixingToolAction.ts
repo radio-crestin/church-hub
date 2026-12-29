@@ -6,11 +6,14 @@ import {
 
 import { type AgentArea, agentQueryKey } from '../constants'
 import { callMixingTool } from '../service/callMixingTool'
+import { readMixingTool } from '../service/readMixingTool'
 import { countHeldRead } from '../utils/heldReads'
 
 interface MixingToolActionOptions {
   /** For a tool that waits on purpose, longer than the usual 15 s. */
   timeoutMs?: number
+  /** It changes nothing in the mix (it measures, or waits for a phone): Undo never waits for it. */
+  leavesMix?: boolean
   /**
    * The read this write is already shown in, before the server answers (an
    * optimistic change): until the last such write settles, that read keeps
@@ -25,11 +28,12 @@ interface MixingToolActionOptions {
 export function useMixingToolAction<I extends object, T = unknown>(
   area: AgentArea,
   name: string,
-  { timeoutMs, holds }: MixingToolActionOptions = {},
+  { timeoutMs, leavesMix, holds }: MixingToolActionOptions = {},
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: I) => callMixingTool<T>(name, input, timeoutMs),
+    mutationFn: (input: I) =>
+      (leavesMix ? readMixingTool : callMixingTool)<T>(name, input, timeoutMs),
     onMutate: () => {
       if (holds) countHeldRead(queryClient, holds, 1)
     },

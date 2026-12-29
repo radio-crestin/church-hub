@@ -199,6 +199,8 @@
     "changedSince": "Nu s-a anulat: între timp a fost modificată din nou.",
     "lastStillGoing": "Nu s-a anulat nimic: ultima ta modificare încă nu a ajuns la mixer. Încearcă din nou imediat.",
     "lastFailed": "Nu s-a anulat nimic: ultima ta modificare nu a ajuns la mixer.",
+    "lastUnanswered": "Nu s-a anulat nimic: nu a venit niciun răspuns pentru ultima ta modificare. Vezi ce scrie acum pe Anulează, apoi apasă din nou.",
+    "stillUndoing": "Ultima anulare sau refacere încă nu s-a terminat. Apasă din nou imediat.",
     "undoOvertaken": "Nu s-a anulat nimic: între timp s-a schimbat altceva. Acum Anulează se referă la: {{what}}.",
     "redoOvertaken": "Nu s-a refăcut nimic: între timp s-a schimbat altceva. Acum Refă se referă la: {{what}}.",
     "nothingToRedoNow": "Nu s-a refăcut nimic: s-a schimbat ceva după acea anulare.",

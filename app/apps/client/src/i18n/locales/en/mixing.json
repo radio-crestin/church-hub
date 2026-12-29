@@ -197,6 +197,8 @@
     "changedSince": "Not undone: it was changed again since.",
     "lastStillGoing": "Nothing undone: your last change is still on its way to the mixer. Try again in a moment.",
     "lastFailed": "Nothing undone: your last change didn’t reach the mixer.",
+    "lastUnanswered": "Nothing undone: no answer came about your last change. See what Undo names now, then press it again.",
+    "stillUndoing": "The last Undo or Redo is still on its way. Press again in a moment.",
     "undoOvertaken": "Nothing undone: something else changed meanwhile. Undo now takes back: {{what}}.",
     "redoOvertaken": "Nothing redone: something else changed meanwhile. Redo now takes back: {{what}}.",
     "nothingToRedoNow": "Nothing redone: something changed since that undo.",

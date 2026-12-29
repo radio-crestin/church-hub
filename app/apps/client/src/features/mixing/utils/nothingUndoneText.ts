@@ -6,7 +6,8 @@ import type { MixState } from '../types'
 
 const REASON_KEYS = {
   late: 'changes.lastStillGoing',
-  failed: 'changes.lastFailed',
+  refused: 'changes.lastFailed',
+  unanswered: 'changes.lastUnanswered',
   notUndoable: 'changes.notUndoable',
 } as const
 

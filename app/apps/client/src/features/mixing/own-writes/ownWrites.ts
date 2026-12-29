@@ -7,8 +7,8 @@ export interface OwnWrite {
   endedAt: number | null
   /** The change groups it logged, as the server's answer names them. */
   groups: string[]
-  /** Its last request was refused, or never answered. */
-  failed: boolean
+  /** Its last request was refused, or no answer came: it may be in the log all the same. */
+  failed: 'refused' | 'unanswered' | null
   /** Settles with it. */
   ended: Promise<void>
 }
@@ -17,7 +17,10 @@ export interface OwnWrite {
 export interface OpenWrite {
   /** One of its requests answered: what it logged. */
   answered: (groups: string[]) => void
-  failed: (groups: string[]) => void
+  /** One was refused, with what it logged all the same. */
+  refused: (groups: string[]) => void
+  /** One got no answer: a lost connection, a timeout. */
+  unanswered: () => void
   /** Nothing more to send. */
   end: () => void
 }
@@ -49,19 +52,22 @@ export function beginOwnWrite(): OpenWrite {
   const write: OwnWrite = {
     endedAt: null,
     groups: [],
-    failed: false,
+    failed: null,
     ended: new Promise((resolve) => {
       settle = resolve
     }),
   }
-  const report = (failed: boolean) => (groups: string[]) => {
-    write.failed = failed
-    write.groups = [...new Set([...write.groups, ...groups])]
-  }
+  const report =
+    (failed: OwnWrite['failed']) =>
+    (groups: string[] = []) => {
+      write.failed = failed
+      write.groups = [...new Set([...write.groups, ...groups])]
+    }
   show([...writes, write])
   return {
-    answered: report(false),
-    failed: report(true),
+    answered: report(null),
+    refused: report('refused'),
+    unanswered: report('unanswered'),
     end: () => {
       write.endedAt = ++clock
       settle()

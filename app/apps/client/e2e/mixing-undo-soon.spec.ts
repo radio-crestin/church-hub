@@ -21,6 +21,7 @@ const SLOW_MS = 700
 const KICK = 1
 const LEAD_VOX = 13
 const UNDO = 'ControlOrMeta+KeyZ'
+const REDO = 'ControlOrMeta+Shift+KeyZ'
 
 interface Logged {
   id: number
@@ -195,6 +196,79 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
     expect(await isOn(request, KICK)).toBe(false)
     expect((await log(request))[0]?.source).toBe('operator')
+  })
+
+  test('two changes that reach the mixer in the other order: the last one made goes back', async ({
+    page,
+    request,
+  }) => {
+    const letGo = await holdWrites(page)
+    await mute(page, 2).click()
+    // The next one isn't held: it is there, and read back, before the first.
+    await page.unroute('**/api/mixing/apply')
+    await mute(page, LEAD_VOX).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
+    await expect(undo(page)).toHaveAccessibleName(/^Undo the last change/)
+    await undo(page).click()
+    letGo()
+    await expect.poll(async () => (await log(request))[0]?.source).toBe('undo')
+    expect(await isOn(request, LEAD_VOX)).toBe(true)
+    expect(await isOn(request, 2)).toBe(false)
+    expect(await isOn(request, KICK)).toBe(false)
+  })
+
+  test('a change whose answer was lost: Undo leaves the older one, says so, then names the lost one', async ({
+    page,
+    request,
+  }) => {
+    let answerLog = () => {}
+    const heldLog = new Promise<void>((resolve) => {
+      answerLog = resolve
+    })
+    await page.route('**/api/mixing/changes?*', async (route) => {
+      await heldLog
+      await route.continue()
+    })
+    await page.route('**/api/mixing/apply', async (route) => {
+      await route.fetch()
+      await route.abort()
+    })
+    await mute(page, LEAD_VOX).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
+    await expect(undo(page)).toHaveAccessibleName(/^Undo the last change/)
+    await undo(page).click()
+    await expect(
+      page.getByText(/^Nothing undone: no answer came about your last change/),
+    ).toBeVisible()
+    answerLog()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Lead Vox · /)
+    await expect(undo(page)).toBeEnabled()
+    expect(await isOn(request, KICK)).toBe(false)
+    await undo(page).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(true)
+    expect(await isOn(request, KICK)).toBe(false)
+  })
+
+  test('the keys pressed again while an undo is on its way say so, and take back nothing more', async ({
+    page,
+    request,
+  }) => {
+    await mute(page, LEAD_VOX).click()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Lead Vox · /)
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    )
+    await slowConnection(page)
+    await page.keyboard.press(UNDO)
+    await page.keyboard.press(REDO)
+    await expect(
+      page.getByText(/^The last Undo or Redo is still on its way/),
+    ).toBeVisible()
+    await expect(redo(page)).toBeEnabled()
+    expect(await isOn(request, LEAD_VOX)).toBe(true)
+    expect(await isOn(request, KICK)).toBe(false)
+    await page.keyboard.press(REDO)
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
   })
 
   test('Redo right after a new change brings nothing back over it, and says so; right after an undo it brings that one back', async ({

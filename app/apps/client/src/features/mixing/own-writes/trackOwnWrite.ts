@@ -12,7 +12,8 @@ export async function sendOwnWrite<T>(
     write.answered(changeGroups)
     return data
   } catch (error) {
-    write.failed(error instanceof MixingRequestError ? error.changeGroups : [])
+    if (error instanceof MixingRequestError) write.refused(error.changeGroups)
+    else write.unanswered()
     throw error
   }
 }
