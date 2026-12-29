@@ -17,7 +17,9 @@ import {
   requirePermission,
   SESSION_COOKIE_MAX_AGE_SECONDS,
 } from '../middleware'
+import { requestUserToken } from '../middleware/auth'
 import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
+import { refuseOpenSignIn, withoutTokens } from '../middleware/refuseOpenSignIn'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
 import { handleAccessLinkRoutes } from '../routes/access-links'
@@ -31,7 +33,11 @@ import {
 } from '../routes/analytics'
 import { handleDeviceLogin } from '../routes/auth-device-login'
 import { handleLocalUsers } from '../routes/auth-local-users'
-import { authenticateLogin, type LoginBody } from '../routes/auth-login'
+import {
+  authenticateLogin,
+  type LoginBody,
+  tokenToKeep,
+} from '../routes/auth-login'
 import { handleAuthMoveRoutes } from '../routes/auth-moves'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleAutomationRoutes } from '../routes/automations'
@@ -46,7 +52,10 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
-import { handleDirectLinkRoute } from '../routes/direct-link'
+import {
+  handleDirectLinkRoute,
+  handleDirectSignInRoutes,
+} from '../routes/direct-link'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
 import { handleLanAccessRoutes } from '../routes/lan-access'
@@ -192,6 +201,7 @@ import {
   performFactoryReset,
   selectiveImportDatabase,
 } from '../service/database'
+import { removeDeviceSignIn } from '../service/device-sign-ins'
 import { HeavyJobStoppedError } from '../service/heavy-work/errors'
 import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
@@ -755,9 +765,11 @@ export function createFetchHandler(): (
         // On localhost (the packaged desktop app) the cross-site `Secure`
         // cookie can't be stored by macOS WKWebView, so also return the token
         // in the body; the desktop client persists it and sends it back as an
-        // `X-User-Auth` header. Remote/LAN clients (same-origin cookie works)
-        // never receive it.
-        const token = isLocalhost(req) ? outcome.token : undefined
+        // `X-User-Auth` header. A device whose requests carry no cookie (over
+        // an encrypted link) asks for one to keep; any other never gets it.
+        const token = isLocalhost(req)
+          ? outcome.token
+          : tokenToKeep(body.keep, outcome.token, body.userId)
 
         return handleCors(
           req,
@@ -770,10 +782,12 @@ export function createFetchHandler(): (
             {
               headers: {
                 'Content-Type': 'application/json',
-                'Set-Cookie': buildAuthCookie(
-                  outcome.token,
-                  SESSION_COOKIE_MAX_AGE_SECONDS,
-                ),
+                ...(!body.keep && {
+                  'Set-Cookie': buildAuthCookie(
+                    outcome.token,
+                    SESSION_COOKIE_MAX_AGE_SECONDS,
+                  ),
+                }),
               },
             },
           ),
@@ -797,6 +811,9 @@ export function createFetchHandler(): (
       const logoutUser = logoutAuth.context?.userId
         ? getUserById(logoutAuth.context.userId)
         : null
+      // A device's own sign-in ends with it, wherever its page kept it.
+      const signedOut = requestUserToken(req)
+      if (signedOut) removeDeviceSignIn(signedOut)
       authLogger.info('Logout', {
         userId: logoutUser?.id ?? null,
         userName: logoutUser?.name ?? null,
@@ -995,6 +1012,8 @@ export function createFetchHandler(): (
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
+      const notWithThisOne = refuseOpenSignIn(req, url.pathname, _context)
+      if (notWithThisOne) return handleCors(req, notWithThisOne)
     }
     if (url.pathname === '/ping' || url.pathname === '/api/ping') {
       return handleCors(req, new Response(JSON.stringify({ data: 'pong' })))
@@ -2489,7 +2508,8 @@ export function createFetchHandler(): (
       const authError = await requireAppAuth()
       if (authError) return authError
 
-      const users = getAllUsers()
+      const people = getAllUsers()
+      const users = _context?.openSignIn ? withoutTokens(people) : people
       return handleCors(
         req,
         new Response(JSON.stringify({ data: users }), {
@@ -2519,8 +2539,8 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: user }), {
-          headers: { 'Content-Type': 'application/json' },
+        Response.json({
+          data: _context?.openSignIn ? withoutTokens([user])[0] : user,
         }),
       )
     }
@@ -7827,6 +7847,14 @@ export function createFetchHandler(): (
     if (sharedScreenResponse) return handleCors(req, sharedScreenResponse)
 
     // Access links: a link that signs whoever opens it in as one of the users
+    const directSignIn = await handleDirectSignInRoutes(
+      req,
+      url,
+      checkPermission,
+      _context,
+    )
+    if (directSignIn) return handleCors(req, directSignIn)
+
     const accessLinkResponse = await handleAccessLinkRoutes(
       req,
       url,

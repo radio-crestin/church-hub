@@ -1,4 +1,6 @@
 import type { RequestContext } from '../../middleware/types'
+import { getScenes } from '../../service/livestream/obs/scenes'
+import type { OBSScene } from '../../service/livestream/types'
 import { isScreenShareActive } from '../../service/screen-share'
 import { getSlideTemplate } from '../../service/slide-templates/getSlideTemplates'
 import {
@@ -27,23 +29,41 @@ const answer = (data: unknown) =>
     ? Response.json({ data })
     : Response.json({ error: 'Not on the livestream' }, { status: 404 })
 
+/** The OBS scene on now, by which a screen picks its look; no other, nor its set-up. */
+async function currentSceneAlone(): Promise<OBSScene[]> {
+  return (await getScenes())
+    .filter(({ isCurrent }) => isCurrent)
+    .map(({ id, obsSceneName }) => ({
+      id,
+      obsSceneName,
+      displayName: obsSceneName,
+      isVisible: true,
+      sortOrder: 0,
+      shortcuts: [],
+      contentTypes: [],
+      isCurrent: true,
+    }))
+}
+
 /**
  * What a livestream screen (OBS on another computer) reads with no
  * encryption: a response, or `serve` for a file its own route serves. Null:
  * not one of its requests. Read only, and only what is on the stream: this
  * list is all there is (docs/direct-link.md).
  */
-export function streamScreenDoor(
+export async function streamScreenDoor(
   req: Request,
   url: URL,
   server: FetchServer,
-): Response | 'serve' | 'upgraded' | null {
+): Promise<Response | 'serve' | 'upgraded' | null> {
   if (req.method !== 'GET' && req.method !== 'HEAD') return null
   const { pathname } = url
   const isAsked =
     pathname === '/ws' ||
     pathname === '/api/presentation/state' ||
     pathname === '/api/presentation/highlights' ||
+    pathname === '/api/livestream/obs/scenes' ||
+    pathname === '/api/auth/me' ||
     [SCREEN, TEMPLATE, NEXT_VERSE, MEDIA, THEME_MEDIA, SHARE].some((path) =>
       path.test(pathname),
     )
@@ -63,6 +83,11 @@ export function streamScreenDoor(
   if (pathname === '/api/presentation/highlights') {
     return answer(readStreamView().slideHighlights)
   }
+  if (pathname === '/api/livestream/obs/scenes') {
+    return answer(await currentSceneAlone())
+  }
+  // Nobody is signed in here, whoever was before (the page asks).
+  if (pathname === '/api/auth/me') return Response.json({ data: null })
   const templateId = pathname.match(TEMPLATE)?.[1]
   if (templateId) return answer(getSlideTemplate(Number(templateId)))
   if (NEXT_VERSE.test(pathname))

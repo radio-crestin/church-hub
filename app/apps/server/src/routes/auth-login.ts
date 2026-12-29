@@ -1,4 +1,5 @@
 import { isLocalhost } from '../middleware/auth'
+import { createDeviceSignIn } from '../service/device-sign-ins'
 import {
   createLoginPairing,
   getUserById,
@@ -20,6 +21,22 @@ export interface LoginBody {
   password?: string
   pairingId?: string
   code?: string
+  /**
+   * The device keeps its sign-in itself, no cookie reaching the server from
+   * it: `page` on the direct link's open page, `app` anywhere the page is
+   * known to be Church Hub's own (the hub, the phone app).
+   */
+  keep?: 'page' | 'app'
+}
+
+/** The sign-in a device keeps after a password; undefined: it asked for none. */
+export function tokenToKeep(
+  keep: unknown,
+  userToken: string,
+  userId: number,
+): string | undefined {
+  if (keep === 'page') return createDeviceSignIn(userId)
+  return keep === 'app' ? userToken : undefined
 }
 
 export type LoginOutcome =

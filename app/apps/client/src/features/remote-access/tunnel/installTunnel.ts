@@ -2,10 +2,46 @@ import { getStoredUserToken } from '~/service/api-url'
 import type { Tunnel } from './createTunnel'
 import { TunnelWebSocket } from './TunnelWebSocket'
 import { tunnelFetch } from './tunnelFetch'
-import { setTunnelOpen } from './tunnelState'
+import { isTunnelOpen, onTunnelOpened, setTunnelOpen } from './tunnelState'
 
 /** The tunnel the page's traffic to the computer goes through now. */
 let current: { tunnel: Tunnel; apiOrigin: string } | null = null
+
+/** How long a request waits for a tunnel that dropped to be back. */
+const BACK_WITHIN_MS = 10_000
+
+/** Resolves once a tunnel is open, or after BACK_WITHIN_MS. */
+function tunnelBack(): Promise<void> {
+  if (isTunnelOpen()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      stop()
+      resolve()
+    }
+    const timer = setTimeout(done, BACK_WITHIN_MS)
+    const stop = onTunnelOpened(done)
+  })
+}
+
+/**
+ * A request over whichever tunnel is open: one made while it is down (a
+ * Wi-Fi drop, the computer restarting) waits a moment for the next, and a
+ * read cut off by the drop is asked again, so the app sees no failure. A
+ * change cut off is not sent twice: the computer may have made it.
+ */
+async function fetchAcrossDrops(
+  tunnelNow: () => Tunnel,
+  request: Request,
+): Promise<Response> {
+  const token = getStoredUserToken()
+  await tunnelBack()
+  const response = await tunnelFetch(tunnelNow(), request.clone(), token)
+  const onlyReads = request.method === 'GET' || request.method === 'HEAD'
+  if (response.status !== 503 || isTunnelOpen() || !onlyReads) return response
+  await tunnelBack()
+  return tunnelFetch(tunnelNow(), request, token)
+}
 
 /** Points the page's fetch and WebSocket at `current` (once per page). */
 function patchFetchAndWebSocket() {
@@ -24,7 +60,10 @@ function patchFetchAndWebSocket() {
     const request = new Request(input, init)
     const tunnel = target(request.url, 'http')
     if (!tunnel) return originalFetch(input, init)
-    return tunnelFetch(tunnel, request, getStoredUserToken())
+    return fetchAcrossDrops(
+      () => target(request.url, 'http') ?? tunnel,
+      request,
+    )
   }
   window.fetch = Object.assign(tunneledFetch, { preconnect: () => {} })
 

@@ -34,10 +34,11 @@ function takeCookie(req: Request, code: string): Response {
   if (!token || !bringToMove(code, token)) {
     return Response.json({ error: 'No sign-in to move' }, { status: 404 })
   }
-  return new Response(null, {
-    status: 204,
-    headers: { 'Set-Cookie': buildUserAuthCookie(req, '', 0) },
-  })
+  const headers = new Headers()
+  // Its own cookie, and one kept for this host alone.
+  headers.append('Set-Cookie', buildUserAuthCookie(req, '', 0))
+  headers.append('Set-Cookie', 'user_auth=; HttpOnly; Max-Age=0; Path=/')
+  return new Response(null, { status: 204, headers })
 }
 
 /**
@@ -75,7 +76,7 @@ export async function lanDoor(
   const linkToken = pathname.match(USER_LINK)?.[1]
   if (linkToken && reads) return toLinkPage(linkToken)
 
-  const onStream = streamScreenDoor(req, url, server)
+  const onStream = await streamScreenDoor(req, url, server)
   if (onStream === 'serve') return 'stream'
   if (onStream) return onStream
 

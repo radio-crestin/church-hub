@@ -12,6 +12,7 @@ import { restorePlace } from './features/app-runtime/service/keepPlace'
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
+import { comeThroughDirectLink } from './features/direct-link'
 import { keepSearchBehind } from './features/history-navigation/service/keepSearchBehind'
 import { followPageTrail } from './features/history-navigation/service/pageTrail'
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
@@ -27,9 +28,13 @@ import { appBasepath } from './utils/appBasepath'
 // reads or logs it.
 takeChatKeysOfPage()
 
+// A page from the church computer's open address goes on through the direct
+// link: nothing asks the computer anything before.
+const connected = appStartAllowed().then(comeThroughDirectLink)
+
 // PostHog as early as the app starts, for error tracking; it asks the server
-// for consent, so not before the web app reached its server (appStartGate).
-void appStartAllowed().then(initPostHog)
+// for consent, so not before the page reached it (appStartGate, above).
+void connected.then(initPostHog, initPostHog)
 
 // Initialize global error handlers for unhandled errors and rejections
 import { captureError, initGlobalErrorHandlers } from './utils/error-handler'
@@ -533,11 +538,12 @@ if (typeof window !== 'undefined') {
   } else if (isSignalPage(window.location.pathname)) {
     // The phone test-signal page needs no sign-in and no start-up: it is
     // opened by its link from the computer that serves it.
-    void showApp()
+    void connected.then(() => showApp())
   } else if (guestChatLink) {
     // A chat room's secret link on the church network: the guest page
     // alone, signed in with the link (never the app).
-    import('./features/chat/guest/service/startGuestChat')
+    connected
+      .then(() => import('./features/chat/guest/service/startGuestChat'))
       .then(({ startGuestChat }) => startGuestChat(guestChatLink))
       .catch((error) =>
         captureError(error, { source: 'startup', component: 'chat-guest' }),
@@ -565,8 +571,8 @@ if (typeof window !== 'undefined') {
     // hold the start until it reached its server: the first page's code
     // downloads meanwhile.
     const pageCode = Promise.allSettled(firstPageCode())
-    appStartAllowed()
-      .then(signInWithScreenLink)
+    connected
+      .then((ready) => ready && signInWithScreenLink())
       .then((signedIn) => {
         if (!signedIn) return
         return showApp(pageCode)

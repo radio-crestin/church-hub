@@ -1,4 +1,6 @@
 import { timeJoinStep } from '~/utils/timeJoinStep'
+import { channelOpen } from './channelOpen'
+import { closeWhenStalled } from './closeWhenStalled'
 import { createTunnel, type Tunnel } from './createTunnel'
 import { fetchIceServers } from './fetchIceServers'
 import { iceGathered } from './iceGathered'
@@ -9,19 +11,8 @@ import type { RemotePairing } from '../service/remotePairing'
 /** The computer answers at once (a released one looks every 2 s); this covers a slow one. */
 const ANSWER_MS = 20_000
 const ANSWER_POLL_MS = 300
-const OPEN_MS = 15_000
-/** How long a dropped connection may take to come back by itself. */
-const DISCONNECTED_MS = 5000
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-function channelOpen(channel: RTCDataChannel) {
-  return new Promise<void>((resolve, reject) => {
-    if (channel.readyState === 'open') return resolve()
-    channel.addEventListener('open', () => resolve())
-    setTimeout(() => reject(new Error('The computer did not connect')), OPEN_MS)
-  })
-}
 
 async function waitForAnswer(
   { relay, room }: RemotePairing,
@@ -85,22 +76,4 @@ export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
   tunnel.onClose(() => pc.close())
   closeWhenStalled(pc, tunnel)
   return tunnel
-}
-
-/**
- * A computer switched off or gone from the network closes nothing: the
- * connection goes "disconnected", then "failed" only after many seconds.
- * A short drop (a Wi-Fi roam) recovers on its own within DISCONNECTED_MS;
- * past it, or on "failed", the tunnel closes and its owner reconnects.
- */
-function closeWhenStalled(pc: RTCPeerConnection, tunnel: Tunnel) {
-  let stalled: ReturnType<typeof setTimeout> | undefined
-  pc.addEventListener('connectionstatechange', () => {
-    clearTimeout(stalled)
-    if (pc.connectionState === 'failed') tunnel.close()
-    if (pc.connectionState !== 'disconnected') return
-    stalled = setTimeout(() => {
-      if (pc.connectionState === 'disconnected') tunnel.close()
-    }, DISCONNECTED_MS)
-  })
 }

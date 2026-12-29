@@ -1,4 +1,5 @@
 import { getApiUrl, getServerPort, isMobile, isTauri } from '~/config'
+import { isOpenPage } from '~/features/direct-link'
 import { currentPhoneAccount } from '~/features/phone-accounts/service/currentPhoneAccount'
 import { signOutPhoneAccount } from '~/features/phone-accounts/service/signOutPhoneAccount'
 import {
@@ -222,7 +223,13 @@ export async function login(
   >('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, password, ...pairing }),
+    // On the open page, a sign-in of its own, which never opens a terminal.
+    body: JSON.stringify({
+      userId,
+      password,
+      ...pairing,
+      ...(isOpenPage() && { keep: 'page' }),
+    }),
   })
   // The server returns `{ data, token }` on success and `{ error }` on failure
   // (e.g. 401 for wrong credentials). The shared fetcher does not throw on
@@ -234,10 +241,10 @@ export async function login(
   if (response.error || !response.data) {
     throw new Error(response.error ?? 'Invalid credentials')
   }
-  // On desktop Tauri persist the token so subsequent requests (including the
-  // immediate `refresh()` → /api/auth/me) authenticate via the X-User-Auth
-  // header instead of the cookie the WKWebView can't store.
-  if (response.token && isDesktopTauri()) {
+  // Kept where no cookie reaches the server, so subsequent requests (the
+  // immediate `refresh()` → /api/auth/me too) sign in with X-User-Auth: the
+  // desktop app's WKWebView can't store it, the direct link carries none.
+  if (response.token && (isDesktopTauri() || isOpenPage())) {
     setStoredUserToken(response.token)
   }
   return {
@@ -283,7 +290,7 @@ export async function performLogout(): Promise<void> {
   }
   // Drop the persisted desktop token so the next /api/auth/me is unauthenticated
   // and the gate shows the account picker.
-  if (isDesktopTauri()) {
+  if (isDesktopTauri() || isOpenPage()) {
     clearStoredUserToken()
   }
   // The phone app sends its stored token with every request: it forgets

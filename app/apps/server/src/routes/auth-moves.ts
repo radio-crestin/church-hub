@@ -2,6 +2,7 @@ import type { RequestContext } from '../middleware'
 import { contextForUserToken } from '../middleware/auth'
 import { createDeviceSignIn } from '../service/device-sign-ins'
 import { finishMove, startMove } from '../service/device-sign-ins/movedSignIns'
+import { directCodeUserId } from '../service/direct-link/directCodes'
 import { getUserById } from '../service/users'
 
 const FINISH = /^\/api\/auth\/moves\/([\w-]+)$/
@@ -54,9 +55,11 @@ export async function handleAuthMoveRoutes(
     confirmed?: unknown
   } | null
   if (typeof body?.token !== 'string') return refused()
-  const context = await contextForUserToken(body.token)
-  if (!context?.userId) return refused()
-  if (body.confirmed === true) return renew(body.token)
-  const name = getUserById(context.userId)?.name ?? null
-  return Response.json({ data: { token: null, name } })
+  const userId =
+    directCodeUserId(body.token) ??
+    (await contextForUserToken(body.token))?.userId
+  if (!userId) return refused()
+  const token = body.confirmed === true ? createDeviceSignIn(userId) : null
+  const name = getUserById(userId)?.name ?? null
+  return Response.json({ data: { token, name } })
 }

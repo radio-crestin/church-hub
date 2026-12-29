@@ -3,6 +3,7 @@ export {
   describeOldSignIns,
   deviceSignInUserId,
   type OldSignIns,
+  removeDeviceSignIn,
   removeOldSignIns,
   removeUserSignIns,
 } from './deviceSignIns'

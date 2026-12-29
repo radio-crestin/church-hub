@@ -1,4 +1,4 @@
-import { randomBytes, X509Certificate } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import {
   CipherContext,
   HashAlgorithm,
@@ -52,13 +52,22 @@ async function makeIdentity(): Promise<StoredIdentity> {
   return made
 }
 
+/** SHA-256 of a certificate's bytes, as SDP writes it. */
+function fingerprintOf(certPem: string): string {
+  const bytes = Buffer.from(
+    certPem.replace(/-----[^-]+-----|\s/g, ''),
+    'base64',
+  )
+  const hash = createHash('sha256').update(bytes).digest('hex')
+  return (hash.toUpperCase().match(/../g) ?? []).join(':')
+}
+
 async function loadIdentity(): Promise<LinkIdentity> {
   const stored = readServerSecret(SECRET)
   const kept: StoredIdentity = stored
     ? JSON.parse(stored)
     : await makeIdentity()
-  const { fingerprint256 } = new X509Certificate(kept.certPem)
-  return { ...kept, fingerprint: fingerprint256 }
+  return { ...kept, fingerprint: fingerprintOf(kept.certPem) }
 }
 
 /** This computer's identity, made on first use and kept, sealed. */

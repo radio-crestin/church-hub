@@ -50,15 +50,13 @@ export function deviceSignInUserId(token: string): number | null {
   return row.userId
 }
 
-/** Whether a token was handed out before the network was encrypted. */
-export function isOldSignIn(token: string): boolean {
-  return (
-    getDatabase()
-      .select({ kind: deviceSignIns.kind })
-      .from(deviceSignIns)
-      .where(eq(deviceSignIns.tokenHash, hashToken(token)))
-      .get()?.kind === 'old'
-  )
+/** A device signed out: its own sign-in ends (an old code stays, for others). */
+export function removeDeviceSignIn(token: string): void {
+  if (!token.startsWith(PREFIX)) return
+  getDatabase()
+    .delete(deviceSignIns)
+    .where(eq(deviceSignIns.tokenHash, hashToken(token)))
+    .run()
 }
 
 /** What Settings says of the codes and links from before the encryption. */

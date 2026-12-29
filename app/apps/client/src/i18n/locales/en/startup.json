@@ -57,5 +57,14 @@
   "songsDownloadFailed": "Couldn’t download the songs ({{status}}). Try again later.",
   "crashTitle": "Church Hub ran into a problem",
   "crashDescription": "The error was reported automatically. Reload the app to try again.",
-  "crashReload": "Reload"
+  "crashReload": "Reload",
+  "linkClosed": "Can’t open the encrypted connection to the church computer",
+  "linkClosedHint": "Check that this device is on the church Wi-Fi. If it is, the church computer’s firewall may block Church Hub: allow it there for TCP and UDP. The page tries again by itself.",
+  "browserTooOld": "This browser is too old for Church Hub’s encrypted connection",
+  "browserTooOldHint": "Update it, or open Church Hub on another device.",
+  "signInAs": "Sign in as {{name}}?",
+  "signInAsHint": "Continue only if you opened this link yourself.",
+  "signIn": "Sign in",
+  "signInLinkOver": "This sign-in link no longer works",
+  "signInLinkOverHint": "Ask for a new code on the church computer: Settings › Phones."
 }
