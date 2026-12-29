@@ -9,6 +9,7 @@ export type {
   ParameterValue,
   SetOptions,
 } from './device/device-driver.js'
+export type { ConsoleDriver } from './device/console-driver.js'
 export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
 export { getRtaFrequencies, type RtaSnapshot } from './device/rta-state.js'
 export { fileSceneStores } from './drivers/mock/file-scene-stores.js'
@@ -35,6 +36,16 @@ export {
   X32_PORT,
 } from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
+export {
+  WING_COLORS,
+  WING_COUNTS,
+  WING_NATIVE_PORT,
+  WING_OUTPUTS,
+  WING_PORT,
+  wingPreampOf,
+} from './drivers/wing/wing-constants.js'
+export { WingDriver } from './drivers/wing/wing-driver.js'
+export { type WingModelParam, wingModelParamAt, wingModelParams } from './drivers/wing/wing-models.js'
 export {
   XAIR_CH_RTNSRC_VALUES,
   XAIR_EQ_MODES,
@@ -81,6 +92,7 @@ export {
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
+  ABSENT_TOKEN,
   formatScnLine,
   humanToScnToken,
   parseScene,
