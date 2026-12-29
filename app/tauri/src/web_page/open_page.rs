@@ -97,12 +97,16 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
     if is_blocked(&url, &own_hosts) {
         return Err(format!("web page {page} is this computer's own"));
     }
+    #[cfg(windows)]
+    let frame_hosts = own_hosts.clone();
     let webview = place::add_covered(
         app,
         builder(app, &page, url, own_hosts)?,
         &windows,
         (width, height),
     )?;
+    #[cfg(windows)]
+    system::guard_frames(&webview, frame_hosts).map_err(text)?;
     system::harden(&webview, {
         let (app, page) = (app.clone(), page.clone());
         move || report_gone(&app, &page)

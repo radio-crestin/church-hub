@@ -3,6 +3,7 @@
 //! which reaches that page alone: no window comes forward, nothing touches the
 //! computer's pointer or keyboard.
 
+use super::blocked_address::is_blocked;
 use super::messages::{Input, Key};
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
@@ -14,8 +15,11 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
 };
-use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, ProcessFailedEventHandler};
-use windows::core::{Interface, HSTRING};
+use webview2_com::{
+    take_pwstr, CallDevToolsProtocolMethodCompletedHandler, NavigationStartingEventHandler,
+    ProcessFailedEventHandler,
+};
+use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
@@ -103,6 +107,34 @@ pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Res
             }));
             let mut token = 0;
             page.add_ProcessFailed(&ended, &mut token)
+        }
+    })
+}
+
+/// The browser asks the app about the page itself only (on_navigation); its
+/// frames may not go to this computer either.
+pub fn guard_frames(page: &Webview, own_hosts: Vec<String>) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        let starting = NavigationStartingEventHandler::create(Box::new(move |_, frame| {
+            let Some(frame) = frame else { return Ok(()) };
+            let mut address = PWSTR::null();
+            // SAFETY: live arguments, on the thread that made the page.
+            unsafe { frame.Uri(&mut address)? };
+            let address = take_pwstr(address);
+            let allowed = address
+                .parse()
+                .is_ok_and(|url| !is_blocked(&url, &own_hosts));
+            if !allowed {
+                unsafe { frame.SetCancel(true)? };
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe {
+            controller
+                .CoreWebView2()?
+                .add_FrameNavigationStarting(&starting, &mut token)
         }
     })
 }

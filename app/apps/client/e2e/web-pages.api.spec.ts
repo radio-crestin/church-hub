@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
@@ -14,11 +17,12 @@ import type { WebPage } from '../../server/src/service/web-pages/types'
  * from the preview by who may present, and never this computer's own pages.
  */
 
-type ClientPage = WebPage & { isOnScreens: boolean; isWaiting: boolean }
+type ClientPage = WebPage & { isWaiting: boolean }
 
 /** `.test` never leads anywhere; the test servers take it for a site that answers. */
 const CAMP = 'camp.test/2027'
 const DEAD = 'dead.test'
+const TAURI_DIR = fileURLToPath(new URL('../../../tauri', import.meta.url))
 
 test.describe
   .serial('Web pages on the screens', () => {
@@ -297,7 +301,6 @@ test.describe
           url: `https://${CAMP}`,
           title: 'Summer camp',
           status: 'ready',
-          isOnScreens: false,
         })
       expect((await screens()).temporaryContent?.type).toBe('announcement')
 
@@ -381,6 +384,29 @@ test.describe
       return id
     }
   })
+
+test('a web view of the desktop app holds nothing of the computer or the app', () => {
+  const read = (file: string) =>
+    JSON.parse(readFileSync(join(TAURI_DIR, file), 'utf8'))
+  // An address for files is open to every web view: a page could read them.
+  const { security } = read('tauri.conf.json').app
+  expect(security.assetProtocol?.enable ?? false).toBe(false)
+
+  // Pages with a web address get commands by web view, never by window: a web
+  // page lies in the projector's, or in the app's own.
+  for (const file of readdirSync(join(TAURI_DIR, 'capabilities'))) {
+    const { remote, windows, webviews = [] } = read(`capabilities/${file}`)
+    if (!remote) continue
+    expect(windows, file).toBeUndefined()
+    const patterns = (webviews as string[]).map(
+      (name) => new RegExp(`^${name.replaceAll('*', '.*')}$`),
+    )
+    expect(
+      patterns.filter((pattern) => pattern.test('web-page-1')),
+      file,
+    ).toEqual([])
+  }
+})
 
 test('a server that starts again shows no page', async () => {
   test.setTimeout(180_000)
