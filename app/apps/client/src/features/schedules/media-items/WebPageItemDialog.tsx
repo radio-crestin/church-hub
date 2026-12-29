@@ -57,7 +57,7 @@ export function WebPageItemDialog({
             className="shrink-0 text-fg-label"
           />
           <input
-            autoFocus
+            data-first-field
             type="text"
             inputMode="url"
             value={address}

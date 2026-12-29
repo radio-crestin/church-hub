@@ -151,6 +151,28 @@ test.describe
       expect((await screens()).temporaryContent?.type).toBe('song')
     })
 
+    test('sent somewhere that does not load, a page stays as it was', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      await post(`/api/web-pages/${page.id}/show`)
+      const answer = await api.post(`/api/web-pages/${page.id}/navigate`, {
+        data: { address: DEAD },
+      })
+      expect(answer.status()).toBe(422)
+      expect(await answer.json()).toEqual({ error: 'unreachable' })
+      expect(app.of(page.id).map(({ type }) => type)).not.toContain('navigate')
+
+      // A dead link in the page itself: the operator reads why.
+      app.report({ page: page.id, notLoaded: true })
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ status: 'ready', error: 'unreachable' })
+      expect(await pageOnScreens()).toBe(page.id)
+      const url = 'https://camp.test/rooms'
+      app.report({ page: page.id, url, loaded: true })
+      await expect.poll(() => read(page.id)).toMatchObject({ url, error: null })
+    })
+
     test('no page of this computer can be opened, however it is written', async ({
       baseURL,
     }) => {

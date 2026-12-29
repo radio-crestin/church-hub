@@ -4,6 +4,7 @@ import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
 import { getPresentationState } from '../service/presentation'
 import {
+  canReachSite,
   findOpenWebPage,
   forgetWebPage,
   getUsedWebPages,
@@ -11,13 +12,13 @@ import {
   isShellToken,
   isWaitingToShow,
   listWebPages,
+  moveWebPage,
   muteWebPage,
   openWebPage,
   parseWebPageAddress,
   setWebPageZoom,
   showWebPage,
   takeOffAndClose,
-  toShell,
   type WebPage,
 } from '../service/web-pages'
 import {
@@ -112,12 +113,14 @@ async function actOnPage(
       return json({ data: null })
     case 'back':
     case 'reload':
-      toShell({ type: action, page: page.id })
+      moveWebPage(page.id, { type: action })
       break
     case 'navigate': {
       const { url, error } = await parseWebPageAddress(String(body.address))
       if (error !== undefined) return json({ error }, 422)
-      toShell({ type: 'navigate', page: page.id, url })
+      // The page stays where it is, on the screens too.
+      if (!(await canReachSite(url))) return json({ error: 'unreachable' }, 422)
+      moveWebPage(page.id, { type: 'navigate', url })
       break
     }
     case 'zoom':

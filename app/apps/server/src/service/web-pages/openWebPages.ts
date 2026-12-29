@@ -215,6 +215,10 @@ export function takeShellReport(report: ShellReport) {
   const entry = open.get(report.page)
   if (!entry) return
   if (report.gone) return fail(entry, 'stopped')
+  if (report.notLoaded) {
+    if (entry.page.status === 'loading') return fail(entry, 'unreachable')
+    return update(entry, { error: 'unreachable' })
+  }
   const { url, title, canGoBack } = report
   // The web view refuses its own computer's pages; this says so if it didn't.
   if (url && URL.canParse(url) && isOwnHost(new URL(url).hostname)) {
@@ -224,11 +228,24 @@ export function takeShellReport(report: ShellReport) {
     ...(url !== undefined && { url }),
     ...(title && { title }),
     ...(canGoBack !== undefined && { canGoBack }),
+    // It went on somewhere: what didn't load before is over.
+    ...(url !== undefined && url !== entry.page.url && { error: null }),
   })
   if (report.loaded) {
     entry.loaded = true
     readyWhenLoaded(entry)
   }
+}
+
+/** Goes on from an open page: what didn't load before is over. */
+export function moveWebPage(
+  id: string,
+  command: { type: 'back' | 'reload' } | { type: 'navigate'; url: string },
+) {
+  const entry = open.get(id)
+  if (!entry) return
+  if (entry.page.error) update(entry, { error: null })
+  toShell({ ...command, page: id })
 }
 
 export function setWebPageZoom(id: string, percent: number) {

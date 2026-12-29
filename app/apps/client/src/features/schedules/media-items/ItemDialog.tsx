@@ -38,7 +38,10 @@ export function ItemDialog({
 
   // Mounted only while open: it opens as it mounts.
   useEffect(() => {
-    dialogRef.current?.showModal()
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    // Else its close button has the keyboard, being the first.
+    dialog?.querySelector<HTMLElement>('[data-first-field]')?.focus()
   }, [])
 
   return (

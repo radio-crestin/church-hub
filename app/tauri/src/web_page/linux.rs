@@ -1,6 +1,6 @@
 //! Linux (WebKitGTK): what a web page on the screens needs of its web view.
 
-use super::messages::{Input, Key};
+use super::messages::{Input, Key, Trouble};
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use gdk::ffi as gdk_ffi;
@@ -8,7 +8,10 @@ use gtk::cairo::ImageSurface;
 use gtk::glib::translate::ToGlibPtr;
 use gtk::{gdk, gio, glib, prelude::*};
 use tauri::Webview;
-use webkit2gtk::{SnapshotOptions, SnapshotRegion, WebViewExt};
+use webkit2gtk::{
+    AuthenticationRequestExt, ColorChooserRequestExt, FileChooserRequestExt, NetworkError,
+    PolicyError, SnapshotOptions, SnapshotRegion, WebViewExt,
+};
 
 pub fn cover(page: &Webview) -> tauri::Result<()> {
     page.with_webview(|page| crate::page_overlay::lower(&page.inner().upcast()))
@@ -22,8 +25,9 @@ pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
     page.with_webview(move |page| page.inner().set_is_muted(!on))
 }
 
-/// Silent until the screens show it; `on_gone` when its web process ends.
-pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Result<()> {
+/// Silent until the screens show it, with no window or menu of its own. It says
+/// what went `wrong`.
+pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri::Result<()> {
     page.with_webview(move |page| {
         let page = page.inner();
         page.set_is_muted(true);
@@ -31,7 +35,31 @@ pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Res
         // that may be the operator's.
         page.connect_enter_fullscreen(|_| true);
         page.connect_leave_fullscreen(|_| true);
-        page.connect_web_process_terminated(move |_, _| on_gone());
+        page.connect_show_option_menu(|_, _, _, _| true);
+        page.connect_run_color_chooser(|_, asked| {
+            asked.cancel();
+            true
+        });
+        page.connect_run_file_chooser(|_, asked| {
+            asked.cancel();
+            true
+        });
+        page.connect_authenticate(|_, asked| {
+            asked.cancel();
+            true
+        });
+        let wrong = std::rc::Rc::new(wrong);
+        let ended = wrong.clone();
+        page.connect_web_process_terminated(move |_, _| ended(Trouble::Gone));
+        // True: the page stays as it was, instead of WebKit's own error page.
+        page.connect_load_failed(move |_, _, _, error| {
+            let was_stopped = error.matches(NetworkError::Cancelled)
+                || error.matches(PolicyError::FrameLoadInterruptedByPolicyChange);
+            if !was_stopped {
+                wrong(Trouble::NotLoaded);
+            }
+            true
+        });
     })
 }
 

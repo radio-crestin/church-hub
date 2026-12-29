@@ -39,13 +39,42 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
 /// Stands for the app's own page, which hides what lies under it.
 const APP_PAGE: &str = "<!doctype html><title>App</title><body style='background: #1030a0'>";
 
-/// A frame of this computer in it, by the name a page may never go to.
+/// What a browser would open in a window of its own: a drop-down list and a new
+/// tab. And a frame of this computer, by the name a page may never go to.
 fn second_page(port: u16) -> String {
     format!(
-        "<!doctype html><title>Second</title><body><iframe src='http://localhost:{port}/framed'></iframe>
-         <script>onload = () => fetch('/said', {{ method: 'POST', body: 'second page' }})</script>"
+        r#"<!doctype html><title>Second</title>
+<style>
+  body {{ margin: 0 }}
+  select, a {{ position: fixed; top: 0; width: 50vw; height: 25vh; font-size: 20px }}
+  select {{ left: 0 }}
+  a {{ left: 50vw; background: #ddd }}
+</style>
+<select><option>One<option>Two<option>Three</select><a href="/third" target="_blank">New tab</a>
+<iframe src="http://localhost:{port}/framed"></iframe>
+<script>
+  const say = (what) => fetch('/said', {{ method: 'POST', body: what }})
+  const select = document.querySelector('select')
+  select.onchange = () => say(`chose ${{select.value}}`)
+  // The list is drawn in the page: where its middle row is.
+  new MutationObserver(() => {{
+    const box = document.documentElement.lastElementChild
+    if (box.localName !== 'div') return
+    const {{ x, y, height }} = box.getBoundingClientRect()
+    say(`list ${{(x + 20) / innerWidth}} ${{(y + height / 2) / innerHeight}}`)
+  }}).observe(document.documentElement, {{ childList: true }})
+  onload = () => say('second page')
+</script>"#
     )
 }
+
+/// The page a new tab leads to. It says when it is clicked.
+const THIRD_PAGE: &str = r#"<!doctype html><title>Third</title><body style="height: 100vh">
+<script>
+  const say = (what) => fetch('/said', { method: 'POST', body: what })
+  onclick = () => say('third page clicked')
+  onload = () => say('third page')
+</script>"#;
 
 pub struct Site {
     pub port: u16,
@@ -75,6 +104,20 @@ impl Site {
 
     pub fn has_heard(&self, what: &str) -> bool {
         self.said.lock().iter().any(|said| said == what)
+    }
+
+    /// What the page said after `word`, once it did.
+    pub fn hears_after(&self, word: &str) -> Result<String, String> {
+        let until = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < until {
+            let said = self.said.lock();
+            if let Some(rest) = said.iter().find_map(|said| said.strip_prefix(word)) {
+                return Ok(rest.trim().to_owned());
+            }
+            drop(said);
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        Err(format!("the page never said \"{word}\""))
     }
 
     /// Whether the page says `what` in time; else what it said instead.
@@ -121,6 +164,7 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
             String::new()
         }
         Some("/second") => second_page(port),
+        Some("/third") => THIRD_PAGE.into(),
         Some("/app") => APP_PAGE.into(),
         _ => PAGE.into(),
     };

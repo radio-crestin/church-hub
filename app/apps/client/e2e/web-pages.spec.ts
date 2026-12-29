@@ -105,8 +105,9 @@ test('a page is added by its address, tried first, and never shown by that', asy
   const save = dialog.getByTestId('web-page-item-dialog-save')
   const error = dialog.getByTestId('web-page-item-error')
 
-  // Church Hub's own pages can't be put in a page.
-  await address.fill('localhost:3000')
+  // Church Hub's own pages can't be put in a page. The field has the keyboard.
+  await expect(address).toBeFocused()
+  await page.keyboard.type('localhost:3000')
   await expect(error).toContainText('Church Hub’s own pages')
   await expect(save).toBeDisabled()
 

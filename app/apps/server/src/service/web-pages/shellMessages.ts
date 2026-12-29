@@ -34,6 +34,8 @@ export interface ShellReport {
   title?: string
   canGoBack?: boolean
   loaded?: boolean
+  /** It was sent somewhere that doesn't load, and stays where it was. */
+  notLoaded?: boolean
   /** Its web view is gone (it crashed, or its window closed). */
   gone?: boolean
 }

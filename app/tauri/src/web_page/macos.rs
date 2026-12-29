@@ -3,7 +3,7 @@
 //! through the desktop, nothing needs a permission, and no window comes
 //! forward or takes the keyboard.
 
-use super::messages::{Input, Key};
+use super::messages::{Input, Key, Trouble};
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use block2::RcBlock;
@@ -77,10 +77,11 @@ fn mute(view: &WKWebView, muted: bool) {
     }
 }
 
-/// Silent until the screens show it. That its process ended comes through the
-/// app here (open_page::process_ended), not through `on_gone`.
-pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Result<()> {
-    drop(on_gone);
+/// Silent until the screens show it. What goes `wrong` is not said here: WebKit
+/// stays on a page by itself when the next one doesn't load, and tells the app
+/// alone that a page's process ended (open_page::process_ended).
+pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri::Result<()> {
+    drop(wrong);
     with_view(page, |view| {
         mute(view, true);
         // SAFETY: a live view on the main thread; the key is WKPreferences' own.

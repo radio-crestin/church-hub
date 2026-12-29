@@ -24,6 +24,7 @@ import { type PagePoint, WebPageTouchpad } from './WebPageTouchpad'
 import { WebPageTypingField } from './WebPageTypingField'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
+import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import { workOnWebPage } from '../store/workedWebPage'
@@ -46,6 +47,7 @@ interface WebPagePhoneProps {
  */
 export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const { t } = useTranslation('presentation')
+  useNotLoadedWarning(page)
   const { act } = useWebPageActions()
   const [canControl, setCanControl] = useState(true)
   const [isTyping, setIsTyping] = useState(false)

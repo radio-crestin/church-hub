@@ -24,7 +24,7 @@ const DENIED = {
 }
 const NOT_OPEN = { '404': errorResponse('The page isn’t open') }
 const REFUSED = errorResponse(
-  'An address that can’t be shown: `address` (not http or https) or `own` (one of Church Hub’s pages, or a page on this computer)',
+  'An address that can’t be shown: `address` (not http or https), `own` (one of Church Hub’s pages, or a page on this computer) or, going there from an open page, `unreachable`',
 )
 const PAGE_ID = {
   name: 'id',
@@ -206,7 +206,7 @@ export const webPagePaths = {
   '/api/web-pages/{id}/navigate': (() => {
     const path = action(
       'Go to another address',
-      'The page stays the same one: on the screens, they follow it.',
+      'The page stays the same one: on the screens, they follow it. Where the address doesn’t answer (`unreachable`), it stays where it was.',
       { address: { type: 'string', example: 'example.org' } },
     )
     return {

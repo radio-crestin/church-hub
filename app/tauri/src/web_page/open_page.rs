@@ -2,7 +2,7 @@
 
 use super::blocked_address::is_blocked;
 use super::harden::page_view;
-use super::messages::{Command, Report};
+use super::messages::{Command, Report, Trouble};
 use super::picture::Picture;
 use super::{input, label, place, system};
 use crate::domain::AppState;
@@ -108,7 +108,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
     system::guard_frames(&webview, frame_hosts).map_err(text)?;
     system::harden(&webview, {
         let (app, page) = (app.clone(), page.clone());
-        move || report_gone(&app, &page)
+        move |trouble| report_trouble(&app, &page, trouble)
     })
     .map_err(text)?;
     let port = app.state::<AppState>().server_port;
@@ -199,15 +199,16 @@ fn report_place(webview: &Webview, page: &str, title: Option<String>, loaded: bo
             title: title.filter(|title| !title.trim().is_empty()),
             can_go_back: Some(can_go_back),
             loaded,
-            gone: false,
+            ..Report::default()
         });
     });
 }
 
-fn report_gone(app: &AppHandle, page: &str) {
+fn report_trouble(app: &AppHandle, page: &str, trouble: Trouble) {
     app.state::<WebPages>().report(Report {
         page: page.to_owned(),
-        gone: true,
+        not_loaded: trouble == Trouble::NotLoaded,
+        gone: trouble == Trouble::Gone,
         ..Report::default()
     });
 }
@@ -216,7 +217,7 @@ fn report_gone(app: &AppHandle, page: &str) {
 #[cfg(target_os = "macos")]
 pub fn process_ended(webview: &Webview) {
     if let Some(page) = webview.label().strip_prefix(super::LABEL_PREFIX) {
-        report_gone(webview.app_handle(), page);
+        report_trouble(webview.app_handle(), page, Trouble::Gone);
     }
 }
 

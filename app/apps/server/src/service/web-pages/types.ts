@@ -29,6 +29,7 @@ export interface WebPage {
   url: string
   title: string
   status: WebPageStatus
+  /** Why it failed; on a page that is ready, why it didn't go on elsewhere. */
   error: WebPageError | null
   canGoBack: boolean
   /** Percent, as a browser's. */

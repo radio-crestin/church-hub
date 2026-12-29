@@ -99,6 +99,15 @@ pub enum Key {
     SelectAll,
 }
 
+/// What a page's web view says went wrong.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trouble {
+    /// Its process ended: there is nothing to show any more.
+    Gone,
+    /// It was sent somewhere that doesn't load, and stays where it was.
+    NotLoaded,
+}
+
 /// What changed about a page.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,6 +121,8 @@ pub struct Report {
     pub can_go_back: Option<bool>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub loaded: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub not_loaded: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub gone: bool,
 }

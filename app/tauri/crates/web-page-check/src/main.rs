@@ -43,7 +43,7 @@ use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use web_page::messages::{Input, Key};
+use web_page::messages::{Input, Key, Trouble};
 use web_page::{blocked_address::is_blocked, harden::page_view, layers, system};
 
 const SIZE: LogicalRect = LogicalRect {
@@ -58,12 +58,17 @@ const SCREEN: LogicalRect = LogicalRect {
     height: 900.0,
     ..SIZE
 };
-/// Where no screen is; a Linux desk of its own has nowhere else.
-const OFF_SCREEN: f64 = if cfg!(target_os = "linux") {
-    0.0
-} else {
-    -30_000.0
-};
+/// Where no screen is, so nobody at this computer sees the check. A Linux desk of
+/// its own has no such place; and on Windows, where nobody sits at a test
+/// machine, it is on the screen: a page there may stand still off it.
+fn place_of_windows() -> f64 {
+    let is_seen = cfg!(windows) && std::env::var_os("CI").is_some();
+    if cfg!(target_os = "linux") || is_seen {
+        0.0
+    } else {
+        -30_000.0
+    }
+}
 
 fn main() {
     #[allow(unused_mut)]
@@ -95,9 +100,9 @@ fn check(app: &AppHandle) -> Result<(), String> {
     let site = Site::open();
     let window = open_window(app, &site, "projector", SIZE.height)?;
     let page = add_covered(&window, &site)?;
-    let (gone_sender, gone) = mpsc::channel();
-    system::harden(&page, move || {
-        let _ = gone_sender.send(());
+    let (sender, wrong) = mpsc::channel();
+    system::harden(&page, move |trouble| {
+        let _ = sender.send(trouble);
     })
     .map_err(text)?;
     #[cfg(windows)]
@@ -195,10 +200,41 @@ fn check(app: &AppHandle) -> Result<(), String> {
         return Err("a frame went to this computer".into());
     }
     println!("ok: a frame of it can't go to this computer");
-    if gone.try_recv().is_ok() {
-        return Err("its process ended on the way".into());
+
+    click_at(&page, 0.25, 0.1)?;
+    let place = site.hears_after("list")?;
+    let (x, y) = place.split_once(' ').ok_or("the list has no place")?;
+    click_at(&page, x.parse().map_err(text)?, y.parse().map_err(text)?)?;
+    site.hears("chose Two")?;
+    click_at(&page, 0.25, 0.1)?;
+    press(&page, Key::ArrowDown, false)?;
+    press(&page, Key::Enter, false)?;
+    site.hears("chose Three")?;
+    println!("ok: a drop-down list is drawn in the page, and chosen from");
+    click_at(&page, 0.75, 0.1)?;
+    site.hears("third page")?;
+    println!("ok: a new tab opens in the page's place");
+
+    page.navigate(nowhere()?).map_err(text)?;
+    std::thread::sleep(Duration::from_secs(3));
+    click_at(&page, 0.5, 0.5)?;
+    site.hears("third page clicked")?;
+    println!("ok: sent somewhere that doesn't load, it stays as it was");
+    let troubles: Vec<Trouble> = wrong.try_iter().collect();
+    // A Mac doesn't say; the server tries an address first (canReachSite.ts).
+    if troubles.contains(&Trouble::Gone)
+        || !(troubles == [Trouble::NotLoaded] || cfg!(target_os = "macos"))
+    {
+        return Err(format!("it told of {troubles:?}"));
     }
     Ok(())
+}
+
+/// An address of this computer where nothing answers.
+fn nowhere() -> Result<Url, String> {
+    let closed = std::net::TcpListener::bind(("127.0.0.1", 0)).map_err(text)?;
+    let port = closed.local_addr().map_err(text)?.port();
+    format!("http://127.0.0.1:{port}/").parse().map_err(text)
 }
 
 /// A window with the app's page in it, as the app opens its projectors.
@@ -212,7 +248,7 @@ fn open_window(
     let window = WebviewWindowBuilder::new(app, label, page)
         .incognito(true)
         .inner_size(SIZE.width, height)
-        .position(OFF_SCREEN, OFF_SCREEN)
+        .position(place_of_windows(), place_of_windows())
         .decorations(false)
         .focused(false)
         .skip_taskbar(true)
@@ -249,6 +285,12 @@ fn move_to(page: &Webview, window: &WebviewWindow) -> Result<(), String> {
         .recv_timeout(Duration::from_secs(10))
         .map_err(text)?
         .map_err(text)
+}
+
+fn click_at(page: &Webview, x: f64, y: f64) -> Result<(), String> {
+    let clicks = 1;
+    send(page, Input::Down { x, y, clicks })?;
+    send(page, Input::Up { x, y, clicks })
 }
 
 /// Input goes one piece after the other, as it comes over the app's link.

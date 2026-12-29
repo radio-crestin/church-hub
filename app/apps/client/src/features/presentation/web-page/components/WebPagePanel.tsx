@@ -12,6 +12,7 @@ import { HideButton } from '../../components/HideButton'
 import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
+import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import type { WorkedWebPage } from '../types'
 
@@ -36,6 +37,7 @@ export function WebPagePanel({
   onToggleQueue,
 }: WebPagePanelProps) {
   const { t } = useTranslation('presentation')
+  useNotLoadedWarning(page)
   const [canControl, setCanControl] = useState(true)
   const send = useWebPageInput(page.id, canControl && page.status === 'ready')
   const { previewScreen } = usePreviewScreen()

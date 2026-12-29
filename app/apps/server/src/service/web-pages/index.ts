@@ -1,12 +1,14 @@
+export { canReachSite } from './canReachSite'
 export {
   closeWebPage,
   findOpenWebPage,
   listWebPages,
+  moveWebPage,
   openWebPage,
   setWebPageZoom,
 } from './openWebPages'
 export { parseWebPageAddress } from './parseWebPageAddress'
-export { isShellLinked, isShellToken, toShell } from './shellLink'
+export { isShellLinked, isShellToken } from './shellLink'
 export type { WebPage, WebPageConfig, WebPageError } from './types'
 export { forgetWebPage, getUsedWebPages, rememberWebPage } from './usedWebPages'
 export {

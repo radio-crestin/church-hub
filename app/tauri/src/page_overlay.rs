@@ -104,10 +104,31 @@ fn reorder(page: &gtk::Widget, index: i32) {
     {
         Some(overlay) => {
             overlay.reorder_overlay(page, index);
-            overlay.queue_draw();
+            draw_whole_window(page);
         }
         None => eprintln!("[webview] the page is on no overlay"),
     }
+}
+
+/// Draws all of the page's window in its next frames. After a change of order GTK
+/// draws only the part that changed, and through OpenGL it counts that part from
+/// the window's bottom (GTK 3.24): a strip of the page put under would stay.
+fn draw_whole_window(page: &gtk::Widget) {
+    const FRAMES: u32 = 5;
+    let Some(window) = page.toplevel() else {
+        return;
+    };
+    window.queue_draw();
+    let drawn = std::cell::Cell::new(0);
+    window.add_tick_callback(move |window, _| {
+        window.queue_draw();
+        drawn.set(drawn.get() + 1);
+        if drawn.get() < FRAMES {
+            glib::ControlFlow::Continue
+        } else {
+            glib::ControlFlow::Break
+        }
+    });
 }
 
 /// A page under the app's draws nothing, and goes on: with two pages drawn in one

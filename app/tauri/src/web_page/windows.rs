@@ -4,20 +4,24 @@
 //! computer's pointer or keyboard.
 
 use super::blocked_address::is_blocked;
-use super::messages::{Input, Key};
+use super::messages::{Input, Key, Trouble};
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
 use tauri::Webview;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
+    ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
-    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
+    COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
+    COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED,
 };
 use webview2_com::{
-    take_pwstr, CallDevToolsProtocolMethodCompletedHandler, NavigationStartingEventHandler,
-    ProcessFailedEventHandler,
+    take_pwstr, BasicAuthenticationRequestedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler,
+    NavigationStartingEventHandler, ProcessFailedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, RECT};
@@ -80,11 +84,13 @@ pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
     with_page(page, move |controller| mute(controller, !on))
 }
 
-/// Silent until the screens show it, without the browser's own dialogs, menus
-/// and keys; `on_gone` when its process ends.
-pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Result<()> {
+/// Silent until the screens show it, with no window, menu or key of the browser's
+/// own. It says what went `wrong`.
+pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri::Result<()> {
     with_page(page, move |controller| {
         mute(controller, true)?;
+        let wrong = std::rc::Rc::new(wrong);
+        let mut token = 0;
         // SAFETY: a live controller, on the thread that made it.
         unsafe {
             let page = controller.CoreWebView2()?;
@@ -93,6 +99,45 @@ pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Res
             settings.SetAreDefaultContextMenusEnabled(false)?;
             settings.SetAreDevToolsEnabled(false)?;
             settings.SetIsStatusBarEnabled(false)?;
+            settings.SetIsBuiltInErrorPageEnabled(false)?;
+            let settings: ICoreWebView2Settings4 = settings.cast()?;
+            settings.SetIsGeneralAutofillEnabled(false)?;
+            settings.SetIsPasswordAutosaveEnabled(false)?;
+
+            let cancel = BasicAuthenticationRequestedEventHandler::create(Box::new(|_, asked| {
+                asked.map_or(Ok(()), |asked| asked.SetCancel(true))
+            }));
+            page.cast::<ICoreWebView2_10>()?
+                .add_BasicAuthenticationRequested(&cancel, &mut token)?;
+
+            let not_loaded = wrong.clone();
+            let arrived = NavigationCompletedEventHandler::create(Box::new(move |page, end| {
+                let (Some(page), Some(end)) = (page, end) else {
+                    return Ok(());
+                };
+                let mut is_there = windows::core::BOOL::default();
+                let mut why = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+                end.IsSuccess(&mut is_there)?;
+                end.WebErrorStatus(&mut why)?;
+                let mut answer = 0;
+                end.cast::<ICoreWebView2NavigationCompletedEventArgs2>()?
+                    .HttpStatusCode(&mut answer)?;
+                // An answer such as 404 has a page of its own; what was stopped
+                // on the way stays where it was.
+                let stopped = [
+                    COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
+                    COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED,
+                    COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED,
+                ];
+                if is_there.as_bool() || answer != 0 || stopped.contains(&why) {
+                    return Ok(());
+                }
+                not_loaded(Trouble::NotLoaded);
+                // The browser has left the page for an empty one.
+                page.GoBack()
+            }));
+            page.add_NavigationCompleted(&arrived, &mut token)?;
+
             let ended = ProcessFailedEventHandler::create(Box::new(move |_, failure| {
                 let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
                 if let Some(failure) = failure {
@@ -101,11 +146,10 @@ pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Res
                 if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
                     || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
                 {
-                    on_gone();
+                    wrong(Trouble::Gone);
                 }
                 Ok(())
             }));
-            let mut token = 0;
             page.add_ProcessFailed(&ended, &mut token)
         }
     })
