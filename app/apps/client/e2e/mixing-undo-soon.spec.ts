@@ -1,0 +1,243 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  type Route,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
+/**
+ * Undo and Redo pressed before the page has read its last change back, as on
+ * a slow computer or a phone on slow Wi-Fi: they take back the last change
+ * made on this screen, or nothing, and say why; never an older one. An undo
+ * that would remove a mixer asks first.
+ */
+
+/** On a slow connection each request takes this long to get there. */
+const SLOW_MS = 700
+const KICK = 1
+const LEAD_VOX = 13
+const UNDO = 'ControlOrMeta+KeyZ'
+
+interface Logged {
+  id: number
+  groupId: string
+  source: string
+  undoneBy: number | null
+  change: { target: { kind: string; number?: number }; param: string }
+}
+
+async function log(request: APIRequestContext): Promise<Logged[]> {
+  const res = await request.get('/api/mixing/changes?limit=50')
+  expect(res.ok()).toBe(true)
+  return (await res.json()).data.changes
+}
+
+async function setOn(request: APIRequestContext, number: number, on: boolean) {
+  const res = await request.post('/api/mixing/apply', {
+    data: {
+      changes: [
+        { target: { kind: 'channel', number }, param: 'on', value: on },
+      ],
+    },
+  })
+  expect(res.ok(), await res.text()).toBe(true)
+}
+
+/** Whether each channel is on, as the mixer has it. */
+async function isOn(request: APIRequestContext, number: number) {
+  const res = await request.get('/api/mixing/state')
+  const { channels } = (await res.json()).data as {
+    channels: { number: number; on: boolean }[]
+  }
+  return channels.find((channel) => channel.number === number)?.on
+}
+
+async function practiceMixers(request: APIRequestContext): Promise<string[]> {
+  const res = await request.get('/api/mixing/consoles')
+  const { consoles } = (await res.json()).data as {
+    consoles: { id: string; kind: string }[]
+  }
+  return consoles.filter((c) => c.kind === 'practice').map((c) => c.id)
+}
+
+const undo = (page: Page) => page.getByTestId('mixing-undo')
+const redo = (page: Page) => page.getByTestId('mixing-redo')
+const mute = (page: Page, channel: number) =>
+  page.getByTestId(`mixing-strip-ch/${String(channel).padStart(2, '0')}-mute`)
+const removal = (page: Page) => page.getByTestId('mixing-undo-removes-mixer')
+
+/** Every Mixing request of this page takes its time from now on. */
+async function slowConnection(page: Page) {
+  await page.route('**/api/mixing/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, SLOW_MS))
+    await route.continue()
+  })
+}
+
+/** Holds the page's writes of the mix until the returned function answers them. */
+async function holdWrites(
+  page: Page,
+  answer = (route: Route) => route.continue(),
+) {
+  let letGo = () => {}
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve
+  })
+  await page.route('**/api/mixing/apply', async (route) => {
+    await held
+    await answer(route)
+  })
+  return letGo
+}
+
+test.describe('Mixing: Undo pressed right after a change', () => {
+  test.beforeEach(async ({ page, request }) => {
+    await setAppLanguage(page, 'en')
+    expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
+    // The older change, which an Undo that is wrong would take back.
+    await setOn(request, KICK, false)
+    await page.goto('/mixing?view=mixer')
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/disconnect')
+  })
+
+  for (const how of ['button', 'keys'] as const) {
+    test(`on a slow connection it takes back that change, never the one before (${how})`, async ({
+      page,
+      request,
+    }) => {
+      await slowConnection(page)
+      await mute(page, LEAD_VOX).click()
+      if (how === 'button') await undo(page).click()
+      else {
+        await page.evaluate(() =>
+          (document.activeElement as HTMLElement | null)?.blur(),
+        )
+        await page.keyboard.press(UNDO)
+      }
+      await expect
+        .poll(async () => {
+          const [last, before] = await log(request)
+          return [last?.source, before?.change.target.number, before?.undoneBy]
+        })
+        .toEqual(['undo', LEAD_VOX, expect.any(Number)])
+      expect(await isOn(request, LEAD_VOX)).toBe(true)
+      expect(await isOn(request, KICK)).toBe(false)
+      await expect(redo(page)).toBeEnabled()
+      await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
+    })
+  }
+
+  test('while the change is on its way the button never names the older one, and takes back only what was made here', async ({
+    page,
+    request,
+  }) => {
+    const letGo = await holdWrites(page)
+    await mute(page, LEAD_VOX).click()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo the last change/)
+    // Someone else's change comes first, and is the log's newest or not: it isn't this screen's.
+    await undo(page).click()
+    await setOn(request, 2, false)
+    letGo()
+    await expect.poll(async () => (await log(request))[0]?.source).toBe('undo')
+    expect(await isOn(request, LEAD_VOX)).toBe(true)
+    expect(await isOn(request, KICK)).toBe(false)
+    expect(await isOn(request, 2)).toBe(false)
+  })
+
+  test('a change the mixer refused: nothing is undone, and it says why', async ({
+    page,
+    request,
+  }) => {
+    const letGo = await holdWrites(page, (route) =>
+      route.fulfill({ status: 502, json: { error: 'No answer' } }),
+    )
+    await mute(page, LEAD_VOX).click()
+    await undo(page).click()
+    letGo()
+    await expect(
+      page.getByText(
+        'Nothing undone: your last change didn’t reach the mixer.',
+      ),
+    ).toBeVisible()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
+    expect(await isOn(request, KICK)).toBe(false)
+    expect((await log(request))[0]?.source).toBe('operator')
+  })
+
+  test('Redo right after a new change brings nothing back over it, and says so; right after an undo it brings that one back', async ({
+    page,
+    request,
+  }) => {
+    await undo(page).click()
+    await expect(redo(page)).toBeEnabled()
+    expect(await isOn(request, KICK)).toBe(true)
+
+    await slowConnection(page)
+    await mute(page, LEAD_VOX).click()
+    await redo(page).click()
+    await expect(
+      page.getByText('Nothing redone: something changed since that undo.'),
+    ).toBeVisible()
+    expect(await isOn(request, KICK)).toBe(true)
+    expect(await isOn(request, LEAD_VOX)).toBe(false)
+
+    await expect(undo(page)).toBeEnabled()
+    await undo(page).click()
+    await expect(redo(page)).toBeEnabled()
+    expect(await isOn(request, LEAD_VOX)).toBe(true)
+    await redo(page).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
+    expect(await isOn(request, KICK)).toBe(true)
+  })
+
+  test('an undo that would remove the mixer asks first; kept, nothing changes', async ({
+    page,
+    request,
+  }) => {
+    const before = await practiceMixers(request)
+    expect(before).toHaveLength(1)
+    // Back past the one change made on it: the next is the mixer's own adding.
+    await undo(page).click()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Practice mixer · /)
+    await expect(undo(page)).toBeEnabled()
+    await undo(page).click()
+    await expect(removal(page)).toContainText('Remove Practice mixer?')
+    expect(await practiceMixers(request)).toEqual(before)
+    await removal(page).getByRole('button', { name: 'Keep it' }).click()
+    await expect(removal(page)).toHaveCount(0)
+    expect(await practiceMixers(request)).toEqual(before)
+
+    await undo(page).click()
+    await removal(page).getByRole('button', { name: 'Remove' }).click()
+    await expect.poll(() => practiceMixers(request)).toEqual([])
+  })
+
+  test('right after the mixer is added, a mute and Undo take back the mute, and the mixer stays', async ({
+    page,
+    request,
+  }) => {
+    await undo(page).click()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Practice mixer · /)
+    await expect(undo(page)).toBeEnabled()
+    await slowConnection(page)
+    await mute(page, LEAD_VOX).click()
+    await undo(page).click()
+    await expect
+      .poll(async () => {
+        const [last, one] = await log(request)
+        return [last?.source, one?.undoneBy === last?.id]
+      })
+      .toEqual(['undo', true])
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(true)
+    await expect(removal(page)).toHaveCount(0)
+    expect(await practiceMixers(request)).toHaveLength(1)
+  })
+})
