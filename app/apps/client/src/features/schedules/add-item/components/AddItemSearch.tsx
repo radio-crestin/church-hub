@@ -30,6 +30,8 @@ interface AddItemSearchProps {
   foundFor: string
   isSettled: boolean
   picked: AddItemResult | undefined
+  /** Enter takes it; not while other results are on their way. */
+  isPickCurrent: boolean
   onPick: (key: string) => void
   /** A kind was clicked, or a match twice, or its Add. */
   onChoose: (result: AddItemResult) => void
@@ -56,6 +58,7 @@ export function AddItemSearch({
   foundFor,
   isSettled,
   picked,
+  isPickCurrent,
   onPick,
   onChoose,
   onOpenMatch,
@@ -69,7 +72,7 @@ export function AddItemSearch({
   const pickedId = picked && rowIdOf(picked)
   const [isPointing, setIsPointing] = useState(false)
   // Nobody presses Enter on a touch screen before typing something.
-  const showsPicked = !!foundFor || !isTouchScreen()
+  const showsPicked = isPickCurrent && (!!foundFor || !isTouchScreen())
   const foundNothing = groups.length === 0
   const hasPreview = !!foundFor && !isPhone && !foundNothing
 
@@ -189,7 +192,9 @@ export function AddItemSearch({
           )}
         </div>
         {hasPreview && (
-          <div className="flex min-w-0 flex-1 flex-col border-l border-line">
+          <div
+            className={`flex min-w-0 flex-1 flex-col border-l border-line transition-opacity ${isPickCurrent ? '' : 'opacity-50'}`}
+          >
             {picked && 'adds' in picked && (
               <AddItemPreview
                 match={picked}

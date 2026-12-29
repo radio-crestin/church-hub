@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
 
 interface ItemDialogProps {
   title: string
@@ -53,6 +54,7 @@ export function ItemDialog({
       ref={dialogRef}
       aria-label={title}
       data-testid={testId}
+      onKeyDownCapture={ignoreHeldEnter}
       onCancel={(e) => {
         e.preventDefault()
         if (!isSaving) onClose()
@@ -62,7 +64,7 @@ export function ItemDialog({
         if (event.isDefaultPrevented()) return
         if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
         event.preventDefault()
-        if (canSave && !isSaving && !event.repeat) onSave()
+        if (canSave && !isSaving) onSave()
       }}
       className={`fixed inset-0 m-auto w-[calc(100vw-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'} p-0 rounded-[10px] border border-line bg-panel shadow-popover backdrop:bg-black/50`}
     >

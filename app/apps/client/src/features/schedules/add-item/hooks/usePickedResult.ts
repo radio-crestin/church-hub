@@ -48,8 +48,6 @@ export function usePickedResult({
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
-      // The press that opened the window may still be held.
-      if (event.repeat) return
       if (!isReady) setIsEnterWaiting(true)
       else if (picked) onChoose(picked)
       return
@@ -67,5 +65,13 @@ export function usePickedResult({
     pick(resultAt(groups, at + step)?.key ?? null)
   }
 
-  return { picked, pick, onKeyDown, isEnterWaiting, stepsAhead }
+  return {
+    picked,
+    /** It is what Enter takes now, not only what the last letters found. */
+    isPickCurrent: isSettled || !!chosen,
+    pick,
+    onKeyDown,
+    isEnterWaiting,
+    stepsAhead,
+  }
 }

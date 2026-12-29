@@ -12,6 +12,7 @@ import { shortcutFromKeyboardEvent } from '~/features/keyboard-shortcuts/utils/s
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { BackButton } from '~/ui/button'
+import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AddItemPreview } from './AddItemPreview'
 import { AddItemSearch } from './AddItemSearch'
@@ -92,7 +93,7 @@ export function AddItemDialog({
       setStep('library')
     },
   )
-  const { picked, pick, onKeyDown, isEnterWaiting, stepsAhead } =
+  const { picked, isPickCurrent, pick, onKeyDown, isEnterWaiting, stepsAhead } =
     usePickedResult({ groups, isSettled, onChoose: choose })
   const search = (next: string) => {
     setQuery(next)
@@ -123,6 +124,7 @@ export function AddItemDialog({
       ref={dialogRef}
       aria-label={t('addMenu.title')}
       data-testid="add-schedule-item-modal"
+      onKeyDownCapture={ignoreHeldEnter}
       // Escape, before the browser takes it: at the second one in a row Chrome
       // closes a dialog whatever `cancel` answers.
       onKeyDown={(event) => {
@@ -194,6 +196,7 @@ export function AddItemDialog({
           foundFor={foundFor}
           isSettled={isSettled}
           picked={picked}
+          isPickCurrent={isPickCurrent}
           onPick={pick}
           onChoose={choose}
           onOpenMatch={() => setStep('match')}

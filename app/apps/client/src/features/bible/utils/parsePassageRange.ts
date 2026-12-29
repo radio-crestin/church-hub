@@ -44,7 +44,8 @@ export interface ParsePassageRangeParams {
   chapters?: ChapterInfo[]
 }
 
-const BOOK = String.raw`(\d?\s*[a-zA-ZăâîșțĂÂÎȘȚ]+)\s*`
+// "Ioan", "1 Corinteni", "Faptele Apostolilor".
+const BOOK = String.raw`(\d?\s*\p{L}+(?:\s+\p{L}+)*)\s*`
 const SEPARATOR = String.raw`\s*([:.,])\s*`
 const DASH = String.raw`\s*[-–—]\s*`
 
@@ -52,7 +53,7 @@ const DASH = String.raw`\s*[-–—]\s*`
 // Groups: [full, book, startChapter, startSep, startVerse, endChapter, endSep, endVerse]
 const CROSS_CHAPTER_PATTERN = new RegExp(
   String.raw`^${BOOK}(\d+)${SEPARATOR}(\d+)${DASH}(\d+)${SEPARATOR}(\d+)$`,
-  'i',
+  'iu',
 )
 
 // Inside one chapter: "Ioan 3:16", "Ioan 3:16-18", "Geneza 1,1", and comma
@@ -60,7 +61,7 @@ const CROSS_CHAPTER_PATTERN = new RegExp(
 // Groups: [full, book, chapter, separator, verseList]
 const ONE_CHAPTER_PATTERN = new RegExp(
   String.raw`^${BOOK}(\d+)${SEPARATOR}(\d+(?:\s*[-–—,]\s*\d+)*)$`,
-  'i',
+  'iu',
 )
 
 interface ReferenceParts {

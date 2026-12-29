@@ -243,8 +243,11 @@ test.describe('The add window, by keyboard alone', () => {
     const search = page.getByTestId('add-item-search')
     await search.fill(songs[1].title)
     await page.keyboard.press('Enter')
-    // The list still shows the first one. Time is what is tested here:
-    // nothing may be added while the search has not answered.
+    // The list still holds the first one, but no longer as the one Enter takes.
+    await expect(page.getByRole('option').first()).toContainText(songs[0].title)
+    await expect(chosen).toHaveCount(0)
+    // Time is what is tested here: nothing may be added while the search has
+    // not answered.
     await page.waitForTimeout(500)
     expect(await items(request)).toEqual([])
 

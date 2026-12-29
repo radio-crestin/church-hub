@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useOBSScenes } from '~/features/livestream/hooks/useOBSScenes'
+import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
 
 export interface ScenePickerModalProps {
   isOpen: boolean
@@ -42,6 +43,7 @@ export function ScenePickerModal({
     <dialog
       ref={dialogRef}
       onCancel={onClose}
+      onKeyDownCapture={ignoreHeldEnter}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose()
       }}

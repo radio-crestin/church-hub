@@ -36,11 +36,25 @@ export function useWebPageMatches(
         matchesWords(typed, `${title} ${url}`),
       )
     : []
-  const isUsed = used.some(
-    ({ url }) => withoutScheme(url) === withoutScheme(typed),
-  )
-  const address = isOffered && !isUsed && isWebAddress(typed) ? typed : ''
+  // The very address typed is the page meant, tried only if it is a new one.
+  const isTyped = ({ url }: WebPageConfig) =>
+    isWebAddress(typed) &&
+    withoutScheme(url).toLowerCase() === withoutScheme(typed).toLowerCase()
+  const known = used.find(isTyped)
+  const address = isOffered && !known && isWebAddress(typed) ? typed : ''
   const trial = useTriedWebPage(address)
+  const usedPage = (page: WebPageConfig): AddItemMatch => ({
+    key: `web-page-${page.url}`,
+    icon: Globe,
+    title: page.title,
+    detail: withoutScheme(page.url),
+    adds: adds(page),
+    // Not opened to look at: only so many are open at once, and one more
+    // would close the page the operator has ready.
+    preview: (
+      <p className="text-sm text-fg-label">{t('addMenu.usedPagePreview')}</p>
+    ),
+  })
 
   return {
     typedPage: address
@@ -54,18 +68,9 @@ export function useWebPageMatches(
           isTrying: trial.isTrying,
           problem: trial.error,
         }
-      : null,
-    usedPages: used.map((page) => ({
-      key: `web-page-${page.url}`,
-      icon: Globe,
-      title: page.title,
-      detail: withoutScheme(page.url),
-      adds: adds(page),
-      // Not opened to look at: only so many are open at once, and one more
-      // would close the page the operator has ready.
-      preview: (
-        <p className="text-sm text-fg-label">{t('addMenu.usedPagePreview')}</p>
-      ),
-    })),
+      : known
+        ? usedPage(known)
+        : null,
+    usedPages: used.filter((page) => !isTyped(page)).map(usedPage),
   }
 }
