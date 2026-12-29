@@ -231,7 +231,7 @@ For `automation` and `ai` only:
 
 `undoChange(id, { force, userId })`, `undoGroup(groupId, { force, userId })`: write each change's `before` back through applyTracked (source `undo`, `undo_of` the change), newest first, as one new group. Refused per change (`refused`: `changed_since` with the console's `current`, `already_undone`, `not_undoable`) unless `force`; a group undoes the rest and leaves out what was undone already. A person's undo that would remove a mixer (it takes back its adding) writes nothing: refused with `removes_mixer` and the mixer's name, until `confirmRemoval`.
 
-Every Mixing write answers with the groups it logged in the `X-Church-Hub-Change-Groups` header (`withLoggedGroups`): the page takes back its own last change by it, before the list it shows was read again (client: `features/mixing/own-writes/`).
+Every Mixing write answers with the groups it logged in the `X-Church-Hub-Change-Groups` header (`routes/withChangeGroups.ts`): the page takes back its own last change by it, before the list it shows was read again (client: `features/mixing/own-writes/`).
 
 ### Routes
 

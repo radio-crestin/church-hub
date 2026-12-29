@@ -135,6 +135,31 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     })
   }
 
+  test('right after the mouse wheel moved a fader it puts it back for good', async ({
+    page,
+    request,
+  }) => {
+    const levelOf = async () => {
+      const res = await request.get('/api/mixing/state')
+      const { channels } = (await res.json()).data as {
+        channels: { number: number; level: number }[]
+      }
+      return channels.find(({ number }) => number === LEAD_VOX)?.level
+    }
+    const was = await levelOf()
+    const fader = page.getByTestId(`mixing-strip-ch/${LEAD_VOX}-fader`)
+    await fader.focus()
+    await fader.hover()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(levelOf).not.toBe(was)
+    await undo(page).click()
+    await expect.poll(async () => (await log(request))[0]?.source).toBe('undo')
+    // A wheel's move ends 400 ms after its last step: nothing is written again then.
+    await page.waitForTimeout(700)
+    expect(await levelOf()).toBeCloseTo(was as number, 1)
+    expect((await log(request))[0]?.source).toBe('undo')
+  })
+
   test('while the change is on its way the button never names the older one, and takes back only what was made here', async ({
     page,
     request,
