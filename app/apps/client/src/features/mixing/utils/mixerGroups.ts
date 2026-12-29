@@ -9,11 +9,12 @@ export interface StripGroupDef {
     | 'buses'
     | 'fxsends'
     | 'matrices'
+    | 'extramains'
     | 'dcas'
   strips: MixStrip[]
 }
 
-/** The desk in console order: inputs, then returns, buses, sends, matrices and DCAs; groups the console lacks are left out. */
+/** The desk in console order: inputs, then returns, buses, sends, matrices, extra mains and DCAs; groups the console lacks are left out. */
 export function mixerGroups(mix: MixState): StripGroupDef[] {
   const groups: StripGroupDef[] = [
     { key: 'channels', strips: mix.channels },
@@ -25,6 +26,7 @@ export function mixerGroups(mix: MixState): StripGroupDef[] {
     { key: 'buses', strips: mix.buses },
     { key: 'fxsends', strips: mix.fxSends },
     { key: 'matrices', strips: mix.matrices },
+    { key: 'extramains', strips: mix.extraMains },
     { key: 'dcas', strips: mix.dcas },
   ]
   return groups.filter((group) => group.strips.length > 0)

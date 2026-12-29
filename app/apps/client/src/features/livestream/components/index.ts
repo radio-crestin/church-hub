@@ -1,3 +1,4 @@
+export { CamerasSettingsPage } from './cameras-settings/CamerasSettingsPage'
 export { LiveStreamPage } from './LiveStreamPage'
 export { OBSSettingsPage } from './obs-settings/OBSSettingsPage'
 export { SceneCard } from './SceneCard'

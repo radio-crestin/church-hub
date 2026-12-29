@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next'
 
 import { Input } from '~/ui/input'
 import { NativeSelect } from '~/ui/select'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { InlinePanel } from '../../recordings/components/InlinePanel'
 import type { MixStrip, MixValue } from '../../types'
 import { consoleColorLabel } from '../../utils/consoleColorLabel'
-import { CONSOLE_COLOR_TOKENS } from '../../utils/consoleColors'
+import { consoleColorTokens } from '../../utils/consoleColors'
 
 interface DcaEditPanelProps {
   dca: MixStrip
@@ -31,6 +32,7 @@ export function DcaEditPanel({
   onClose,
 }: DcaEditPanelProps) {
   const { t } = useTranslation('mixing')
+  const family = useMixerTraits()?.family
   const [name, setName] = useState(dca.name)
   const target = { kind: 'dca' as const, number: dca.number }
   const label = dca.name || t('strip.dca', { number: dca.number })
@@ -71,7 +73,7 @@ export function DcaEditPanel({
           <NativeSelect
             id="mixing-dca-edit-color"
             value={dca.color}
-            options={CONSOLE_COLOR_TOKENS.map((token) => ({
+            options={consoleColorTokens(family).map((token) => ({
               value: token,
               label: colorLabel(token),
             }))}

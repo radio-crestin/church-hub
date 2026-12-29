@@ -1,12 +1,13 @@
 import {
+  type ConsoleDriver,
   OwnWrites,
   type ParameterValue,
-  type X32Driver,
 } from '@church-hub/mixer-osc'
 
 import { type StripDef, stripAddresses, stripDefs } from './consoleLayout'
 import { createDriver } from './createDriver'
 import { mixParamOfAddress } from './mixParamOfAddress'
+import { modelResets } from './modelBlocks'
 import type { ConsoleValues } from './readStripValues'
 import { toMixStrip } from './toMixStrip'
 import { mixTargetKey } from '../changes/mixValueKey'
@@ -19,7 +20,7 @@ const STRIP_FLUSH_MS = 100
 /** One connection to one console: its driver, the strip values it reported, and the strips changed since the last event. */
 export interface ConsoleSession {
   address: ConsoleAddress
-  driver: X32Driver
+  driver: ConsoleDriver
   values: ConsoleValues
   /** What Church Hub wrote, so the console's echo of it isn't taken for someone else's change. */
   ownWrites: OwnWrites
@@ -76,6 +77,12 @@ export function recordValue(
 ): void {
   if (session.values.get(address) === value) return
   session.values.set(address, value)
+  // Another model has other settings: what was known of the last one's is no longer so.
+  if (session.address.kind === 'wing') {
+    for (const own of modelResets(session.address.kind, address)) {
+      session.values.delete(own)
+    }
+  }
   const strip = session.stripOf.get(address)
   if (strip) session.dirty.add(strip)
   else session.dirtyTargets.add(mixTargetKey(mixParamOfAddress(address).target))

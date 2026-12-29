@@ -2,11 +2,11 @@ import { getMixingStatus } from './consoleConnection'
 import { MixingInputError } from './mixingErrors'
 import { mixScope } from './mixScope'
 import { mixParamAddress } from './mixValueAddress'
-import { sceneFamily } from '../scenes/sceneFamily'
+import { mixerFamily } from '../family/mixerFamily'
 import type { SceneSetup } from '../scenes/types'
 import type { ConsoleKind, MixParam, MixTarget } from '../types'
 
-const KINDS: ConsoleKind[] = ['x32', 'xair']
+const KINDS: ConsoleKind[] = ['x32', 'xair', 'wing']
 
 /** A mute group (`/config/mute/N`) is pressed while mixing, like a mute, though the console keeps it among its settings. */
 const MUTE_GROUP = /^\/config\/mute\/\d$/
@@ -15,7 +15,7 @@ const MUTE_GROUP = /^\/config\/mute\/\d$/
 function setupOfAddress(address: string, kind: ConsoleKind): SceneSetup | null {
   if (MUTE_GROUP.test(address)) return null
   if (address.startsWith('/-prefs/')) return 'console'
-  const scope = mixScope(address, sceneFamily(kind))
+  const scope = mixScope(address, mixerFamily(kind))
   return scope === 'sound' ? null : scope
 }
 

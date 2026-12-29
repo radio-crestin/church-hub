@@ -3,7 +3,11 @@
 // the Agent SDK protocol does, from a word in it ("review" first, since a
 // Mix review's prompt names a playbook and asks with ask_user):
 // - "ask": runs Bash after a permission prompt (can_use_tool), then says
-//   whether it was allowed;
+//   whether it was allowed and what "Allow always" gave it ("ask long": a
+//   command too long for one line; "ask outside": one that reaches outside
+//   the session's folder, which Claude Code asks for again whatever its rules);
+// - "install <package>": Church Hub's python_install, after a prompt where the
+//   `--settings` it was started with say that tool asks;
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
@@ -13,6 +17,8 @@
 //   it with proposal_save, saying in the evidence what Church Hub answered;
 // - "hear <captureId>": hears track 1 with audio_hear, then proposes a cut
 //   with what it heard as the evidence (or says it was refused);
+// - "listen to channel <n>": listens to it alone with audio_listen and says
+//   what the tool told it;
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user and a checklist, in its own Church Hub chat;
 // - "micui", "showui", "customui", "escapeui", "brokenui": asks with a
@@ -138,6 +144,17 @@ async function answer(text, content) {
     done()
     return
   }
+  const listen = /\blisten to channel (\d+)/.exec(text)
+  if (listen) {
+    const input = { sources: [{ channel: Number(listen[1]) }], seconds: 2 }
+    toolUse('tool-9', 'mcp__church-hub__audio_listen', input)
+    const res = await callTool('audio_listen', input)
+    const body = await res.text()
+    toolResult('tool-9', body, !res.ok)
+    say(res.ok ? JSON.parse(body).data.listeningTo[0].what : body)
+    done()
+    return
+  }
   const hear = /\bhear (cap-[\w-]+)/.exec(text)
   if (hear) {
     const input = {
@@ -196,6 +213,26 @@ async function answer(text, content) {
         ? `Church Hub refused my write (${tried.status}), so I **proposed** it instead.`
         : `proposal_save failed: ${answer}`,
     )
+    done()
+    return
+  }
+  // `tool <name> <json>`: any of Church Hub's tools, as asked.
+  const asked = /\btool (\w+) (\{.*\})/.exec(text)
+  if (asked) {
+    const [, name, json] = asked
+    const input = JSON.parse(json)
+    toolUse('tool-9', `mcp__church-hub__${name}`, input)
+    const res = await callTool(name, input)
+    toolResult('tool-9', await res.text(), !res.ok)
+    say(`${name} answered ${res.status}.`)
+    done()
+    return
+  }
+  if (/\blook\b/.test(text)) {
+    toolUse('tool-8', 'mcp__church-hub__osc_get_state', {})
+    const res = await callTool('osc_get_state', {})
+    toolResult('tool-8', await res.text(), !res.ok)
+    say('I looked at the mixer and changed nothing.')
     done()
     return
   }
@@ -258,26 +295,66 @@ async function answer(text, content) {
     done('error_during_execution')
     return
   }
+  const install = /\binstall (\S+)/.exec(text)
+  if (install) {
+    const name = 'mcp__church-hub__python_install'
+    const input = { packages: [install[1]] }
+    const settings = flag('--settings')
+    const asks =
+      settings !== undefined &&
+      JSON.parse(readFileSync(settings, 'utf8')).permissions.ask.includes(name)
+    toolUse('tool-10', name, input)
+    const reply = asks
+      ? await ask({
+          subtype: 'can_use_tool',
+          tool_name: name,
+          input,
+          tool_use_id: 'tool-10',
+          permission_suggestions: [
+            {
+              type: 'addRules',
+              rules: [{ toolName: name }],
+              behavior: 'allow',
+              destination: 'localSettings',
+            },
+          ],
+        })
+      : { behavior: 'allow' }
+    const allowed = reply.behavior === 'allow'
+    toolResult('tool-10', allowed ? 'installing' : reply.message, !allowed)
+    say(allowed ? 'It is being installed.' : "Then I won't install it.")
+    done()
+    return
+  }
   if (/\bask\b/.test(text)) {
-    toolUse('tool-1', 'Bash', { command: 'echo church-42' })
+    const command = /\blong\b/.test(text)
+      ? `echo ${'church '.repeat(80)}&& echo the-end`
+      : 'echo church-42'
+    const outside = /\boutside\b/.test(text)
+    toolUse('tool-1', 'Bash', { command })
     const reply = await ask({
       subtype: 'can_use_tool',
       tool_name: 'Bash',
-      input: { command: 'echo church-42' },
+      input: { command },
       tool_use_id: 'tool-1',
+      ...(outside && { blocked_path: '/elsewhere/church.txt' }),
+      // As Claude Code 2.1.358 suggests them.
       permission_suggestions: [
         {
           type: 'addRules',
-          rules: [{ toolName: 'Bash' }],
+          rules: [{ toolName: 'Bash', ruleContent: command }],
           behavior: 'allow',
-          destination: 'session',
+          destination: 'localSettings',
         },
+        { type: 'setMode', mode: 'acceptEdits', destination: 'session' },
       ],
     })
     if (reply.behavior === 'allow') {
       toolResult('tool-1', 'church-42', false)
       say(
-        reply.updatedPermissions ? 'Ran it, and I may from now on.' : 'Ran it.',
+        reply.updatedPermissions
+          ? `Ran it, and I may from now on: ${JSON.stringify(reply.updatedPermissions)}`
+          : 'Ran it.',
       )
     } else {
       toolResult('tool-1', reply.message, true)

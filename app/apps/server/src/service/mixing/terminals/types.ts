@@ -27,6 +27,8 @@ export interface TerminalRequest {
   mixReview?: boolean
   /** Proposals-only: the person approves each change, so the agent proposes and is refused every write to a mixer. */
   review?: boolean
+  /** Only when none is open, else the newest one's answer: two screens opening Mixing's Agents at once share one. */
+  onlyIfNone?: boolean
 }
 
 /** A terminal as the list shows it (AI Mixing's TerminalInfo). */

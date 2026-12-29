@@ -50,7 +50,11 @@ const CONFIGS: Record<Program, { dirVar: string; file: string; body: string }> =
     },
   }
 
-function unixScript(program: Program, fails: boolean): string {
+function unixScript(
+  program: Program,
+  fails: boolean,
+  endsSlowly: boolean,
+): string {
   const { dirVar, file, body } = CONFIGS[program]
   const log = join(BIN, `${program}.log`)
   if (fails) {
@@ -66,13 +70,20 @@ function unixScript(program: Program, fails: boolean): string {
           'esac',
         ]
       : [
-          'case "$*" in *" app-server")',
+          'case "$*" in *"app-server")',
           `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' "$@" ;;`,
           'esac',
         ]),
     'if [ "$2" = "add" ]; then',
     `  mkdir -p "$${dirVar}"`,
     `  printf '%s\\n' '${body}' > "$${dirVar}/${file}"`,
+    ...(endsSlowly
+      ? [
+          'else',
+          "  trap 'sleep 1; exit 0' HUP TERM",
+          '  while :; do sleep 0.1; done',
+        ]
+      : []),
     'fi',
     '',
   ].join('\n')
@@ -98,13 +109,20 @@ function windowsScript(program: Program, fails: boolean): string {
   ].join('\r\n')
 }
 
-/** Puts a stand-in for `program` where the test server looks for it. */
-export function installFakeAgent(program: Program, { fails = false } = {}) {
+/**
+ * Puts a stand-in for `program` where the test server looks for it.
+ * `endsSlowly` (not on Windows): in a terminal it runs until it is closed,
+ * and takes a second over it, as a real agent does.
+ */
+export function installFakeAgent(
+  program: Program,
+  { fails = false, endsSlowly = false } = {},
+) {
   mkdirSync(BIN, { recursive: true })
   const path = join(BIN, isWindows ? `${program}.cmd` : program)
   const script = isWindows
     ? windowsScript(program, fails)
-    : unixScript(program, fails)
+    : unixScript(program, fails, endsSlowly)
   writeFileSync(path, script, { mode: 0o755 })
 }
 
@@ -146,12 +164,34 @@ function jsonLines<T>(path: string): T[] {
     .map((line) => JSON.parse(line) as T)
 }
 
-/** What Church Hub steered into the stand-in Codex's running turns (turn/steer's params). */
-export function fakeCodexSteers() {
+interface FakeCodexEar {
+  /** Who is signed in; null: nobody. */
+  account?: 'chatgpt' | 'apiKey' | null
+  /** Whether one of its models takes sound in. */
+  audio?: boolean
+  /** What OpenAI answers instead of hearing the clip. */
+  refuses?: string
+  says?: string
+}
+
+/** What the stand-in Codex's ear is (fake-codex-ear.mjs); signed in with ChatGPT and able to hear unless told otherwise. */
+export function setFakeCodexEar(ear: FakeCodexEar) {
+  writeFileSync(join(BIN, 'codex-ear.json'), JSON.stringify(ear))
+}
+
+/** The person finishes "Sign in with ChatGPT" on the page the stand-in Codex opened. */
+export function finishFakeCodexSignIn() {
+  writeFileSync(join(BIN, 'codex-signs-in'), '')
+}
+
+/** Each clip the stand-in Codex was given to hear. */
+export function fakeCodexHeard() {
   return jsonLines<{
-    expectedTurnId: string
-    input: { type: string; text?: string; path?: string }[]
-  }>(join(BIN, 'codex-steers.jsonl'))
+    thread: Record<string, unknown>
+    text: string
+    bytes: number
+    keys: string[]
+  }>(join(BIN, 'codex-heard.jsonl'))
 }
 
 /** The `-c` overrides the stand-in Codex was started with, one list per start. */
@@ -165,13 +205,13 @@ export function signOutFakeCodex(out: boolean) {
   else rmSync(CODEX_SIGNED_OUT, { force: true })
 }
 
-/** Writes an agent's config as if Church Hub were registered in it by hand. */
-export function writeFakeAgentConfig(program: Program) {
+/** Writes an agent's config as if Church Hub were registered in it by hand, after the person's own lines (`own`). */
+export function writeFakeAgentConfig(program: Program, own = '') {
   const { file, body } = CONFIGS[program]
   // The folders playwright.config.ts gives CLAUDE_CONFIG_DIR and CODEX_HOME.
   const dir = join(TEST_AGENTS_DIR, program)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, file), `${body}\n`)
+  writeFileSync(join(dir, file), `${own}${body}\n`)
 }
 
 /** No agent installed or connected: the stand-ins, their logs and configs gone. */

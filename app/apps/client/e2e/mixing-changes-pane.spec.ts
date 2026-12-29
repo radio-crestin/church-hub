@@ -10,7 +10,6 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
 import { openMixerSettings } from './helpers/open-mixer-settings'
-import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
 import { TEST_DB_PATH } from '../playwright.config'
@@ -115,6 +114,7 @@ test.describe('Mixing: the Changes pane', () => {
       ).map((scene) => scene.id),
     )
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     await page.getByTestId('mixing-changes-snapshot').click()
     let snapshot: Scene | undefined
     await expect
@@ -136,11 +136,10 @@ test.describe('Mixing: the Changes pane', () => {
     await toastUndo(page, /^Restored /).click()
     await expect.poll(() => level(request, 10)).toBe(-6)
 
-    // The same snapshot sits in the browser.
-    await openMixingView(page, 'mixer')
-    await setMixingPane(page, 'browser', true)
+    // The same snapshot is under Snapshots, a press away.
+    await page.getByTestId('mixing-changes-list-snapshots').click()
     const kept = page
-      .getByTestId('mixing-browser-snapshots')
+      .getByTestId('mixing-snapshots')
       .getByTestId(`mixing-scene-${snapshot.id}`)
     await expect(kept).toBeVisible()
 
@@ -172,6 +171,7 @@ test.describe('Mixing: the Changes pane', () => {
     await setLevels(request, { 12: -6 })
     await unanswered('/ch/12/eq/1', async () => {
       await page.goto('/mixing?view=mixer')
+      await setMixingPane(page, 'changes', true)
       await page
         .getByTestId(`mixing-log-snapshot-${full.id}`)
         .getByTestId('mixing-log-go-back')
@@ -186,15 +186,14 @@ test.describe('Mixing: the Changes pane', () => {
       const partly = await data<Scene>(
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
-      await openMixingView(page, 'mixer')
-      await setMixingPane(page, 'browser', true)
+      await page.getByTestId('mixing-changes-list-snapshots').click()
       const row = page
-        .getByTestId('mixing-browser-snapshots')
+        .getByTestId('mixing-snapshots')
         .getByTestId(`mixing-scene-${partly.id}`)
       await expect(row).toContainText("Some settings weren't read")
       await expect(
         page
-          .getByTestId('mixing-browser-snapshots')
+          .getByTestId('mixing-snapshots')
           .getByTestId(`mixing-scene-${full.id}`),
       ).not.toContainText("weren't read")
       await data(request.delete(`/api/mixing/scenes/${partly.id}`))
@@ -202,7 +201,7 @@ test.describe('Mixing: the Changes pane', () => {
     await data(request.delete(`/api/mixing/scenes/${full.id}`))
   })
 
-  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences in the Changes pane', async ({
+  test('A/B in Snapshots: one snapshot set as A, Compare with A on another opens their differences in the Changes pane', async ({
     page,
     request,
   }) => {
@@ -216,8 +215,9 @@ test.describe('Mixing: the Changes pane', () => {
     )
 
     await page.goto('/mixing?view=mixer')
-    await setMixingPane(page, 'browser', true)
-    const list = page.getByTestId('mixing-browser-snapshots')
+    await setMixingPane(page, 'changes', true)
+    await page.getByTestId('mixing-changes-list-snapshots').click()
+    const list = page.getByTestId('mixing-snapshots')
     await list.getByTestId(`mixing-scene-${a.id}-menu`).click()
     await page.getByTestId(`mixing-scene-${a.id}-set-a`).click()
     await list.getByTestId(`mixing-scene-${b.id}-menu`).click()
@@ -242,6 +242,7 @@ test.describe('Mixing: the Changes pane', () => {
       ),
     )
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     await page.getByTestId('mixing-changes-marker').click()
     let id = 0
     await expect
@@ -323,6 +324,7 @@ test.describe('Mixing: the Changes pane', () => {
     if (!seven || mine.length !== 3) throw new Error('not logged')
 
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     const pane = page.getByTestId('mixing-pane-changes')
     // Its header is the title and Close; under it, what goes in the list, by
     // name. Undo and Redo are in the control bar, whichever panels are open.
@@ -353,6 +355,22 @@ test.describe('Mixing: the Changes pane', () => {
     await one.getByTestId(`mixing-change-${seven.id}-select`).click()
     await expect(one).toHaveAttribute('data-selected', 'true')
     await expect(one.locator('..')).toContainText('Super Admin')
+  })
+
+  test('a solo reads as one, by its channel, never as an address of the console', async ({
+    page,
+    request,
+  }) => {
+    for (const strip of ['ch/05', 'dca/3']) {
+      await data(request.post('/api/mixing/listen', { data: { strip } }))
+      await data(request.delete('/api/mixing/listen'))
+    }
+    await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
+    const pane = page.getByTestId('mixing-pane-changes')
+    await expect(pane).toContainText('Ch 5 solo')
+    await expect(pane).toContainText(/Solo (Off|On)/)
+    await expect(pane).not.toContainText('solosw')
   })
 
   test("Settings › Mixing › Devices keeps the console's backups: back up now, delete with Undo, compare with now", async ({
@@ -413,6 +431,7 @@ test.describe('Mixing: the Changes pane', () => {
       .context()
       .addCookies([{ name: 'user_auth', value: token, url: baseURL as string }])
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     const row = page.getByTestId(`mixing-change-${phantom}`)
     await expect(row).toBeVisible()
     await expect(page.getByTestId(`mixing-change-${phantom}-undo`)).toHaveCount(

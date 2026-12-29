@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 import { signedInUser } from './helpers/signed-in-user'
 import { attach, ready, startShell, ticket } from './helpers/terminal-shell'
+import { TEST_DB_PATH } from '../playwright.config'
 
 /**
  * Terminals (CH-282): a shell in a PTY in the sidecar, watched over
@@ -445,6 +447,85 @@ test.describe('Mixing terminals', () => {
     expect(viewer.output).not.toContain(shared.slice(-8))
   })
 
+  test('other devices reach the terminals until an administrator turns that off, with the same rights as here, and only its own route changes it', async ({
+    request,
+  }) => {
+    const settings = async () => {
+      const list = await request.get('/api/mixing/terminals')
+      return (await list.json()).data.otherDevices as boolean
+    }
+    const save = (value: string) => {
+      const db = new DatabaseSync(TEST_DB_PATH)
+      // The server writes to it too: wait for its turn.
+      db.exec('PRAGMA busy_timeout = 10000')
+      db.exec("DELETE FROM app_settings WHERE key = 'mixing_terminals'")
+      if (value) {
+        db.prepare(
+          "INSERT INTO app_settings (key, value) VALUES ('mixing_terminals', ?)",
+        ).run(value)
+      }
+      db.close()
+    }
+    const base = lanBaseUrl()
+    const watcher = await signedInUser(request, base, [
+      'mixing.terminals_watch',
+    ])
+    const nobody = await signedInUser(request, base, ['mixing.view'])
+    const lan = (token: string, method: string, path: string, body?: string) =>
+      rawRequest(base, path, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          Cookie: `user_auth=${token}`,
+        },
+        body,
+      })
+    const id = await startShell(request)
+    started.push(id)
+    try {
+      // Never chosen: on. A person elsewhere has what their rights give them, no more.
+      save('')
+      expect(await settings()).toBe(true)
+      const seen = await lan(watcher, 'GET', '/api/mixing/terminals')
+      expect(seen.status).toBe(200)
+      expect(JSON.parse(seen.body).data).toMatchObject({
+        canRun: false,
+        canChangeSettings: false,
+      })
+      for (const [token, method, path, body] of [
+        [watcher, 'POST', '/api/mixing/terminals', '{"agent":"shell"}'],
+        [watcher, 'DELETE', `/api/mixing/terminals/${id}`],
+        [nobody, 'GET', '/api/mixing/terminals'],
+        [nobody, 'POST', `/api/mixing/terminals/${id}/ticket`],
+      ] as [string, string, string, string?][]) {
+        const res = await lan(token, method, path, body)
+        expect(res.status, `${method} ${path}`).toBe(403)
+      }
+
+      // Turned off by a church before it was on by default: still off.
+      save('{"otherDevices":false}')
+      expect(await settings()).toBe(false)
+      expect((await lan(watcher, 'GET', '/api/mixing/terminals')).status).toBe(
+        403,
+      )
+
+      // The settings API neither turns it back on nor forgets it, not even for an administrator.
+      const path = '/api/settings/app_settings'
+      for (const refused of [
+        await request.post(path, {
+          data: { key: 'mixing_terminals', value: '{"otherDevices":true}' },
+        }),
+        await request.delete(`${path}/mixing_terminals`),
+        await request.get(`${path}/mixing_terminals`),
+      ]) {
+        expect(refused.status(), refused.url()).toBe(403)
+      }
+      expect(await settings()).toBe(false)
+    } finally {
+      save('')
+    }
+  })
+
   test('another device reaches the terminals only while an administrator allows it here', async ({
     request,
   }) => {
@@ -466,7 +547,7 @@ test.describe('Mixing terminals', () => {
     const id = await startShell(request)
     started.push(id)
     try {
-      // Off (the default): the administrator's own cookie, from the LAN, gets nothing.
+      // Off, by an administrator here: the administrator's own cookie, from the LAN, gets nothing.
       expect((await setting(false)).status()).toBe(200)
       const list = (await request.get('/api/mixing/terminals')).json()
       expect((await list).data).toMatchObject({
@@ -543,7 +624,7 @@ test.describe('Mixing terminals', () => {
       ).data
       expect(ticket.canInput).toBe(true)
     } finally {
-      await setting(false)
+      await setting(true)
     }
   })
 })

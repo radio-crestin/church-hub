@@ -1,9 +1,9 @@
 import { type PlanText, text } from '../planText/planText'
 import { usbText } from '../planText/usbText'
 
-/** The USB send (X Air) or card block (X32) an address routes: USB 5, USB 17-24; undefined for other routing. */
+/** The USB send (X Air, WING) or card block (X32) an address routes: USB 5, USB 17-24; undefined for other routing. */
 function usbOf(address: string): number[] | undefined {
-  const send = /^\/routing\/usb\/(\d\d)\/(?:src|pos)$/.exec(address)
+  const send = /^\/routing\/usb\/(\d\d)\/(?:src|pos|grp|in)$/.exec(address)
   if (send) return [Number(send[1])]
   const card = /^\/config\/routing\/CARD\/(\d+)-(\d+)$/.exec(address)
   return card ? [Number(card[1]), Number(card[2])] : undefined

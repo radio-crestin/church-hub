@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '~/ui/button'
 import { AgentPaneSection } from './AgentPaneSection'
 import { HiddenSections } from './HiddenSections'
 import { useSectionMenu } from './useSectionMenu'
@@ -14,10 +15,11 @@ import type {
   AgentPaneSection as Section,
 } from '../../agents/paneLayoutTypes'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import type { MixChange } from '../../types'
+import { useMixingPanes } from '../../hooks/useMixingPanes'
+import type { ChangeLogFilter } from '../../types'
 import { ChangeLog } from '../changes/ChangeLog'
 
-const byAgent = (change: MixChange) => change.source === 'ai'
+const BY_AGENTS: ChangeLogFilter = { source: 'ai' }
 
 /**
  * The agent pane: the Sunday's playbooks with how far each is today and the
@@ -29,6 +31,7 @@ const byAgent = (change: MixChange) => change.source === 'ai'
 export function AgentPane() {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
+  const { toggle } = useMixingPanes()
   const { sections, change, reset } = useAgentPaneLayout()
   const menuOf = useSectionMenu(sections ?? [], change, reset)
   if (!sections) return null
@@ -38,9 +41,22 @@ export function AgentPane() {
     proposals: <ProposalsPanel />,
     changes: (
       <>
-        <p className="text-sm text-fg-hint">{t('agent.hint')}</p>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-sm text-fg-hint">
+            {t('agent.hint')}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="max-md:h-11"
+            onClick={() => toggle('changes', true)}
+            data-testid="mixing-agent-all-changes"
+          >
+            {t('changes.lists.all')}
+          </Button>
+        </div>
         <ChangeLog
-          only={byAgent}
+          filter={BY_AGENTS}
           empty={t('agent.empty')}
           testId="mixing-agent-changes"
         />

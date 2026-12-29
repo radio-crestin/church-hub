@@ -1,4 +1,15 @@
-import { and, eq, gte, inArray, like, lt, lte, or, type SQL } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  like,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from 'drizzle-orm'
 
 import { mixingChanges } from '../../../../db/schema'
 import type { ChangeSource } from '../types'
@@ -33,9 +44,9 @@ function targetCondition(key: string): SQL | undefined {
   )
 }
 
-/** The filter as a WHERE condition; undefined for all. */
+/** The filter as a WHERE condition; never what a listen set and put back (passingChanges). */
 export function changeCondition(filter: ChangeFilter): SQL | undefined {
-  const where: (SQL | undefined)[] = []
+  const where: (SQL | undefined)[] = [ne(mixingChanges.status, 'put_back')]
   if (filter.sources?.length) {
     where.push(inArray(mixingChanges.source, filter.sources))
   }
@@ -58,7 +69,7 @@ export function changeCondition(filter: ChangeFilter): SQL | undefined {
   if (filter.sessions?.length) {
     where.push(inArray(mixingChanges.sessionId, filter.sessions))
   }
-  return where.length > 0 ? and(...where) : undefined
+  return and(...where)
 }
 
 /** Older than the change id `before` (paging), within the filter. */

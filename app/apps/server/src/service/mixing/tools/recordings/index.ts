@@ -21,7 +21,7 @@ import { recordingStartTool } from './recordingStart'
 import { recordingStopTool } from './recordingStop'
 import { recordingUpdateTool } from './recordingUpdate'
 
-/** Multitrack recordings, playback through the console and the sound cards (Mixing › Recordings). */
+/** Multitrack recordings, playback through the console and the sound cards (Mixer › Recordings). */
 export const recordingsTools = [
   oscListAudioDevicesTool,
   oscSetAudioDeviceTool,

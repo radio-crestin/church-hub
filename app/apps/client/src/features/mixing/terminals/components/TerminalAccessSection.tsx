@@ -8,7 +8,7 @@ import { useTerminals } from '../hooks/useTerminals'
 
 /**
  * Settings › Mixing › AI agents › Terminals: whether other devices reach the
- * terminals of Mixing › Agents. For who may see them; from a device that is
+ * terminals of Mixer › Agents. For who may see them; from a device that is
  * kept out (403) it says why.
  */
 export function TerminalAccessSection() {

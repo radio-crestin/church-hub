@@ -14,7 +14,7 @@ export interface JitterBufferOptions {
 }
 
 /**
- * Monitor audio's jitter buffer, whatever thread plays it: decoded Opus
+ * Listen's jitter buffer, whatever thread plays it: decoded Opus
  * frames go in with `push` and come out of a ring held `target` deep.
  * Running dry is a dropout: it waits to refill and holds more from then on
  * (20 ms more each time, up to 300 ms); 30 s without one, it holds 20 ms

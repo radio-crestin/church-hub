@@ -31,6 +31,7 @@ import type {
 } from './types'
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
+import { requireMixerFeature } from '../family/requireMixerFeature'
 import { activeEngineSlots } from '../hostfx/engine/activeEngineSlots'
 import { readSlots } from '../hostfx/store/readSlots'
 import { requireRoom } from '../memory'
@@ -73,6 +74,7 @@ export async function proposeSetup(
   given: ProposeInput,
   createdBy: string,
 ): Promise<ConsoleSetup> {
+  requireMixerFeature('consoleSetup')
   const session = connectedSession()
   const kind = session.address.kind
   const model = consoleModelOf(kind)

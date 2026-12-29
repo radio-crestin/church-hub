@@ -7,4 +7,5 @@ export const FOLLOW_SIZES: Record<
 > = {
   x32: { channels: 32, dcas: 8, muteGroups: 6 },
   xair: { channels: 16, dcas: 4, muteGroups: 4 },
+  wing: { channels: 40, dcas: 16, muteGroups: 8 },
 }

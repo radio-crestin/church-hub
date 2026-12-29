@@ -1,5 +1,6 @@
 import { connectedSession } from './consoleConnection'
 import { consoleParameters } from './consoleParameters'
+import { knownValue } from './knownValue'
 import { MixingInputError } from './mixingErrors'
 import { fromConsoleValue } from './paramValue'
 import { readConsoleValues } from './readStripValues'
@@ -48,7 +49,7 @@ export async function readConsoleSection(
     if (answer) session.values.set(address, answer.value)
   }
   return params.map((meta) => {
-    const raw = session.values.get(meta.address)
+    const raw = knownValue(session, meta.address)
     return {
       target: { kind: 'console' },
       param: meta.address,

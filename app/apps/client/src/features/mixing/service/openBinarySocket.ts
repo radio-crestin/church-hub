@@ -89,7 +89,7 @@ function openTauriSocket(
 
 /**
  * Opens a socket to the server that carries text and binary frames (a
- * terminal's viewer, a Monitor audio stream): the browser's WebSocket, or
+ * terminal's viewer, a stream of Listen): the browser's WebSocket, or
  * Tauri's on a phone off its WebRTC tunnel, as /ws does (WebSocketContext):
  * the tunnel carries the browser's.
  */

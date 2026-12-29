@@ -27,14 +27,14 @@ const locator = {
 
 const note = { type: 'string', maxLength: 2000 }
 
-/** Locators: the moments marked in the Changes view. */
+/** Locators: the moments marked in Changes. */
 export const mixingLocatorsPaths = {
   '/api/mixing/locators': {
     get: {
       tags: ['Mixing'],
       summary: 'Locators',
       description:
-        'Moments marked in the Changes view ("Sermon", "Worship"), oldest first. Changes ping `mixing_changed` (`what: locators`). Needs `mixing.view`.',
+        'Moments marked in Changes ("Sermon", "Worship"), oldest first. Changes ping `mixing_changed` (`what: locators`). Needs `mixing.view`.',
       security,
       responses: {
         '200': {

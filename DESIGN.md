@@ -18,7 +18,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
 
   - rose for danger: an action that deletes, clears, stops or signs out and can't be undone. A delete or stop icon button rests in grey and turns `danger` on hover (the phone live bar's Stop is the exception, see Phones) (with a `bg-danger-tint` fill where it has a background); a menu item or text button that destroys is `danger` text; the button that confirms it in a dialog is `danger-fill` with white text. An error that stops the work is `danger` too: a field error, a failed load or save (`danger` text, in a `bg-danger-tint` box where it needs one), and the error toast (`danger-fill`, white text). Rose, not the projector's red, so a delete button never reads as "on screen". Never for what is live (red), nor a warning that lets the operator go ahead (orange)
   - YouTube's red (`stream-fill`) for one thing only: the button that starts and stops the livestream, because everyone knows it from there. Brighter than the projector's red, with white text; never for another button, a badge or an outline
-  - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
+  - on the Mixer page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
 
   Everything else is grey.
 - **No decoration:**
@@ -69,10 +69,10 @@ Both themes use the same names. The light values are darker so that every text r
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |
 | `slide` | `#000000` | `#000000` | Projector preview, the same in both themes |
-| `flash` | `#ffffff` | `#ffffff` | The camera sync's flash (Mixing › Stream › Cameras), lit on `slide` black; the same in both themes |
+| `flash` | `#ffffff` | `#ffffff` | The camera sync's flash (Settings › Livestream › Cameras), lit on `slide` black; the same in both themes |
 | `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
 | `apple`, `on-apple` | `#ffffff`, `#000000` | `#000000`, `#ffffff` | The Sign in with Apple button's fill and its logo and title (Apple's black or white button). Only that button uses them |
-| `term-*` (black, red, green, yellow, blue, magenta, cyan, white, their `bright-` twins, `selection`) | `#f07a72` red, `#7cc88a` green, … | `#b4232b` red, `#2a7a3b` green, … | A terminal's ANSI colours in Mixing › Agents, what a program prints: each 4.5:1 or more on `bg-panel` (black is a background). Only the terminal uses them; its text, cursor and background are `text-body`, `text` and `bg-panel` |
+| `term-*` (black, red, green, yellow, blue, magenta, cyan, white, their `bright-` twins, `selection`) | `#f07a72` red, `#7cc88a` green, … | `#b4232b` red, `#2a7a3b` green, … | A terminal's ANSI colours in Mixer › Agents, what a program prints: each 4.5:1 or more on `bg-panel` (black is a background). Only the terminal uses them; its text, cursor and background are `text-body`, `text` and `bg-panel` |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
 
 Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a component. Add or reuse a token instead.
@@ -107,11 +107,11 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Logo:** the app mark, Ember Arch (a white pointed-arch church window whose four panes are parted by a cross, on a square of radius 5.4/24 filled with the ember gradient), followed by "Church Hub" in Inter 600 14px. It is not a dropdown.
 - **Sidebar:**
   - About 248px wide (as wide as its names need), on `bg-panel`. On a computer its right edge drags between 224 and 400px (arrow keys too); narrower than 150px it collapses to its icons, a double click resets it, and the device keeps the width.
-  - Pages are grouped under white 13px titles: Live / În desfășurare (Control Room), Library / Resurse (Songs, Bible, Presentations, Music, Gallery) and Tools / Instrumente (everything else, custom pages too, and Mixing / Mixer, then Settings, last of all), with a hairline between groups. Settings > Sidebar moves any page to another group.
+  - Pages are grouped under white 13px titles: Live / În desfășurare (Control Room), Library / Resurse (Songs, Bible, Presentations, Music, Gallery) and Tools / Instrumente (everything else, custom pages too, and Mixer, then Settings, last of all), with a hairline between groups. Settings > Sidebar moves any page to another group.
   - Rows are 36px tall, with an 18px line icon, a 14px label and the F-key keycap. The selected row is `bg-selected`.
-  - A page with pages of its own (Mixing) lists them in the sidebar, never in a popover beside it. Only the user opens and closes the list, from the arrow on the page's row (a press on the row goes to the page, and a mouse over it does nothing); it stays as they left it, on every page and after a restart. It opens right below its page's row, wherever that is in the list, and the rows after it move down to make room, back up when it closes: a 200ms unfold, none with reduced motion. No row above it moves, nor the footer or the page, and nothing is ever covered. In a short window the pages scroll along as the user opens it, as far as the row after it, never past its page's row; a list already open on load scrolls nothing. The scrollbar's room is always kept. Collapsed to icons, the list is smaller icons (16px, rows 32px) with their names as tooltips, and the arrow is beside the page's icon.
-  - Settings is a page row like the others, always right below Mixing / Mixer, also where someone moved that page (with no Mixing in the list, Settings is the last page). It can't be moved or hidden, and Mixing's list, while open, is between the two.
-  - Every row has the same right-click menu (a long press or the Menu key too), Settings and Mixing's own rows as well: open in a new window, always open in a new window, customize the sidebar. Rows whose place is fixed leave out move and hide.
+  - The list is one level deep: a page with pages of its own (Mixer) shows them as tabs at its top, which each device moves and hides (`docs/design/mixing.md` "Tabs"), never as rows of the sidebar.
+  - Settings is a page row like the others, always right below Mixer, also where someone moved that page (with no Mixer in the list, Settings is the last page). It can't be moved or hidden.
+  - Every row has the same right-click menu (a long press or the Menu key too), Settings as well: open in a new window, always open in a new window, customize the sidebar. Rows whose place is fixed leave out move and hide.
   - The bell in the header is 32px (a finger gets 44px in height), under the mark while collapsed.
   - Feedback is the last row under the pages, a page row's size; it opens the picture-and-message tool, and is never on a projector window.
   - Under the pages, the footer is sections parted by hairlines: the mixer's recording while one plays or is paused (its name, then play or pause and stop, in the music player's look), the music player while a track is loaded (the track, then previous, play or pause, next, stop and the volume in one row; where the section is narrow the track goes on its own line above the controls, which never change size), then the user row (a 32px avatar with the name above the role), then Collapse.
@@ -185,9 +185,9 @@ The pages where people watch a church's livestreams (`/live`, `/embed`, `/videos
 - **Live badge:** a livestream that runs now carries the `live-fill` badge with the word "Live", on its picture and beside its title: here it speaks to people watching, not to the operator. An ended one carries its length instead.
 - **Grid:** 16:9 pictures with 10px corners, the title in at most two lines and the date under it, as many across as fit (one on a phone). A video with no picture shows a video icon on `bg-field`.
 
-## Mixing
+## Mixer
 
-The Mixing page has its own workspace rules, Ableton's interaction ideas in this system's look: `docs/design/mixing.md`.
+The Mixer page has its own workspace rules, Ableton's interaction ideas in this system's look: `docs/design/mixing.md`.
 
 ## Light and dark
 

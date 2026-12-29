@@ -9,6 +9,7 @@ import { activeRecordings } from '../recordings/recorder/activeRecordings'
 import { channelNamesNow } from '../recordings/recorder/channelNamesNow'
 import { pickAudioDevice } from '../recordings/recorder/pickAudioDevice'
 import { readRouting } from '../routing/readRouting'
+import { USB_CHANNELS } from '../routing/usbChannels'
 
 /**
  * The connected console's channels as routed now, without changing anything on it: while a recording runs, a window
@@ -34,7 +35,7 @@ export async function captureAsRouted(
       )
   const snapshot = await readRouting(session)
   // a recording records every send its card carries: its tracks say which
-  const count = card?.channels ?? (snapshot.kind === 'xair' ? 18 : 32)
+  const count = card?.channels ?? USB_CHANNELS[snapshot.kind]
   const { picked, missing } = pickSends(
     usbSends(snapshot, count, channelNamesNow()),
     input,

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useMixState } from '../../../hooks/useMixState'
 import { useHostFxValueText } from '../../../hostfx/hooks/useHostFxValueText'
 import type { MixTarget, MixValue } from '../../../types'
+import { changedValueText } from '../../../utils/changedValueText'
 import { mixValueText } from '../../../utils/mixValueText'
+import { namedParamLabel } from '../../../utils/namedParamLabel'
 import { paramLabel } from '../../../utils/paramLabel'
 import { targetLabel } from '../../../utils/targetLabel'
 
@@ -32,7 +34,7 @@ export function ProposalValues({
     const hostFx = hostFxText(change, change.value)
     return hostFx
       ? `${hostFx.param} → ${hostFx.value}`
-      : `${paramLabel(change.param, t)} → ${mixValueText(change.param, change.value, t)}`
+      : `${namedParamLabel({ ...change, values: [change.value] }, t)} → ${change.setting ? changedValueText(change, change.value, mix, t) : mixValueText(change.param, change.value, t)}`
   }
   const items =
     changes.length > 0

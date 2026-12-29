@@ -178,7 +178,7 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
     expect(fx(3)?.use).toBe('spare')
     expect(keys(setup.plan.warnings)).toContain('setup.hostFxAdds')
     expect(keys(setup.plan.manualSteps)).toContain('setup.hostFxFallback')
-    expect(setup.warnings.join('\n')).toContain('On the computer (Host FX)')
+    expect(setup.warnings.join('\n')).toContain('On the computer: Vocal Plate')
 
     const applied = await tool<{
       complete: boolean

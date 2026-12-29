@@ -137,7 +137,7 @@ test.describe('The Automations page', () => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  test("is in the menu, Mixer's Service view is not, and an old link to that opens it", async ({
+  test("is in the menu, and an old link to Mixer's Service view opens it", async ({
     page,
   }) => {
     await page.goto('/songs')
@@ -153,10 +153,6 @@ test.describe('The Automations page', () => {
         .getByTestId('automations-screens')
         .getByRole('switch', { name: /When you choose a verse/ }),
     ).toBeVisible()
-
-    await page.getByTestId('sidebar-submenu-toggle').click()
-    await expect(page.getByTestId('sidebar-mixing-view-console')).toBeVisible()
-    await expect(page.getByTestId('sidebar-mixing-view-service')).toHaveCount(0)
 
     await page.goto('/mixing?view=service')
     await expect(page).toHaveURL(/\/automations/)

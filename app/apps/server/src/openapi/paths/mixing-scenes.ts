@@ -19,14 +19,14 @@ const scene = {
       type: 'string',
       enum: ['manual', 'capture', 'connect', 'import'],
       description:
-        '`capture`: Capture in the Changes view; `connect`: made when the console connected (the newest 20 per console are kept, and none twice alike).',
+        '`capture`: Capture in Changes; `connect`: made when the console connected (the newest 20 per console are kept, and none twice alike).',
     },
     consoleId: {
       type: ['string', 'null'],
       description:
         'The saved console it was read from (Settings › Mixing › Devices).',
     },
-    family: { type: 'string', enum: ['x32', 'xair'] },
+    family: { type: 'string', enum: ['x32', 'xair', 'wing'] },
     name: {
       type: 'string',
       description: 'Empty: the app names it by when and how it was made.',
@@ -75,7 +75,7 @@ export const mixingScenesPaths = {
       tags: ['Mixing'],
       summary: 'Take a snapshot or a backup',
       description:
-        'Reads every node of the console and keeps it; nodes it never answers for, even asked again, are kept as `missing` (unknown in diffs, left as they are by a restore). `capture`: from Capture in the Changes view. Needs `mixing.control`.',
+        'Reads every node of the console and keeps it; nodes it never answers for, even asked again, are kept as `missing` (unknown in diffs, left as they are by a restore). `capture`: from Capture in Changes. Needs `mixing.control`.',
       security,
       requestBody: nameBody(false, {
         kind: { type: 'string', enum: ['snapshot', 'backup'] },

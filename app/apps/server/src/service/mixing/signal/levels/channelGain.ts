@@ -1,4 +1,6 @@
+import { channelHeadamp } from '../../console/channelHeadamp'
 import { currentSession } from '../../console/consoleConnection'
+import type { ConsoleSession } from '../../console/consoleSession'
 import { currentValue } from '../../console/currentValue'
 import { mixingLogger } from '../../logger'
 
@@ -41,12 +43,21 @@ export async function channelGainDb(
       ? numberOf(await read(`/headamp/${pad(Number(socket[1]), 2)}/gain`))
       : undefined
   }
+  if (kind === 'wing') {
+    const preamp = await channelHeadamp(
+      currentSession() as ConsoleSession,
+      channel,
+    )
+    return preamp === null
+      ? undefined
+      : numberOf(await read(`/headamp/${pad(preamp, 3)}/gain`))
+  }
   const source = numberOf(await read(`${ch}/config/source`))
   if (source === undefined || source < 1 || source > 32) return undefined
   return numberOf(await read(`/headamp/${pad(source - 1, 3)}/gain`))
 }
 
-/** The X32's digital trim on top of the gain (±18 dB); the X Air has none on an analog input. */
+/** The X32's and the WING's digital trim on top of the gain (±18 dB); the X Air has none on an analog input. */
 export async function channelTrimDb(
   channel: number,
 ): Promise<number | undefined> {

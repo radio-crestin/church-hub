@@ -92,7 +92,7 @@ export type AutomationWhat =
   | { kind: 'appAutostart' }
 
 /** A mixer setting, without its value. */
-export type SettingRef = Pick<MixValue, 'target' | 'param'>
+export type SettingRef = Pick<MixValue, 'target' | 'param' | 'setting'>
 
 export type AutomationProblem =
   | { kind: 'clash'; with: string[]; values: SettingRef[] }

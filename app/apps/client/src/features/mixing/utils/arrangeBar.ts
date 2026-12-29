@@ -1,52 +1,34 @@
-/** How wide each part of the control bar is, its gap with it; 0: not there. */
-export interface BarWidths {
-  bar: number
-  /** The mixer and its configuration. */
-  mixer: number
-  /** Mixing's pages, where no sidebar lists them. */
-  views: number
-  /** The least the open terminals' tabs need. */
-  tabs: number
-  /** What the view adds for a while: Clear solo. */
-  tools: number
-  /** Undo and Redo. */
-  history: number
-  /** Copy and Paste. */
-  clipboard: number
-  /** The panels used often. */
-  panes: number
-  more: number
-}
+/** The parts of the control bar that go in More when it has no room, the first to stay first. */
+export const YIELDING_PARTS = [
+  'agent',
+  'configuration',
+  'changes',
+  'clipboard',
+] as const
 
-export interface BarArrangement {
-  /** Mixing's pages take a row of their own over the rest. */
-  viewsAbove: boolean
-  /** The open terminals take a row of their own under the rest. */
-  tabsBelow: boolean
-  /** Each, when not shown, is in More. */
-  showsHistory: boolean
-  showsClipboard: boolean
-  showsPanes: boolean
-}
+export type YieldingPart = (typeof YIELDING_PARTS)[number]
+
+/** How wide the bar and each of its parts is, a part's gap with it; 0: not there. */
+export type BarWidths = Record<
+  YieldingPart | 'bar' | 'mixer' | 'history' | 'listen' | 'more',
+  number
+>
+
+/** Whether each is in the bar; when not, it is in More. */
+export type BarArrangement = Record<YieldingPart, boolean>
 
 /**
- * What the bar shows at its width, in one row but for the pages and the open
- * terminals where they don't fit: Copy and Paste go in More first, then the
- * panels, Undo and Redo last. Clear solo comes and goes without a row of its own, as
- * the faders would jump while someone holds one.
+ * What the bar shows at its width, in one row. The mixer, Undo and Redo,
+ * Listen and More always stay: the mixer's name shortens when even they have
+ * no room.
  */
 export function arrangeBar(widths: BarWidths): BarArrangement {
-  const { views, tabs, tools, history, clipboard, panes } = widths
-  const row = widths.bar - widths.mixer - widths.more
-  const viewsAbove = views + tabs + history + panes > row
-  const beside = row - (viewsAbove ? 0 : views) - tools
-  const tabsBelow = tabs > beside
-  const free = beside - (tabsBelow ? 0 : tabs)
-  return {
-    viewsAbove,
-    tabsBelow,
-    showsHistory: history <= free,
-    showsPanes: history + panes <= free,
-    showsClipboard: history + panes + clipboard <= free,
+  let free =
+    widths.bar - widths.mixer - widths.history - widths.listen - widths.more
+  const arrangement = {} as BarArrangement
+  for (const part of YIELDING_PARTS) {
+    free -= widths[part]
+    arrangement[part] = free >= 0
   }
+  return arrangement
 }

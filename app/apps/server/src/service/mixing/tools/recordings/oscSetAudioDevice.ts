@@ -13,13 +13,13 @@ import { deviceIdArg } from '../console/schemas'
 export const oscSetAudioDeviceTool = defineTool({
   name: 'osc_set_audio_device',
   description:
-    'Choose the sound card the connected console records from and plays through (osc_list_audio_devices: its id or name, e.g. "X-USB" for an X32, "XR18"), remembered for this console. recording_start, playback_start and osc_start_recording use it. channels limits how many inputs a recording takes (default: all the card has); sampleRate is the card\'s own rate when left out.',
+    'Choose the sound card the connected console records from and plays through (osc_list_audio_devices: its id or name, e.g. "X-USB" for an X32, "XR18", "WING"), remembered for this console. recording_start, playback_start and osc_start_recording use it. channels limits how many inputs a recording takes (default: all the card has); sampleRate is the card\'s own rate when left out.',
   input: z.object({
     deviceId: deviceIdArg,
     audioDevice: z
       .string()
       .describe('The sound card, by id or name (osc_list_audio_devices)'),
-    channels: z.number().int().min(1).max(32).optional(),
+    channels: z.number().int().min(1).max(48).optional(),
     sampleRate: z.number().int().min(8000).max(384000).optional(),
   }),
   permission: 'mixing.setup',

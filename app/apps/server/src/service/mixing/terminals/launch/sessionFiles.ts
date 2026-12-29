@@ -1,7 +1,13 @@
-import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from '../../mcp/knowHow'
+import { OTHERS_CODE_TOOLS } from '../../agents/permissions/othersCodeTools'
+import { KNOW_HOW_PROMPTS, knowHowInstructions } from '../../mcp/knowHow'
 import { playbookSkills } from '../../playbooks/skills/playbookSkills'
 import type { PlaybookSkill } from '../../playbooks/skills/types'
-import { CLAUDE_MCP_FILE, MCP_SERVER_NAME, TOKEN_ENV } from '../constants'
+import {
+  CLAUDE_ASK_FILE,
+  CLAUDE_MCP_FILE,
+  MCP_SERVER_NAME,
+  TOKEN_ENV,
+} from '../constants'
 import type { SessionFile } from '../types'
 
 const frontmatter = (fields: Record<string, string | null>) =>
@@ -17,7 +23,8 @@ const frontmatter = (fields: Record<string, string | null>) =>
  * What every session folder holds, for whichever agent runs in it (AI
  * Mixing's buildLaunchPlan files, plus Claude Code's):
  * - Claude Code: `church-hub.mcp.json` (Church Hub's MCP over HTTP, with the
- *   session's own token from the environment: it says which session calls), and the folder is a plugin
+ *   session's own token from the environment: it says which session calls), `church-hub.ask.json`
+ *   (which of its tools ask, where the person is asked first), and the folder is a plugin
  *   whose `commands/` are the 30 know-how commands and whose `skills/` are
  *   the playbooks.
  * - Codex: `AGENTS.md` (the mixing instructions), the commands and the
@@ -38,6 +45,11 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
       },
     },
   }
+  const ask = {
+    permissions: {
+      ask: OTHERS_CODE_TOOLS.map((tool) => `mcp__${MCP_SERVER_NAME}__${tool}`),
+    },
+  }
   const plugin = {
     name: MCP_SERVER_NAME,
     description: "Church Hub's mixing know-how: one command per job",
@@ -45,6 +57,7 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
   }
   return [
     { path: CLAUDE_MCP_FILE, content: `${JSON.stringify(mcp, null, 2)}\n` },
+    { path: CLAUDE_ASK_FILE, content: `${JSON.stringify(ask, null, 2)}\n` },
     {
       path: '.claude-plugin/plugin.json',
       content: `${JSON.stringify(plugin, null, 2)}\n`,
@@ -60,7 +73,7 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
       path: `skills/${skill.name}/SKILL.md`,
       content: skillFile(skill),
     })),
-    { path: 'AGENTS.md', content: `${KNOW_HOW_INSTRUCTIONS.trim()}\n` },
+    { path: 'AGENTS.md', content: `${knowHowInstructions().trim()}\n` },
     ...KNOW_HOW_PROMPTS.map((command) => ({
       path: `.codex/skills/${command.name}/SKILL.md`,
       content: `${frontmatter({

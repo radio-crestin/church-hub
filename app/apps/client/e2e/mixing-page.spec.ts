@@ -8,8 +8,9 @@ import {
 
 import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
+import { mixingTab, openMixingTab } from './helpers/mixing-tabs'
 import { openMixerSettings } from './helpers/open-mixer-settings'
-import { openMixingView } from './helpers/open-mixing-view'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -135,7 +136,7 @@ test.describe('Mixing page', () => {
     await expect(badge).toContainText('Demo mixer')
 
     // The Mixer view is the whole desk, in groups that fold.
-    await openMixingView(page, 'mixer')
+    await openMixingTab(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toContainText(
@@ -268,6 +269,7 @@ test.describe('Mixing page', () => {
     const before = await leadVox(request)
     try {
       await page.goto('/mixing')
+      await setMixingPane(page, 'changes', true)
       const drawer = page.getByTestId('mixing-changes')
 
       const newestChange = async () => {
@@ -289,8 +291,7 @@ test.describe('Mixing page', () => {
           param: 'on',
           value: !before.on,
         })
-      // Changes sits on the right of the view: the move is there at once.
-      await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+      // The move is there at once.
       const row = drawer.getByTestId(`mixing-change-${changeId}`)
       await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
       await row.getByTestId(`mixing-change-${changeId}-select`).click()
@@ -360,7 +361,7 @@ test.describe('Mixing page', () => {
       timeout: 20_000,
     })
     await expect(connection).toContainText('Mixer not answering')
-    await openMixingView(page, 'mixer')
+    await page.getByTestId('sidebar-link-mixing').click()
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
     await openMixerSettings(page)
@@ -381,7 +382,7 @@ test.describe('Mixing page', () => {
             .preacherChannel,
       )
       .toBe(13)
-    await openMixingView(page, 'mixer')
+    await page.getByTestId('sidebar-link-mixing').click()
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
     // Only a change it stopped, today or in an earlier run, names it: in Changes.
     await expect(page.getByTestId('mixing-view-panel-mixer')).not.toContainText(
@@ -391,6 +392,7 @@ test.describe('Mixing page', () => {
       page.getByTestId('mixing-page').getByLabel(/preacher/i),
     ).toHaveCount(0)
     // It still can't be turned down, and Changes says so where it happened.
+    await setMixingPane(page, 'changes', true)
     const { level: heard } = await leadVox(request)
     await request.post('/api/mixing/test/apply-tracked', {
       data: {
@@ -445,6 +447,7 @@ test.describe('Mixing page', () => {
       if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
         undos.push(req.url())
     })
+    await setMixingPane(watcher, 'changes', true)
     await expect(
       watcher.getByTestId('mixing-change-group').first(),
     ).toBeVisible()
@@ -454,11 +457,13 @@ test.describe('Mixing page', () => {
     )
     await watcher.keyboard.press('ControlOrMeta+KeyZ')
     // A key handled after it: had Ctrl+Z sent an undo, it would have gone out by now.
+    await expect(mixingTab(watcher, 'agents')).toHaveCount(0)
     await watcher.keyboard.press('2')
-    await expect(watcher).toHaveURL(/view=console/)
+    await expect(watcher).toHaveURL(/view=recordings/)
     expect(undos).toEqual([])
     // The sidebar has no Settings for them: the bar's menu in Mixer is their way in.
     await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
+    await openMixingTab(watcher, 'mixer')
     await selectAction(watcher, 'mixing-actions-menu', 'mixing-open-settings')
     await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()

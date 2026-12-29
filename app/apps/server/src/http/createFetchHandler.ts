@@ -7742,7 +7742,7 @@ export function createFetchHandler(): (
     )
     if (mixingResponse) return mixingResponse
 
-    // Monitor audio: the mixes it can stream, and a listener's socket
+    // Listen: the mixes it can stream, and a listener's socket
     const monitorResponse = await handleMixingMonitorRoutes(
       req,
       url,

@@ -18,11 +18,23 @@ export function paramLabel(param: string, t: TFunction): string {
   }
   // An effect slot's own `insert` (where it is inserted), not the strip's insert section.
   if (param === 'insert') return t('mixing:param.fxInsert')
-  const band = /^eq\/(\d)\/(type|f|g|q)$/.exec(param)
+  // How much of an effect is mixed in (a WING's slot).
+  if (param === 'mix') return t('mixing:param.fxMix')
+  // `peq`: the EQ a WING puts before the sends.
+  const band = /^(p?eq)\/(\d)\/(type|f|g|q)$/.exec(param)
   if (band) {
-    return t('mixing:param.eqBand', {
-      band: band[1],
-      what: t(`mixing:param.band.${band[2]}`),
+    return t(
+      band[1] === 'peq'
+        ? 'mixing:param.eqBandBeforeSends'
+        : 'mixing:param.eqBand',
+      { band: band[2], what: t(`mixing:param.band.${band[3]}`) },
+    )
+  }
+  const model = /^(gate|eq|dyn)\/par\/(\d+)$/.exec(param)
+  if (model) {
+    return t('mixing:param.modelPar', {
+      device: t(`mixing:detail.device.${model[1]}`),
+      number: Number(model[2]),
     })
   }
   const fxPar = /^par\/(\d+)$/.exec(param)

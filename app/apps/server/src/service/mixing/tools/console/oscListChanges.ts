@@ -58,7 +58,7 @@ export const oscListChangesTool = defineTool({
       .min(1)
       .optional()
       .describe(
-        "Only changes made from this terminal tab of Mixing › Agents. In Church Hub an agent's session is its terminal tab, so this is the same id as sessionId (AI Mixing's name for it)",
+        "Only changes made from this terminal tab of Mixer › Agents. In Church Hub an agent's session is its terminal tab, so this is the same id as sessionId (AI Mixing's name for it)",
       ),
     source: z
       .array(z.enum(Object.keys(SOURCES) as [keyof typeof SOURCES]))

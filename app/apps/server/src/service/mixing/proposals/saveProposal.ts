@@ -5,6 +5,7 @@ import { deleteOldProposals } from './store/deleteOldProposals'
 import { upsertProposal } from './store/upsertProposal'
 import type { MixProposal } from './types'
 import { MixingInputError } from '../console/mixingErrors'
+import { withModels } from '../console/withModels'
 import type { ToolCaller } from '../mcp/types'
 import type { MixerRef } from '../mixers/types'
 import { emitMixingEvent } from '../mixingEvents'
@@ -35,7 +36,7 @@ export function saveProposal(
     reason: input.reason,
     evidence: input.evidence?.trim() || null,
     target: proposalTarget(input.mixer),
-    changes: input.changes,
+    changes: withModels(input.changes),
     status: 'pending',
     groupId: null,
     snapshotId: null,

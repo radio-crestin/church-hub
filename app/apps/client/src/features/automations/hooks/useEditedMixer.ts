@@ -1,9 +1,16 @@
 import { useMixingConsole } from '~/features/mixing/hooks/useMixingConsole'
 import { useMixers } from '~/features/mixing/mixers/hooks/useMixers'
-import type { MixState, MixStrip } from '~/features/mixing/types'
+import type { ConsoleKind, MixState, MixStrip } from '~/features/mixing/types'
 import { allStrips } from '~/features/mixing/utils/allStrips'
 import type { MixerRef } from '../types'
 import { numberedStrips } from '../utils/numberedStrips'
+
+const CHANNELS: Record<ConsoleKind, number> = {
+  x32: 32,
+  practice: 32,
+  xair: 16,
+  wing: 40,
+}
 
 export interface EditedMixer {
   /** It is the one connected now: its names show, and it can be tried. */
@@ -11,7 +18,7 @@ export interface EditedMixer {
   mix: MixState | undefined
   /** Its strips, the main mix last; by number only while it isn't connected. */
   strips: MixStrip[]
-  /** An X Air names its effects' settings; an X32 doesn't. */
+  /** An X Air and a WING name their effects' settings; an X32 doesn't. */
   namesEffects: boolean
 }
 
@@ -30,7 +37,7 @@ export function useEditedMixer(mixer: MixerRef | null): EditedMixer {
     mix: connected ? mix : undefined,
     strips: connected
       ? allStrips(mix)
-      : numberedStrips(console === 'x32' ? 32 : 16),
+      : numberedStrips(console ? CHANNELS[console] : 16),
     namesEffects: status?.console?.kind !== 'x32',
   }
 }

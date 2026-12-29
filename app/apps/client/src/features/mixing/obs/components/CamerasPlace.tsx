@@ -17,7 +17,7 @@ import { formatMs } from '../utils/formatMs'
 const ACTIVE = ['waiting', 'recording', 'analyzing']
 
 /**
- * Mixing › Stream › Cameras: line every OBS camera's picture up with the
+ * Settings › Livestream › Cameras: line every OBS camera's picture up with the
  * mixer's sound, on Livestream's OBS connection. Scenes and their cameras
  * in a grid, the picked scene's test, result and saved settings beside it.
  */

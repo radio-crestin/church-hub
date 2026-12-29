@@ -1,11 +1,11 @@
 import { stageByChannel } from './stageByChannel'
 import type { ImportContext } from './types'
 import { currentSession, readMixState } from '../../console/consoleConnection'
+import { mixerFamily } from '../../family/mixerFamily'
 import { mixingLogger } from '../../logger'
 import { findPerformer } from '../../performers/findPerformer'
 import { requireRoom } from '../../rooms/requireRoom'
 import { readRouting } from '../../routing/readRouting'
-import { routingKindOf } from '../../routing/routingKindOf'
 import { USB_CHANNELS } from '../../routing/usbChannels'
 import { readStage } from '../../stage/readStage'
 import { getActiveConsole } from '../../tools/getActiveConsole'
@@ -21,7 +21,7 @@ import { channelNamesNow } from '../recorder/channelNamesNow'
 export async function importContext(): Promise<ImportContext> {
   const session = currentSession()
   if (!session) {
-    const routingKind = routingKindOf(getActiveConsole().console?.kind ?? 'x32')
+    const routingKind = mixerFamily(getActiveConsole().console?.kind ?? 'x32')
     return {
       device: null,
       room: null,
@@ -32,7 +32,7 @@ export async function importContext(): Promise<ImportContext> {
       routing: null,
     }
   }
-  const routingKind = routingKindOf(session.address.kind)
+  const routingKind = mixerFamily(session.address.kind)
   const channelNames = channelNamesNow()
   const aux = readMixState()
     .returns.find((strip) => strip.kind === 'auxin')

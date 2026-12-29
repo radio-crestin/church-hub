@@ -1,6 +1,6 @@
 # OBS camera sync: how it measures and sets the delays
 
-How the camera sync test lines up each OBS camera with the console's audio, how accurate it is, and how to check it by hand. Open this file when you change `app/apps/server/src/service/mixing/obs/`, the Cameras place in Mixing › Stream, or need to explain a result. The steps for an agent are in the know-how command `obs-sync` (`service/mixing/know-how/commands/obs-sync.md`).
+How the camera sync test lines up each OBS camera with the console's audio, how accurate it is, and how to check it by hand. Open this file when you change `app/apps/server/src/service/mixing/obs/`, the page Settings › Livestream › Cameras, or need to explain a result. The steps for an agent are in the know-how command `obs-sync` (`service/mixing/know-how/commands/obs-sync.md`).
 
 ## One OBS connection
 

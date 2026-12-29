@@ -495,7 +495,7 @@ test.describe
       await test.step('a page that needs the computer says so, under its own name', async () => {
         for (const [path, name] of [
           ['/music', 'Music'],
-          ['/mixing', 'Mixing'],
+          ['/mixing', 'Mixer'],
           ['/present', 'Control room'],
         ]) {
           await app.goto(path)

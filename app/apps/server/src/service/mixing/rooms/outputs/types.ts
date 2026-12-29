@@ -1,7 +1,8 @@
+import type { MixerFamily } from '../../family/mixerFamily'
 import type { MixerOutputRef } from '../types'
 
 /** A console's mix family: the practice mixer is an X32. */
-export type OutputFamily = 'x32' | 'xair'
+export type OutputFamily = MixerFamily
 
 /** Bus and matrix names as the console has them. */
 export type NameOf = (kind: 'bus' | 'matrix', n: number) => string | undefined

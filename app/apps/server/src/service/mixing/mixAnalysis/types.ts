@@ -21,6 +21,7 @@ export type TapAt = Extract<
 
 /** What one USB send carries as the routing stands now. */
 export interface UsbSend {
+  /** 1-based; 0 for a point of the virtual mixer, which no send carries. */
   usb: number
   /** "Ch 3 'Pastor'", "In 14", "Main L". */
   label: string
@@ -46,9 +47,9 @@ export interface Capture {
   id: string
   /**
    * `recording`: the running recording's own files (nothing more is captured); `usb`: the USB sends;
-   * `simulated`: one track rendered from another capture's or a recording's (`simulatedFrom`).
+   * `virtual`: points of the virtual mixer; `simulated`: one track rendered from another capture's or a recording's (`simulatedFrom`).
    */
-  source: 'recording' | 'usb' | 'simulated'
+  source: 'recording' | 'usb' | 'virtual' | 'simulated'
   recordingId?: string
   simulatedFrom?: {
     captureId?: string

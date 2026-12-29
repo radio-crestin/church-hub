@@ -216,6 +216,22 @@ export class ExtraServer {
     return api
   }
 
+  /** An agent on this computer, with the shared agent token. */
+  async agentRequest(agent = 'codex'): Promise<APIRequestContext> {
+    const admin = await this.adminRequest()
+    const res = await admin.get('/api/mixing/agents/connection')
+    expect(res.status(), await res.text()).toBe(200)
+    const { token } = (await res.json()).data as { token: string }
+    await admin.dispose()
+    return playwrightRequest.newContext({
+      baseURL: this.baseURL,
+      extraHTTPHeaders: {
+        Authorization: `Bearer ${token}`,
+        'X-Church-Hub-Agent': agent,
+      },
+    })
+  }
+
   /** A fresh install opens on its first-run onboarding; a page spec skips it. */
   async skipOnboarding(api: APIRequestContext): Promise<void> {
     const res = await api.post('/api/settings/app_settings', {

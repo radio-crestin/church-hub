@@ -14,7 +14,7 @@ import {
   meterPace,
   meterPageLog,
 } from './helpers/meter-pace'
-import { openMixingView } from './helpers/open-mixing-view'
+import { openMixingTab } from './helpers/mixing-tabs'
 
 /**
  * Meters and the EQ's analyser keep up with an X Air console (T-298), as X
@@ -221,7 +221,7 @@ test.describe('Mixing meters against an X Air console', () => {
     // A view without meters unsubscribes: the console stops at once, not when the subscription runs out (8 s or more
     // after its last renewal, hence the limit).
     heard.stop()
-    await openMixingView(page, 'recordings')
+    await openMixingTab(page, 'recordings')
     await expect
       .poll(() => emulator.meterBanks(), { timeout: 7000 })
       .not.toContain('/meters/1')

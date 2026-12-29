@@ -9,6 +9,8 @@ import { openActionsMenu, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { expectBarsWhole } from './helpers/control-bar'
 import { ExtraServer } from './helpers/extra-server'
+import { setMixingPane } from './helpers/mixing-panes'
+import { openMixingTab } from './helpers/mixing-tabs'
 import { runTool } from './helpers/mixing-tool'
 import { plugSoundCards, type TestSoundCard } from './helpers/sound-cards'
 import { TEST_SOUND_CARDS_FILE } from '../playwright.config'
@@ -476,7 +478,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     }
   })
 
-  test('with no console chosen, it is heard in Monitor audio, and again once its cards are back', async ({
+  test('with no console chosen, it is heard in Listen, and again once its cards are back', async ({
     page,
     request,
   }) => {
@@ -489,7 +491,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       route.fulfill({ json: { data: [] } }),
     )
     await page.goto('/mixing/monitor')
-    const mixer = page.getByTestId('monitor-virtual')
+    const mixer = page.getByTestId('monitor-modal')
     await expect(page.getByTestId('monitor-no-mixer')).toBeVisible()
     const listen = mixer.getByRole('button', { name: /Small hall/ })
     await listen.click()
@@ -513,11 +515,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     const [mixer] = await others(request)
     await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     // Its settings are its page in Settings › Mixing, not a window here.
-    await selectAction(
-      page,
-      'mixing-actions-menu',
-      'virtual-mixer-open-settings',
-    )
+    await selectAction(page, 'mixing-actions-menu', 'mixer-open-settings')
     await expect(page).toHaveURL(`/settings/mixing/devices/${mixer?.id}`)
     const name = page.getByTestId('virtual-mixer-name')
     await name.fill('Youth hall')
@@ -544,6 +542,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .poll(async () => (await others(request)).map((m) => m.name))
       .toEqual(['Youth hall'])
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     await expect(page.getByTestId('mixing-pane-changes')).toContainText(
       'Small hall · Mixer added',
     )
@@ -576,9 +575,6 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await setAppLanguage(page, 'ro')
     // From the mixer's selector, whose bar keeps its own words on one line.
     await page.goto('/mixing?view=mixer')
-    // The pane tab open before hides the page: the new mixer must bring it back.
-    await page.getByTestId('workspace-tab-changes').click()
-    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await page.getByTestId('mixing-console-badge').click()
     await page.getByTestId('mixer-picker-new-virtual').click()
     const window = page.getByTestId('new-virtual-mixer')
@@ -617,28 +613,24 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
     await window.getByTestId('new-virtual-mixer-name').fill('Tineret')
     await window.getByTestId('new-virtual-mixer-create').click()
-    await expect(page.getByTestId('mixing-pane-changes')).toBeHidden()
     await expect(page.getByTestId('broadcast-view')).toBeVisible()
-    await expect(page.getByTestId('mixing-console-badge')).toContainText(
-      'Tineret',
-    )
+    // Its name is the page's title, over the line that says who hears it.
+    await expect(page.getByTestId('page-title')).toHaveText('Tineret')
 
-    // What sets it up is in the page's menu, and opens in front of whichever pane was open.
-    await page.getByTestId('workspace-tab-changes').click()
+    // What sets it up is in the page's menu.
     await selectAction(page, 'mixing-actions-menu', 'virtual-add-inputs-open')
     await expect(page.getByTestId('virtual-add-inputs')).toBeVisible()
-    await expect(page.getByTestId('mixing-pane-changes')).toBeHidden()
     await page.keyboard.press('Escape')
 
     // Left with a window open, the desk comes back without it.
-    await page.getByTestId('mixing-view-recordings').click()
-    await page.getByTestId('mixing-view-mixer').click()
+    await openMixingTab(page, 'recordings')
+    await openMixingTab(page, 'mixer')
     await selectAction(page, 'mixing-actions-menu', 'broadcast-open-output')
     const output = page.getByTestId('broadcast-output')
     await expect(output).toBeVisible()
     await page.goBack()
     await expect(page.getByTestId('mixing-view-panel-recordings')).toBeVisible()
-    await page.getByTestId('mixing-view-mixer').click()
+    await openMixingTab(page, 'mixer')
     await expect(page.getByTestId('mixer-bar')).toBeVisible()
     await expect(output).toHaveCount(0)
     await phone.close()

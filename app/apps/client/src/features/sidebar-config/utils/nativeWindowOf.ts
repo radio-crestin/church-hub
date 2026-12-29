@@ -6,7 +6,7 @@ const ALWAYS_IN_WINDOW: NativeWindowSettings = {
   forceNativeWindow: true,
 }
 
-/** How a row of the sidebar opens in a window of its own: its item's settings, or, for a row with no item (Settings, a page's subpage), whether it always does. */
+/** How a row of the sidebar opens in a window of its own: its item's settings, or, for a row with no item (Settings, one of Mixer's tabs), whether it always does. */
 export function nativeWindowOf(
   config: SidebarConfiguration | undefined,
   pageId: string,

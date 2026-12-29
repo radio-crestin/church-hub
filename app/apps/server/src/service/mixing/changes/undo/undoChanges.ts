@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
 import { effectTypesFirst } from './effectTypesFirst'
+import { goneWithModel } from './goneWithModel'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { isBroadcastValue } from '../../broadcast/changes/isBroadcastValue'
 import { undoBroadcastChanges } from '../../broadcast/changes/undoBroadcastChanges'
+import { connectedSession } from '../../console/consoleConnection'
 import { readMixValues } from '../../console/readMixValues'
 import { isHostFxValue } from '../../hostfx/changes/isHostFxValue'
 import { undoHostFxChanges } from '../../hostfx/changes/undoHostFxChanges'
@@ -107,9 +109,12 @@ async function undoConsoleChanges(
   })
   // Only when its effect goes back: the old effect's settings mean nothing in another one.
   const typesBack = new Set(checked.map((change) => change.id))
-  const writable = checked.filter(
+  const goingBack = checked.filter(
     (change) => change.resetOf === null || typesBack.has(change.resetOf),
   )
+  // What was set on a model that goes now goes with it: logged as undone by that, not written.
+  const gone = goneWithModel(goingBack, connectedSession().address.kind)
+  const writable = goingBack.filter((change) => !gone.includes(change))
   if (writable.length === 0) return { undone: [], refused, failed: null }
   // Newest first, so a parameter changed twice ends where it was before both;
   // an effect's type before the parameters set on it.
@@ -121,8 +126,10 @@ async function undoConsoleChanges(
       reason: null,
       userId: options.userId,
       agent: options.agent ?? null,
+      confirmSoloLoop: options.confirmSoloLoop,
     },
     newestFirst.map((change) => change.id),
+    new Map(gone.map((change) => [keyOf(change), change.id])),
   )
   return { undone: result.applied, refused, failed: result.failed }
 }

@@ -85,7 +85,7 @@ export interface WebSocketData extends SocketCredentials {
   screenShareVideo?: boolean
   /** A web page's socket (routes/web-pages.ts), not a client. */
   webPage?: WebPageSocket
-  /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
+  /** A socket of Listen (routes/mixing-monitor.ts): the mix it hears, not a client. */
   monitor?: { mixKey: string }
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
   terminal?: TerminalSocketData
@@ -1963,7 +1963,7 @@ export type MixingChangedMessage = {
   payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
-/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators, recordings. */
+/** What only the Mixer page on screen hear: knob turns, snapshots and backups, locators, recordings. */
 const MIXING_ONLY = new Set<MixingEvent['type']>([
   'params',
   'scenes',
@@ -1986,7 +1986,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
  * Tells the pages the mixer changed (service/mixing); see
  * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
  * locator, a recording, an agent page, a phone line check's progress, the
- * OBS camera sync, a room and a mixer configuration go only to the Mixing pages on screen, never to projector
+ * OBS camera sync, a room and a mixer configuration go only to the Mixer page on screen, never to projector
  * screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
@@ -2019,7 +2019,7 @@ export interface MixingRecordingLiveMessage {
 
 /**
  * A recording's input levels and time, or a playback's position, about ten
- * times a second: only to the Mixing pages on screen (`mixing_subscribe`).
+ * times a second: only to the Mixer page on screen (`mixing_subscribe`).
  */
 export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   const message = JSON.stringify({

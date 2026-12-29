@@ -12,6 +12,8 @@ export interface StepOutcome {
   wrote: Map<string, MixParamValue>
   /** What the mixer didn't take: the next moment tries it again. */
   missed: Set<string>
+  /** By the model the step loaded: the settings that went with the one before it. */
+  resets: Map<string, MixValue[]>
 }
 
 /** The values the normal mix sets itself: they go back to it, not to what they were before. */
@@ -29,7 +31,7 @@ function normalMixKeys(
 /** After a step: what each value was brought to, and what it goes back to when its scene or song ends. */
 export function rememberStep(
   memory: MixerMemory,
-  { wanted, active, was, wrote, missed }: StepOutcome,
+  { wanted, active, was, wrote, missed, resets }: StepOutcome,
   keyOf: (value: MixValue) => string,
 ): void {
   const normal = normalMixKeys(active, keyOf)
@@ -37,6 +39,7 @@ export function rememberStep(
     if (wanted.has(key) || missed.has(key)) continue
     memory.set.delete(key)
     memory.before.delete(key)
+    memory.resets.delete(key)
   }
   for (const [key, entry] of wanted) {
     const current = was.get(key) ?? null
@@ -46,6 +49,11 @@ export function rememberStep(
     else if (!memory.before.has(key) && current !== null) {
       memory.before.set(key, { ...entry.value, value: current } as MixValue)
     }
+    const { trigger, atEnd } = entry.automation
+    const own = resets.get(key)
+    if (trigger.kind === 'always' || atEnd === 'leave') {
+      memory.resets.delete(key)
+    } else if (own && !memory.resets.has(key)) memory.resets.set(key, own)
     const stamp = wantedStamp(entry)
     if (missed.has(key) || memory.set.get(key)?.stamp === stamp) continue
     memory.set.set(key, {

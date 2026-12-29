@@ -1,11 +1,11 @@
-import { connectedSession } from '../../console/consoleConnection'
 import { MixingInputError } from '../../console/mixingErrors'
+import { requireMixerFeature } from '../../family/requireMixerFeature'
 import { getActiveConsole } from '../../tools/getActiveConsole'
 import type { CaptureMixerInput } from '../types'
 
 /** The setup's console must be the connected one: nothing is written to another. */
 export function requireSetupConsole(mixer: CaptureMixerInput): void {
-  connectedSession()
+  requireMixerFeature('roomMeasurement')
   const chosen = getActiveConsole().console
   if (chosen?.id !== mixer.consoleId) {
     throw new MixingInputError(

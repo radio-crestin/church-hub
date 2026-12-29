@@ -22,6 +22,7 @@ function stripsOf(mix: MixState | undefined, kind: MixStrip['kind']) {
     ...mix.buses,
     ...mix.fxSends,
     ...mix.matrices,
+    ...mix.extraMains,
     ...mix.dcas,
   ].filter((strip) => strip.kind === kind)
 }

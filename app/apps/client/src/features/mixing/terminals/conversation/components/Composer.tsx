@@ -24,8 +24,10 @@ interface ComposerProps {
   onSend: (text: string) => boolean
   onStop: () => void
   busy: boolean
-  /** May write (else it explains why not). */
+  /** May write. */
   canInput: boolean
+  /** The server said this person only watches: the box explains why it is off. */
+  watching: boolean
   /** What is written can leave now. */
   connected: boolean
   uploading: boolean
@@ -49,6 +51,7 @@ export function Composer({
   onStop,
   busy,
   canInput,
+  watching,
   connected,
   uploading,
 }: ComposerProps) {
@@ -142,9 +145,9 @@ export function Composer({
             agent: agentLabel,
           })}
           placeholder={
-            canInput
-              ? t('terminals.conversation.placeholder', { agent: agentLabel })
-              : t('terminals.conversation.watching')
+            watching
+              ? t('terminals.conversation.watching')
+              : t('terminals.conversation.placeholder', { agent: agentLabel })
           }
           data-testid="mixing-conversation-input"
           // 16px on a phone, so it doesn't zoom the page when it takes focus.

@@ -1,5 +1,6 @@
 import { sendInputLabel } from './sendInputLabel'
 import type { RoutingKind, RoutingSnapshot } from './types'
+import { wingSendCarries } from './wing/wingSendCarries'
 import { xairSendOf } from './xairSendOf'
 
 /**
@@ -12,6 +13,9 @@ export function usbInputLabel(
   usb: number,
   snapshot?: RoutingSnapshot,
 ): string {
+  if (kind === 'wing') {
+    return snapshot ? wingSendCarries(snapshot, usb).input : `USB ${usb}`
+  }
   if (kind === 'xair') {
     return snapshot ? sendInputLabel(xairSendOf(snapshot, usb)) : `USB ${usb}`
   }

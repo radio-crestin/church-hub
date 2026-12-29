@@ -4,7 +4,7 @@ import { getDatabase } from '../../../../db'
 import { mixingMonitorRoutings } from '../../../../db/schema/mixing'
 import { emitMixingEvent } from '../../mixingEvents'
 
-/** Forgets a console's monitor routing, and tells the Mixing pages. */
+/** Forgets a console's monitor routing, and tells the Mixer page. */
 export function deleteMonitorRouting(consoleId: string, mixKey: string): void {
   getDatabase()
     .delete(mixingMonitorRoutings)

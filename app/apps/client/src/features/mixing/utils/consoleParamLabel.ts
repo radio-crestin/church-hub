@@ -21,7 +21,7 @@ const OUT_NAMES: Record<string, string> = {
  * A console-wide parameter (target console, `param` its OSC address) as the
  * operator reads it, in the words of the page that edits it: "Mute group 1",
  * "Aux 2 source", "USB 3 tap point", "Solo and phones: Mono",
- * "Ch 1-2 stereo link", "Inputs 1-8 source"; the address itself for one with no name yet.
+ * "Ch 1-2 stereo link", "Ch 5 solo", "Inputs 1-8 source"; the address itself for one with no name yet.
  */
 export function consoleParamLabel(address: string, t: TFunction): string {
   const mute = /^\/config\/mute\/(\d)$/.exec(address)
@@ -29,6 +29,15 @@ export function consoleParamLabel(address: string, t: TFunction): string {
 
   const link = /^\/config\/(ch|bus)link\/(\d+-\d+)$/.exec(address)
   if (link) return t(`mixing:param.console.${link[1]}link`, { pair: link[2] })
+
+  const solo = /^\/-stat\/solosw\/(\d+)$/.exec(address)
+  if (solo) {
+    const channel = Number(solo[1])
+    // The first 16 switches are channels on every console; what a later one solos depends on the model.
+    return channel <= 16
+      ? t('mixing:param.console.channelSolo', { channel })
+      : t('mixing:param.console.solo')
+  }
 
   const main = /^\/routing\/main\/0([12])$/.exec(address)
   if (main) {
