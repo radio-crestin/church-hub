@@ -83,7 +83,7 @@ export function InsertSlideModal({
 
   const [selectedTemplate, setSelectedTemplate] =
     useState<SlideTemplate>('announcement')
-  const [content, setContent] = useState('')
+  const [content, setContent] = useState(editingItem?.slideContent ?? '')
   // How many of the passages it shows: null = all, in order.
   const [pickCount, setPickCount] = useState<number | null>(null)
 
@@ -104,8 +104,9 @@ export function InsertSlideModal({
       }),
     ],
     // Mounted on each opening (InsertSlideModalWhenOpen): it starts with
-    // the slide it edits, before its view exists to take commands.
-    content: editingItem?.slideContent ?? '',
+    // the slide it edits, before its view exists to take commands. Its page
+    // back after another one, it is made again: with what was written in it.
+    content,
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },

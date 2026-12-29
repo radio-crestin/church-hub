@@ -42,6 +42,16 @@ async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
   return conversation
 }
 
+/** Keeps a session's chat from connecting until the returned call. */
+async function holdConnecting(page: Page) {
+  const { promise: held, resolve: connect } = Promise.withResolvers<void>()
+  await page.route('**/api/mixing/terminals/*/ticket', async (route) => {
+    await held
+    await route.continue()
+  })
+  return connect
+}
+
 interface LoggedChange {
   id: number
   source: string
@@ -556,18 +566,13 @@ test.describe('Mixing › Agents: a conversation', () => {
       await link('mixing').click()
       await chats.first().click()
       await expect(input).toHaveValue('not sent yet')
+      // Connected once: until then the box is off, also when the page is back.
+      await expect(input).toBeEnabled()
     })
     await test.step('while its page, just back, connects again', async () => {
       await link('songs').click()
       await expect(page).toHaveURL(/\/songs/)
-      let connect = () => {}
-      const held = new Promise<void>((resolve) => {
-        connect = resolve
-      })
-      await page.route('**/api/mixing/terminals/*/ticket', async (route) => {
-        await held
-        await route.continue()
-      })
+      const connect = await holdConnecting(page)
       await link('mixing').click()
       await expect(input).toHaveValue('not sent yet')
       await input.press('Enter')
@@ -656,8 +661,12 @@ test.describe('Mixing › Agents: a conversation', () => {
       await openGuides()
       await page.evaluate(() => history.pushState({}, '', '/songs'))
       await expect(page.getByTestId('mixing-page')).toBeHidden()
+      // An answer pressed before the chat is connected again would be lost.
+      const connect = await holdConnecting(page)
       await answer.tap()
       await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect(allow).toBeDisabled()
+      connect()
       await allow.tap()
       await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
 

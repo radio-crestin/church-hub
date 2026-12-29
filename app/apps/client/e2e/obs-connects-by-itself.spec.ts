@@ -35,7 +35,7 @@ const oldObs = (port: number) =>
     `ServerPort=${port}`,
     'AlertsEnabled=false',
     'AuthRequired=true',
-    `ServerPassword=${PASSWORD.replace('\\', '\\\\')}`,
+    `ServerPassword=${PASSWORD.replaceAll('\\', '\\\\')}`,
     '',
     '[BasicWindow]',
     'gridMode=true',
@@ -152,6 +152,30 @@ test.describe('Church Hub connects to the OBS on this computer by itself', () =>
   test('with no OBS on this computer it says so', async ({ request }) => {
     writeObsSettings({})
     expect(await connect(request)).toBe('find_obs')
+  })
+
+  test('an address that is not valid, put right at once, leaves the connection alone', async ({
+    request,
+  }) => {
+    const wrong = await request.put('/api/livestream/obs/config', {
+      data: { host: 'not a host', port: await freePort() },
+    })
+    expect(wrong.status(), await wrong.text()).toBe(200)
+    await request.post('/api/livestream/obs/connect')
+
+    obs = await startMockObs({ password: PASSWORD })
+    await request.put('/api/livestream/obs/config', {
+      data: { host: '127.0.0.1', port: obs.port, password: PASSWORD },
+    })
+    await request.post('/api/livestream/obs/connect')
+    await expect.poll(() => isConnected(request)).toBe(true)
+    // Time is what is tested: a try to connect is given up after 10 s, and the
+    // app would connect again 3 s after losing OBS.
+    const end = Date.now() + 11_000
+    while (Date.now() < end) {
+      expect(await isConnected(request)).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
   })
 
   test("who may not change the settings leaves OBS's as they are", async ({

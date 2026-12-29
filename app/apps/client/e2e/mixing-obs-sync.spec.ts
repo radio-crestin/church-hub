@@ -156,6 +156,33 @@ test.describe('OBS camera sync page', () => {
     await expect(matched).toHaveText(before)
   })
 
+  test('the page left mid-test: the test ends, and full screen with it', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/settings/livestream/cameras')
+    const run = page.getByTestId('obs-sync-run')
+    const flash = page.getByTestId('obs-flash-screen')
+    const isFullscreen = () =>
+      page.evaluate(() => document.fullscreenElement !== null)
+    await page.getByTestId('obs-sync-measure-all').click()
+    await run.getByTestId('obs-sync-flash-here').click()
+    await flash.getByTestId('obs-flash-start').click()
+    await expect.poll(isFullscreen).toBe(true)
+    await expect(run).toHaveAttribute('data-status', 'recording')
+
+    await page.evaluate(() => history.pushState({}, '', '/songs'))
+    await expect(page.getByTestId('songs-search')).toBeVisible()
+    await expect(flash).toHaveCount(0)
+    await expect.poll(isFullscreen).toBe(false)
+
+    await page.goBack()
+    await expect(page.getByTestId('obs-sync-grid')).toBeVisible()
+    await expect(flash).toHaveCount(0)
+    // OBS records no more: the test can be started again.
+    await expect(run).toHaveCount(0)
+  })
+
   test('a page that was hidden meanwhile shows what is so now', async ({
     page,
     request,

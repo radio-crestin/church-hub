@@ -13,6 +13,8 @@ type QuestionItem = Extract<ConversationItem, { kind: 'question' }>
 interface QuestionCardProps {
   item: QuestionItem
   canInput: boolean
+  /** An answer can leave now: not while the session (re)connects. */
+  isConnected?: boolean
   onAnswer: (request: ConversationRequest) => void
 }
 
@@ -24,7 +26,12 @@ interface QuestionCardProps {
  * sends them all: what they typed, else the component's answer and the
  * choices. Once answered, the answers given.
  */
-export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
+export function QuestionCard({
+  item,
+  canInput,
+  isConnected = true,
+  onAnswer,
+}: QuestionCardProps) {
   const { t } = useTranslation('mixing')
   const { t: tUi } = useTranslation('questionUi')
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
@@ -172,7 +179,7 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
         <Button
           size="sm"
           className="w-fit max-md:h-11"
-          disabled={!complete}
+          disabled={!complete || !isConnected}
           data-testid="mixing-conversation-answer"
           onClick={() =>
             onAnswer({
