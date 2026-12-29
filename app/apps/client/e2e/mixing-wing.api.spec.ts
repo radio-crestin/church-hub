@@ -814,6 +814,8 @@ test.describe('Mixing: a Behringer WING', () => {
     await wing.close()
     await followsAgain(request, async () => {
       wing = await startWingEmulator({ port, name: 'Main hall' })
+      wing.leave()
+      wing.comeBack()
     })
   })
 

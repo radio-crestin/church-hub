@@ -16,6 +16,8 @@ import { startFakeX32 } from './helpers/fake-x32'
 
 interface Desk {
   port: number
+  /** Settles once the mixer tells Church Hub what is changed on it. */
+  followed(): Promise<void>
   /** Someone moves a channel's fader; settles once the mixer has told its apps. */
   move(channel: number, db: number): Promise<void>
   /** Runs once a channel's fader was read, before the mixer's answer goes out. */
@@ -37,8 +39,14 @@ const once = (node: string, run: () => Promise<void>) => {
 
 async function wingDesk(port?: number, locked = false): Promise<Desk> {
   const wing = await startWingEmulator({ port, locked })
+  if (port) {
+    // One that is back is heard from its first answer on, whatever was sent to it before.
+    wing.leave()
+    wing.comeBack()
+  }
   return {
     port: wing.port,
+    followed: async () => {},
     move: async (channel, db) => wing.move(`ch/${channel}/fdr`, db),
     onceRead: (channel, run) => {
       wing.onRead = once(`ch/${channel}`, run)
@@ -47,6 +55,13 @@ async function wingDesk(port?: number, locked = false): Promise<Desk> {
   }
 }
 
+/**
+ * An X32 or an XR18 is asked for its changes every 2 s, also right after it
+ * restarted: until then a move on it isn't told to anyone.
+ */
+const isFollowed = (desk: { followers(): number }) =>
+  expect.poll(() => desk.followers(), { intervals: [5] }).toBeGreaterThan(0)
+
 async function xairDesk(port = 0): Promise<Desk> {
   const xr18 = await startXr18Emulator({ ip: '127.0.0.1', port })
   // The XR18 tells its apps what another app changes, as it does a hand on it.
@@ -54,6 +69,7 @@ async function xairDesk(port = 0): Promise<Desk> {
   await hand.bind()
   return {
     port: xr18.port,
+    followed: () => isFollowed(xr18),
     move: async (channel, db) => {
       const fader = () => Number(xr18.mixer.scene.get(node)?.[1])
       const node = `/ch/${two(channel)}/mix`
@@ -74,6 +90,7 @@ async function x32Desk(port?: number): Promise<Desk> {
   const x32 = await startFakeX32(port)
   return {
     port: x32.port,
+    followed: () => isFollowed(x32),
     move: async (channel, db) => x32.moveFader(channel, db),
     onceRead: (channel, run) => {
       x32.onRead = once(`ch/${two(channel)}/mix`, run)
@@ -148,6 +165,7 @@ for (const { name, kind, start } of MIXERS) {
           },
         })
         own = res.status()
+        await desk.followed()
         // Where it was before the mixer went: no change to Church Hub, but the read says it is down.
         await desk.move(6, -5)
       })

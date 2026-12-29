@@ -53,7 +53,7 @@ export class WingEmulator {
   private readonly clients = new Set<net.Socket>()
   /** Connections it forgot while its network was down: the app still thinks they are open. */
   private readonly forgotten = new Set<net.Socket>()
-  private isAway = false
+  private network: 'up' | 'down' | 'coming' = 'up'
   private subscriber: {
     ip: string
     port: number
@@ -167,14 +167,15 @@ export class WingEmulator {
 
   /** Its network goes down: it hears and says nothing, and no app is told that its connection is gone. */
   leave(): void {
-    this.isAway = true
+    this.network = 'down'
     this.subscriber = null
     for (const client of this.clients) this.forgotten.add(client)
     this.clients.clear()
   }
 
+  /** Its network is up again as an app next asks who it is: nothing sent before that reached it. */
   comeBack(): void {
-    this.isAway = false
+    this.network = 'coming'
   }
 
   private leaf(path: string): Leaf {
@@ -195,10 +196,11 @@ export class WingEmulator {
   // --- OSC ---
 
   private onOsc(packet: Buffer, from: dgram.RemoteInfo): void {
-    if (this.isAway) return
     const message = readOsc(packet)
     if (!message) return
     const { address, args } = message
+    if (this.network === 'coming' && address === '/?') this.network = 'up'
+    if (this.network !== 'up') return
     const reply = (to: string, values: Arg[]) =>
       this.osc.send(oscMessage(to, values), from.port, from.address)
     if (address === '/?') return reply('/?', [this.identity()])
@@ -325,7 +327,7 @@ export class WingEmulator {
   // --- Its own connection ---
 
   private accept(socket: net.Socket): void {
-    if (this.options.locked || this.isAway) {
+    if (this.options.locked || this.network !== 'up') {
       socket.destroy()
       return
     }

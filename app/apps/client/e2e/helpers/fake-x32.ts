@@ -23,6 +23,8 @@ export interface FakeX32 {
   port: number
   /** Someone moves a channel's fader on the desk (from -10 dB up). */
   moveFader(channel: number, db: number): void
+  /** How many apps follow its changes now. */
+  followers(): number
   /** Told of each node read (`ch/01/mix`): its line, taken before, goes out once this settles. */
   onRead: ((node: string) => void | Promise<void>) | null
   close(): Promise<void>
@@ -72,6 +74,8 @@ export async function startFakeX32(port = 0): Promise<FakeX32> {
       for (const { to, until } of followers.values())
         if (until > Date.now()) send(to, address, [(db + 30) / 40])
     },
+    followers: () =>
+      [...followers.values()].filter(({ until }) => until > Date.now()).length,
     onRead: null,
     close: () => new Promise<void>((resolve) => socket.close(() => resolve())),
   }
