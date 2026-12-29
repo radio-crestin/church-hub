@@ -66,8 +66,9 @@ It is `mixAnalysis/taps/`:
 - **Capture, then put back** (`captureAtTaps.ts`): the USB sends are recorded for `seconds`, then the restore point is
   written back as one change-log group (`Put back: Capture of ...`), whatever happened in between. Each track's
   `point` is `at` and its `tap` the X32's token.
-- **Nothing left in the change log** (`changes/passingChanges.ts`): what a capture or a listen set, its solo too, is
-  marked `put_back` once every value is where it was, so Changes and Undo pass over it. What did not go back stays logged.
+- **A listen leaves nothing in the change log** (`changes/passingChanges.ts`): what it set, its solo too, is marked
+  `put_back` once every value is where it was, so Changes and Undo pass over it. What did not go back stays logged, and
+  so does a capture at a tap point, which people can hear.
 - **After a crash** the restore point stays in the database, and the next connection to that console writes it back by
   itself (`listen/restoreListeningOnConnect.ts`). When that fails, Mixing › Recordings offers it, and
   `usb_routing_restore` does it.

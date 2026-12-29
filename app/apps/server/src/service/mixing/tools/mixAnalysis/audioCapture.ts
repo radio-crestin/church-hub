@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-import { passingChanges } from '../../changes/passingChanges'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
@@ -60,9 +59,7 @@ export const audioCaptureTool = defineTool({
       consoleKey: _key,
       tracks,
       ...capture
-    } = await passingChanges(() =>
-      captureAudio(input, writerOf(caller, null), caller.signal),
-    )
+    } = await captureAudio(input, writerOf(caller, null), caller.signal)
     return {
       ...capture,
       tracks: tracks.map(({ path: _path, ...track }) => track),
