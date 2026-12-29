@@ -33,6 +33,8 @@ export interface Xr18Emulator {
   meterBanks(): string[];
   /** Banks that begin this many ms after they are asked for (`/meters/8`), as over a busy network; none by default. */
   lateBanks: Map<string, number>;
+  /** Told of each node read (`ch/01/mix`): its line, taken before, goes out once this settles. */
+  onRead: ((node: string) => void | Promise<void>) | null;
   close(): Promise<void>;
 }
 
@@ -156,6 +158,7 @@ export async function startXr18Emulator(
     });
   };
 
+  let emulator: Xr18Emulator | null = null;
   socket.on('message', (buf, from) => {
     const msg = decode(buf);
     if (!msg) return;
@@ -198,8 +201,9 @@ export async function startXr18Emulator(
       }
       if (address === '/node') {
         const path = String(args[0] ?? '').replace(/^\//, '');
-        void mixer.nodesBurst([path]).then((lines) => {
+        void mixer.nodesBurst([path]).then(async (lines) => {
           const line = lines.get('/' + path);
+          if (emulator?.onRead) await emulator.onRead(path);
           if (line) send(from, '/node', [line + '\n']);
         });
         return;
@@ -285,5 +289,6 @@ export async function startXr18Emulator(
 
   const meterBanks = () =>
     [...new Set([...meters.values()].filter((sub) => sub.until >= Date.now()).map((sub) => sub.bank))].sort();
-  return { ip, port: socket.address().port, mixer, sent, meterBanks, lateBanks, close };
+  emulator = { ip, port: socket.address().port, mixer, sent, meterBanks, lateBanks, onRead: null, close };
+  return emulator;
 }

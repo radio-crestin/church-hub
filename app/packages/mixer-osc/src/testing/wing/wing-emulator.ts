@@ -41,6 +41,8 @@ export class WingEmulator {
   readonly metersSent = new Map<number, number>()
   /** A channel's level in dBFS, by its number: the others rest at the noise floor. */
   readonly levels = new Map<number, number>()
+  /** Told of each node read whole (`ch/1`): its contents, taken before, go out once this settles. */
+  onRead: ((node: string) => void | Promise<void>) | null = null
   show = {
     name: '',
     scenes: [] as { name: string; values: [string, string | number][] }[],
@@ -49,6 +51,9 @@ export class WingEmulator {
   private readonly finder = dgram.createSocket('udp4')
   private readonly server = net.createServer((socket) => this.accept(socket))
   private readonly clients = new Set<net.Socket>()
+  /** Connections it forgot while its network was down: the app still thinks they are open. */
+  private readonly forgotten = new Set<net.Socket>()
+  private isAway = false
   private subscriber: {
     ip: string
     port: number
@@ -139,7 +144,7 @@ export class WingEmulator {
 
   async close(): Promise<void> {
     for (const timer of this.meterTimers) clearInterval(timer)
-    for (const client of this.clients) client.destroy()
+    for (const client of [...this.clients, ...this.forgotten]) client.destroy()
     this.osc.close()
     this.finder.close()
     await new Promise((resolve) => this.server.close(resolve))
@@ -160,6 +165,18 @@ export class WingEmulator {
     for (const client of this.clients) client.destroy()
   }
 
+  /** Its network goes down: it hears and says nothing, and no app is told that its connection is gone. */
+  leave(): void {
+    this.isAway = true
+    this.subscriber = null
+    for (const client of this.clients) this.forgotten.add(client)
+    this.clients.clear()
+  }
+
+  comeBack(): void {
+    this.isAway = false
+  }
+
   private leaf(path: string): Leaf {
     const leaf = this.tree.leaves.get(path)
     if (!leaf) throw new Error(`The WING has no ${path}`)
@@ -178,6 +195,7 @@ export class WingEmulator {
   // --- OSC ---
 
   private onOsc(packet: Buffer, from: dgram.RemoteInfo): void {
+    if (this.isAway) return
     const message = readOsc(packet)
     if (!message) return
     const { address, args } = message
@@ -211,7 +229,14 @@ export class WingEmulator {
     }
     const below = this.tree.below(path)
     if (below.length === 0) return reply('/*', ['NODE NOT FOUND'])
-    if (arg === '*') return reply(address, [this.dump(path)])
+    if (arg === '*') {
+      const contents = this.dump(path)
+      if (!this.onRead) return reply(address, [contents])
+      void Promise.resolve(this.onRead(path)).then(() =>
+        reply(address, [contents]),
+      )
+      return
+    }
     if (arg === undefined)
       reply(
         address,
@@ -300,7 +325,7 @@ export class WingEmulator {
   // --- Its own connection ---
 
   private accept(socket: net.Socket): void {
-    if (this.options.locked) {
+    if (this.options.locked || this.isAway) {
       socket.destroy()
       return
     }
