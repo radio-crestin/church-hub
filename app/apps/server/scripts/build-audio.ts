@@ -19,7 +19,14 @@
  *   CPAL_ASIO_DIR, else the pinned download). bindgen needs LLVM's libclang.
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  utimesSync,
+} from 'node:fs'
 import path from 'node:path'
 
 import { asioSdkDir } from './asioSdk'
@@ -49,6 +56,21 @@ function hasCargo(): boolean {
 function targetDir(): string {
   return (
     process.env.CARGO_TARGET_DIR ?? path.join(TAURI_DIR, 'crates', 'target')
+  )
+}
+
+/**
+ * Whether `outfile` is `built` as cargo last made it: it carries that file's
+ * time (set below), and its size unless it was signed since. Half a gigabyte
+ * in a debug build, and every test run asks for it.
+ */
+function isCopyOf(outfile: string, built: string, signed: boolean): boolean {
+  const from = statSync(built)
+  const to = statSync(outfile, { throwIfNoEntry: false })
+  return (
+    to !== undefined &&
+    Math.abs(to.mtimeMs - from.mtimeMs) < 2 &&
+    (signed || to.size === from.size)
   )
 }
 
@@ -123,12 +145,17 @@ async function main() {
   ] as const
   for (const [built, file, entitlements] of binaries) {
     const outfile = path.join(TAURI_DIR, 'bin', file)
+    const source = path.join(builtDir, `${built}${extension}`)
+    if (isCopyOf(outfile, source, mac)) {
+      console.log(`\x1b[32m${built}:\x1b[0m ${outfile} (up to date)`)
+      continue
+    }
     mkdirSync(path.dirname(outfile), { recursive: true })
     // Copied beside it, then renamed over it: a running server's audio process
     // keeps the old file open, and writing into it fails (ETXTBSY) where a
     // rename doesn't (Linux, macOS).
     const staged = `${outfile}.${process.pid}.tmp`
-    copyFileSync(path.join(builtDir, `${built}${extension}`), staged)
+    copyFileSync(source, staged)
     try {
       renameSync(staged, outfile)
     } catch (error) {
@@ -137,6 +164,8 @@ async function main() {
       throw error
     }
     if (mac) signMacBinary(outfile, entitlements)
+    const { atime, mtime } = statSync(source)
+    utimesSync(outfile, atime, mtime)
     console.log(`\x1b[32m${built}:\x1b[0m ${outfile}`)
   }
 }
