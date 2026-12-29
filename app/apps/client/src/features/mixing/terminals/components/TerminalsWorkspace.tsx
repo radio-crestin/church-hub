@@ -70,12 +70,17 @@ export function TerminalsWorkspace({
   const open = (id: string) => select(id, !touch)
 
   const create = useNewTerminal()
-  const start = async (agent: TerminalAgent, takeOver: boolean) => {
-    const terminal = await create.startNew(agent)
+  const start = async (
+    agent: TerminalAgent,
+    takeOver: boolean,
+    onlyIfNone = false,
+  ) => {
+    const terminal = await create.startNew(agent, { onlyIfNone })
     if (terminal) select(terminal.id, takeOver)
   }
-  // Nobody asked for the one that opens by itself: on a phone, no keyboard either.
-  const opening = useOpenFirst((agent) => void start(agent, !touch))
+  // Nobody asked for the one that opens by itself: on a phone, no keyboard
+  // either. Another screen may have opened one since: then that one shows.
+  const opening = useOpenFirst((agent) => void start(agent, !touch, true))
   useShowAgentOf(current)
 
   // Another session shows, chosen here or elsewhere (also while this page was
@@ -131,7 +136,8 @@ export function TerminalsWorkspace({
       )}
       <div
         data-testid="mixing-terminals-window"
-        className="flex min-h-88 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
+        // Its content adds no height of its own: on a phone the page would grow with the chat, and its end leave the screen.
+        className="flex min-h-88 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel [contain:size] lg:min-h-0"
       >
         {(current || canRun) && (
           <TerminalsRow

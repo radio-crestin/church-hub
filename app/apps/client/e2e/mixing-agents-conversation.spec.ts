@@ -170,6 +170,17 @@ test.describe('Mixing › Agents: a conversation', () => {
         ])}`,
       ),
     ).toBeVisible()
+    // Also one that reaches outside the session's folder, and there alone.
+    await write(page, 'ask outside')
+    await page.getByTestId('mixing-conversation-allow-always').click()
+    const asks = page.getByTestId('mixing-conversation-ask')
+    const asked = await asks.count()
+    const ran = page.getByText('Ran it.', { exact: true })
+    const times = await ran.count()
+    await write(page, 'ask outside')
+    await expect(ran).toHaveCount(times + 1)
+    await expect(asks).toHaveCount(asked)
+
     // A long command is shown to its end before it is allowed.
     await write(page, 'ask long')
     await expect(ask).toContainText('&& echo the-end')
@@ -605,6 +616,18 @@ test.describe('Mixing › Agents: a conversation', () => {
         () => document.documentElement.scrollWidth,
       )
       expect(width).toBeLessThanOrEqual(390)
+
+      // However long the chat, its end stays in view: a question is never missed.
+      for (const said of ['one', 'two', 'three', 'four']) {
+        await write(page, `${said}, and quite a few words after it`)
+      }
+      await write(page, 'ask first')
+      const allow = page.getByTestId('mixing-conversation-allow')
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect.poll(toScroll).toBe(0)
+      await page.goto('/songs')
+      await page.goto('/mixing?view=agents')
+      await expect(allow).toBeInViewport({ ratio: 1 })
     })
   })
 })

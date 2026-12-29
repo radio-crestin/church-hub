@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { passingChanges } from '../../changes/passingChanges'
 import { defineTool } from '../../mcp/defineTool'
 import { findSoloLoop } from '../../mixAnalysis/listen/solo/findSoloLoop'
 import { checkDeviceId } from '../console/checkDeviceId'
@@ -21,9 +22,11 @@ export const soloLoopFindTool = defineTool({
   permission: 'mixing.control',
   run: async ({ deviceId, personAgreed }, caller) => {
     checkDeviceId(deviceId)
-    const found = await findSoloLoop(
-      { userId: caller.userId, agent: caller.agent },
-      personAgreed,
+    const found = await passingChanges(() =>
+      findSoloLoop(
+        { userId: caller.userId, agent: caller.agent },
+        personAgreed,
+      ),
     )
     return {
       ...found,

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { passingChanges } from '../../changes/passingChanges'
 import { listenThroughLoop } from '../../listen/listenThroughLoop'
 import { defineTool } from '../../mcp/defineTool'
 import { checkDeviceId } from '../console/checkDeviceId'
@@ -51,17 +52,19 @@ export const listenTool = defineTool({
     caller,
   ) => {
     checkDeviceId(deviceId)
-    return listenThroughLoop(
-      {
-        strip,
-        seconds,
-        mode: mode ?? null,
-        audioDevice,
-        record,
-        name,
-        personAgreed,
-      },
-      caller,
+    return passingChanges(() =>
+      listenThroughLoop(
+        {
+          strip,
+          seconds,
+          mode: mode ?? null,
+          audioDevice,
+          record,
+          name,
+          personAgreed,
+        },
+        caller,
+      ),
     )
   },
 })
