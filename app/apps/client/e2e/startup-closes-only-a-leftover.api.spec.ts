@@ -57,16 +57,20 @@ function start(command: string, code: string): Promise<number> {
   })
   children.push(child)
   return new Promise((resolve, reject) => {
-    child.stdout?.once('data', (line) => resolve(Number(line)))
+    child.stdout?.once('data', (line) => {
+      const pid = Number(line)
+      if (pid) resolve(pid)
+      else reject(new Error(`no pid: ${line}`))
+    })
     child.once('exit', (exit) => reject(new Error(`exited with ${exit}`)))
   })
 }
 
 const holdsPort = () =>
-  `Bun.listen({ hostname: '0.0.0.0', port: ${port}, socket: { data() {} } }); console.log(process.pid)`
+  `Bun.listen({ hostname: '0.0.0.0', port: ${port}, socket: { data() {} } }); console.log(String(process.pid))`
 
 const connectsToPort = () =>
-  `const s = require('node:net').connect(${port}, '127.0.0.1', () => console.log(process.pid))
+  `const s = require('node:net').connect(${port}, '127.0.0.1', () => console.log(String(process.pid)))
    s.on('error', () => {}); setInterval(() => {}, 1 << 30)`
 
 /** The desktop app, which runs its server and passes on its pid. */
@@ -86,15 +90,17 @@ function startServer() {
   })
   children.push(server)
   let said = ''
+  const { promise: outcome, resolve } = Promise.withResolvers<
+    number | null | 'started'
+  >()
+  server.once('exit', resolve)
   for (const stream of [server.stdout, server.stderr]) {
     stream?.on('data', (chunk) => {
       said += chunk
+      if (said.includes('=== Server Ready')) resolve('started')
     })
   }
-  const exit = new Promise<number | null>((resolve) =>
-    server.once('exit', resolve),
-  )
-  return { exit, said: () => said }
+  return { outcome, said: () => said }
 }
 
 const isReady = async () => {
@@ -123,7 +129,7 @@ test('closes the server a closed Church Hub left, not a program connected to it'
 test('leaves another program on its port, and says which has it', async () => {
   const other = await start(program('obs-studio'), holdsPort())
   const server = startServer()
-  expect(await server.exit).toBe(PORT_TAKEN)
+  expect(await server.outcome).toBe(PORT_TAKEN)
   expect(isAlive(other), 'the other program was left alone').toBe(true)
   expect(server.said()).toContain('obs-studio')
 })
@@ -134,7 +140,7 @@ test('leaves the server of a Church Hub that is still open', async () => {
     runsServer(program('church-hub-sidecar')),
   )
   const server = startServer()
-  expect(await server.exit).toBe(PORT_TAKEN)
+  expect(await server.outcome).toBe(PORT_TAKEN)
   expect(isAlive(running), 'the open Church Hub was left alone').toBe(true)
   expect(server.said()).toContain('church-hub-sidecar')
 })

@@ -187,7 +187,13 @@ test('the first Church Hub puts its mix in OBS', async ({ request }) => {
     },
   })
   await mixingTool(request, 'broadcast_enable', { enabled: true })
-  await saveObs(request, { host: '127.0.0.1', port: obs.port, password: '' })
+  await saveObs(request, {
+    host: '127.0.0.1',
+    port: obs.port,
+    password: '',
+    // Its copies connect at start as well.
+    autoConnect: true,
+  })
   await request.post('/api/livestream/obs/disconnect')
   await connect(request)
   await expect
