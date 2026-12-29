@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
+import globalTeardown from './global-teardown'
 import { ExtraServer } from './helpers/extra-server'
 import { hasRoomInMemory, MEMORY_DISK } from './helpers/memory-disk'
 import { reapStaleRunDirs } from './helpers/reap-stale-run-dirs'
@@ -100,4 +101,35 @@ test('a temp folder is kept in memory only while the machine has plenty', () => 
   // More than half full: the rest is for the other programs that use it.
   const filling = { size: 32 * GB, free: 15 * GB }
   expect(hasRoomInMemory({ ...plenty, memoryDisk: filling })).toBe(false)
+})
+
+test('a temp folder is in memory when the machine has room, else on the disk', async () => {
+  // Again when others' work took or freed the room between the two looks.
+  await expect(() => {
+    const hasRoom = hasRoomInMemory()
+    const dir = makeTempDir('church-hub-e2e-probe-')
+    removeTempDir(dir)
+    expect(hasRoomInMemory()).toBe(hasRoom)
+    expect(dirname(dir)).toBe(hasRoom ? e2eMemoryRunDir() : e2eRunDir())
+  }).toPass({ timeout: 10_000 })
+})
+
+test("a run's end empties its folder on the disk and in memory, and no other's", () => {
+  const ownRunDir = e2eRunDir()
+  const inUse = makeTempDir('church-hub-e2e-probe-')
+  const ended = `${RUN_DIR_PREFIX}4000449-t449ended-another`
+  const folders = [tmpdir(), MEMORY_DISK]
+    .filter(existsSync)
+    .map((base) => join(base, ended))
+  try {
+    for (const dir of folders)
+      mkdirSync(join(dir, 'church-hub-e2e-left'), { recursive: true })
+    process.env.CHURCH_HUB_E2E_RUN_DIR = join(tmpdir(), ended)
+    globalTeardown()
+    expect(folders.filter(existsSync)).toEqual([])
+    expect(existsSync(inUse)).toBe(true)
+  } finally {
+    process.env.CHURCH_HUB_E2E_RUN_DIR = ownRunDir
+    for (const dir of [...folders, inUse]) removeTempDir(dir)
+  }
 })
