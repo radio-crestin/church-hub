@@ -53,7 +53,7 @@ export class FakeWebPageApp {
   /** As the app on Linux: JPEG pictures alone, five a second (stream/messages.rs). */
   private sendPicture(page: string, token: string) {
     const socket = this.connect(
-      `/api/web-pages/${page}/ingest?token=${token}&video=0`,
+      `/api/web-pages/${encodeURIComponent(page)}/ingest?token=${token}&video=0`,
     )
     const JPEG = 3
     const send = () =>
