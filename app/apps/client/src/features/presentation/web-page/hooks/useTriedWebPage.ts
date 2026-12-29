@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId } from 'react'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
@@ -9,7 +9,7 @@ import {
   openWebPage,
   WebPageRefusedError,
 } from '../service/webPagesApi'
-import type { WebPageError } from '../types'
+import type { OpenWebPage, WebPageError } from '../types'
 
 const TYPED_FOR_MS = 600
 
@@ -32,6 +32,7 @@ export interface WebPageTrial {
 export function useTriedWebPage(address: string): WebPageTrial {
   const typed = address.trim()
   const trialId = useId()
+  const client = useQueryClient()
   const { debouncedValue: tried } = useDebouncedValue(typed, TYPED_FOR_MS)
   const { data } = useWebPages()
   // Who prepares presentations without presenting may add a page, not open it.
@@ -53,8 +54,17 @@ export function useTriedWebPage(address: string): WebPageTrial {
   const openedId = opened?.id
   useEffect(() => {
     if (!openedId) return
-    return () => close(openedId)
-  }, [openedId])
+    return () => {
+      close(openedId)
+      // A dialog left open comes back with its page: it is opened again then.
+      void client.invalidateQueries({
+        queryKey: ['web-page-trial', trialId],
+        predicate: ({ state }) =>
+          (state.data as OpenWebPage | undefined)?.id === openedId,
+        refetchType: 'none',
+      })
+    }
+  }, [openedId, client, trialId])
 
   const isSettled = typed === tried
   const page = data?.pages.find(({ id }) => id === openedId) ?? opened

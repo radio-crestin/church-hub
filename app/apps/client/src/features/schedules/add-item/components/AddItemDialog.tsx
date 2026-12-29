@@ -63,13 +63,19 @@ export function AddItemDialog({
   const [librarySongId, setLibrarySongId] = useState<number | null>(null)
   const { data: librarySong } = useSong(librarySongId)
 
+  /** Its page is left with it open: it opens again with the page. */
+  const isAwayRef = useRef(false)
   // Closed as it goes, the keyboard is back where it was: on the Add button.
   useLayoutEffect(() => {
     const dialog = dialogRef.current
+    isAwayRef.current = false
     dialog?.showModal()
     // A phone's keyboard would hide the kinds before anyone wants to type.
     if (isTouchScreen()) (document.activeElement as HTMLElement | null)?.blur()
-    return () => dialog?.close()
+    return () => {
+      isAwayRef.current = true
+      dialog?.close()
+    }
   }, [])
 
   // Closed at once, saved behind it: the next one can be asked for meanwhile.
@@ -144,7 +150,9 @@ export function AddItemDialog({
         event.preventDefault()
         goBack()
       }}
-      onClose={onClose}
+      onClose={() => {
+        if (!isAwayRef.current) onClose()
+      }}
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose()
       }}

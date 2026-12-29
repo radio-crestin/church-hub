@@ -2,7 +2,7 @@ import TextAlign from '@tiptap/extension-text-align'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { FileText, Loader2, Megaphone, Plus, Save, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDefaultBibleTranslation } from '~/features/bible'
@@ -94,6 +94,11 @@ export function InsertSlideModal({
     LocalVerseteTineriEntry[]
   >([])
 
+  // The text is what it is for; on a phone the keyboard would hide it.
+  const startsInText =
+    (editingItem?.slideType ?? initialTemplate) !== 'versete_tineri' &&
+    !isTouchScreen()
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -109,11 +114,7 @@ export function InsertSlideModal({
     // the slide it edits, before its view exists to take commands. Its page
     // back after another one, it is made again: with what was written in it.
     content,
-    // The text is what it is for; on a phone the keyboard would hide it.
-    autofocus:
-      (editingItem?.slideType ?? initialTemplate) !== 'versete_tineri' &&
-      !isTouchScreen() &&
-      'end',
+    autofocus: startsInText && 'end',
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },
@@ -129,13 +130,19 @@ export function InsertSlideModal({
   })
 
   // Dialog open/close handling - only initialize when modal opens (not on every editingItem reference change)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       dialogRef.current?.showModal()
     } else {
       dialogRef.current?.close()
     }
   }, [isOpen])
+
+  // The editor's own autofocus comes a frame later, and is lost when the
+  // dialog isn't open by then: its X would keep the keyboard.
+  useLayoutEffect(() => {
+    if (startsInText && editor && !editor.isDestroyed) editor.view.focus()
+  }, [editor])
 
   // Filled in when it opens
   useEffectOnChange(() => {

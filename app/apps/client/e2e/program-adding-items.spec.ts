@@ -460,6 +460,74 @@ test.describe('The add window, by keyboard alone', () => {
     expect(await items(request)).toHaveLength(1)
   })
 
+  test('an announcement has the keyboard from the moment it opens', async ({
+    page,
+  }) => {
+    // On a busy computer a frame comes late: what asks for the keyboard then
+    // may ask before the window is open, and its X keeps it.
+    const opened = await page.evaluateHandle(() => {
+      const isInText: boolean[] = []
+      const { showModal } = HTMLDialogElement.prototype
+      HTMLDialogElement.prototype.showModal = function () {
+        showModal.call(this)
+        queueMicrotask(() =>
+          isInText.push(
+            document.activeElement?.getAttribute('contenteditable') === 'true',
+          ),
+        )
+      }
+      return isInText
+    })
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('an')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('insert-slide-modal')).toBeVisible()
+    // The add window first, then the announcement's.
+    await expect.poll(() => opened.jsonValue()).toEqual([false, true])
+  })
+
+  test('left open, the window does nothing from another page, and is back with its page', async ({
+    page,
+    request,
+  }) => {
+    const window = page.getByTestId('add-schedule-item-modal')
+    const search = page.getByTestId('add-item-search')
+    const chosen = page.getByRole('option', { selected: true })
+    await page.locator('a[href^="/gallery"]').first().click()
+    await expect(page).toHaveURL(/\/gallery/)
+    // The presentation behind it answers no key.
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.goBack()
+    await expect(page.getByTestId('schedule-add-item')).toBeVisible()
+    await expect(window).toHaveCount(0)
+
+    // It answers its keys once it runs again, right after its first paint.
+    await expect(async () => {
+      await page.keyboard.press('ControlOrMeta+k')
+      await expect(search).toBeFocused({ timeout: 500 })
+    }).toPass()
+    await page.keyboard.type('Ioan 3:16')
+    await expect(chosen).toContainText('Ioan 3:16')
+    await page.goForward()
+    await expect(page).toHaveURL(/\/gallery/)
+    await expect(window).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('Ioan 1:1')
+    await page.keyboard.press('Enter')
+    // Time is what is tested here: nothing is added meanwhile.
+    await page.waitForTimeout(500)
+    await expect(window).toHaveCount(0)
+    expect(await items(request)).toEqual([])
+
+    await page.goBack()
+    await expect(search).toHaveValue('Ioan 3:16')
+    await expect(search).toBeFocused()
+    await expect(chosen).toContainText('Ioan 3:16')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => items(request)).toEqual(['Ioan 3:16'])
+  })
+
   test('the mouse resting over the list makes no other row look chosen', async ({
     page,
   }) => {

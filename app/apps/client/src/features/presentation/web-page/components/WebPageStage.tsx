@@ -119,6 +119,13 @@ export function WebPageStage({
     })
   }
 
+  /** The press was taken away, as when the operator leaves for another page. */
+  const letGo = () => {
+    dragRef.current = null
+    if (heldRef.current) send({ kind: 'up', ...heldRef.current, clicks: 1 })
+    heldRef.current = null
+  }
+
   return (
     <div
       data-testid="web-page-stage"
@@ -127,9 +134,7 @@ export function WebPageStage({
       onPointerDown={controls ? press : undefined}
       onPointerMove={controls ? move : undefined}
       onPointerUp={controls ? release : undefined}
-      onPointerCancel={() => {
-        dragRef.current = null
-      }}
+      onPointerCancel={letGo}
     >
       <div ref={viewRef} className="absolute inset-0">
         {isReady && <WebPageView pageId={page.id} session={page.id} />}

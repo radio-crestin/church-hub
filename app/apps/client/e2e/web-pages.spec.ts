@@ -463,6 +463,92 @@ test('after a button of the preview, one goes on typing in the page', async ({
   expect(await onScreens(request)).toBe('web_page')
 })
 
+test('left for another page, the preview lets go of the page and takes no key', async ({
+  page,
+  request,
+}) => {
+  /** The live pictures this browser is watching. */
+  const watched = new Set<string>()
+  page.on('websocket', (socket) => {
+    if (!/\/api\/web-pages\/[^/]+\/stream/.test(socket.url())) return
+    watched.add(socket.url())
+    socket.on('close', () => watched.delete(socket.url()))
+  })
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  // It opens in the control room.
+  await rowOf(page).click()
+  const stage = page.getByTestId('web-page-stage')
+  await expect(stage.getByTestId('web-page-view')).toBeVisible()
+  await expect(async () => {
+    await stage.click()
+    expect(app.inputsOf(openedOn(app)).length).toBeGreaterThan(0)
+  }).toPass()
+  const opened = openedOn(app)
+  await expect.poll(() => watched.size).toBe(1)
+
+  // Left with the button down, as by a shortcut: it is let go in the page.
+  app.commands.length = 0
+  const { x, y } = await centreOf(stage)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.goBack()
+  await expect(page).toHaveURL(/schedules/)
+  await expect
+    .poll(() => app.inputsOf(opened).map(({ kind }) => kind))
+    .toEqual(['down', 'up'])
+  await page.mouse.up()
+  await expect.poll(() => watched.size).toBe(0)
+  await page.keyboard.type('hello')
+  await page.keyboard.press('Enter')
+
+  // Back, it is there again, and takes the keys once it is clicked.
+  await page.goForward()
+  await expect(stage.getByTestId('web-page-view')).toBeVisible()
+  await expect.poll(() => watched.size).toBe(1)
+  await page.mouse.move(x + 20, y)
+  await page.keyboard.type('x')
+  expect(app.inputsOf(opened).map(({ kind }) => kind)).toEqual(['down', 'up'])
+  await expect(async () => {
+    await page.mouse.wheel(0, 100)
+    expect(app.inputsOf(opened).map(({ kind }) => kind)).toContain('wheel')
+  }).toPass()
+  await stage.click()
+  await page.keyboard.type('x')
+  await expect
+    .poll(() => app.inputsOf(opened).map(({ kind }) => kind))
+    .toContain('text')
+})
+
+test('the add window left open on an address has its page open again on return', async ({
+  page,
+}) => {
+  await page.goto(`/schedules/${programId}`)
+  await page.locator('a[href^="/gallery"]').first().click()
+  await expect(page).toHaveURL(/gallery/)
+  await page.goBack()
+  // It answers its keys once it runs again, right after its first paint.
+  await expect(async () => {
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByTestId('add-item-search')).toBeFocused({
+      timeout: 500,
+    })
+  }).toPass()
+  // One no other spec has shown: a known address isn't looked at again.
+  await page.keyboard.type(`camp.test/${Date.now()}`)
+  const picture = page.getByTestId('web-page-picture')
+  await expect(picture).toBeVisible()
+  const first = openedPage()
+
+  await page.goForward()
+  await expect(page).toHaveURL(/gallery/)
+  await app.waitFor(first, { type: 'close' })
+  await page.goBack()
+  await expect.poll(openedPage).not.toBe(first)
+  await expect(picture).toBeVisible()
+  expect(app.of(openedPage()).map(({ type }) => type)).not.toContain('close')
+})
+
 test('a long address takes no more room in a presentation than a short one', async ({
   page,
   request,

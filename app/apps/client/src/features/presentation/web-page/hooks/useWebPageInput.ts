@@ -47,7 +47,15 @@ export function useWebPageInput(pageId: string, enabled: boolean) {
     if (lateRef.current) sendNow(lateRef.current)
     lateRef.current = null
   }, [sendNow])
-  useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frameRef.current)
+      // Its page may come back: the next move asks for a frame again.
+      frameRef.current = 0
+      lateRef.current = null
+    },
+    [],
+  )
 
   return useCallback(
     (input: WebPageInput) => {
