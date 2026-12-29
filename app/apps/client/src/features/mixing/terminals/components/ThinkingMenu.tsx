@@ -3,6 +3,7 @@ import { Brain } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { highlightSetting } from '~/features/settings/search/highlightSetting'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
@@ -68,7 +69,10 @@ export function ThinkingMenu({ terminal, agent }: ThinkingMenuProps) {
             label: t('terminals.thinking.others.label'),
             description: t('terminals.thinking.others.description'),
             testId: 'mixing-thinking-new-agents',
-            onSelect: () => void navigate({ to: '/settings/mixing/agents' }),
+            onSelect: () => {
+              void navigate({ to: '/settings/mixing/agents' })
+              highlightSetting(t('agents.thinking.title'))
+            },
           },
         ]}
       >

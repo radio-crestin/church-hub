@@ -233,7 +233,9 @@ test.describe('Mixing › Agents: how much an agent thinks', () => {
     const newAgents = page.getByTestId('mixing-thinking-new-agents')
     await expect(newAgents).toContainText('only for the agent you see')
     await newAgents.click()
-    await expect(page.getByTestId('mixing-agent-thinking')).toBeVisible()
+    await expect(
+      page.getByTestId('mixing-thinking-claude-code'),
+    ).toBeInViewport()
 
     await page.goto('/settings')
     for (const words of ['effort', 'agents think']) {
