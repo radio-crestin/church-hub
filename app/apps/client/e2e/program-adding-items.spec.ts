@@ -441,6 +441,44 @@ test.describe('The add window, by keyboard alone', () => {
     await expect.poll(filled).toBe(1)
   })
 
+  test('a book is found by its whole name, of several words too', async ({
+    page,
+  }) => {
+    await page.keyboard.press('ControlOrMeta+k')
+    const search = page.getByTestId('add-item-search')
+    const chosen = page.getByRole('option', { selected: true })
+    // As the app writes them, and what they are called in English.
+    for (const [typed, found] of [
+      ['Faptele apostolilor 2:4', 'Faptele apostolilor 2:4'],
+      ['Cântarea cântărilor 2:4', 'Cântarea cântărilor 2:4'],
+      ['Plângerile lui Ieremia 3:22', 'Plângerile lui Ieremia 3:22'],
+      ['Song of Solomon 1:2', 'Cântarea cântărilor 1:2'],
+    ]) {
+      await search.fill(typed)
+      await expect(chosen).toContainText(found)
+    }
+  })
+
+  test('Enter held down a moment too long adds nothing one did not choose', async ({
+    page,
+    request,
+  }) => {
+    const window = page.getByTestId('add-schedule-item-modal')
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByTestId('add-item-search')).toBeFocused()
+    // As a keyboard repeats it, onto the library it opens and its songs.
+    await page.keyboard.down('Enter')
+    await expect(window.getByTestId('song-picker-search')).toBeFocused()
+    await expect(window.getByTestId('song-picker-row').first()).toBeVisible()
+    for (let times = 0; times < 20; times++) {
+      await page.keyboard.down('Enter')
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+    }
+    await page.keyboard.up('Enter')
+    await expect(window).toBeVisible()
+    expect(await items(request)).toEqual([])
+  })
+
   test('a kind is found by its name, and Escape leads back out', async ({
     page,
     request,

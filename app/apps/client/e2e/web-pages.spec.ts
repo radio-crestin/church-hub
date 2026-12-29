@@ -221,6 +221,37 @@ test('a page still loading holds up nothing that is added after it', async ({
   }
 })
 
+test('an address used before is the one chosen when it is typed in full', async ({
+  page,
+  request,
+}) => {
+  // The church's own site, then one of its pages, each shown by hand.
+  const site = { url: 'https://parish.test/', title: 'Parish' }
+  const live = { url: 'https://parish.test/live', title: 'Parish live' }
+  await addWebPage(request, site)
+  await addWebPage(request, live)
+  for (const step of [1, 2])
+    await request.post(`/api/schedules/${programId}/steps/${step}/present`)
+  await expect
+    .poll(async () => {
+      const { used } = await answerOf<{ used: { url: string }[] }>(
+        await request.get('/api/web-pages'),
+      )
+      return used.slice(0, 2).map(({ url }) => url)
+    })
+    .toEqual([live.url, site.url])
+
+  await page.goto(`/schedules/${programId}`)
+  await expect(rowOf(page, live)).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('parish.test')
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => addresses(request))
+    .toEqual([site.url, live.url, site.url])
+})
+
 test('who prepares presentations but does not present adds a page too, and opens none', async ({
   browser,
   request,

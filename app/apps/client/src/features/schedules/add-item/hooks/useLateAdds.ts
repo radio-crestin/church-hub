@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { AddToScheduleInput } from '../../types'
 
-export type AddFound = (input: AddToScheduleInput, name: string) => void
+/** Adds it and says how it went; over once it is saved, or could not be. */
+export type AddFound = (
+  input: AddToScheduleInput,
+  name: string,
+) => Promise<void>
 
 /** Something to add, in its turn: found already, or still looked for. */
 export interface LateAdd {
@@ -25,11 +29,17 @@ let lastId = 0
 export function useLateAdds(onAdd: AddFound) {
   const [waiting, setWaiting] = useState<LateAdd[]>([])
 
+  // One at a time: two saved at once could go in the wrong way round.
   const first = waiting[0]
+  const beingAdded = useRef<number | null>(null)
   useEffect(() => {
-    if (!first?.found) return
-    first.addTo(first.found.input, first.found.name)
-    setWaiting((all) => all.filter(({ id }) => id !== first.id))
+    if (!first?.found || beingAdded.current === first.id) return
+    beingAdded.current = first.id
+    void first
+      .addTo(first.found.input, first.found.name)
+      .finally(() =>
+        setWaiting((all) => all.filter(({ id }) => id !== first.id)),
+      )
   }, [first])
 
   const enqueue = useCallback((entry: Omit<LateAdd, 'id'>) => {
@@ -41,8 +51,8 @@ export function useLateAdds(onAdd: AddFound) {
   return {
     waiting,
     /** Adds what is found, behind what still waits. */
-    add: useCallback<AddFound>(
-      (input, name) =>
+    add: useCallback(
+      (input: AddToScheduleInput, name: string) =>
         enqueue({
           typed: name,
           steps: 0,

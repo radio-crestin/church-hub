@@ -16,9 +16,9 @@ import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AddItemPreview } from './AddItemPreview'
 import { AddItemSearch } from './AddItemSearch'
+import type { AddToScheduleInput } from '../../types'
 import { useAddItemResults } from '../hooks/useAddItemResults'
 import { ADD_ITEM_SHORTCUT } from '../hooks/useAddItemShortcut'
-import type { AddFound } from '../hooks/useLateAdds'
 import { usePickedResult } from '../hooks/usePickedResult'
 import { songMatch } from '../hooks/useSongMatches'
 import type { AddItemMatch, AddItemResult, AddItemWindows } from '../types'
@@ -37,7 +37,7 @@ const BACK: Record<Step, Step | null> = {
 interface AddItemDialogProps {
   scheduleId: number
   windows: AddItemWindows
-  onAdd: AddFound
+  onAdd: (input: AddToScheduleInput, name: string) => void
   /** Enter was pressed on it, and the next thing asked for, before it was found. */
   onAddLater: (typed: string, steps: number) => void
   onClose: () => void
