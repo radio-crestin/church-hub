@@ -49,9 +49,13 @@ fn whenever_it_is_called_a_caller_starts_the_same_time_behind_and_only_here() {
     let port = free_port();
     let feed = spawn(port, 48_000, Out::to(Box::new(std::io::sink()))).unwrap();
     let shared = feed.shared.clone();
+    let ours = format!("GET /mix.wav HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n");
+    // One that asks before the card's first sound waits for it.
+    let mut early = call(port, &ours);
+    std::thread::sleep(Duration::from_millis(300));
     let start = Instant::now();
     let stop_card = card(feed, start);
-    let ours = format!("GET /mix.wav HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n");
+    assert_eq!(read(&mut early, 12), b"HTTP/1.1 200");
     let header = b"HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nCache-Control: no-store\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n".len() + 44;
     let mut behind = Vec::new();
     for wait in [700, 333, 128] {
@@ -82,6 +86,9 @@ fn whenever_it_is_called_a_caller_starts_the_same_time_behind_and_only_here() {
     let mut rest = Vec::new();
     stream.read_to_end(&mut rest).unwrap();
     read(&mut call(port, &ours), header);
+    // Stopped, it lets go of one that is connected and hasn't asked, long before its patience with it ends.
+    let mut spare = call(port, "");
     drop(stop_card);
+    assert_eq!(spare.read(&mut [0; 1]).unwrap(), 0);
     drop(spawn(port, 48_000, Out::to(Box::new(std::io::sink()))).unwrap());
 }
