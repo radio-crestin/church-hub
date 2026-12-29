@@ -15,6 +15,7 @@ interface ListedUser {
   id: number
   name: string
   token: string
+  isActive: boolean
   defaultAccount: 'public' | 'worship_team' | null
 }
 
@@ -48,7 +49,9 @@ test('the chat’s Share opens on access with the Worship team picked; only the 
     await expect(option(team.id).getByRole('radio')).toBeChecked()
 
     // Another pick still wins over the preselection.
-    const other = users.find((user) => user.id !== team.id) as ListedUser
+    const other = users.find(
+      (user) => user.isActive && user.id !== team.id,
+    ) as ListedUser
     await option(other.id).click()
     await expect(option(other.id).getByRole('radio')).toBeChecked()
     await expect(option(team.id).getByRole('radio')).not.toBeChecked()

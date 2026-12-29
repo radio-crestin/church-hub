@@ -1,5 +1,5 @@
 import { ScanLine } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -24,6 +24,8 @@ export function ScanPairingCodeButton({
 }: ScanPairingCodeButtonProps) {
   const { t } = useTranslation('settings')
   const [isScanning, setIsScanning] = useState(scanAtStart)
+  // Left with the phone's Back, the page comes back without the camera on.
+  useEffect(() => () => setIsScanning(false), [])
 
   const scanned = useCallback(
     (link: string) => {

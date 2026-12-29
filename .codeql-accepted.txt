@@ -4,3 +4,4 @@
 # real finding gets fixed, not listed.
 
 js/insufficient-password-hash app/apps/server/src/service/livestream/obs/websocket-client.ts  # OBS WebSocket v5 authentication is defined as base64(SHA-256(password + salt)): the protocol picks the hash, not us, and nothing is stored.
+js/insufficient-password-hash app/apps/client/e2e/helpers/mock-obs-websocket.ts  # The pretend OBS of the e2e tests (the app never loads it) checks the answer OBS WebSocket v5 prescribes, base64(SHA-256(...)), against passwords made up in the tests; nothing is stored.
