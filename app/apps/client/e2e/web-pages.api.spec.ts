@@ -1,0 +1,349 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { ExtraServer } from './helpers/extra-server'
+import { FakeWebPageApp, SHELL_TOKEN } from './helpers/fake-web-page-app'
+import { answerOf } from './helpers/heavy-work/answer-of'
+import { rawRequest } from './helpers/raw-request'
+import type { PresentationState } from '../../server/src/service/presentation/types'
+import type { WebPage } from '../../server/src/service/web-pages/types'
+
+/**
+ * A web page on the screens: opened by its address for the operator alone,
+ * shown only when a person asks, taken off at once by anything else, used
+ * from the preview by who may present, and never this computer's own pages.
+ */
+
+type ClientPage = WebPage & { isOnScreens: boolean; isWaiting: boolean }
+
+/** `.test` never leads anywhere; the test servers take it for a site that answers. */
+const CAMP = 'camp.test/2027'
+const DEAD = 'dead.test'
+
+test.describe
+  .serial('Web pages on the screens', () => {
+    const app = new FakeWebPageApp()
+    let api: APIRequestContext
+    let songId: number
+
+    const post = async <T>(path: string, data: object = {}) =>
+      answerOf<T>(await api.post(path, { data }))
+    const screens = async () =>
+      answerOf<PresentationState>(await api.get('/api/presentation/state'))
+    const open = (address: string) =>
+      post<ClientPage>('/api/web-pages/open', { address })
+    const openPages = async () =>
+      (await answerOf<{ pages: ClientPage[] }>(await api.get('/api/web-pages')))
+        .pages
+    const read = async (id: string) =>
+      (await openPages()).find((page) => page.id === id)
+    const showSong = () =>
+      post('/api/presentation/temporary-song', { songId, slideIndex: 0 })
+    const waitUntilReady = (id: string) =>
+      expect.poll(async () => (await read(id))?.status).toBe('ready')
+    const pageOnScreens = async () => {
+      const { temporaryContent, isHidden } = await screens()
+      return !isHidden && temporaryContent?.type === 'web_page'
+        ? temporaryContent.data.pageId
+        : null
+    }
+
+    test.beforeAll(async ({ playwright }, { project }) => {
+      api = await playwright.request.newContext({
+        baseURL: project.use.baseURL,
+        storageState: project.use.storageState,
+      })
+      const slides = [{ content: '<p>Verse</p>', sortOrder: 0 }]
+      const song = { title: 'E2E Web Page Song', slides }
+      songId = (await post<{ id: number }>('/api/songs', song)).id
+    })
+
+    test.beforeEach(async ({ baseURL }) => {
+      app.commands.length = 0
+      app.loadsAtOnce = true
+      await app.link(baseURL as string)
+      await showSong()
+    })
+
+    test.afterEach(async () => {
+      app.unlink()
+      await post('/api/presentation/clear-temporary')
+    })
+
+    test.afterAll(async () => {
+      await api.delete(`/api/songs/${songId}`)
+      await api.dispose()
+    })
+
+    test('it opens for the operator alone, silent, until they show it', async ({
+      baseURL,
+    }) => {
+      const page = await open(CAMP)
+      expect(page).toMatchObject({ url: 'https://camp.test/2027' })
+      await waitUntilReady(page.id)
+      expect(await read(page.id)).toMatchObject({ title: 'Summer camp' })
+      expect((await screens()).temporaryContent?.type).toBe('song')
+      expect(app.isHeard(page.id)).toBe(false)
+
+      // A screen on the network, with no one signed in, can't look at it.
+      const picture = `/api/web-pages/${page.id}/stream.mjpg`
+      const stranger = await rawRequest(baseURL as string, picture)
+      expect(stranger.status).toBe(403)
+
+      await post(`/api/web-pages/${page.id}/show`)
+      expect(await pageOnScreens()).toBe(page.id)
+      await expect.poll(() => app.isHeard(page.id)).toBe(true)
+    })
+
+    test('hiding it, or showing something else, takes it off and silences it', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const takeOff = [
+        () => post('/api/presentation/clear'),
+        () => post('/api/presentation/clear-temporary'),
+        showSong,
+      ]
+      for (const leave of takeOff) {
+        await post(`/api/web-pages/${page.id}/show`)
+        await expect.poll(() => app.isHeard(page.id)).toBe(true)
+        await leave()
+        expect(await pageOnScreens()).toBeNull()
+        await expect.poll(() => app.isHeard(page.id)).toBe(false)
+        // It waits as it was left.
+        expect((await read(page.id))?.status).toBe('ready')
+      }
+    })
+
+    test('shown while it loads, it goes up once it is there', async () => {
+      app.loadsAtOnce = false
+      const page = await open(CAMP)
+      await post(`/api/web-pages/${page.id}/show`)
+      expect((await screens()).temporaryContent?.type).toBe('song')
+      expect(await read(page.id)).toMatchObject({ isWaiting: true })
+      app.load(page.id)
+      await expect.poll(pageOnScreens).toBe(page.id)
+    })
+
+    test('a page that loads after the operator went on stays off', async () => {
+      app.loadsAtOnce = false
+      const page = await open(CAMP)
+      await post(`/api/web-pages/${page.id}/show`)
+      await showSong()
+      app.load(page.id)
+      await waitUntilReady(page.id)
+      expect(await pageOnScreens()).toBeNull()
+    })
+
+    test('a site that does not answer leaves the screens as they were', async () => {
+      const page = await open(DEAD)
+      await post(`/api/web-pages/${page.id}/show`)
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ status: 'failed', error: 'unreachable' })
+      expect((await screens()).temporaryContent?.type).toBe('song')
+    })
+
+    test('no page of this computer can be opened, however it is written', async ({
+      baseURL,
+    }) => {
+      const port = new URL(baseURL as string).port
+      for (const address of [
+        `localhost:${port}`,
+        `http://127.0.0.1:${port}/api/songs`,
+        '127.1',
+        'http://2130706433/',
+        'http://0.0.0.0/',
+        'http://[::1]/',
+        'http://[::ffff:127.0.0.1]/',
+        'http://app.localhost/',
+      ]) {
+        const answer = await api.post('/api/web-pages/open', {
+          data: { address },
+        })
+        expect(await answer.json(), address).toEqual({ error: 'own' })
+      }
+      for (const address of ['', 'summer camp', 'file:///etc/hosts', 'camp']) {
+        const answer = await api.post('/api/web-pages/open', {
+          data: { address },
+        })
+        expect(await answer.json(), address).toEqual({ error: 'address' })
+      }
+      expect(app.commands).toEqual([])
+    })
+
+    test('a page that leads to this computer is closed and taken off', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      await post(`/api/web-pages/${page.id}/show`)
+      app.report({ page: page.id, url: 'http://127.0.0.1:3000/' })
+      await expect.poll(pageOnScreens).toBeNull()
+      expect(await read(page.id)).toMatchObject({
+        status: 'failed',
+        error: 'own',
+      })
+      await app.waitFor(page.id, { type: 'close' })
+    })
+
+    test('only who may present uses a page, and only as a person can', async ({
+      baseURL,
+    }) => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const socketUrl = `${(baseURL as string).replace('http', 'ws')}/api/web-pages/${page.id}/input`
+      const connect = (headers: Record<string, string>) =>
+        new Promise<WebSocket | null>((resolve) => {
+          const socket = new WebSocket(socketUrl, { headers } as never)
+          socket.onopen = () => resolve(socket)
+          socket.onerror = () => resolve(null)
+        })
+      expect(await connect({})).toBeNull()
+
+      const { cookies } = await api.storageState()
+      const cookie = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+      const socket = await connect({ cookie })
+      if (!socket) throw new Error('the operator was refused')
+      const click = { kind: 'down', x: 0.25, y: 0.5, clicks: 1 }
+      for (const message of [
+        { kind: 'script', text: 'alert(1)' },
+        { ...click, x: 7 },
+        { kind: 'key', key: 'F12' },
+        click,
+        { kind: 'text', text: 'Pâine și vin' },
+      ]) {
+        socket.send(JSON.stringify(message))
+      }
+      await app.waitFor(page.id, {
+        input: { kind: 'text', text: 'Pâine și vin' },
+      })
+      expect(
+        app
+          .of(page.id)
+          .flatMap((command) =>
+            command.type === 'input' ? [command.input] : [],
+          ),
+      ).toEqual([click, { kind: 'text', text: 'Pâine și vin' }])
+      socket.close()
+    })
+
+    test('a presentation shows its web page when a person moves to it', async () => {
+      const program = await addProgram({ autoplaySeconds: null })
+      await post(`/api/schedules/${program}/run`)
+      expect((await screens()).temporaryContent?.type).toBe('announcement')
+
+      // It loads while the slide before it is shown, for the operator alone.
+      await expect
+        .poll(async () => (await openPages()).at(-1))
+        .toMatchObject({
+          url: `https://${CAMP}`,
+          title: 'Summer camp',
+          status: 'ready',
+          isOnScreens: false,
+        })
+      expect((await screens()).temporaryContent?.type).toBe('announcement')
+
+      await post(`/api/schedules/${program}/steps/1/present`)
+      expect((await screens()).temporaryContent).toEqual(
+        expect.objectContaining({
+          type: 'web_page',
+          data: expect.objectContaining({
+            scheduleId: program,
+            scheduleItemIndex: 1,
+          }),
+        }),
+      )
+      await api.delete(`/api/schedules/${program}`)
+    })
+
+    test('a presentation that runs by itself passes its web page by', async () => {
+      const program = await addProgram({ autoplaySeconds: 1, loop: true })
+      await post(`/api/schedules/${program}/run`)
+      const seen = new Set<number | undefined>()
+      await expect
+        .poll(async () => {
+          const content = (await screens()).temporaryContent
+          expect(content?.type).not.toBe('web_page')
+          if (content && 'scheduleItemIndex' in content.data) {
+            seen.add(content.data.scheduleItemIndex)
+          }
+          return [...seen].sort()
+        })
+        .toEqual([0, 2])
+      await post('/api/schedules/automation/stop')
+      expect(app.commands).toEqual([])
+      await api.delete(`/api/schedules/${program}`)
+    })
+
+    test('without the desktop app there is none, and one shown comes off', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      await post(`/api/web-pages/${page.id}/show`)
+      app.unlink()
+      await expect.poll(pageOnScreens).toBeNull()
+      expect((await screens()).temporaryContent).toBeNull()
+      const answer = await api.post('/api/web-pages/open', {
+        data: { address: CAMP },
+      })
+      expect(await answer.json()).toEqual({ error: 'no_app' })
+    })
+
+    test('the desktop app is taken only with its token', async ({
+      baseURL,
+    }) => {
+      const other = new FakeWebPageApp()
+      await expect(other.link(baseURL as string, 'guess')).rejects.toThrow()
+      expect(SHELL_TOKEN).not.toBe('guess')
+    })
+
+    async function addProgram(automation: object) {
+      const { id } = await post<{ id: number }>('/api/schedules', {
+        title: 'E2E Web Page Program',
+        automation,
+      })
+      const note = (text: string) => ({
+        slideType: 'announcement',
+        slideContent: `<p>${text}</p>`,
+      })
+      const camp = { url: `https://${CAMP}`, title: 'Summer camp' }
+      for (const item of [
+        note('Welcome'),
+        { itemType: 'web_page', itemConfig: camp },
+        note('Goodbye'),
+      ]) {
+        await post(`/api/schedules/${id}/items`, item)
+      }
+      return id
+    }
+  })
+
+test('a server that starts again shows no page', async () => {
+  test.setTimeout(180_000)
+  const server = new ExtraServer()
+  const env = {
+    CHURCH_HUB_SHELL_TOKEN: SHELL_TOKEN,
+    CHURCH_HUB_TEST_WEB_PAGES: 'true',
+  }
+  const app = new FakeWebPageApp()
+  await server.start(env)
+  try {
+    const api = await server.adminRequest()
+    await app.link(server.baseURL)
+    const opened = await api.post('/api/web-pages/open', {
+      data: { address: CAMP },
+    })
+    const { id } = await answerOf<ClientPage>(opened)
+    await api.post(`/api/web-pages/${id}/show`)
+    const content = async () =>
+      (
+        await answerOf<PresentationState>(
+          await api.get('/api/presentation/state'),
+        )
+      ).temporaryContent
+    await expect.poll(async () => (await content())?.type).toBe('web_page')
+
+    await server.crash()
+    await server.start(env)
+    expect(await content()).toBeNull()
+  } finally {
+    app.unlink()
+    await server.stop()
+  }
+})
