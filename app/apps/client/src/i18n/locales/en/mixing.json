@@ -88,7 +88,7 @@
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here.",
-    "noLevels": "This mixer refuses to send its levels, so the meters stay empty. Changes made on it may not show here while another app is connected to it. Check whether its remote lock is on."
+    "noLevels": "No levels come from this mixer: its meters stay empty, and changes made on it may not show here. Check whether its remote lock is on."
   },
   "mixer": {
     "fold": "Fold {{group}}",
