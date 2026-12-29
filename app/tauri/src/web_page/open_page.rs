@@ -146,6 +146,7 @@ fn builder(
     let popup_app = app.clone();
     let popup_label = label(page);
     let popup_hosts = own_hosts.clone();
+    let proxy_hosts = own_hosts.clone();
     let title_page = page.to_owned();
     let load_page = page.to_owned();
     let builder = page_view(&label(page), url)
@@ -185,7 +186,7 @@ fn builder(
         let folder = app.path().app_local_data_dir().map_err(text)?;
         builder.data_directory(folder.join("web-pages"))
     };
-    system::through_proxy(app, builder, proxy)
+    system::through_proxy(app, builder, proxy, &proxy_hosts)
 }
 
 /// Says where the page is now. The title is only told when it changed.

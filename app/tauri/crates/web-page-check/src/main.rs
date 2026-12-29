@@ -310,7 +310,7 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let page = page.incognito(true);
     let own_page = (std::net::Ipv4Addr::LOCALHOST, site.port).into();
     let proxy = page_proxy::start(Some(own_page)).map_err(text)?;
-    let page = system::through_proxy(window.app_handle(), page, proxy)?;
+    let page = system::through_proxy(window.app_handle(), page, proxy, &[])?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 

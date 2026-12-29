@@ -21,6 +21,7 @@ pub fn through_proxy(
     _: &AppHandle,
     page: WebviewBuilder<Wry>,
     proxy: PageProxy,
+    _: &[String],
 ) -> Result<WebviewBuilder<Wry>, String> {
     let address = proxy.address().parse();
     Ok(page.proxy_url(address.map_err(|e| format!("no proxy: {e}"))?))

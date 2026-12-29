@@ -41,6 +41,7 @@ pub fn through_proxy(
     _: &AppHandle,
     page: WebviewBuilder<Wry>,
     proxy: PageProxy,
+    _: &[String],
 ) -> Result<WebviewBuilder<Wry>, String> {
     Ok(page.additional_browser_args(&format!(
         "{BROWSER_ARGS} --proxy-server={} --proxy-bypass-list=<-loopback>",

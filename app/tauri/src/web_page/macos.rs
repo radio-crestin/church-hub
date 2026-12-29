@@ -30,6 +30,7 @@ use objc2_web_kit::{
 use serde_json::json;
 use std::cell::Cell;
 use std::ffi::{c_char, CStr, CString};
+use std::net::IpAddr;
 use std::ptr::null_mut;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -49,12 +50,14 @@ pub fn through_proxy(
     app: &AppHandle,
     page: WebviewBuilder<Wry>,
     proxy: PageProxy,
+    own_hosts: &[String],
 ) -> Result<WebviewBuilder<Wry>, String> {
+    let own_addresses: Vec<IpAddr> = own_hosts.iter().filter_map(|h| h.parse().ok()).collect();
     let (sender, done) = mpsc::channel();
     app.run_on_main_thread(move || {
         let failed = sender.clone();
         let page = Cell::new(Some(page));
-        let asked = compile_rules(proxy, move |rules| {
+        let asked = compile_rules(proxy, &own_addresses, move |rules| {
             let Some(page) = page.take() else { return };
             let how = rules.and_then(|rules| proxied(proxy.port, rules));
             let _ = sender.send(how.map(|how| page.with_webview_configuration(how)));
@@ -69,9 +72,11 @@ pub fn through_proxy(
 }
 
 /// WebKit's rules against this computer as an address writes it, once WebKit
-/// has normalized it: 127.1 is 127.0.0.1 by then.
+/// has normalized it: 127.1 is 127.0.0.1 by then. `own_addresses`: the ones it
+/// has on its networks.
 fn compile_rules(
     proxy: PageProxy,
+    own_addresses: &[IpAddr],
     take: impl Fn(Result<&WKContentRuleList, String>) + 'static,
 ) -> Result<(), String> {
     const HERE: [&str; 6] = [
@@ -82,12 +87,19 @@ fn compile_rules(
         r"\[::ffff:7f[0-9a-f]+:[0-9a-f]+\]",
         r"\[::ffff:[0-9a-f][0-9a-f]?:[0-9a-f]+\]",
     ];
+    let own = own_addresses.iter().map(|address| match address {
+        IpAddr::V4(v4) => v4.to_string().replace('.', r"\."),
+        IpAddr::V6(v6) => format!(r"\[{v6}\]"),
+    });
     let mut rules: Vec<_> = HERE
+        .map(String::from)
+        .into_iter()
+        .chain(own)
         .map(|host| {
             let filter = format!("^[a-z]+://([^/]*@)?{host}[:/]");
             json!({ "trigger": { "url-filter": filter }, "action": { "type": "block" } })
         })
-        .into();
+        .collect();
     if let Some(except) = proxy.except {
         let filter = format!("^http://{}/", except.to_string().replace('.', r"\."));
         let action = json!({ "type": "ignore-previous-rules" });
