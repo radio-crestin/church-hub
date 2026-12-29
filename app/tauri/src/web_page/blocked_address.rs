@@ -3,18 +3,14 @@
 //! show Church Hub in Church Hub. The server refuses such an address when it
 //! is typed (isOwnHost.ts); this refuses the ones a page goes to itself.
 
-use std::net::{IpAddr, Ipv6Addr};
+use std::net::IpAddr;
 use tauri::Url;
 use url::Host;
 
 fn is_here(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => v4.is_loopback() || v4.octets()[0] == 0,
-        IpAddr::V6(v6) => {
-            v6.is_loopback()
-                || v6 == Ipv6Addr::UNSPECIFIED
-                || v6.to_ipv4_mapped().is_some_and(|v4| is_here(v4.into()))
-        }
+        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unspecified(),
     }
 }
 
@@ -27,15 +23,15 @@ pub fn is_blocked(url: &Url, own_hosts: &[String]) -> bool {
         "about" | "blob" | "data" => return false,
         _ => return true,
     }
-    let own = |address: IpAddr| {
-        own_hosts
-            .iter()
-            .filter_map(|host| host.parse::<IpAddr>().ok())
-            .any(|host| host == address)
+    let is_own = |address: IpAddr| {
+        // An IPv4 address may come written as an IPv6 one: [::ffff:192.168.1.20].
+        let address = address.to_canonical();
+        let mut own = own_hosts.iter().filter_map(|host| host.parse().ok());
+        is_here(address) || own.any(|host: IpAddr| host == address)
     };
     match url.host() {
-        Some(Host::Ipv4(v4)) => is_here(v4.into()) || own(v4.into()),
-        Some(Host::Ipv6(v6)) => is_here(v6.into()) || own(v6.into()),
+        Some(Host::Ipv4(v4)) => is_own(v4.into()),
+        Some(Host::Ipv6(v6)) => is_own(v6.into()),
         Some(Host::Domain(name)) => {
             let name = name.trim_end_matches('.').to_ascii_lowercase();
             name == "localhost" || name.ends_with(".localhost") || own_hosts.contains(&name)
@@ -79,7 +75,7 @@ mod tests {
     fn blocked(url: &str) -> bool {
         is_blocked(
             &url.parse().unwrap(),
-            &["192.168.1.20".into(), "church-pc.local".into()],
+            &["192.168.1.20", "fe80::20", "church-pc.local"].map(String::from),
         )
     }
 
@@ -97,6 +93,8 @@ mod tests {
             "http://[::ffff:127.0.0.1]/",
             "http://[::]/",
             "http://192.168.1.20:3000/",
+            "http://[::ffff:192.168.1.20]:3000/",
+            "http://[fe80::20]:3000/",
             "http://Church-PC.local:3000/",
         ] {
             assert!(blocked(url), "{url} is this computer");
@@ -137,6 +135,7 @@ mod tests {
         for url in [
             "https://example.org/",
             "http://192.168.1.21/",
+            "http://[::ffff:192.168.1.21]/",
             "https://localhost.example.org/",
             "about:blank",
         ] {
