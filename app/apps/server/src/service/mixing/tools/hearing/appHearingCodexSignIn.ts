@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MixingPermissionError } from '../../console/mixingErrors'
 import { signInCodex } from '../../hearing/codex/signInCodex'
 import { defineTool } from '../../mcp/defineTool'
+import { refuseCopiedSignIn } from '../../mcp/refuseCopiedSignIn'
 
 export const appHearingCodexSignInTool = defineTool({
   name: 'app_hearing_codex_sign_in',
@@ -11,6 +12,7 @@ export const appHearingCodexSignInTool = defineTool({
   input: z.object({}),
   permission: 'mixing.setup',
   run: (_input, caller) => {
+    refuseCopiedSignIn(caller, 'sign Codex in')
     if (caller.kind !== 'user' || !caller.admin) {
       throw new MixingPermissionError(
         'Only an administrator signs Codex in: ask them to, in Settings › Mixing › Listening and analysis.',

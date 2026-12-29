@@ -29,6 +29,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'og',
   'app',
   'join',
+  'pair',
+  'pc',
   's',
   'song',
   'songs',

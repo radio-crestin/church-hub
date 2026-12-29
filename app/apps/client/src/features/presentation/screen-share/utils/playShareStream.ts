@@ -7,6 +7,7 @@ import {
   parseConfig,
   VIDEO,
 } from './shareStreamMessages'
+import { supportsShareVideo } from './supportsShareVideo'
 
 const logger = createLogger('app:screen-share:video')
 
@@ -20,11 +21,6 @@ export interface ShareStreamEvents {
   onFrame: () => void
   /** The connection closed (share ended, server restarted). */
   onClose: () => void
-}
-
-/** Whether this browser can play the H.264 stream. */
-export function supportsShareVideo(): boolean {
-  return typeof window !== 'undefined' && 'VideoDecoder' in window
 }
 
 /** Draws `source` on `canvas`, sized to it. */
@@ -149,6 +145,8 @@ export function playShareStream(
       logger.debug('JPEG frame not decoded', error)
       return null
     })
+    // Who sends one at a time sends the next: this one is on its canvas.
+    if (!stopped) send({ type: 'next' })
     if (!bitmap) return
     // A newer frame was drawn meanwhile: this one is stale.
     if (!stopped && context && order > jpegsDrawn) {

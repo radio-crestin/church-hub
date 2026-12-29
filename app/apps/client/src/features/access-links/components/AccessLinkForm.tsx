@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CloudTurnsOnNote, useCloudForLinks } from '~/features/cloud-devices'
+import { NewCodeNote } from '~/features/direct-link'
 import { LanAccessTurnsOnNote, useLanAccess } from '~/features/lan-access'
 import {
   RemoteAccessTurnsOnNote,
@@ -10,6 +11,7 @@ import {
 } from '~/features/remote-access'
 import { useUsers } from '~/features/users'
 import type { DefaultAccountKey } from '~/features/users/types'
+import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
@@ -46,6 +48,7 @@ export function AccessLinkForm({
   const lan = useLanAccess()
   const cloud = useCloudForLinks()
   const { showToast } = useToast()
+  const { needsNewCode } = usePermissions()
   const accounts = users.filter((user) => user.isActive)
   const [picked, setUserId] = useState<number | null>(null)
   const userId =
@@ -90,6 +93,8 @@ export function AccessLinkForm({
   }
 
   if (isLoading || cloud.isLoading) return null
+
+  if (needsNewCode) return <NewCodeNote />
 
   return (
     <div className="flex flex-col gap-4">

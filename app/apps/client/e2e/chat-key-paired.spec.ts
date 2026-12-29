@@ -13,7 +13,6 @@ import {
   pcChatKeys,
 } from './helpers/chat-keys'
 import { FakeS3 } from './helpers/fake-s3'
-import { lanBaseUrl } from './helpers/lan-address'
 import { openPairedPhone } from './helpers/paired-phone'
 import { SyncService } from './helpers/sync-service'
 
@@ -59,11 +58,14 @@ test.describe
     test('chat-key-paired: an already paired phone gets the keys when it connects, and gives back the ones the PC lost', async ({
       browser,
       request,
+      baseURL,
     }) => {
       const created: number[] = []
       try {
         const user = await addChatUser(request, ['chat.use'], created)
-        const computer = lanBaseUrl()
+        // Its own computer's address: the test answers for the PC below, which
+        // it can't inside the church network's encrypted link.
+        const computer = baseURL as string
         // The app's own page is a secure origin, as tauri://localhost is (here
         // localhost): WebCrypto needs one. It talks to the PC on the Wi-Fi.
         const { phone, app } = await openPairedPhone(browser, {

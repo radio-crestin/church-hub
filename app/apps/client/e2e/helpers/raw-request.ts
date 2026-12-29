@@ -1,6 +1,7 @@
 import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 
-import { lanLookup } from './lan-address'
+import { asEncryptedLan, lanLookup } from './lan-address'
 
 /**
  * A request with full control of its headers (Host, Origin, Sec-Fetch-*),
@@ -8,6 +9,8 @@ import { lanLookup } from './lan-address'
  * too (lanLookup). Each on a socket of its own (agent: false): Node 24.22's
  * keep-alive agent hands a request that says `connection: close` a pooled
  * socket the server already closed, so every second one hangs up unanswered.
+ * To the LAN stand-in it goes over https, as another device's program does:
+ * the open address refuses everything but the door's answers (`open`).
  */
 
 export interface RawResponse {
@@ -16,20 +19,26 @@ export interface RawResponse {
   body: string
 }
 
-export function rawRequest(
+export async function rawRequest(
   baseURL: string,
   path: string,
   options: {
     method?: string
     headers?: Record<string, string>
     body?: string | Buffer
+    /** To the LAN stand-in with no encryption, as nothing of ours does. */
+    open?: boolean
   } = {},
 ): Promise<RawResponse> {
-  const url = new URL(path, baseURL)
+  const base = options.open ? baseURL : await asEncryptedLan(baseURL)
+  const url = new URL(path, base)
+  const send = url.protocol === 'https:' ? httpsRequest : httpRequest
   return new Promise((resolve, reject) => {
-    const req = httpRequest(
+    const req = send(
       {
         agent: false,
+        // The church computer's own certificate, which a program is told of.
+        rejectUnauthorized: false,
         host: url.hostname,
         port: url.port,
         lookup: lanLookup,

@@ -60,7 +60,11 @@ export function screenShareStreamUrl(session: number | string): string {
 }
 
 /** The share as H.264 over a websocket, for WebCodecs (null: no server). */
-export function screenShareSocketUrl(session: number | string): string | null {
+export function screenShareSocketUrl(
+  query: Record<string, string>,
+): string | null {
   const base = getWsUrl() ?? getApiUrl()?.replace(/^http/, 'ws')
-  return base ? `${base}/api/screen-share/stream?session=${session}` : null
+  return base
+    ? `${base}/api/screen-share/stream?${new URLSearchParams(query)}`
+    : null
 }

@@ -29,7 +29,17 @@ test('the listener link and the pairing code carry a hosted room, never its host
   expect(Object.keys(data).sort()).toEqual([
     'chosen',
     'enabled',
+    'link',
+    'publicAppUrl',
     'relay',
     'secret',
+  ])
+  // How to call the computer and know it again; its private key stays there.
+  expect(Object.keys(data.link).sort()).toEqual([
+    'addresses',
+    'fingerprint',
+    'port',
+    'pwd',
+    'ufrag',
   ])
 })

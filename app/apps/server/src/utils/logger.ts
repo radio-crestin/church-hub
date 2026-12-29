@@ -1,3 +1,5 @@
+import { maskSignIns } from './maskSignIns'
+
 // A page that runs a server module (the web app's live mesh) has no `process`.
 const env: Record<string, string | undefined> =
   typeof process === 'undefined' ? {} : process.env
@@ -34,7 +36,7 @@ function formatMessage(
   level: LogLevel,
   message: string,
 ): string {
-  return `[${namespace}:${level}] ${message}`
+  return `[${namespace}:${level}] ${maskSignIns(message)}`
 }
 
 type LogSink = (

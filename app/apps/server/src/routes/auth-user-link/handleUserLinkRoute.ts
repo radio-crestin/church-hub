@@ -7,8 +7,8 @@ import {
 } from '../../middleware/auth'
 import { isOpenedByUser } from '../../middleware/origins'
 import { accessLinkUserId } from '../../service/access-links'
+import { deviceSignInUserId } from '../../service/device-sign-ins'
 import { getUserById, getUserByToken } from '../../service/users'
-import { getServerPort } from '../../utils/serverPort'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -38,7 +38,8 @@ export async function handleUserLinkRoute(
   }
 
   const token = decodeURIComponent(match[1])
-  const linkedUserId = accessLinkUserId(token)
+  // An access link's, or a code's from before the network was encrypted.
+  const linkedUserId = accessLinkUserId(token) ?? deviceSignInUserId(token)
   const user =
     linkedUserId === null
       ? await getUserByToken(token)
@@ -57,10 +58,7 @@ export async function handleUserLinkRoute(
     return handleCors(req, userLinkConfirmPage(user.name))
   }
 
-  const host = req.headers.get('host')?.split(':')[0] ?? 'localhost'
-  const headers = new Headers({
-    Location: `http://${host}:${getServerPort()}/`,
-  })
+  const headers = new Headers({ Location: '/' })
   headers.append(
     'Set-Cookie',
     buildUserAuthCookie(req, token, SESSION_COOKIE_MAX_AGE_SECONDS),

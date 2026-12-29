@@ -21,8 +21,10 @@ export function callerOf(
     agent: agent ? agentName(req) : null,
     userId: context?.userId ?? null,
     permissions: permissionsOf(context),
-    admin: context?.authType === 'app',
+    // A copied administrator's sign-in reaches nothing on this computer.
+    admin: context?.authType === 'app' && !context.openSignIn,
     localAgent: context?.agent === true,
+    ...(context?.openSignIn && { openSignIn: true }),
     ...(context?.agentSession && {
       sessionId: context.agentSession,
       review: isReviewSession(context.agentSession),

@@ -21,6 +21,11 @@ export const userSchemas = {
         type: 'array',
         items: { type: 'string' },
       },
+      needsNewCode: {
+        type: 'boolean',
+        description:
+          'True on a device signed in by what others may have copied (docs/direct-link.md): it opens no terminal and manages no people or codes',
+      },
     },
   },
   UserWithPermissions: {

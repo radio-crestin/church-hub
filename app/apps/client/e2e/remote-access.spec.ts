@@ -71,12 +71,12 @@ test.describe('Remote access', () => {
     await page.goto('/settings/phones')
     const qr = page.getByTestId('pairing-qr')
     await expect(qr).toBeVisible()
-    expect(await qr.getAttribute('data-url')).not.toContain('#remote=')
+    expect(await qr.getAttribute('data-url')).not.toContain('remote=')
     await page.getByTestId('remote-access-switch').click()
     await expect(qr).toHaveAttribute(
       'data-url',
       new RegExp(
-        `#remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
+        `[#&]remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
       ),
     )
 

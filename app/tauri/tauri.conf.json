@@ -109,7 +109,7 @@
         {
           "scheme": ["https"],
           "host": "hub.radiocrestin.ro",
-          "path": ["/watch", "/join"],
+          "path": ["/watch", "/join", "/pair"],
           "pathPrefix": ["/song/", "/screen/"],
           "pathPattern": [
             "/.*/song/.*",

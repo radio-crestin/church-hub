@@ -18,7 +18,15 @@ export class MixingInputError extends Error {
 }
 
 /** The caller lacks the permission this call needs (installing, opening folders on this computer). */
-export class MixingPermissionError extends Error {}
+export class MixingPermissionError extends Error {
+  constructor(
+    message: string,
+    /** The same refusal in the person's words, for the app to say. */
+    readonly said?: PlanText,
+  ) {
+    super(message)
+  }
+}
 
 /** No console answers: nothing is written. */
 export class MixingNotConnectedError extends Error {

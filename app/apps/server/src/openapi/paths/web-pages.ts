@@ -233,7 +233,7 @@ export const webPagePaths = {
   ),
   '/api/web-pages/{id}/stream': socket(
     'Watch the page as H.264 (WebCodecs)',
-    'The page’s live picture, in the same messages as /api/screen-share/stream. Off the screens only the control room may watch it; a screen’s stream closes as the page leaves them.',
+    'The page’s live picture, in the same messages as /api/screen-share/stream, `jpeg` and `h264` in its address too. Off the screens only the control room may watch it; a screen’s stream closes as the page leaves them.',
     NOT_OPEN,
   ),
   '/api/web-pages/{id}/stream.mjpg': {

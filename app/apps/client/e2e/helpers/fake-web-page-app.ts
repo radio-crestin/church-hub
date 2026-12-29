@@ -19,7 +19,10 @@ export class FakeWebPageApp {
   /** What a page is called once it loaded. */
   title = 'Summer camp'
   loadsAtOnce = true
-  /** Every page's picture now, a JPEG; none is sent without it. */
+  /**
+   * Every page's picture, a JPEG, sent from its opening on when there is one
+   * then; null meanwhile sends none.
+   */
   picture: Buffer | null = null
   /** What to do with what is done in a page, for a page that answers it. */
   onInput?: (input: WebPageInput) => void
@@ -56,11 +59,13 @@ export class FakeWebPageApp {
       `/api/web-pages/${encodeURIComponent(page)}/ingest?token=${token}&video=0`,
     )
     const JPEG = 3
-    const send = () =>
-      socket.send(new Uint8Array([JPEG, ...(this.picture as Buffer)]))
     let timer: ReturnType<typeof setInterval>
     socket.onopen = () => {
-      timer = setInterval(send, 200)
+      timer = setInterval(() => {
+        if (this.picture) {
+          socket.send(new Uint8Array([JPEG, ...this.picture]))
+        }
+      }, 200)
     }
     socket.onclose = () => clearInterval(timer)
   }

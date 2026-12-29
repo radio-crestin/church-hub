@@ -821,7 +821,27 @@
       },
       "account": "Cont",
       "noAccounts": "Încă nu ai niciun cont pe care să-l poți folosi pe telefon.",
-      "createAccount": "Adaugă unul la Utilizatori"
+      "createAccount": "Adaugă unul la Utilizatori",
+      "code": {
+        "anywhere": "Codul deschide Church Hub criptat, pe Wi-Fi-ul bisericii și de oriunde.",
+        "network": "Codul merge doar pe Wi-Fi-ul bisericii, cu sau fără internet, și se schimbă la câteva minute. Browserul scrie „Nesecurizat” lângă adresă, dar ce trimite dispozitivul este criptat. Nu deschide terminale.",
+        "off": "„Acces de oriunde” e oprit.",
+        "offline": "Calculatorul nu are internet acum.",
+        "useNetwork": "Telefonul nu are internet? Arată codul pentru Wi-Fi-ul bisericii",
+        "useAnywhere": "Arată codul care merge de oriunde"
+      },
+      "oldCodes": {
+        "title": "Coduri dinainte de criptare",
+        "description": "Codurile, linkurile și conectările făcute înainte ca Church Hub să cripteze Wi-Fi-ul bisericii încă merg, dar cineva din rețea le poate fi copiat. Dă fiecărui telefon și ecran un cod nou, apoi oprește-le pe cele vechi.",
+        "lastUsed": "Ultima folosire: {{date}}.",
+        "notUsed": "Niciunul nu a fost folosit de la actualizare.",
+        "stop": "Oprește codurile vechi",
+        "confirmTitle": "Oprești codurile vechi?",
+        "confirm": "Telefoanele, calculatoarele și ecranele conectate dinainte de actualizare se deconectează și au nevoie de un cod nou. Cele conectate de atunci rămân conectate.",
+        "stopped": "Codurile vechi au fost oprite",
+        "failed": "Codurile vechi nu au putut fi oprite. Încearcă din nou."
+      },
+      "newCodeNote": "Ca să administrezi persoane, coduri și linkuri de acces de pe acest dispozitiv, deschide Church Hub aici cu un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "apiUrl": {
       "title": "Conexiune la server",
@@ -2199,7 +2219,7 @@
     "unknown": {
       "macos": "Church Hub nu știe încă dacă acest Mac lasă telefoanele să se conecteze. Dacă te întreabă, alege Permite. Dacă un telefon nu poate deschide linkul, activează Church Hub în Configurări sistem › Confidențialitate și securitate › Rețea locală.",
       "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, iar dacă tot nu merge, și Public.",
-      "linux": "Firewallul acestui calculator este pornit, iar Church Hub nu poate afla dacă lasă telefoanele să se conecteze. Dacă un telefon nu poate deschide linkul, permite portul {{port}} (TCP) în setările firewallului."
+      "linux": "Firewallul acestui calculator este pornit, iar Church Hub nu poate afla dacă lasă telefoanele să se conecteze. Dacă un telefon nu poate deschide linkul, permite portul {{port}} (TCP și UDP) în setările firewallului."
     }
   }
 }

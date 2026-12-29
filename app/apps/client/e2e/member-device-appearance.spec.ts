@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 import { selectOption } from './helpers/select-option'
 
 /**
@@ -75,10 +76,7 @@ test("a Worship team phone keeps its own language and theme and asks for nothing
       if (ours && response.status() === 403) refused.push(response.url())
     })
     try {
-      await page.goto(
-        `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(token)}`,
-      )
-      await page.getByRole('button', { name: /Sign in/ }).click()
+      await signInFromLan(page, token)
       for (const path of ['/songs', '/bible', '/schedules']) {
         await page.goto(`${lanBaseUrl()}${path}`)
         await expect(page.getByTestId('mobile-tab-bar')).toBeVisible()

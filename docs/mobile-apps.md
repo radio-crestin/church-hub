@@ -6,10 +6,10 @@ The phone app is the Church Hub client in Tauri's mobile shell. It has no server
 
 1. On the computer, open **Settings > Telefoane** (Phones) and pick the account the phone signs in with.
 2. Scan the QR code:
-   - with the phone's camera: the browser opens Church Hub, signed in to that account (same Wi-Fi only);
+   - with the phone's camera: the browser opens Church Hub on the hub's page, signed in to that account;
    - with **Scanează codul QR** in the app: the app connects at once.
 
-The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth/user/<token>`. With **Acces de oriunde** (remote access) on, the link also ends in `#remote=<room>&relay=<relay>`. The browser never sends that part to the server; only the app reads it.
+The QR code is the hub's page with the way to the computer after the `#`, which no browser sends: `https://hub.radiocrestin.ro/pair#t=<sign-in>&remote=<room>&relay=<relay>&key=…&at=…&ice=…`. The phone reaches the computer over an encrypted link, straight on the church Wi-Fi or through the relay from anywhere, and refuses any computer but the one `key` names ([direct-link.md](direct-link.md)). A code from before (`http://<computer>:<port>/api/auth/user/<token>`) still signs a phone in, but never opens a terminal.
 
 ## Without a church computer
 
@@ -42,14 +42,14 @@ When **Acces de oriunde** is on, the computer keeps a room open on the church's 
 
 It is on by default for phones: opening **Setări › Telefoane** turns it on, as making an invite does, unless someone turned it off there. It is never turned on at launch.
 
-At start-up, the app first tries the computer's address. When that doesn't answer and the phone was paired with remote access on, the app does this instead:
+At start-up, the app opens an encrypted link to the computer: at its addresses on the church network ([direct-link.md](direct-link.md)), and through the relay beside it when it was paired with remote access on. Whichever answers first is used. Through the relay:
 
 1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; released computers that can't hold it look every 2 s), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
 2. One data channel then carries all of the app's traffic:
    - every request (`fetch`) and WebSocket to the computer's address;
    - media loaded by URL, which arrives as blob URLs (`useMediaUrl`). A file comes in small parts, as fast as the connection takes them and with other traffic going between them, and stops when the page no longer shows it (`tunnelProtocol`'s `stream`). Phone apps from before that still get it whole, up to 64 MiB.
 
-   Thumbnails never load the files: the computer draws a small still of each gallery file once with FFmpeg and keeps it (`GET /api/media/backgrounds/:id/still`). On the church Wi-Fi the phone app fetches media the same way, signed in: an `<img>` or `<video>` there is not, and iOS and Android refuse plain http.
+   Thumbnails never load the files: the computer draws a small still of each gallery file once with FFmpeg and keeps it (`GET /api/media/backgrounds/:id/still`). A computer from before the network was encrypted is still called at its address, over plain http.
 3. On the computer, the tunnel replays that traffic on a loopback listener of its own. The server counts those requests as coming from a device elsewhere, never from the computer itself. The phone signs in with its own account, like any LAN device. It gets no passwordless login, no pairing codes and no localhost-only routes.
 
 Only STUN is used for now (Google's public servers). Two networks that both block direct connections, such as some strict corporate Wi-Fi, would need a TURN server, which isn't set up.

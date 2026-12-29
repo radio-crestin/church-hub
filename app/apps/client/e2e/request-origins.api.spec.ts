@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { request as httpRequest } from 'node:http'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { lanBaseUrl } from './helpers/lan-address'
+import { asEncryptedLan, lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -151,7 +151,7 @@ test.describe('Request origins', () => {
         }
 
         // A browser on the church network that loaded the app from the server.
-        const lan = lanBaseUrl()
+        const lan = await asEncryptedLan(lanBaseUrl())
         const fromLan = await rawRequest(lan, '/api/auth/local-users', {
           headers: { Origin: lan },
         })
