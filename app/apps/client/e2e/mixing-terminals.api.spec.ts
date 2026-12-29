@@ -448,7 +448,7 @@ test.describe('Mixing terminals', () => {
     expect(viewer.output).not.toContain(shared.slice(-8))
   })
 
-  test('other devices reach the terminals until an administrator turns that off, with the same rights as here, and only its own route changes it', async ({
+  test('other devices reach the terminals only once an administrator allowed it, with the same rights as here, and only its own route changes it', async ({
     request,
   }) => {
     const settings = async () => {
@@ -472,6 +472,9 @@ test.describe('Mixing terminals', () => {
       'mixing.terminals_watch',
     ])
     const nobody = await signedInUser(request, base, ['mixing.view'])
+    const { cookies } = await request.storageState()
+    const admin = cookies.find((cookie) => cookie.name === 'user_auth')
+      ?.value as string
     const lan = (token: string, method: string, path: string, body?: string) =>
       rawRequest(base, path, {
         method,
@@ -484,8 +487,21 @@ test.describe('Mixing terminals', () => {
     const id = await startShell(request)
     started.push(id)
     try {
-      // Never chosen: on. A person elsewhere has what their rights give them, no more.
+      // Never chosen, as after an update: off, for an administrator elsewhere too.
       save('')
+      expect(await settings()).toBe(false)
+      for (const [method, path, body] of [
+        ['GET', '/api/mixing/terminals'],
+        ['POST', `/api/mixing/terminals/${id}/ticket`],
+        ['POST', '/api/mixing/terminals', '{"agent":"claude-code"}'],
+        ['POST', '/api/mixing/terminals', '{"agent":"shell"}'],
+      ] as [string, string, string?][]) {
+        const res = await lan(admin, method, path, body)
+        expect(res.status, `${method} ${path}`).toBe(403)
+      }
+
+      // Allowed: a person elsewhere has what their rights give them, no more.
+      save('{"otherDevices":true}')
       expect(await settings()).toBe(true)
       const seen = await lan(watcher, 'GET', '/api/mixing/terminals')
       expect(seen.status).toBe(200)
@@ -503,7 +519,7 @@ test.describe('Mixing terminals', () => {
         expect(res.status, `${method} ${path}`).toBe(403)
       }
 
-      // Turned off by a church before it was on by default: still off.
+      // Turned off: off.
       save('{"otherDevices":false}')
       expect(await settings()).toBe(false)
       expect((await lan(watcher, 'GET', '/api/mixing/terminals')).status).toBe(
@@ -627,7 +643,7 @@ test.describe('Mixing terminals', () => {
       ).data
       expect(ticket.canInput).toBe(true)
     } finally {
-      await setting(true)
+      await setting(false)
     }
   })
 })

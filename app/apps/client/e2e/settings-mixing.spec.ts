@@ -357,7 +357,7 @@ test.describe('Settings › Mixing', () => {
       )
       .toBe('off')
   })
-  test('who reaches the terminals from other devices is set here, on by default, and no longer in Mixing › Agents', async ({
+  test('who reaches the terminals from other devices is set here, off until allowed, and no longer in Mixing › Agents', async ({
     page,
     request,
   }) => {
@@ -367,18 +367,21 @@ test.describe('Settings › Mixing', () => {
     await page.goto('/settings/mixing/agents')
     const row = page.getByTestId('mixing-terminals-other-devices')
     await expect(row).toBeVisible()
-    await expect(row).toHaveAttribute('aria-checked', 'true')
+    await expect(row).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByTestId('mixing-settings-terminals')).toContainText(
+      'Off until someone turns it on here',
+    )
     try {
       await row.click()
-      await expect(row).toHaveAttribute('aria-checked', 'false')
-      await expect.poll(otherDevices).toBe(false)
-      await page.reload()
-      await expect(row).toHaveAttribute('aria-checked', 'false')
-      await row.click()
+      await expect(row).toHaveAttribute('aria-checked', 'true')
       await expect.poll(otherDevices).toBe(true)
+      await page.reload()
+      await expect(row).toHaveAttribute('aria-checked', 'true')
+      await row.click()
+      await expect.poll(otherDevices).toBe(false)
     } finally {
       await request.put('/api/mixing/terminals/settings', {
-        data: { otherDevices: true },
+        data: { otherDevices: false },
       })
     }
 
@@ -406,8 +409,7 @@ test.describe('Settings › Mixing', () => {
         await expect(allow).toHaveAttribute('aria-checked', String(on))
       }
     } finally {
-      // On, as it starts.
-      await save(true)
+      await save(false)
     }
   })
 })

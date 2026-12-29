@@ -184,7 +184,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Allow terminals from other devices',
       description:
-        'Whether phones and other computers (the LAN, the remote-access tunnel) may watch the terminals, and an administrator start and type in them from there. On by default; only an administrator at this computer may change it (never through the settings API), and turning it off lets every viewer elsewhere go at once.',
+        'Whether phones and other computers (the LAN, the remote-access tunnel) may watch the terminals, and an administrator start and type in them from there. Off until someone allows it; only an administrator at this computer may change it (never through the settings API), and turning it off lets every viewer elsewhere go at once.',
       security,
       requestBody: {
         required: true,

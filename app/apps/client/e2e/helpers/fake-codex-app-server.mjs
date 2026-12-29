@@ -216,7 +216,8 @@ async function turn(text, turnId, effort) {
   })
 }
 
-let resuming = null
+/** The threads that run here: a turn in any other is refused, as the real one does. */
+const loaded = new Set()
 createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return
   const message = JSON.parse(line)
@@ -239,14 +240,14 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         return
       }
       appendFileSync(log, `${JSON.stringify(message.params)}\n`)
+      loaded.add(threadId)
       out({ id: message.id, result: { thread: { id: threadId } } })
       return
     case 'thread/resume':
       appendFileSync(resumes, `${JSON.stringify(message.params)}\n`)
-      // As the real one: until the thread is back, a turn in it is refused.
-      resuming = message.params.threadId
+      // Bringing one back takes a moment.
       setTimeout(() => {
-        resuming = null
+        loaded.add(message.params.threadId)
         out({
           id: message.id,
           result: { thread: { id: message.params.threadId } },
@@ -254,10 +255,13 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       }, 1500)
       return
     case 'turn/start': {
-      if (message.params.threadId === resuming) {
+      if (!loaded.has(message.params.threadId)) {
         out({
           id: message.id,
-          error: { code: -32600, message: `thread not found: ${resuming}` },
+          error: {
+            code: -32600,
+            message: `thread not found: ${message.params.threadId}`,
+          },
         })
         return
       }
