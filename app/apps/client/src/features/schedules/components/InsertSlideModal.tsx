@@ -133,13 +133,16 @@ export function InsertSlideModal({
   useLayoutEffect(() => {
     if (isOpen) {
       dialogRef.current?.showModal()
+      // Until its text can be typed in: else its X, being the first, has the
+      // keyboard, and an Enter still held would shut it.
+      if (startsInText) dialogRef.current?.focus()
     } else {
       dialogRef.current?.close()
     }
   }, [isOpen])
 
   // The editor's own autofocus comes a frame later, and is lost when the
-  // dialog isn't open by then: its X would keep the keyboard.
+  // dialog isn't open by then.
   useLayoutEffect(() => {
     if (startsInText && editor && !editor.isDestroyed) editor.view.focus()
   }, [editor])
@@ -330,6 +333,7 @@ export function InsertSlideModal({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       data-testid="insert-slide-modal"
       onCancel={handleClose}
       // Before the editor, where Ctrl+Enter breaks the line.
@@ -341,7 +345,7 @@ export function InsertSlideModal({
       }}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
-      className="fixed inset-0 m-auto w-full max-w-xl p-0 rounded-xl border border-line bg-panel shadow-popover backdrop:bg-black/50"
+      className="fixed inset-0 m-auto w-full max-w-xl p-0 rounded-xl border border-line bg-panel shadow-popover outline-none backdrop:bg-black/50"
     >
       <div className="flex flex-col max-h-[80vh]">
         {/* Header */}

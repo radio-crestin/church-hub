@@ -460,30 +460,28 @@ test.describe('The add window, by keyboard alone', () => {
     expect(await items(request)).toHaveLength(1)
   })
 
-  test('an announcement has the keyboard from the moment it opens', async ({
+  test('an announcement has the keyboard where it is written, never on its X', async ({
     page,
   }) => {
-    // On a busy computer a frame comes late: what asks for the keyboard then
-    // may ask before the window is open, and its X keeps it.
+    // On a busy computer the text comes after its window: what has the
+    // keyboard meanwhile must do nothing with an Enter.
     const opened = await page.evaluateHandle(() => {
-      const isInText: boolean[] = []
+      const onButton: boolean[] = []
       const { showModal } = HTMLDialogElement.prototype
       HTMLDialogElement.prototype.showModal = function () {
         showModal.call(this)
         queueMicrotask(() =>
-          isInText.push(
-            document.activeElement?.getAttribute('contenteditable') === 'true',
-          ),
+          onButton.push(!!document.activeElement?.closest('button')),
         )
       }
-      return isInText
+      return onButton
     })
     await page.keyboard.press('ControlOrMeta+k')
     await page.keyboard.type('an')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('insert-slide-modal')).toBeVisible()
-    // The add window first, then the announcement's.
-    await expect.poll(() => opened.jsonValue()).toEqual([false, true])
+    const slide = page.getByTestId('insert-slide-modal')
+    await expect(slide.locator('[contenteditable]')).toBeFocused()
+    expect((await opened.jsonValue()).at(-1)).toBe(false)
   })
 
   test('left open, the window does nothing from another page, and is back with its page', async ({
