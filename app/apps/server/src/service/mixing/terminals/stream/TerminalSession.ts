@@ -1,6 +1,7 @@
 import { endProcessTree } from './endProcessTree'
 import { Scrollback } from './Scrollback'
 import { windowsPty } from './windowsPty'
+import type { ThinkingLevel } from '../../agents/thinking/thinkingLevels'
 import { mixingLogger } from '../../logger'
 import {
   KILL_GRACE_MS,
@@ -31,6 +32,8 @@ export interface TerminalSessionInit {
   plan: LaunchPlan
   /** The agent's own session, kept for a conversation that takes its place. */
   agentSessionId: string | null
+  /** How long its agent thinks; null for a shell. */
+  thinking: ThinkingLevel | null
   cols: number
   rows: number
   /** The list changed: it started, exited, or a viewer came or went. */
@@ -50,7 +53,8 @@ export class TerminalSession {
   readonly label: string
   readonly sessionDir: string
   readonly plan: LaunchPlan
-  readonly agentSessionId: string | null
+  agentSessionId: string | null
+  thinking: ThinkingLevel | null
   readonly createdAt = Date.now()
   private readonly onChange: () => void
   private readonly log = new Scrollback(SCROLLBACK_BYTES)
@@ -71,9 +75,15 @@ export class TerminalSession {
     this.sessionDir = init.sessionDir
     this.plan = init.plan
     this.agentSessionId = init.agentSessionId
+    this.thinking = init.thinking
     this.cols = init.cols
     this.rows = init.rows
     this.onChange = init.onChange
+  }
+
+  /** The level it has when it starts again: a program in a PTY takes none as it runs. */
+  setThinking(level: ThinkingLevel): void {
+    this.thinking = level
   }
 
   /** Starts the program; a program that can't start is an exited terminal with its error. */
@@ -123,6 +133,8 @@ export class TerminalSession {
       busy: false,
       waiting: null,
       review: isReviewSession(this.id),
+      thinking: this.thinking,
+      resumes: this.agentSessionId !== null,
     }
   }
 

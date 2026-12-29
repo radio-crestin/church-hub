@@ -1,4 +1,5 @@
 import type { ConversationAnswer, ConversationItem } from './types'
+import type { ThinkingLevel } from '../../agents/thinking/thinkingLevels'
 
 /** What a protocol may do to its conversation. */
 export interface ConversationHost {
@@ -24,6 +25,8 @@ export interface AgentProtocol {
   say: (text: string, files: string[]) => boolean
   answer: (answer: ConversationAnswer) => boolean
   stop: () => void
+  /** How long the agent thinks from here on, without starting it again. */
+  setThinking: (level: ThinkingLevel) => void
   /** The process ended: prompts still waiting can no longer be answered. */
   ended: () => void
 }

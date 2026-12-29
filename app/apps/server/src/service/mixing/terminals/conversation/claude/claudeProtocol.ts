@@ -90,6 +90,13 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
   const always = new Set<string>()
   let nextRequest = 1
 
+  const control = (request: unknown) =>
+    host.write({
+      type: 'control_request',
+      request_id: `church-hub-${nextRequest++}`,
+      request,
+    })
+
   const respond = (requestId: string, response: unknown) =>
     host.write({
       type: 'control_response',
@@ -260,13 +267,10 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
       host.upsert({ ...item, status: answer.allow ? 'allowed' : 'denied' })
       return true
     },
-    stop: () => {
-      host.write({
-        type: 'control_request',
-        request_id: `church-hub-${nextRequest++}`,
-        request: { subtype: 'interrupt' },
-      })
-    },
+    stop: () => control({ subtype: 'interrupt' }),
+    // The Agent SDK's applyFlagSettings: it wins over the `--effort` it started with.
+    setThinking: (effortLevel) =>
+      control({ subtype: 'apply_flag_settings', settings: { effortLevel } }),
     ended: cancelAll,
   }
 }

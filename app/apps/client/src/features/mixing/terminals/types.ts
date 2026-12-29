@@ -3,6 +3,7 @@ import type {
   QuestionContext,
   SessionMode,
 } from './conversation/types'
+import type { ThinkingLevel } from '../agents/thinkingLevels'
 
 /** What a terminal runs (service/mixing/terminals/types.ts). */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
@@ -33,6 +34,10 @@ export interface TerminalInfo {
   waiting: WaitingPrompt | null
   /** Proposals-only: the person approves each change; its agent proposes and never writes to a mixer. */
   review: boolean
+  /** How long its agent thinks before it answers; null for a shell. */
+  thinking: ThinkingLevel | null
+  /** Started again, its agent goes on with the same conversation. */
+  resumes: boolean
 }
 
 /** A question or permission prompt a session waits on, for the app's notice. */

@@ -15,12 +15,16 @@ import {
   resetPracticeMixer,
 } from './helpers/practice-mixer'
 import { inAppPage, withPage } from './helpers/sidebar-setting'
+import type {
+  TerminalInfo,
+  WaitingPrompt,
+} from '../src/features/mixing/terminals/types'
 
 /**
  * A page the user leaves is hidden, not closed (features/kept-pages): going
  * back shows it at once as it was left, then brings in what changed; hidden,
- * it does no work, and it never acts again on return. A phone keeps the last
- * four pages, so memory stays level.
+ * it does no work, and it never acts again on return. A computer keeps every
+ * page, a small one too; a phone the last four.
  */
 
 const DESKTOP = { width: 1400, height: 900 }
@@ -86,6 +90,14 @@ const closeMenu = (page: Page) =>
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 500 })
   }).toPass()
+
+/** The browser says it runs on a small computer, whatever this one is. */
+const onSmallComputer = (page: Page) =>
+  page.addInitScript(() => {
+    for (const of of ['hardwareConcurrency', 'deviceMemory']) {
+      Object.defineProperty(Navigator.prototype, of, { get: () => 2 })
+    }
+  })
 
 /** The clock is ten minutes later from here on. */
 const letTenMinutesPass = (page: Page) =>
@@ -268,7 +280,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('on a computer', () => {
-  test.beforeEach(({ page }) => page.setViewportSize(DESKTOP))
+  test.beforeEach(async ({ page }) => {
+    await onSmallComputer(page)
+    await page.setViewportSize(DESKTOP)
+  })
 
   test('every page comes back at once as it was left, does nothing again, and leaves the projector alone', async ({
     page,
@@ -986,9 +1001,13 @@ test.describe('on a computer', () => {
   test('answering an agent from another page opens its own chat', async ({
     page,
   }) => {
-    const agent = (id: string, label: string, waiting: object | null) => ({
+    const agent = (
+      id: string,
+      label: string,
+      waiting: WaitingPrompt | null,
+    ): TerminalInfo => ({
       id,
-      agent: 'claude',
+      agent: 'claude-code',
       label,
       sessionDir: `/tmp/${id}`,
       createdAt: stamp,
@@ -1002,8 +1021,10 @@ test.describe('on a computer', () => {
       busy: false,
       waiting,
       review: false,
+      thinking: 'high',
+      resumes: true,
     })
-    const question = {
+    const question: WaitingPrompt = {
       requestId: 'e2e-kept',
       kind: 'question',
       text: 'Is the console on?',
@@ -1248,6 +1269,33 @@ test.describe('on a computer', () => {
     expect(page.url()).toBe(url)
   })
 
+  test('thirty songs opened one after another keep one page of them', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await page.goto('/songs')
+    await page.evaluate(() => Object.assign(window, { __opened: [] }))
+    for (const id of songIds.slice(0, 30)) {
+      await openPath(page, `/songs/${id}`)
+      await expect(page.getByTestId('song-actions-menu')).toBeVisible()
+      // No handle of the page's: one would keep it in memory by itself.
+      await page.evaluate(
+        `window.__opened.push(new WeakRef((${String(shownBox)})()))`,
+      )
+      await openPath(page, '/songs')
+      await expect(page.getByTestId('songs-search')).toBeVisible()
+    }
+    const cdp = await page.context().newCDPSession(page)
+    const inMemory = async () => {
+      await cdp.send('HeapProfiler.collectGarbage')
+      return page.evaluate<number>(
+        'window.__opened.filter((box) => box.deref()).length',
+      )
+    }
+    // The one left last, and the one before it until React draws again.
+    await expect.poll(inMemory).toBeLessThanOrEqual(2)
+  })
+
   test('memory is level after every page was seen again and again', async ({
     page,
   }) => {
@@ -1367,10 +1415,13 @@ test.describe('on a phone', () => {
       await showPath(page, path)
       await markPage(page, path)
     }
-    await test.step('the one before the last is as it was', async () => {
-      await openPath(page, '/automations')
-      await expect(page.locator('main')).toBeVisible()
-      await expect.poll(() => isKept(page, '/automations')).toBe(true)
+    await test.step('each of the last four is as it was: the text not saved takes none of their places', async () => {
+      for (const path of ['/automations', '/gallery', '/music']) {
+        await openPath(page, path)
+        await expect
+          .poll(() => isKept(page, path), { message: path })
+          .toBe(true)
+      }
     })
     await test.step('the first one was let go, and opens again', async () => {
       await openPath(page, '/chat')
