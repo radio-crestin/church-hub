@@ -153,8 +153,18 @@ export const screenSharePaths = {
       tags: ['Screen Share'],
       summary: 'Watch the share as H.264 (WebCodecs)',
       description:
-        'WebSocket a screen watches the share on: the sharer\'s binary messages (see /api/screen-share/ingest) relayed untouched, after a JSON {"type":"source","video":true|false} (false: the sharer sends JPEG only, watch /api/screen-share/stream.mjpg instead). The latest decoder configuration comes first, then video from the next keyframe on; a viewer that falls behind skips to the next keyframe. The viewer sends {"type":"size","width","height"} (device pixels shown) and {"type":"keyframe"} when its decoder needs one.',
+        'WebSocket a screen watches the share on: the sharer\'s binary messages (see /api/screen-share/ingest) relayed untouched, after a JSON {"type":"source","video":true|false} (false: the sharer sends JPEG only, watch /api/screen-share/stream.mjpg instead). The latest decoder configuration comes first, then video from the next keyframe on; a viewer that falls behind skips to the next keyframe. The viewer sends {"type":"size","width","height"} (device pixels shown) and {"type":"keyframe"} when its decoder needs one. With `jpeg=1`, JPEG frames come in this stream too when H.264 can\'t (`h264` other than 1, or a sharer without it), one at a time: the viewer sends {"type":"next"} once it drew the last. A page behind the encrypted link watches so (docs/direct-link.md).',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: ['jpeg', 'h264'].map((name) => ({
+        name,
+        in: 'query',
+        required: false,
+        description:
+          name === 'jpeg'
+            ? '1: JPEG frames come in this stream'
+            : 'With jpeg=1, 1: the viewer decodes H.264',
+        schema: { type: 'string', enum: ['0', '1'] },
+      })),
       responses: {
         '101': { description: 'Switching to the WebSocket protocol' },
         '400': errorResponse('Not a WebSocket upgrade'),

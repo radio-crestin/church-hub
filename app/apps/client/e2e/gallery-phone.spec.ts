@@ -259,7 +259,7 @@ test.describe('The gallery on a phone', () => {
       browser,
       request,
     }) => {
-      test.setTimeout(60_000)
+      test.setTimeout(240_000)
       const { phone, app } = await openGalleryOnPhone(browser, request, {
         computer: lanBaseUrl(),
         userAgent,
@@ -273,7 +273,9 @@ test.describe('The gallery on a phone', () => {
       ).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
       await card(app, video.id).getByRole('button').first().click()
       const preview = app.getByTestId('gallery-preview-modal')
-      await expectPlaying(preview.locator('video'), 30_000)
+      // All of it comes through the encrypted link: some 12 s on a calm
+      // machine, a minute on a full one.
+      await expectPlaying(preview.locator('video'), 180_000)
       // Whole and in order, however it was read.
       expect(await playedSha256(preview.locator('video'))).toBe(
         createHash('sha256').update(largeVideo(LARGE_VIDEO_MIB)).digest('hex'),

@@ -7,11 +7,18 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { FakeWebPageApp } from './helpers/fake-web-page-app'
 import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { appOpened } from './helpers/lan-device'
 import { largePhoto } from './helpers/large-media'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { openTraffic } from './helpers/open-traffic'
+import {
+  makeJpeg,
+  startFrameFeed,
+  startShare,
+  stopShare,
+} from './helpers/screenShare'
 
 /**
  * Church Hub opened on another device at the computer's own address
@@ -234,5 +241,149 @@ test('OBS on another computer still shows a livestream screen at its old address
     await other.device.close()
     await request.delete(`/api/screens/${streamId}`)
     await request.delete(`/api/songs/${songId}`)
+  }
+})
+
+test('another computer’s projector shows a shared screen and a web page inside the link: neither its picture nor its sign-in crosses outside', async ({
+  page: here,
+  browser,
+  request,
+  baseURL,
+}) => {
+  // A projector's: it presents nothing itself.
+  const userId = await createUser(request, [
+    'songs.view',
+    'displays.view',
+    'control_room.view',
+  ])
+  const token = await loginToken(baseURL as string, userId)
+  const { data: screens } = await (await request.get('/api/screens')).json()
+  const hall = (screens as { id: number; type: string }[]).find(
+    ({ type }) => type === 'primary',
+  ) as { id: number }
+  await here.goto('/screen/0')
+  const green = await makeJpeg(here, '#10c010')
+  const red = await makeJpeg(here, '#c01010')
+  const { device, page, crossed } = await otherDevice(browser)
+  await device.addCookies([
+    { name: 'user_auth', value: token, domain: LAN_HOST, path: '/' },
+  ])
+  const app = new FakeWebPageApp()
+  app.picture = red
+  const picture = page.getByTestId('screen-share-view').locator('canvas')
+  /** The colour drawn: `green`, `red`, or null before the first picture. */
+  const colour = () =>
+    picture
+      .evaluate(
+        (canvas: HTMLCanvasElement) => {
+          if (canvas.width !== 640) return null
+          const at = canvas.getContext('2d')?.getImageData(320, 180, 1, 1).data
+          return at && at[1] > at[0] ? 'green' : 'red'
+        },
+        undefined,
+        { timeout: 1000 },
+      )
+      .catch(() => null)
+  /** That picture is drawn, and nothing went outside the link for it. */
+  const draws = (drawn: 'green' | 'red') =>
+    expect
+      .poll(async () => ({
+        drawn: await colour(),
+        crossed: [...new Set(crossed)],
+      }))
+      .toEqual({ drawn, crossed: [] })
+  try {
+    await page.goto(`${lanBaseUrl()}/screen/${hall.id}`)
+    await appOpened(page)
+    await expect.poll(() => signedInAs(page)).toBe(userId)
+
+    await test.step('a shared screen, each new picture of it', async () => {
+      const share = await startShare(request)
+      const feed = startFrameFeed(request, share, green)
+      await draws('green')
+      feed.stop()
+      const changed = startFrameFeed(request, share, red)
+      await draws('red')
+      changed.stop()
+      await stopShare(request)
+      await expect(picture).toHaveCount(0)
+    })
+
+    await test.step('a web page', async () => {
+      await app.link(baseURL as string)
+      const opened = await request.post('/api/web-pages/open', {
+        data: { address: 'camp.test/2027' },
+      })
+      const { id } = (await opened.json()).data as { id: string }
+      await request.post(`/api/web-pages/${id}/show`, { data: {} })
+      await draws('red')
+    })
+  } finally {
+    app.unlink()
+    await stopShare(request)
+    await device.close()
+    await request.post('/api/presentation/clear-temporary')
+    await request.delete(`/api/users/${userId}`)
+  }
+})
+
+test('an upload begun while the link reconnects waits for it: it never goes outside', async ({
+  browser,
+  request,
+  baseURL,
+}) => {
+  const userId = await createUser(request, EVERYTHING)
+  const token = await loginToken(baseURL as string, userId)
+  const { device, page, crossed } = await otherDevice(browser)
+  await device.addCookies([
+    { name: 'user_auth', value: token, domain: LAN_HOST, path: '/' },
+  ])
+  // The link's own channel, to cut it as a Wi-Fi drop does.
+  await page.addInitScript(() => {
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (...args) {
+      const channel = create.apply(this, args)
+      Object.assign(window, { linkChannel: channel })
+      return channel
+    }
+  })
+  const name = `while-down-${Date.now()}.jpg`
+  const media = async () =>
+    (
+      (await (await request.get('/api/media/backgrounds')).json()).data as {
+        id: string
+        name?: string
+      }[]
+    ).find((file) => file.name === name)
+  const door = '**/api/direct-link'
+  try {
+    await page.goto(`${lanBaseUrl()}/gallery`)
+    await appOpened(page)
+    await expect(page.getByTestId('gallery-upload-button')).toBeVisible()
+    let triedAgain = false
+    await page.route(door, (route) => {
+      triedAgain = true
+      return route.abort()
+    })
+    await page.evaluate(() =>
+      (
+        window as unknown as { linkChannel: RTCDataChannel }
+      ).linkChannel.close(),
+    )
+    await expect.poll(() => triedAgain).toBe(true)
+
+    await page
+      .getByTestId('gallery-upload-input')
+      .setInputFiles({ name, mimeType: 'image/jpeg', buffer: largePhoto(1) })
+    // Time is what is tested: long enough for a request to have gone out.
+    await page.waitForTimeout(500)
+    await page.unroute(door)
+    await expect.poll(media).toBeTruthy()
+    expect(crossed).toEqual([])
+  } finally {
+    await device.close()
+    const file = await media()
+    if (file) await request.delete(`/api/media/backgrounds/${file.id}`)
+    await request.delete(`/api/users/${userId}`)
   }
 })

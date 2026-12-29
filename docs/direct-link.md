@@ -36,6 +36,10 @@ At most 80 devices at once this way, and 6 opening from one address.
 
 Everything else gets 403 `encrypted_only`. `e2e/lan-door.api.spec.ts` tries every address in the OpenAPI spec, so a new route is closed until someone opens it on purpose.
 
+### Live pictures
+
+A page behind the link never lets the browser itself ask the computer for something (an `<img>`, an XMLHttpRequest, an iframe): that would go outside, with the sign-in in its address. `reachedDirectly()` is false there, also while the link reconnects. A shared screen's or a web page's picture comes in its one stream (`inBandQuery.ts`, the server's `inBandViewer.ts`): H.264, or JPEG frames one at a time, each asked for once the last is drawn (`next`).
+
 ### The livestream screen
 
 OBS can't open the link, so a screen of type *livestream* is read as it is (`streamScreenDoor.ts`, `service/stream-screens/`). It gets the slide on the stream (and the next one, if the screen shows it), its look, the media on it, and the picture of a shared screen or a web page while it is on the screens. Never the notes, the rest of the program, another screen, or a name. Its live updates carry the same and take no command. With no livestream screen, none of it is open.

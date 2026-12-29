@@ -14,8 +14,9 @@ import {
   openMjpegStream,
   startScreenShareSession,
 } from '../service/screen-share'
+import { inBandViewer } from '../service/screen-share/inBandViewer'
 import { createLogger } from '../utils/logger'
-import { broadcastPresentationState } from '../websocket'
+import { broadcastPresentationState, type WebSocketData } from '../websocket'
 
 const logger = createLogger('screen-share')
 
@@ -35,10 +36,10 @@ function upgrade(
   req: Request,
   server: FetchServer,
   role: 'ingest' | 'viewer',
-  sendsVideo = false,
+  data: Pick<WebSocketData, 'screenShareVideo' | 'inBand'>,
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', screenShare: role, screenShareVideo: sendsVideo },
+    data: { clientId: '', screenShare: role, ...data },
   })
   return upgraded
     ? SOCKET_UPGRADED
@@ -75,7 +76,7 @@ export async function handleScreenShareRoutes(
       return handleCors(req, json({ error: 'Invalid screen share token' }, 403))
     }
     const sendsVideo = url.searchParams.get('video') !== '0'
-    return upgrade(req, server, 'ingest', sendsVideo)
+    return upgrade(req, server, 'ingest', { screenShareVideo: sendsVideo })
   }
 
   // GET /api/screen-share/stream - A screen's stream socket (H.264 for WebCodecs)
@@ -85,7 +86,7 @@ export async function handleScreenShareRoutes(
     if (!isScreenShareActive()) {
       return handleCors(req, json({ error: 'No screen share running' }, 404))
     }
-    return upgrade(req, server, 'viewer')
+    return upgrade(req, server, 'viewer', { inBand: inBandViewer(url) })
   }
 
   // POST /api/screen-share/start - Start a share (on the screens from its first frame), get the ingest token

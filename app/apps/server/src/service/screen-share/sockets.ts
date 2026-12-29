@@ -21,7 +21,9 @@ type Socket = ServerWebSocket<WebSocketData>
  * screen then switches on its own first drawn frame.
  */
 export function openScreenShareSocket(ws: Socket) {
-  if (ws.data.screenShare !== 'ingest') return openViewer(streamSinkOf(ws))
+  if (ws.data.screenShare !== 'ingest') {
+    return openViewer(streamSinkOf(ws), ws.data.inBand)
+  }
   openIngest(ws)
   frameArrived()
 }

@@ -2,6 +2,7 @@ import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
 import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
+import { inBandViewer } from '../service/screen-share/inBandViewer'
 import {
   canReachSite,
   findOpenWebPage,
@@ -29,8 +30,8 @@ import {
 } from '../service/web-pages/sockets'
 import { createLogger } from '../utils/logger'
 import { getRequestPeer, isLoopbackAddress } from '../utils/request-peer'
-import { broadcastPresentationState } from '../websocket'
-import { type SocketCredentials, socketTokens } from '../websocket/socketAuth'
+import { broadcastPresentationState, type WebSocketData } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 import { watchAccess } from '../websocket/watchAccess'
 
 const logger = createLogger('web-pages')
@@ -51,7 +52,7 @@ function upgrade(
   req: Request,
   server: FetchServer,
   webPage: WebPageSocket,
-  data: SocketCredentials & { screenShareVideo?: boolean } = {},
+  data: Omit<WebSocketData, 'clientId' | 'webPage'> = {},
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
     data: { clientId: '', webPage, ...data },
@@ -172,7 +173,12 @@ function watchPage(
       return json({ error: 'Not on the screens' }, 403)
   }
   return what === 'stream'
-    ? upgrade(req, server, { role: 'viewer', page: id, guest }, who)
+    ? upgrade(
+        req,
+        server,
+        { role: 'viewer', page: id, guest },
+        { ...who, inBand: inBandViewer(url) },
+      )
     : entry.stream.openMjpegStream({
         guest,
         watch: (end) => watchAccess(who, guest ? GUEST : OPERATOR, end),

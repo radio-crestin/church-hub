@@ -65,6 +65,7 @@ import type {
   VerseLoopTimer,
 } from '../service/presentation/types'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
+import type { InBandViewer } from '../service/screen-share/inBandViewer'
 import {
   closeScreenShareSocket,
   openScreenShareSocket,
@@ -92,6 +93,8 @@ export interface WebSocketData extends SocketCredentials {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A share's or web page's viewer behind the encrypted link (inBandViewer.ts). */
+  inBand?: InBandViewer
   /** A web page's socket (routes/web-pages.ts), not a client. */
   webPage?: WebPageSocket
   /** A socket of Listen (routes/mixing-monitor.ts): the mix it hears, not a client. */
