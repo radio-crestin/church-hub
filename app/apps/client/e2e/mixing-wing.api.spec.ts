@@ -75,6 +75,15 @@ const params = (request: Request, target: string) =>
     }[]
   >
 const ch = (number: number) => ({ kind: 'channel', number })
+/** Someone moves a strip's control right after the app has read that strip, while it still reads the others. */
+function moveOnceRead(on: WingEmulator, path: string, value: number) {
+  const strip = path.slice(0, path.lastIndexOf('/'))
+  on.onRead = (node) => {
+    if (node !== strip) return
+    on.onRead = null
+    on.move(path, value)
+  }
+}
 
 test.describe('Mixing: a Behringer WING', () => {
   test.beforeAll(async ({ request }) => {
@@ -771,30 +780,92 @@ test.describe('Mixing: a Behringer WING', () => {
     expect(Number(wing.value('ch/20/dyn/ingain'))).toBe(40)
   })
 
-  test('is lost and found again, with what changed meanwhile', async ({
+  const isNow = (request: Request, state: string) =>
+    expect
+      .poll(async () => (await data(request, '/api/mixing/status')).state, {
+        timeout: 30_000,
+        intervals: [20],
+      })
+      .toBe(state)
+
+  /** What changed while it was away, while it was read again and from the moment it is connected. */
+  const followsAgain = async (request: Request, back: () => Promise<void>) => {
+    await isNow(request, 'reconnecting')
+    await back()
+    wing.move('ch/1/fdr', -33)
+    moveOnceRead(wing, 'ch/3/fdr', -21)
+    await isNow(request, 'connected')
+    wing.move('ch/2/fdr', -17)
+    await expect
+      .poll(async () =>
+        Promise.all(
+          [1, 2, 3].map(async (n) =>
+            Math.round((await channel(request, n)).level),
+          ),
+        ),
+      )
+      .toEqual([-33, -17, -21])
+  }
+
+  test('is lost and found again, and no move is missed from then on', async ({
     request,
   }) => {
     const { port } = wing
     await wing.close()
+    await followsAgain(request, async () => {
+      wing = await startWingEmulator({ port, name: 'Main hall' })
+      wing.leave()
+      wing.comeBack()
+    })
+  })
+
+  test('its network drops and comes back, and no move is missed from then on', async ({
+    request,
+  }) => {
+    for (const n of [1, 2, 3]) wing.move(`ch/${n}/fdr`, 0)
+    wing.leave()
+    await followsAgain(request, async () => {
+      wing.move('ch/23/dyn/mdl', 'LA')
+      wing.comeBack()
+    })
+    // The compressor loaded while it was away is followed as well.
+    const gain = async () =>
+      (await params(request, 'channel:23')).find(
+        ({ param, description }) =>
+          param.startsWith('dyn/par/') && description === 'Gain',
+      )?.value
+    expect(await gain()).not.toBe(40)
+    wing.move('ch/23/dyn/ingain', 40)
+    await expect.poll(gain).toBe(40)
+  })
+
+  test('a strip changed while it is opened shows the change, whoever made it', async ({
+    request,
+  }) => {
+    // Another compressor and back: its settings are not known any more, so opening the strip reads them.
+    wing.move('ch/22/dyn/mdl', 'LA')
+    wing.move('ch/22/dyn/mdl', 'COMP')
+    wing.move('ch/22/fdr', -12)
     await expect
-      .poll(async () => (await data(request, '/api/mixing/status')).state, {
-        timeout: 20_000,
-      })
-      .toBe('reconnecting')
-    wing = await startWingEmulator({ port, name: 'Main hall' })
-    wing.move('ch/1/fdr', -33)
-    await expect
-      .poll(async () => (await data(request, '/api/mixing/status')).state, {
-        timeout: 20_000,
-      })
-      .toBe('connected')
-    // The nearest of its fader's 1024 steps.
-    expect((await channel(request, 1)).level).toBeCloseTo(-33, 0)
-    // Its own connection is back too: a move shows.
-    wing.move('ch/2/fdr', -17)
-    await expect
-      .poll(async () => (await channel(request, 2)).level, { timeout: 20_000 })
-      .toBe(-17)
+      .poll(async () => Math.round((await channel(request, 22)).level))
+      .toBe(-12)
+    let applied = 0
+    wing.onRead = async (node) => {
+      if (node !== 'ch/22') return
+      wing.onRead = null
+      wing.move('ch/22/dyn/thr', -31)
+      const own = { target: ch(22), param: 'dyn/knee', value: 4 }
+      applied = (await apply(request, [own])).status()
+    }
+    const opened = async () => {
+      const all = await params(request, 'channel:22')
+      return ['dyn/thr', 'dyn/knee'].map(
+        (name) => all.find(({ param }) => param === name)?.value,
+      )
+    }
+    expect(await opened()).toEqual([-31, 4])
+    expect(applied, 'it was read, and changed meanwhile').toBe(200)
+    expect(await opened()).toEqual([-31, 4])
   })
 
   test('is saved like any other mixer', async ({ request }) => {

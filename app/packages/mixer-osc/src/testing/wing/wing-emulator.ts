@@ -23,6 +23,8 @@ export interface WingEmulatorOptions {
   firmware?: string
   /** Refuses its own connection, as a WING with its remote lock on. */
   locked?: boolean
+  /** It never says what its parameters are (`,b dd` stays unanswered). */
+  nameless?: boolean
 }
 
 /**
@@ -37,10 +39,14 @@ export class WingEmulator {
   readonly writes: { path: string; value: string | number }[] = []
   /** Every request over OSC, by its address. */
   readonly asked: string[] = []
+  /** How many times it was asked who it is (`/?`), as Church Hub does every few seconds. */
+  pings = 0
   /** Meter packets sent, by the number they were asked with. */
   readonly metersSent = new Map<number, number>()
   /** A channel's level in dBFS, by its number: the others rest at the noise floor. */
   readonly levels = new Map<number, number>()
+  /** Told of each node read whole (`ch/1`): its contents, taken before, go out once this settles. */
+  onRead: ((node: string) => void | Promise<void>) | null = null
   show = {
     name: '',
     scenes: [] as { name: string; values: [string, string | number][] }[],
@@ -49,6 +55,9 @@ export class WingEmulator {
   private readonly finder = dgram.createSocket('udp4')
   private readonly server = net.createServer((socket) => this.accept(socket))
   private readonly clients = new Set<net.Socket>()
+  /** Connections it forgot while its network was down: the app still thinks they are open. */
+  private readonly forgotten = new Set<net.Socket>()
+  private network: 'up' | 'down' | 'coming' = 'up'
   private subscriber: {
     ip: string
     port: number
@@ -139,7 +148,7 @@ export class WingEmulator {
 
   async close(): Promise<void> {
     for (const timer of this.meterTimers) clearInterval(timer)
-    for (const client of this.clients) client.destroy()
+    for (const client of [...this.clients, ...this.forgotten]) client.destroy()
     this.osc.close()
     this.finder.close()
     await new Promise((resolve) => this.server.close(resolve))
@@ -158,6 +167,19 @@ export class WingEmulator {
   /** Ends its own connections, as a WING that restarts its network does. */
   dropConnections(): void {
     for (const client of this.clients) client.destroy()
+  }
+
+  /** Its network goes down: it hears and says nothing, and no app is told that its connection is gone. */
+  leave(): void {
+    this.network = 'down'
+    this.subscriber = null
+    for (const client of this.clients) this.forgotten.add(client)
+    this.clients.clear()
+  }
+
+  /** Its network is up again: now, or as an app next asks who it is, so that nothing sent before that reached it. */
+  comeBack(when: 'now' | 'asked' = 'asked'): void {
+    this.network = when === 'now' ? 'up' : 'coming'
   }
 
   private leaf(path: string): Leaf {
@@ -181,9 +203,14 @@ export class WingEmulator {
     const message = readOsc(packet)
     if (!message) return
     const { address, args } = message
+    if (this.network === 'coming' && address === '/?') this.network = 'up'
+    if (this.network !== 'up') return
     const reply = (to: string, values: Arg[]) =>
       this.osc.send(oscMessage(to, values), from.port, from.address)
-    if (address === '/?') return reply('/?', [this.identity()])
+    if (address === '/?') {
+      this.pings++
+      return reply('/?', [this.identity()])
+    }
     if (/^\/\*[bsS]$/.test(address)) {
       this.subscriber = {
         ip: from.address,
@@ -198,7 +225,7 @@ export class WingEmulator {
     const leaf = this.tree.leaves.get(path)
     const [arg] = args
     if (Buffer.isBuffer(arg)) {
-      if (arg.at(-1) !== 0xdd) return
+      if (arg.at(-1) !== 0xdd || this.options.nameless) return
       const answer = this.describe(path, leaf)
       return reply(address, [answer.length > 1 ? answer : 'NODE NOT FOUND'])
     }
@@ -211,7 +238,14 @@ export class WingEmulator {
     }
     const below = this.tree.below(path)
     if (below.length === 0) return reply('/*', ['NODE NOT FOUND'])
-    if (arg === '*') return reply(address, [this.dump(path)])
+    if (arg === '*') {
+      const contents = this.dump(path)
+      if (!this.onRead) return reply(address, [contents])
+      void Promise.resolve(this.onRead(path)).then(() =>
+        reply(address, [contents]),
+      )
+      return
+    }
     if (arg === undefined)
       reply(
         address,
@@ -300,7 +334,7 @@ export class WingEmulator {
   // --- Its own connection ---
 
   private accept(socket: net.Socket): void {
-    if (this.options.locked) {
+    if (this.options.locked || this.network !== 'up') {
       socket.destroy()
       return
     }
