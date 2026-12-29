@@ -141,7 +141,9 @@ test.describe('Mixing: virtual mixers', () => {
       'mixer_inputs',
       { refresh: true },
     )
-    expect(inputs).toMatchObject([
+    // The computer may have cards of its own (GitHub's Macs do), listed beside these.
+    const ours = inputs.filter(({ device }) => device?.id.startsWith('test:'))
+    expect(ours).toMatchObject([
       {
         kind: 'microphone',
         device: { id: 'test:microphone', name: 'USB microphone' },
