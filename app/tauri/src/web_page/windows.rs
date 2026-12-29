@@ -3,13 +3,12 @@
 //! which reaches that page alone: no window comes forward, nothing touches the
 //! computer's pointer or keyboard.
 
-use super::blocked_address::is_blocked;
 use super::messages::{Input, Key, Trouble};
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
-use tauri::Webview;
+use tauri::{Url, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
     ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
@@ -155,20 +154,32 @@ pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri
     })
 }
 
+/// How the browser of the web pages starts. A navigation that is refused
+/// (guard_frames, on_navigation) is only never shown: "GET HTTP requests may
+/// happen, while the host is responding" (NavigationStarting's documentation).
+/// So the browser itself finds nothing of this computer (resolver_rules), for
+/// whatever asks. The first two are wry's own, which these stand in for.
+pub fn browser_args(resolver_rules: &str) -> String {
+    format!(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+         --autoplay-policy=no-user-gesture-required \
+         --host-resolver-rules=\"{resolver_rules}\""
+    )
+}
+
 /// The browser asks the app about the page itself only (on_navigation); its
-/// frames may not go to this computer either.
-pub fn guard_frames(page: &Webview, own_hosts: Vec<String>) -> tauri::Result<()> {
+/// frames go where it `may_go` too.
+pub fn guard_frames(
+    page: &Webview,
+    may_go: impl Fn(&Url) -> bool + Send + 'static,
+) -> tauri::Result<()> {
     with_page(page, move |controller| {
         let starting = NavigationStartingEventHandler::create(Box::new(move |_, frame| {
             let Some(frame) = frame else { return Ok(()) };
             let mut address = PWSTR::null();
             // SAFETY: live arguments, on the thread that made the page.
             unsafe { frame.Uri(&mut address)? };
-            let address = take_pwstr(address);
-            let allowed = address
-                .parse()
-                .is_ok_and(|url| !is_blocked(&url, &own_hosts));
-            if !allowed {
+            if !take_pwstr(address).parse().is_ok_and(|url| may_go(&url)) {
                 unsafe { frame.SetCancel(true)? };
             }
             Ok(())

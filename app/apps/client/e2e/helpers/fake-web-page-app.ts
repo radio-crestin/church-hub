@@ -4,6 +4,7 @@ import type {
   ShellCommand,
   ShellReport,
 } from '../../../server/src/service/web-pages/shellMessages'
+import type { WebPageInput } from '../../../server/src/service/web-pages/types'
 
 /** What the test servers and their stand-in desktop app link with. */
 export const SHELL_TOKEN = 'e2e-shell-token'
@@ -23,6 +24,8 @@ export class FakeWebPageApp {
    * then; null meanwhile sends none.
    */
   picture: Buffer | null = null
+  /** What to do with what is done in a page, for a page that answers it. */
+  onInput?: (input: WebPageInput) => void
   private socket: WebSocket | null = null
   private baseURL = ''
 
@@ -33,6 +36,7 @@ export class FakeWebPageApp {
     socket.onmessage = ({ data }) => {
       const command = JSON.parse(String(data)) as ShellCommand
       this.commands.push(command)
+      if (command.type === 'input') this.onInput?.(command.input)
       if (command.type !== 'open') return
       if (this.loadsAtOnce) this.load(command.page)
       if (this.picture) this.sendPicture(command.page, command.token)
@@ -52,7 +56,7 @@ export class FakeWebPageApp {
   /** As the app on Linux: JPEG pictures alone, five a second (stream/messages.rs). */
   private sendPicture(page: string, token: string) {
     const socket = this.connect(
-      `/api/web-pages/${page}/ingest?token=${token}&video=0`,
+      `/api/web-pages/${encodeURIComponent(page)}/ingest?token=${token}&video=0`,
     )
     const JPEG = 3
     let timer: ReturnType<typeof setInterval>

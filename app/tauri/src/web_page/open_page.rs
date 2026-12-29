@@ -1,6 +1,8 @@
 //! The open web pages, and what the sidecar asks of them.
 
 use super::blocked_address::is_blocked;
+#[cfg(windows)]
+use super::blocked_address::resolver_rules;
 use super::harden::page_view;
 use super::messages::{Command, Report, Trouble};
 use super::picture::Picture;
@@ -10,6 +12,8 @@ use crate::webview::CHROME_USER_AGENT;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
+#[cfg(windows)]
+use std::sync::OnceLock;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, Manager, Url, Webview};
 
@@ -105,7 +109,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
         (width, height),
     )?;
     #[cfg(windows)]
-    system::guard_frames(&webview, frame_hosts).map_err(text)?;
+    system::guard_frames(&webview, move |url| !is_blocked(url, &frame_hosts)).map_err(text)?;
     system::harden(&webview, {
         let (app, page) = (app.clone(), page.clone());
         move |trouble| report_trouble(&app, &page, trouble)
@@ -137,7 +141,10 @@ fn builder(
     let popup_hosts = own_hosts.clone();
     let title_page = page.to_owned();
     let load_page = page.to_owned();
-    let builder = page_view(&label(page), url)
+    let builder = own_profile(app, page_view(&label(page), url))?;
+    #[cfg(windows)]
+    let builder = builder.additional_browser_args(browser_args(&own_hosts));
+    let builder = builder
         .user_agent(CHROME_USER_AGENT)
         .on_navigation(move |url| {
             let allowed = !is_blocked(url, &own_hosts);
@@ -165,7 +172,7 @@ fn builder(
             let loaded = load.event() == PageLoadEvent::Finished;
             report_place(&webview, &load_page, None, loaded);
         });
-    own_profile(app, builder)
+    Ok(builder)
 }
 
 /// A browser profile the web pages share, apart from the app's own (which holds
@@ -185,6 +192,15 @@ fn own_profile(
         let folder = app.path().app_local_data_dir().map_err(text)?;
         Ok(builder.data_directory(folder.join("web-pages")))
     }
+}
+
+/// One browser runs all the pages, and none opens with other arguments while it
+/// does: the first page's stand until the app closes. What this computer is
+/// called later is refused as elsewhere (`is_blocked`).
+#[cfg(windows)]
+fn browser_args(own_hosts: &[String]) -> &'static str {
+    static ARGS: OnceLock<String> = OnceLock::new();
+    ARGS.get_or_init(|| system::browser_args(&resolver_rules(own_hosts)))
 }
 
 /// Says where the page is now. The title is only told when it changed.
