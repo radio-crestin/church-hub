@@ -106,12 +106,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         className="relative w-full shrink-0"
         style={{ aspectRatio: size.width / size.height }}
       >
-        <WebPageStage
-          page={page}
-          canControl={canControl}
-          send={send}
-          className="absolute inset-0 rounded-lg"
-        />
+        <WebPageStage page={page} canControl={canControl} send={send} />
         {controls && (
           <MousePointer2
             size={18}

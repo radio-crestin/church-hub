@@ -10,7 +10,7 @@ pub const NO_DIALOGS_SCRIPT: &str = r#"
     try { Object.defineProperty(window, name, { value: value, writable: false, configurable: false }) } catch (_) {}
   };
   put('alert', function () {});
-  put('confirm', function () { return true });
+  put('confirm', function () { return false });
   put('prompt', function () { return null });
   put('print', function () {});
   window.addEventListener('beforeunload', function (event) { event.stopImmediatePropagation() }, true);

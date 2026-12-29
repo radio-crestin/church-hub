@@ -105,7 +105,6 @@ export function WebPagePanel({
             send={send}
             // Escape is the way off the screens, whatever has the keyboard.
             onEscape={isOnScreens ? onHide : () => blurField()}
-            className="absolute inset-0 rounded-lg"
           />
           <WebPageStatus page={page} />
         </div>

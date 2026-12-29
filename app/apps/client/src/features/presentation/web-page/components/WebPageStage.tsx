@@ -18,20 +18,18 @@ interface WebPageStageProps {
   send: (input: WebPageInput) => void
   /** Escape while the page has the keyboard; absent, a click never gives it. */
   onEscape?: () => void
-  className?: string
 }
 
 /**
  * The page's live picture, used like the page itself: clicks, the wheel, a
  * finger and, once it was clicked, the keyboard go to the page. A blue line
- * says that it has the keyboard.
+ * says that it has the keyboard. It fills the box it is put in.
  */
 export function WebPageStage({
   page,
   canControl,
   send,
   onEscape,
-  className = '',
 }: WebPageStageProps) {
   const viewRef = useRef<HTMLDivElement>(null)
   const keyboardRef = useRef<HTMLTextAreaElement>(null)
@@ -122,7 +120,7 @@ export function WebPageStage({
     <div
       data-testid="web-page-stage"
       data-has-keys={hasKeys || undefined}
-      className={`relative overflow-hidden bg-black ${controls ? 'touch-none' : ''} ${className}`}
+      className={`absolute inset-0 overflow-hidden rounded-lg bg-black ${controls ? 'touch-none' : ''}`}
       onPointerDown={controls ? press : undefined}
       onPointerMove={controls ? move : undefined}
       onPointerUp={controls ? release : undefined}
