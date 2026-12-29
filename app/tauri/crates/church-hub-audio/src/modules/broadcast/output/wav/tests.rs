@@ -86,9 +86,30 @@ fn whenever_it_is_called_a_caller_starts_the_same_time_behind_and_only_here() {
     let mut rest = Vec::new();
     stream.read_to_end(&mut rest).unwrap();
     read(&mut call(port, &ours), header);
-    // Stopped, it lets go of one that is connected and hasn't asked, long before its patience with it ends.
+    // Stopped, it lets go of one that is connected and hasn't asked, long before its patience with it ends; one that
+    // has begun to ask is answered.
     let mut spare = call(port, "");
+    let mut halfway = call(port, "GET /mix.wav HTTP/1.1\r\n");
     drop(stop_card);
     assert_eq!(spare.read(&mut [0; 1]).unwrap(), 0);
+    halfway.write_all(b"\r\n").unwrap();
+    assert_eq!(read(&mut halfway, 9), b"HTTP/1.1 ");
     drop(spawn(port, 48_000, Out::to(Box::new(std::io::sink()))).unwrap());
+}
+
+#[test]
+fn whoever_asks_as_the_mix_stops_is_answered() {
+    let ours = |port| format!("GET /mix.wav HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n");
+    for _ in 0..20 {
+        let port = free_port();
+        let listener = bind(port).unwrap();
+        // They all wait to be let in when the mix stops.
+        let mut callers: Vec<TcpStream> = (0..8).map(|_| call(port, &ours(port))).collect();
+        let feed = Arc::new(FeedShared::new(port, Out::to(Box::new(std::io::sink()))));
+        stop(&feed);
+        callers::accept(listener, feed, Arc::new(Line::new()));
+        for caller in &mut callers {
+            assert_eq!(read(caller, 12), b"HTTP/1.1 503");
+        }
+    }
 }

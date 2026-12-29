@@ -16,18 +16,28 @@ const MAX_REQUEST: usize = 8 * 1024;
 
 pub fn accept(listener: TcpListener, feed: Arc<FeedShared>, line: Arc<Line>) {
     let joined = Arc::new(AtomicUsize::new(0));
-    for stream in listener.incoming() {
-        if feed.stopped() {
-            return;
-        }
-        let stream = match stream {
-            Ok(stream) => stream,
+    let mut last_ones = false;
+    loop {
+        let stream = match listener.accept() {
+            Ok((stream, _)) => stream,
+            Err(e) if last_ones && e.kind() == ErrorKind::WouldBlock => return,
             Err(e) => {
                 log::warn!("broadcast feed: a caller could not join: {e}");
+                if last_ones {
+                    return;
+                }
                 std::thread::sleep(WAIT);
                 continue;
             }
         };
+        if feed.stopped() && !last_ones {
+            // Those who called just before the mix stopped are still answered; then the port is free.
+            last_ones = true;
+            if let Err(e) = listener.set_nonblocking(true) {
+                log::warn!("broadcast feed: its last callers are not answered: {e}");
+                return;
+            }
+        }
         let (feed, line, joined) = (feed.clone(), line.clone(), joined.clone());
         let started = std::thread::Builder::new()
             .name("broadcast feed caller".into())
@@ -48,6 +58,8 @@ fn serve(
     line: &Line,
     joined: &AtomicUsize,
 ) -> std::io::Result<()> {
+    // On macOS and Windows it takes this over from the listener.
+    stream.set_nonblocking(false)?;
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(PATIENCE))?;
@@ -106,14 +118,16 @@ fn send(
     Ok(())
 }
 
-/// What the caller asks. None: the mix stopped before it did. It is let go then: a connection kept open for later
-/// (browsers and HTTP libraries do) would reach a mix that is over, not the one that started again on this port.
+/// What the caller asks. None: it left, or the mix stopped before it began to ask. It is let go then: a connection
+/// kept open for later (browsers and HTTP libraries do) would reach a mix that is over, not the one that started
+/// again on this port.
 fn request(stream: &mut TcpStream, feed: &FeedShared) -> std::io::Result<Option<String>> {
     let mut asked = Vec::new();
     let mut chunk = [0; 1024];
     let mut last = Instant::now();
     loop {
         match stream.read(&mut chunk) {
+            Ok(0) if asked.is_empty() => return Ok(None),
             Ok(read) => {
                 asked.extend(&chunk[..read]);
                 last = Instant::now();
@@ -135,7 +149,7 @@ fn request(stream: &mut TcpStream, feed: &FeedShared) -> std::io::Result<Option<
             }
             Err(e) => return Err(e),
         }
-        if feed.stopped() {
+        if feed.stopped() && asked.is_empty() {
             return Ok(None);
         }
     }

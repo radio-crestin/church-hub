@@ -352,7 +352,7 @@ test.describe('Mixing: virtual mixers', () => {
         })
 
       for (const caller of before) {
-        // Let go before it asked, it calls again, as any HTTP client does; asked, it is always answered.
+        // Let go before it began to ask, or told to ask again (503), it calls again, as any HTTP client does.
         const answer = await caller.ask()
         expect(answer).not.toBe('no answer')
         if (answer !== 200) {

@@ -3,6 +3,8 @@ import { connect } from 'node:net'
 /** What a caller got: the answer's status, or that the connection was closed with no answer, before or after it asked. */
 export type FeedAnswer = number | 'closed before it asked' | 'no answer'
 
+const statusOf = (answer: string) => Number(answer.split(' ')[1])
+
 /**
  * One connection to the feed a mix goes out on, opened now and asked on later,
  * as HTTP libraries keep a spare one open (Node 22's fetch does, Node 24's
@@ -35,14 +37,15 @@ export async function connectToFeed(port: number, { halfway = false } = {}) {
     /** Asks for the sound, or finishes asking, and waits for the answer. */
     async ask(): Promise<FeedAnswer> {
       clearInterval(slowly)
-      if (closed) return 'closed before it asked'
+      if (closed && !halfway) return 'closed before it asked'
+      if (closed) return got ? statusOf(got) : 'no answer'
       socket.write(halfway ? '\r\n' : `${head}\r\n`)
       await new Promise<void>((resolve) => {
         socket.once('close', resolve)
         socket.on('data', () => got.includes('\r\n\r\n') && resolve())
         if (closed) resolve()
       })
-      return got ? Number(got.split(' ')[1]) : 'no answer'
+      return got ? statusOf(got) : 'no answer'
     },
     close(): void {
       clearInterval(slowly)
