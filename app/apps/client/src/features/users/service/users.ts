@@ -1,4 +1,4 @@
-import { getApiUrl, getServerPort, isMobile, isTauri } from '~/config'
+import { getServerPort, isMobile, isTauri } from '~/config'
 import { isOpenPage } from '~/features/direct-link'
 import { currentPhoneAccount } from '~/features/phone-accounts/service/currentPhoneAccount'
 import { signOutPhoneAccount } from '~/features/phone-accounts/service/signOutPhoneAccount'
@@ -323,14 +323,6 @@ export async function setUserPassword(
   return response.data
 }
 
-/**
- * Generates the authentication URL for a user
- * Uses the same hostname the client used to access the app
- */
-export function getUserAuthUrl(token: string): string {
-  return `${getApiUrl()}/api/auth/user/${encodeURIComponent(token)}`
-}
-
 export interface NetworkInterface {
   name: string
   address: string
@@ -338,10 +330,11 @@ export interface NetworkInterface {
 }
 
 /**
- * Generates an authentication URL for a specific IP address
+ * The church network's code as an address of this computer: the code in the
+ * fragment, which no browser sends, for its page to use inside the direct link.
  */
-export function getUserAuthUrlForIp(token: string, ip: string): string {
-  return `http://${ip}:${getServerPort()}/api/auth/user/${encodeURIComponent(token)}`
+export function getDirectCodeUrl(code: string, ip: string): string {
+  return `http://${ip}:${getServerPort()}/open-link#${new URLSearchParams({ t: code })}`
 }
 
 /**

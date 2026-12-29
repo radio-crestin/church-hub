@@ -2781,9 +2781,10 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "hint": "Telefoanele și alte calculatoare care au deschis Church Hub cu un cod nou pot urmări terminalele din Mixer › Agenți, printr-o conexiune criptată, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI.",
+      "needsNewCode": "Dispozitivul s-a conectat cu un cod mai vechi sau de la adresa din Wi-Fi-ul bisericii. Ca să deschizi terminale aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}. {{zoom}} schimbă mărimea textului.",

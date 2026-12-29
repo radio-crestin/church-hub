@@ -2,16 +2,18 @@ import { CHAT_KEY_PARAM } from '@church-hub/chat-crypto'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useBackendStatus } from '~/features/backend-status/hooks/useBackendStatus'
 import { usePairingChatKeys } from '~/features/chat-keys'
+import { useDirectCode } from '~/features/direct-link/hooks/useDirectCode'
+import { buildPairingUrl } from '~/features/direct-link/service/pairingUrl'
 import { LanLinkGate } from '~/features/lan-access'
-import { isTunnelAddress } from '~/service/api-url'
+import { useRemoteAccessByDefault } from '~/features/remote-access'
 import { Select, type SelectOption } from '~/ui/select'
 import { createLogger } from '~/utils/logger'
 import { LinkQRCode } from './LinkQRCode'
 import {
+  getDirectCodeUrl,
   getExternalInterfaces,
-  getUserAuthUrl,
-  getUserAuthUrlForIp,
   type NetworkInterface,
 } from '../service'
 
@@ -21,26 +23,12 @@ interface PairingQRCodeProps {
   token: string
   /** The user `token` signs in: the code carries the chat keys if they may chat. */
   userId: number
-  /** Appended to the link for the phone app (remote access: #remote=…). */
-  fragment?: string
 }
 
-/**
- * The QR code another device scans to sign in as the user with `token`: the
- * computer's address on the chosen network, and the same link to copy. Its
- * fragment, which never reaches a server, carries the church's chat keys
- * when that user may chat.
- */
-export function PairingQRCode({
-  token,
-  userId,
-  fragment = '',
-}: PairingQRCodeProps) {
-  const { t } = useTranslation('settings')
+/** This computer's networks, and the one the church's phones are on. */
+function useNetworks() {
   const [interfaces, setInterfaces] = useState<NetworkInterface[]>([])
   const [selected, setSelected] = useState<NetworkInterface | null>(null)
-  const chatKeys = usePairingChatKeys(userId)
-
   useEffect(() => {
     getExternalInterfaces()
       .then((found) => {
@@ -52,6 +40,28 @@ export function PairingQRCode({
         setInterfaces([])
       })
   }, [])
+  return { interfaces, selected, setSelected }
+}
+
+/**
+ * The code another device scans to sign in as the user with `token`, and the
+ * same link to copy. The usual one opens the hub's page, encrypted, which
+ * reaches this computer on the church Wi-Fi or from anywhere. With no
+ * internet here, or access from anywhere off, the church network's own: it
+ * opens this computer's address, lasts minutes and never opens a terminal.
+ */
+export function PairingQRCode({ token, userId }: PairingQRCodeProps) {
+  const { t } = useTranslation('settings')
+  const { remoteAccess } = useRemoteAccessByDefault()
+  const { data: backend } = useBackendStatus()
+  const { interfaces, selected, setSelected } = useNetworks()
+  const chatKeys = usePairingChatKeys(userId)
+  const [wantsNetworkCode, setWantsNetworkCode] = useState(false)
+
+  const isOffline = Boolean(backend?.relay.unreachableSince)
+  const reason = !remoteAccess?.enabled ? 'off' : isOffline ? 'offline' : null
+  const isNetworkCode = wantsNetworkCode || reason !== null
+  const code = useDirectCode(userId, Boolean(remoteAccess) && isNetworkCode)
 
   const options: SelectOption<number | string>[] = useMemo(
     () =>
@@ -62,17 +72,25 @@ export function PairingQRCode({
     [interfaces],
   )
 
-  const params = new URLSearchParams(fragment.replace(/^#/, ''))
-  if (chatKeys) params.set(CHAT_KEY_PARAM, chatKeys)
-  const link = selected
-    ? getUserAuthUrlForIp(token, selected.address)
-    : getUserAuthUrl(token)
-  const authUrl = link + (params.size > 0 ? `#${params}` : '')
+  if (!remoteAccess) return null
+  const { publicAppUrl, relay, secret, link } = remoteAccess
+  const url = isNetworkCode
+    ? code && selected && getDirectCodeUrl(code, selected.address)
+    : link &&
+      buildPairingUrl(
+        publicAppUrl,
+        { token, link, relay: { relay, room: secret } },
+        chatKeys ? { [CHAT_KEY_PARAM]: chatKeys } : {},
+      )
 
   return (
-    <LanLinkGate anywhere={params.has('remote')}>
+    <LanLinkGate anywhere={!isNetworkCode}>
       <div className="flex flex-col gap-4">
-        {interfaces.length > 0 && (
+        <p className="text-sm text-fg-label" data-testid="pairing-code-kind">
+          {reason && `${t(`sections.phones.code.${reason}`)} `}
+          {t(`sections.phones.code.${isNetworkCode ? 'network' : 'anywhere'}`)}
+        </p>
+        {isNetworkCode && interfaces.length > 1 && (
           <div>
             <label className="mb-2 block text-sm font-medium text-fg-body">
               {t('sections.users.modals.qrCode.networkInterface')}
@@ -86,9 +104,19 @@ export function PairingQRCode({
             />
           </div>
         )}
-
-        {/* Through the tunnel, the computer's own address comes in a moment. */}
-        {!isTunnelAddress(link) && <LinkQRCode url={authUrl} />}
+        {url && <LinkQRCode url={url} />}
+        {reason === null && (
+          <button
+            type="button"
+            onClick={() => setWantsNetworkCode(!wantsNetworkCode)}
+            data-testid="pairing-code-switch"
+            className="self-start text-sm font-medium text-focus hover:underline touch:min-h-11"
+          >
+            {t(
+              `sections.phones.code.${isNetworkCode ? 'useAnywhere' : 'useNetwork'}`,
+            )}
+          </button>
+        )}
       </div>
     </LanLinkGate>
   )

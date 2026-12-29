@@ -42,11 +42,28 @@ async function sendOffer(
   return ((await res.json()) as { sessionId: string }).sessionId
 }
 
+/** Throws unless every certificate `answer` names is the known computer's. */
+function requireComputer(answer: string, fingerprint: string) {
+  const named = [...answer.matchAll(/^a=fingerprint:sha-256 (\S+)/gim)]
+  const isKnown = named.every(
+    ([, value]) => value?.toUpperCase() === fingerprint.toUpperCase(),
+  )
+  if (named.length === 0 || !isKnown) {
+    throw new Error('Another computer answered in its place')
+  }
+}
+
 /**
  * Connects to the computer over WebRTC through the signaling relay; throws
- * when the computer isn't there (remote access off, or the computer off).
+ * when the computer isn't there (remote access off, or the computer off), or
+ * when what answered isn't the computer this device knows (`fingerprint`, its
+ * certificate's): the relay only introduces the two, it is not taken at its
+ * word.
  */
-export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
+export async function openTunnel(
+  pairing: RemotePairing,
+  fingerprint?: string,
+): Promise<Tunnel> {
   const iceServers = await timeJoinStep('ICE servers', () =>
     fetchIceServers(pairing.relay, pairing.room),
   )
@@ -63,6 +80,7 @@ export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
     const answer = await timeJoinStep('answer from the computer', () =>
       waitForAnswer(pairing, sessionId),
     )
+    if (fingerprint) requireComputer(answer, fingerprint)
     await timeJoinStep('connection (ICE, DTLS, channel)', async () => {
       await pc.setRemoteDescription({ type: 'answer', sdp: answer })
       await channelOpen(channel)

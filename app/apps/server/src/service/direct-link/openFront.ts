@@ -21,8 +21,21 @@ const logger = createLogger('direct-link')
  * this long is gone (its page closed, its Wi-Fi off).
  */
 const SILENT_MS = 30_000
+/** One not connected by then was only noise, however it goes on. */
+const OPENING_MS = 10_000
+
+/**
+ * Connections one address may be opening at once, so noise from one device
+ * never takes everyone's places. Many phones behind one router share its
+ * address: past it they wait a second for the ones before them, as a browser
+ * goes on asking.
+ */
+const MAX_OPENING_PER_ADDRESS = 6
 
 interface Device {
+  metAt: number
+  /** Its encrypted connection is up: more than noise anyone can send. */
+  isOpen: boolean
   /** Where its datagrams go: the address it last chose, as phones roam. */
   address: string
   port: number
@@ -64,6 +77,8 @@ export async function openFront(
 
   const meet = (name: string, from: RemoteInfo): Device => {
     const device: Device = {
+      metAt: Date.now(),
+      isOpen: false,
       address: from.address,
       port: from.port,
       seenAt: Date.now(),
@@ -76,9 +91,19 @@ export async function openFront(
       }),
     }
     devices.set(name, device)
-    void device.peer.then((peer) => peer?.onClosed(() => forget(name)))
+    void device.peer.then((peer) => {
+      peer?.onConnected(() => {
+        device.isOpen = true
+      })
+      peer?.onClosed(() => forget(name))
+    })
     return device
   }
+
+  const openingFrom = (address: string) =>
+    [...devices.values()].filter(
+      (device) => !device.isOpen && device.address === address,
+    ).length
 
   const answerCheck = (check: StunMessage, from: RemoteInfo) => {
     if (check.type !== STUN_BINDING_REQUEST) return
@@ -86,6 +111,8 @@ export async function openFront(
     const [called, name] = username.split(':')
     if (called !== identity.ufrag || !name) return
     if (!check.isSignedWith(identity.pwd)) return
+    const known = devices.get(name)
+    if (!known && openingFrom(from.address) >= MAX_OPENING_PER_ADDRESS) return
     const mapped = xorMappedAddress(from.address, from.port)
     socket.send(
       buildStun(
@@ -97,7 +124,7 @@ export async function openFront(
       from.port,
       from.address,
     )
-    const device = devices.get(name) ?? meet(name, from)
+    const device = known ?? meet(name, from)
     device.seenAt = Date.now()
     callers.set(addressOf(from), name)
     // The way the browser settled on, of the several it may try.
@@ -120,11 +147,15 @@ export async function openFront(
   socket.on('error', (error) => logger.warning(`Direct link: ${error}`))
 
   const watch = setInterval(() => {
-    for (const { seenAt, peer } of devices.values()) {
-      if (Date.now() - seenAt < SILENT_MS) continue
+    const now = Date.now()
+    for (const { metAt, seenAt, isOpen, peer } of devices.values()) {
+      const isGone = isOpen
+        ? now - seenAt >= SILENT_MS
+        : now - metAt >= OPENING_MS
+      if (!isGone) continue
       void peer.then((gone) => gone?.close())
     }
-  }, SILENT_MS / 3)
+  }, OPENING_MS / 2)
 
   await new Promise<void>((resolve, reject) => {
     socket.once('error', reject)

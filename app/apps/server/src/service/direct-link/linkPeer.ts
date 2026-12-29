@@ -24,6 +24,8 @@ export interface LinkPeer {
   /** A datagram of the device's (DTLS): on to its connection. */
   receive(packet: Buffer): void
   close(): void
+  /** The device proved it can encrypt: the connection is up. */
+  onConnected(listener: () => void): void
   onClosed(listener: () => void): void
 }
 
@@ -133,9 +135,11 @@ export async function openLinkPeer(
     )
   })
 
+  const connected: Array<() => void> = []
   const closed: Array<() => void> = []
   let open = true
   pc.connectionStateChange.subscribe((state) => {
+    if (state === 'connected') for (const listener of connected) listener()
     if (!open || (state !== 'closed' && state !== 'failed')) return
     open = false
     clearInterval(checks)
@@ -147,6 +151,7 @@ export async function openLinkPeer(
       if (open) socket.send(packet, link.port, LOOPBACK)
     },
     close: () => void pc.close(),
+    onConnected: (listener) => connected.push(listener),
     onClosed: (listener) => closed.push(listener),
   }
 }

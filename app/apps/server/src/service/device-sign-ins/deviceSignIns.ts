@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { count, eq, max } from 'drizzle-orm'
+import { count, eq, inArray, max } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { deviceSignIns, users } from '../../db/schema'
@@ -16,13 +16,18 @@ const lastUseSaved = new Map<string, number>()
 /**
  * A sign-in for a device on the direct link's page: it does all its user may,
  * but never opens a terminal, since someone posing as this computer could
- * change that page and take it.
+ * change that page and take it. It ends with what it came from: a code from
+ * before the network was encrypted (`moved`), or an access link (`linkId`).
  */
-export function createDeviceSignIn(userId: number): string {
+export function createDeviceSignIn(
+  userId: number,
+  from: { kind?: 'moved' | 'device'; linkId?: string } = {},
+): string {
+  const { kind = 'device', linkId } = from
   const token = `${PREFIX}${randomBytes(32).toString('base64url')}`
   getDatabase()
     .insert(deviceSignIns)
-    .values({ tokenHash: hashToken(token), userId, kind: 'device' })
+    .values({ tokenHash: hashToken(token), userId, kind, linkId })
     .run()
   return token
 }
@@ -50,6 +55,17 @@ export function deviceSignInUserId(token: string): number | null {
   return row.userId
 }
 
+/** Whether a sign-in is from before the network was encrypted. */
+export function isOldSignIn(token: string): boolean {
+  return (
+    getDatabase()
+      .select({ kind: deviceSignIns.kind })
+      .from(deviceSignIns)
+      .where(eq(deviceSignIns.tokenHash, hashToken(token)))
+      .get()?.kind === 'old'
+  )
+}
+
 /** A device signed out: its own sign-in ends (an old code stays, for others). */
 export function removeDeviceSignIn(token: string): void {
   if (!token.startsWith(PREFIX)) return
@@ -59,18 +75,22 @@ export function removeDeviceSignIn(token: string): void {
     .run()
 }
 
-/** What Settings says of the codes and links from before the encryption. */
-export interface OldSignIns {
-  count: number
-  /** Epoch ms one was last used; null: not since the update. */
-  lastUsedAt: number | null
-}
+/** A device's own sign-in, which goes on as it is. */
+export const isDeviceSignIn = (token: string): boolean =>
+  token.startsWith(PREFIX)
 
-export function describeOldSignIns(): OldSignIns {
+/** The codes from before the encryption, and what devices got for them. */
+const FROM_BEFORE = inArray(deviceSignIns.kind, ['old', 'moved'])
+
+/** How many sign-ins go back to before the encryption, and their last use. */
+export function describeSignInsFromBefore(): {
+  count: number
+  lastUsedAt: number | null
+} {
   const row = getDatabase()
     .select({ count: count(), lastUsedAt: max(deviceSignIns.lastUsedAt) })
     .from(deviceSignIns)
-    .where(eq(deviceSignIns.kind, 'old'))
+    .where(FROM_BEFORE)
     .get()
   return {
     count: row?.count ?? 0,
@@ -78,9 +98,20 @@ export function describeOldSignIns(): OldSignIns {
   }
 }
 
-/** The codes and links from before the encryption sign nobody in any more. */
-export function removeOldSignIns(): void {
-  getDatabase().delete(deviceSignIns).where(eq(deviceSignIns.kind, 'old')).run()
+/**
+ * Nobody is signed in by a code from before the encryption any more, nor by
+ * what a device got for one: whoever copied it could have done the same.
+ */
+export function removeSignInsFromBefore(): void {
+  getDatabase().delete(deviceSignIns).where(FROM_BEFORE).run()
+}
+
+/** Access links were deleted: the devices they signed in are out. */
+export function removeSignInsOfLinks(linkIds: string[]): void {
+  getDatabase()
+    .delete(deviceSignIns)
+    .where(inArray(deviceSignIns.linkId, linkIds))
+    .run()
 }
 
 /** A user's code was made anew: every device signed in with the last one is out. */

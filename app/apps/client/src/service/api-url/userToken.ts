@@ -12,6 +12,19 @@ export const USER_AUTH_STORAGE_KEY = 'church-hub-user-auth'
 const SESSION_IN_MEMORY = import.meta.env.VITE_PUBLIC_APP === '1'
 let sessionToken: string | null = null
 
+const storedListeners = new Set<(token: string | null) => void>()
+
+/** Calls `listener` each time this window signs in (its token) or out (null). */
+export function onUserTokenStored(
+  listener: (token: string | null) => void,
+): void {
+  storedListeners.add(listener)
+}
+
+const tellStored = (token: string | null) => {
+  for (const listener of storedListeners) listener(token)
+}
+
 /**
  * Gets the stored user auth token from localStorage
  */
@@ -32,6 +45,7 @@ export function getStoredUserToken(): string | null {
  * macOS WKWebView over http://localhost).
  */
 export function setStoredUserToken(token: string): void {
+  tellStored(token)
   if (SESSION_IN_MEMORY) {
     sessionToken = token
     // Stored by a web app before T-175.
@@ -52,6 +66,7 @@ export function setStoredUserToken(token: string): void {
  */
 export function clearStoredUserToken(): void {
   sessionToken = null
+  tellStored(null)
   if (typeof window === 'undefined') return
   try {
     localStorage.removeItem(USER_AUTH_STORAGE_KEY)

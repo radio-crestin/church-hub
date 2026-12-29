@@ -2,8 +2,8 @@ import type { RequestContext } from '../../middleware/types'
 import { getScenes } from '../../service/livestream/obs/scenes'
 import type { OBSScene } from '../../service/livestream/types'
 import { isScreenShareActive } from '../../service/screen-share'
-import { getSlideTemplate } from '../../service/slide-templates/getSlideTemplates'
 import {
+  getStreamTemplate,
   isOnStream,
   listStreamScreens,
   readStreamView,
@@ -89,7 +89,7 @@ export async function streamScreenDoor(
   // Nobody is signed in here, whoever was before (the page asks).
   if (pathname === '/api/auth/me') return Response.json({ data: null })
   const templateId = pathname.match(TEMPLATE)?.[1]
-  if (templateId) return answer(getSlideTemplate(Number(templateId)))
+  if (templateId) return answer(getStreamTemplate(Number(templateId)))
   if (NEXT_VERSE.test(pathname))
     return streamShowsNext(screens) ? 'serve' : null
   const mediaId = pathname.match(MEDIA)?.[1]

@@ -8,6 +8,7 @@ import type { SocketCredentials } from './socketAuth'
 import {
   closeStreamSocket,
   openStreamSocket,
+  sendSceneOfStream,
   sendStreamView,
   sendToStreamScreens,
   streamSocketMessage,
@@ -1232,11 +1233,8 @@ export function broadcastOBSCurrentScene(sceneName: string) {
   }
   const message = JSON.stringify(update)
   sendToStreamScreens(() => update)
-  // A stream screen knows the scene on now alone: it asks for the new one.
-  sendToStreamScreens(() => ({
-    type: 'obs_scenes_changed',
-    payload: { updatedAt: Date.now() },
-  }))
+  // A stream screen knows only the scene on now, and the look it has in it.
+  sendSceneOfStream()
 
   wsLogger.debug(`Broadcasting OBS current scene to ${clients.size} clients`)
 

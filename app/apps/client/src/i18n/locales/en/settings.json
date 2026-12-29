@@ -815,7 +815,27 @@
       },
       "account": "Account",
       "noAccounts": "There’s no account to use on this phone yet.",
-      "createAccount": "Add one in Users"
+      "createAccount": "Add one in Users",
+      "code": {
+        "anywhere": "This code opens Church Hub encrypted, on the church Wi-Fi and anywhere else.",
+        "network": "This code works only on the church Wi-Fi, with or without internet, and changes every few minutes. The browser writes “Not secure” by the address, but what the device sends is encrypted. It doesn’t open terminals.",
+        "off": "“Access from anywhere” is off.",
+        "offline": "This computer has no internet right now.",
+        "useNetwork": "No internet on the phone? Show the church Wi-Fi code",
+        "useAnywhere": "Show the code that works anywhere"
+      },
+      "oldCodes": {
+        "title": "Codes from before encryption",
+        "description": "Codes, links, and sign-ins made before Church Hub encrypted the church Wi-Fi still work, but someone on it may have copied them. Stop them once every phone and screen has been opened since the update.",
+        "lastUsed": "Last used on {{date}}.",
+        "notUsed": "None has been used since the update.",
+        "stop": "Stop old codes",
+        "confirmTitle": "Stop old codes?",
+        "confirm": "Phones and screens that haven’t been opened since the update will need a new code. The others stay signed in.",
+        "stopped": "Old codes stopped",
+        "failed": "The old codes couldn’t be stopped. Try again."
+      },
+      "newCodeNote": "To manage people and codes from this device, open Church Hub here with a new code from the church computer: Settings › Phones."
     },
     "apiUrl": {
       "title": "Server connection",

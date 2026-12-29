@@ -1,30 +1,22 @@
-import type { RequestContext } from '../middleware'
 import { contextForUserToken } from '../middleware/auth'
-import { createDeviceSignIn } from '../service/device-sign-ins'
 import { finishMove, startMove } from '../service/device-sign-ins/movedSignIns'
-import { directCodeUserId } from '../service/direct-link/directCodes'
-import { getUserById } from '../service/users'
+import { tradeSignIn } from '../service/device-sign-ins/tradeSignIn'
 
 const FINISH = /^\/api\/auth\/moves\/([\w-]+)$/
 
 const refused = () =>
   Response.json({ error: 'This sign-in no longer works' }, { status: 401 })
 
-const signedIn = (context: RequestContext, token: string) =>
-  Response.json({
-    data: {
-      token,
-      name: context.userId ? (getUserById(context.userId)?.name ?? null) : null,
-    },
-  })
+const answer = (token: string | null, name: string | null) =>
+  Response.json({ data: { token, name } })
 
-/** The sign-in a device keeps from now on, for one it had: null, it is no longer one. */
-async function renew(token: string): Promise<Response> {
-  const context = await contextForUserToken(token)
-  if (!context) return refused()
+/** The sign-in a device keeps for the one its browser kept as a cookie. */
+async function keepInstead(token: string): Promise<Response> {
+  const traded = await tradeSignIn(token)
+  if (traded) return answer(traded.keep(), traded.userName)
   // A screen's link ends by itself within a day: it goes on as it is.
-  if (context.screenLink || !context.userId) return signedIn(context, token)
-  return signedIn(context, createDeviceSignIn(context.userId))
+  const context = await contextForUserToken(token)
+  return context?.screenLink ? answer(token, null) : refused()
 }
 
 /**
@@ -47,19 +39,18 @@ export async function handleAuthMoveRoutes(
   const code = url.pathname.match(FINISH)?.[1]
   if (code) {
     const token = finishMove(code)
-    return token ? renew(token) : refused()
+    return token ? keepInstead(token) : refused()
   }
   if (url.pathname !== '/api/auth/link-sign-in') return null
   const body = (await req.json().catch(() => null)) as {
     token?: unknown
     confirmed?: unknown
   } | null
-  if (typeof body?.token !== 'string') return refused()
-  const userId =
-    directCodeUserId(body.token) ??
-    (await contextForUserToken(body.token))?.userId
-  if (!userId) return refused()
-  const token = body.confirmed === true ? createDeviceSignIn(userId) : null
-  const name = getUserById(userId)?.name ?? null
-  return Response.json({ data: { token, name } })
+  const traded =
+    typeof body?.token === 'string' ? await tradeSignIn(body.token) : null
+  if (!traded) return refused()
+  return answer(
+    body?.confirmed === true ? traded.keep() : null,
+    traded.userName,
+  )
 }

@@ -1,26 +1,31 @@
-import { combinedAuthMiddleware } from '../middleware/auth'
+import { combinedAuthMiddleware, requestUserToken } from '../middleware/auth'
 import { mayActAs } from '../middleware/mayActAs'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
+import { isOldSignIn } from '../service/device-sign-ins'
 import {
   describeOldSignIns,
   removeOldSignIns,
-} from '../service/device-sign-ins'
+} from '../service/device-sign-ins/oldSignIns'
 import { describeDirectLink } from '../service/direct-link'
 import { makeDirectCode } from '../service/direct-link/directCodes'
 import { turnOnLanAccess } from '../service/lan-access'
 
 /**
  * GET /api/direct-link, for a request that came encrypted or from this
- * computer: { data: { needed: false, link } }. `link` is how a signed-in
- * device calls this computer on the church network without the relay, to
- * keep for a day with no internet; null when nobody is signed in.
+ * computer: { data: { needed: false, link, renew } }. `link` is how a
+ * signed-in device calls this computer on the church network without the
+ * relay, to keep for a day with no internet; null when nobody is signed in.
+ * `renew`: its sign-in is from before the network was encrypted, and it can
+ * have one of its own instead (POST /api/auth/link-sign-in).
  */
 export async function handleDirectLinkRoute(req: Request): Promise<Response> {
   const { context } = await combinedAuthMiddleware(req)
   const link = context?.userId ? await describeDirectLink() : null
+  const token = requestUserToken(req)
+  const renew = context?.openSignIn === true && !!token && isOldSignIn(token)
   return Response.json(
-    { data: { needed: false, link } },
+    { data: { needed: false, link, renew } },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }

@@ -24,6 +24,10 @@ import {
 } from './features/public-app/service/churchPage'
 import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
+import {
+  isComputerPage,
+  isPairPage,
+} from './features/public-app/service/pairedComputer'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
 import {
@@ -205,8 +209,17 @@ async function showVideoPage(address: VideoPageAddress): Promise<void> {
   return renderPage(videoPage(address), addVideoTexts)
 }
 
+/** A church computer's code (`/pair`), or one this browser was paired with. */
+async function showPairedComputer(): Promise<void> {
+  const { startPairedComputer } = await import(
+    './features/public-app/service/startPairedComputer'
+  )
+  return startPairedComputer()
+}
+
 void (async () => {
   if (isDemoPage()) return startDemoPage()
+  if (isPairPage() || isComputerPage()) return showPairedComputer()
   const video = videoPageAddress(new URL(window.location.href))
   if (video) return showVideoPage(video)
   // A shared screen's link (T-3028): that screen live, nothing else.

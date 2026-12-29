@@ -3,7 +3,7 @@ import type { ServerWebSocket } from 'bun'
 import type { WebSocketData } from './index'
 import { sendToClient } from './sendToClient'
 import type { PresentationState } from '../service/presentation/types'
-import { readStreamView } from '../service/stream-screens'
+import { listStreamScreens, readStreamView } from '../service/stream-screens'
 
 /**
  * The livestream screens OBS draws from another computer with no encryption
@@ -65,3 +65,19 @@ export function sendToStreamScreens(write: () => { type: string } | null) {
 /** What the livestream shows changed. */
 export const sendStreamView = (state: PresentationState) =>
   sendToStreamScreens(() => presentationMessage(state))
+
+/** The OBS scene changed: the screens ask for it, and for their look in it. */
+export function sendSceneOfStream() {
+  const updatedAt = Date.now()
+  sendToStreamScreens(() => ({
+    type: 'obs_scenes_changed',
+    payload: { updatedAt },
+  }))
+  if (streamSockets.size === 0) return
+  for (const { id } of listStreamScreens()) {
+    sendToStreamScreens(() => ({
+      type: 'screen_config_updated',
+      payload: { screenId: id, updatedAt },
+    }))
+  }
+}

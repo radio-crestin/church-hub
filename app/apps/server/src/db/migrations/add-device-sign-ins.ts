@@ -7,6 +7,7 @@ export function addDeviceSignIns(db: Database): void {
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       kind TEXT NOT NULL,
+      link_id TEXT,
       created_at INTEGER NOT NULL DEFAULT (unixepoch()),
       last_used_at INTEGER
     )

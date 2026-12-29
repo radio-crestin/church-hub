@@ -15,7 +15,13 @@ export const deviceSignIns = sqliteTable(
     userId: integer('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['old', 'device'] }).notNull(),
+    /**
+     * `old`: a code from before the network was encrypted; `moved`: what a
+     * device got for one; `device`: any other sign-in of a device's own.
+     */
+    kind: text('kind', { enum: ['old', 'moved', 'device'] }).notNull(),
+    /** The access link it came from: it ends with it. */
+    linkId: text('link_id'),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),

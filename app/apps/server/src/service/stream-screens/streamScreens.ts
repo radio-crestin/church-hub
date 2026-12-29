@@ -1,4 +1,5 @@
 import { streamView } from './streamView'
+import { obsConnection } from '../livestream/obs/websocket-client'
 import {
   getAllScreens,
   getPresentationState,
@@ -6,7 +7,18 @@ import {
   type PresentationState,
   type ScreenWithConfigs,
 } from '../presentation'
-import { getSlideTemplates } from '../slide-templates/getSlideTemplates'
+import { getSlideTemplate } from '../slide-templates/getSlideTemplates'
+import type { SlideTemplate } from '../slide-templates/types'
+
+/** A screen as it draws now: of the OBS scenes with a look of their own, the one that is on. */
+function asDrawnNow(screen: ScreenWithConfigs): ScreenWithConfigs {
+  const scene = obsConnection.getCurrentScene()
+  const template = scene ? screen.sceneTemplates[scene] : undefined
+  return {
+    ...screen,
+    sceneTemplates: scene && template ? { [scene]: template } : {},
+  }
+}
 
 /**
  * The livestream screens, the only ones OBS may draw with no encryption: what
@@ -17,6 +29,7 @@ export function listStreamScreens(): ScreenWithConfigs[] {
     .filter(({ type }) => type === 'livestream')
     .map(({ id }) => getScreenWithConfigs(id))
     .filter((screen): screen is ScreenWithConfigs => screen !== null)
+    .map(asDrawnNow)
 }
 
 /** Whether a livestream screen shows the next slide beside the one up now. */
@@ -34,11 +47,31 @@ export function readStreamView(
   })
 }
 
-/** Whether a gallery file is drawn on the livestream: its words, its look or a slide template. */
+/** The templates the livestream is drawn with now: its screens', and what is shown brings. */
+function streamTemplateIds(): Set<number> {
+  const ids = listStreamScreens().flatMap((screen) => [
+    screen.templateId,
+    ...Object.values(screen.sceneTemplates),
+  ])
+  const shown = JSON.stringify(readStreamView().temporaryContent)
+  for (const [, id] of shown.matchAll(/"templateId":(\d+)/g)) {
+    ids.push(Number(id))
+  }
+  return new Set(ids)
+}
+
+/** A template the livestream is drawn with, without its name; null for any other. */
+export function getStreamTemplate(id: number): SlideTemplate | null {
+  if (!streamTemplateIds().has(id)) return null
+  const template = getSlideTemplate(id)
+  return template && { ...template, name: '', scheduleId: null }
+}
+
+/** Whether a gallery file is drawn on the livestream: what is shown, or its look. */
 export function isOnStream(mediaId: string): boolean {
   return JSON.stringify([
     readStreamView(),
     listStreamScreens(),
-    getSlideTemplates(),
-  ]).includes(mediaId)
+    [...streamTemplateIds()].map(getSlideTemplate),
+  ]).includes(JSON.stringify(mediaId).slice(1, -1))
 }

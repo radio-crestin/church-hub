@@ -5,7 +5,7 @@ import { getStoredUserToken, setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { askDoor } from './askDoor'
 import { isOpenStreamScreen } from './isOpenStreamScreen'
-import { keepDirectLink } from './keepDirectLink'
+import { keepTunnelOpen } from './keepTunnelOpen'
 import { moveCookieSignIn } from './moveCookieSignIn'
 import { openDirectTunnel } from './openDirectTunnel'
 import { setOpenPage } from './openPage'
@@ -61,6 +61,13 @@ async function reachThroughLink(first: DirectLink): Promise<Tunnel> {
   }
 }
 
+/** A new link in place of one that closed: the computer says how, afresh. */
+async function openAgain(): Promise<Tunnel> {
+  const { link } = await askDoor()
+  if (!link) throw new Error('The computer gave no way to call it')
+  return openDirectTunnel(link)
+}
+
 /** Lets go of a sign-in kept as a cookie, which a livestream screen has no use for. */
 async function dropCookie(link: DirectLink): Promise<void> {
   const tunnel = await openDirectTunnel(link)
@@ -87,7 +94,7 @@ export async function comeThroughDirectLink(): Promise<boolean> {
   }
   setOpenPage()
   const tunnel = await reachThroughLink(link)
-  keepDirectLink(tunnel)
+  keepTunnelOpen(tunnel, window.location.origin, openAgain)
   const linkToken = signInLinkToken()
   if (linkToken) return openSignInLink(tunnel, linkToken)
   if (!getStoredUserToken()) {

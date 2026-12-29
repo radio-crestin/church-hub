@@ -821,7 +821,27 @@
       },
       "account": "Cont",
       "noAccounts": "Încă nu ai niciun cont pe care să-l poți folosi pe telefon.",
-      "createAccount": "Adaugă unul la Utilizatori"
+      "createAccount": "Adaugă unul la Utilizatori",
+      "code": {
+        "anywhere": "Codul deschide Church Hub criptat, pe Wi-Fi-ul bisericii și de oriunde.",
+        "network": "Codul merge doar pe Wi-Fi-ul bisericii, cu sau fără internet, și se schimbă la câteva minute. Browserul scrie „Nesecurizat” lângă adresă, dar ce trimite dispozitivul este criptat. Nu deschide terminale.",
+        "off": "„Acces de oriunde” e oprit.",
+        "offline": "Calculatorul nu are internet acum.",
+        "useNetwork": "Telefonul nu are internet? Arată codul pentru Wi-Fi-ul bisericii",
+        "useAnywhere": "Arată codul care merge de oriunde"
+      },
+      "oldCodes": {
+        "title": "Coduri dinainte de criptare",
+        "description": "Codurile, linkurile și conectările făcute înainte ca Church Hub să cripteze Wi-Fi-ul bisericii încă merg, dar cineva din rețea le poate fi copiat. Oprește-le după ce fiecare telefon și ecran a fost deschis o dată de la actualizare.",
+        "lastUsed": "Ultima folosire: {{date}}.",
+        "notUsed": "Niciunul nu a fost folosit de la actualizare.",
+        "stop": "Oprește codurile vechi",
+        "confirmTitle": "Oprești codurile vechi?",
+        "confirm": "Telefoanele și ecranele care nu au fost deschise de la actualizare vor avea nevoie de un cod nou. Celelalte rămân conectate.",
+        "stopped": "Codurile vechi au fost oprite",
+        "failed": "Codurile vechi nu au putut fi oprite. Încearcă din nou."
+      },
+      "newCodeNote": "Ca să administrezi persoane și coduri de pe acest dispozitiv, deschide Church Hub aici cu un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "apiUrl": {
       "title": "Conexiune la server",

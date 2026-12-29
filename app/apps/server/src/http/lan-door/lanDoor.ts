@@ -2,6 +2,7 @@ import { isPlainRequest } from './isPlainRequest'
 import { streamScreenDoor } from './streamScreenDoor'
 import { buildUserAuthCookie, requestUserToken } from '../../middleware/auth'
 import { refuseUntrustedRequest } from '../../middleware/origins'
+import { burnReadSignIn } from '../../service/device-sign-ins/burnReadSignIn'
 import { bringToMove } from '../../service/device-sign-ins/movedSignIns'
 import { describeDirectLink } from '../../service/direct-link'
 import type { FetchServer } from '../fetchServer'
@@ -41,6 +42,18 @@ function takeCookie(req: Request, code: string): Response {
   return new Response(null, { status: 204, headers })
 }
 
+/** Every sign-in a request carries: its cookie or header, its address. */
+async function burnWhatWasRead(req: Request, url: URL): Promise<void> {
+  const inPath = url.pathname.match(USER_LINK)?.[1]
+  const tokens = [
+    requestUserToken(req),
+    req.headers.get('X-User-Auth'),
+    url.searchParams.get('token'),
+    inPath && decodeURIComponent(inPath),
+  ]
+  for (const token of new Set(tokens)) if (token) await burnReadSignIn(token)
+}
+
 /**
  * How far a request may go: `in` as any other, `file` to the app's own files
  * only, `stream` as a livestream screen, or the door's answer.
@@ -63,6 +76,7 @@ export async function lanDoor(
   const untrusted = refuseUntrustedRequest(req)
   if (untrusted) return untrusted
 
+  await burnWhatWasRead(req, url)
   const { pathname } = url
   const reads = req.method === 'GET' || req.method === 'HEAD'
   if (reads && pathname === '/api/direct-link') {

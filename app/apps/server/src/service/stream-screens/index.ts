@@ -1,4 +1,5 @@
 export {
+  getStreamTemplate,
   isOnStream,
   listStreamScreens,
   readStreamView,

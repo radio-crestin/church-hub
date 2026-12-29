@@ -1,10 +1,8 @@
 export {
   createDeviceSignIn,
-  describeOldSignIns,
   deviceSignInUserId,
-  type OldSignIns,
+  isOldSignIn,
   removeDeviceSignIn,
-  removeOldSignIns,
   removeUserSignIns,
 } from './deviceSignIns'
 export { renewOpenSignIns, signInsRenewedAt } from './renewOpenSignIns'

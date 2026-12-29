@@ -2,11 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  RemoteAccessSwitch,
-  remotePairingFragment,
-  useRemoteAccessByDefault,
-} from '~/features/remote-access'
+import { NewCodeNote, OldCodesRow } from '~/features/direct-link'
+import { RemoteAccessSwitch, useRemoteAccess } from '~/features/remote-access'
 import {
   AddUserButton,
   AdministratorInviteConfirm,
@@ -29,7 +26,7 @@ export function ConnectPhone() {
   const { t } = useTranslation('settings')
   const { userId } = usePermissions()
   const { data: users = [], isLoading } = useUsers()
-  const { remoteAccess } = useRemoteAccessByDefault()
+  const { remoteAccess } = useRemoteAccess()
   const accounts = users.filter((user) => user.isActive)
   const [chosenId, setChosenId] = useState<number | null>(null)
   const [askingFor, setAskingFor] = useState<UserWithPermissions>()
@@ -52,8 +49,11 @@ export function ConnectPhone() {
 
   return (
     <div className="flex flex-col gap-5">
+      <NewCodeNote />
       <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-body">
-        <li>{t('sections.phones.steps.wifi')}</li>
+        {remoteAccess?.enabled === false && (
+          <li>{t('sections.phones.steps.wifi')}</li>
+        )}
         <li>{t('sections.phones.steps.account')}</li>
         <li>{t('sections.phones.steps.scan')}</li>
       </ol>
@@ -88,9 +88,6 @@ export function ConnectPhone() {
               key={account.id}
               token={account.token}
               userId={account.id}
-              fragment={
-                remoteAccess?.enabled ? remotePairingFragment(remoteAccess) : ''
-              }
             />
           </div>
           {askingFor && (
@@ -115,6 +112,7 @@ export function ConnectPhone() {
           </Link>
         </p>
       )}
+      <OldCodesRow />
     </div>
   )
 }

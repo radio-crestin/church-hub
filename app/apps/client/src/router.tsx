@@ -13,6 +13,10 @@ import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
 import { comeThroughDirectLink } from './features/direct-link'
+import {
+  isPairingLink,
+  openPairingLink,
+} from './features/direct-link/service/openPairingLink'
 import { keepSearchBehind } from './features/history-navigation/service/keepSearchBehind'
 import { followPageTrail } from './features/history-navigation/service/pageTrail'
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
@@ -480,7 +484,8 @@ function goToAppAddress(address: string): void {
     !needsApiUrlConfiguration() &&
     !isPhoneDemo() &&
     !isStandalonePage(window.location.pathname) &&
-    !isStandalonePage(pathname)
+    !isStandalonePage(pathname) &&
+    !isPairingLink(pathname)
   if (inPlace) void router.navigate({ href: address })
   else startAppOn(address)
 }
@@ -513,6 +518,7 @@ async function runPhoneApp(): Promise<void> {
     // An invite's chat keys: this page's address had none until now.
     takeChatKeysOfPage()
   }
+  if (isPairingLink()) return openPairingLink()
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
 }
