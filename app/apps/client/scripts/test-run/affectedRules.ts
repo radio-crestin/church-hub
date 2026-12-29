@@ -250,7 +250,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/src\/service\/mixing\/(family\/|console\/|routing\/(wing\/|readRouting|usbSend))/,
-    specs: /^mixing-(wing|families-unchanged|moved-while-read|network-drop|reading)/,
+    specs:
+      /^mixing-(wing|families-unchanged|moved-while-read|network-drop|reading)/,
   },
   // How agents hear and measure the mixer: on the server and in the audio process.
   {
