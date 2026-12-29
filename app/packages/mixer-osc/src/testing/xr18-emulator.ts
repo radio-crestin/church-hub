@@ -112,7 +112,7 @@ const SOLO_MUTE_FIELD = 8;
 
 /** `model`: the X Air it says it is (/info): XR18 unless an XR12 or XR16 is tried (their recorder, their outs). */
 export async function startXr18Emulator(
-  options: { ip?: string; port?: number; scenePath?: string; model?: 'XR12' | 'XR16' | 'XR18' } = {},
+  options: { ip?: string; port?: number; scenePath?: string; model?: 'XR12' | 'XR16' | 'XR18'; channels?: number } = {},
 ): Promise<Xr18Emulator> {
   const ip = options.ip ?? '127.0.0.1';
   const model = options.model ?? 'XR18';
@@ -203,6 +203,8 @@ export async function startXr18Emulator(
       }
       if (address === '/node') {
         const path = String(args[0] ?? '').replace(/^\//, '');
+        // A channel it doesn't have: no answer, as a small X Air.
+        if (Number(/^ch\/(\d\d)/.exec(path)?.[1]) > (options.channels ?? 16)) return;
         void mixer.nodesBurst([path]).then(async (lines) => {
           const line = lines.get('/' + path);
           if (emulator?.onRead) await emulator.onRead(path);

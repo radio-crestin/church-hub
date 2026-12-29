@@ -14,23 +14,20 @@ export type ConsoleValues = Map<string, string | number>
 
 /**
  * Reads every strip's desk values (name, colour, mute, fader, pan, DCAs) in
- * one scene read of their nodes. Every WING has all its strips, so one that
- * didn't answer means its network failed: the read throws, to be made again.
- * A small X Air never answers for the channels it lacks.
+ * one read of their nodes: a strip without values isn't on this console.
+ * `isWhole`: the network never dropped meanwhile. Throws when the console stopped
+ * answering.
  */
 export async function readStripValues(
   driver: ConsoleDriver,
   kind: ConsoleKind,
-): Promise<ConsoleValues> {
-  const strips = stripDefs(kind).map((strip) =>
-    Object.values(stripAddresses(strip)),
+): Promise<{ values: ConsoleValues; isWhole: boolean }> {
+  const located = locate(
+    kind,
+    stripDefs(kind).flatMap((strip) => Object.values(stripAddresses(strip))),
   )
-  const values = await readConsoleValues(driver, kind, strips.flat())
-  const unread = strips.filter((own) => !own.some((at) => values.has(at)))
-  if (unread.length > 0 && mixerFamily(kind) === 'wing') {
-    throw new Error(`${unread.length} strips did not answer`)
-  }
-  return values
+  const { lines, isWhole } = await driver.readNodes(nodesOf(located))
+  return { values: valuesIn(lines, located), isWhole }
 }
 
 /** Reads these parameters in one scene read of the nodes that hold them; the ones the console has no node for are left out. */
@@ -39,14 +36,29 @@ export async function readConsoleValues(
   kind: ConsoleKind,
   addresses: string[],
 ): Promise<ConsoleValues> {
+  const located = locate(kind, addresses)
+  return valuesIn(await driver.getSnapshotScnNodes(nodesOf(located)), located)
+}
+
+/** Where a console keeps these parameters, but for the ones it has no node for. */
+function locate(kind: ConsoleKind, addresses: string[]) {
   const schema = getSceneSchema(mixerFamily(kind))
-  const located = addresses.flatMap((address) => {
+  return addresses.flatMap((address) => {
     const at = schema.locate(address)
     const meta = schema.meta(address)
     return at && meta ? [{ address, meta, ...at }] : []
   })
-  const nodes = [...new Set(located.map((field) => field.node))]
-  const scene = parseScene(await driver.getSnapshotScnNodes(nodes))
+}
+
+const nodesOf = (located: ReturnType<typeof locate>) => [
+  ...new Set(located.map((field) => field.node)),
+]
+
+function valuesIn(
+  lines: string[],
+  located: ReturnType<typeof locate>,
+): ConsoleValues {
+  const scene = parseScene(lines)
   const values: ConsoleValues = new Map()
   for (const { address, meta, node, index } of located) {
     const token = scene.get(node)?.[index]

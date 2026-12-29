@@ -18,7 +18,7 @@ Several consoles can be saved (Settings › Mixing › Devices, `consoles/`, app
 
 ## State model (`types.ts`)
 
-- `MixingStatus`: `state` (`disconnected` · `connecting` · `connected` · `reconnecting`), `console` (kind, host, port, and once it answered: model, name, firmware), `traits` (what it has), `error` (`no_answer` · `connect_failed`).
+- `MixingStatus`: `state` (`disconnected` · `connecting` · `reading` · `connected` · `reconnecting`), `console` (kind, host, port, and once it answered: model, name, firmware), `traits` (what it has), `error` (`no_answer` · `connect_failed`).
 - `MixState`: the desk: `channels`, `returns` (aux in and FX returns), `buses`, `fxSends`, `matrices`, `extraMains` (a WING's Main 2-4), `dcas`, `main`, each a `MixStrip`: `id` (the console's path), `kind`, `number`, `name`, `color`, `on` (false is muted), `level` (fader dB, -90 is -∞), `pan` (-100…100, null where the strip has none), `dcas` (the DCA numbers it is in).
 - Everything else (EQ, dynamics, gate, insert, sends, preamp, effects) is read per block: `readTargetParams(target)` lists a block's parameters with their type, unit and value now.
 
@@ -178,7 +178,7 @@ Church Hub mixes on two kinds of mixer, and every change, proposal and tool resu
 
 ## Connection
 
-A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (writes refused, 409), and the next answer reads every strip again before `connected`: nothing queued while away is replayed. A console that never answered at connect stays `reconnecting` until disconnected.
+A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (writes refused, 409), and the next answer reads every strip again (`reading`) before `connected`: nothing queued while away is replayed. A console that never answered at connect stays `reconnecting` until disconnected. What the read lost on the way is asked for again while the console is heard answering `/info`, which tells a lost answer from a channel the console doesn't have; a read during which the network dropped is made again whole, and a console gone silent, or a third drop, makes it `reconnecting` (`console/readWholeMix.ts`).
 
 ## What the console does by itself
 

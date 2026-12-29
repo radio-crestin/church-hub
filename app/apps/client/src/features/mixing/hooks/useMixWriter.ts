@@ -50,8 +50,9 @@ export function useMixWriter() {
   return useCallback(
     (value: MixValue, end?: boolean) => {
       holdPendingMixValue(value)
-      queryClient.setQueryData<MixState>(MIX_STATE_QUERY_KEY, (state) =>
-        state ? applyToMixState(state, value) : state,
+      queryClient.setQueriesData<MixState>(
+        { queryKey: MIX_STATE_QUERY_KEY },
+        (state) => (state ? applyToMixState(state, value) : state),
       )
       queryClient.setQueryData<MixParamInfo[]>(
         [...MIX_PARAMS_QUERY_KEY, mixTargetKey(value.target)],
