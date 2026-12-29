@@ -72,10 +72,12 @@ async function reach(computer: PairedComputer): Promise<Tunnel> {
 
 /** The computer's network addresses now, for a day with no internet. */
 async function rememberLink(computer: PairedComputer, tunnel: Tunnel) {
-  const { link } = await readLinkNow(tunnel, computer.token)
+  const { token } = computer
+  if (!token) return
+  const { link } = await readLinkNow(tunnel, token)
   // Only ever the computer this browser paired with.
   if (!link || link.fingerprint !== computer.link?.fingerprint) return
-  savePairedComputer({ ...computer, link })
+  savePairedComputer({ ...(computerOfPage() ?? computer), link })
 }
 
 /**
@@ -92,11 +94,11 @@ export async function startPairedComputer(): Promise<void> {
   const app = loadApp()
   const tunnel = await reach(computer)
   setAppRuntime('churchPc')
-  // Signing in as someone else here is this browser's sign-in from then on.
-  onUserTokenStored((token) => {
-    if (token) savePairedComputer({ ...computer, token })
-  })
-  await runApp(app, tunnel, computer.token, (first) =>
+  // Signing out here, or in as someone else, holds the next time it opens.
+  onUserTokenStored((token) =>
+    savePairedComputer({ ...(computerOfPage() ?? computer), token }),
+  )
+  await runApp(app, tunnel, computer.token ?? undefined, (first) =>
     keepTunnelOpen(first, WEB_APP_API_ORIGIN, () =>
       // Read again: its network addresses may be newer by then.
       openComputerTunnel(computerOfPage() ?? computer),

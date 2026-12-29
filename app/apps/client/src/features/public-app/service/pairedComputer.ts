@@ -7,8 +7,8 @@ import type { ComputerWays } from '~/features/direct-link/types'
 export interface PairedComputer extends ComputerWays {
   /** Its place in the address (`/pc/<id>/…`), from its certificate. */
   id: string
-  /** The account the code signed this browser in to. */
-  token: string
+  /** The account this browser is signed in to; null: signed out. */
+  token: string | null
 }
 
 const STORAGE_KEY = 'church-hub-paired-computers'

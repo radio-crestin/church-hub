@@ -2,6 +2,7 @@ import { getServerPort, isMobile, isTauri } from '~/config'
 import { isOpenPage } from '~/features/direct-link'
 import { currentPhoneAccount } from '~/features/phone-accounts/service/currentPhoneAccount'
 import { signOutPhoneAccount } from '~/features/phone-accounts/service/signOutPhoneAccount'
+import { isComputerPage } from '~/features/public-app/service/pairedComputer'
 import {
   clearStoredUserToken,
   forgetComputer,
@@ -205,6 +206,16 @@ export class TooManyAttemptsError extends Error {
 }
 
 /**
+ * The sign-in this page keeps itself, where no cookie of the computer's
+ * reaches it: on the open page one of its own, which never opens a terminal;
+ * on a paired computer's page (the hub's) the account's.
+ */
+function signInKept(): 'page' | 'app' | undefined {
+  if (isOpenPage()) return 'page'
+  return isComputerPage() ? 'app' : undefined
+}
+
+/**
  * Logs in as a local user, establishing the session cookie.
  * Throws when credentials are rejected, or {@link PairingRequiredError} when a
  * pairing code is needed.
@@ -223,13 +234,7 @@ export async function login(
   >('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    // On the open page, a sign-in of its own, which never opens a terminal.
-    body: JSON.stringify({
-      userId,
-      password,
-      ...pairing,
-      ...(isOpenPage() && { keep: 'page' }),
-    }),
+    body: JSON.stringify({ userId, password, ...pairing, keep: signInKept() }),
   })
   // The server returns `{ data, token }` on success and `{ error }` on failure
   // (e.g. 401 for wrong credentials). The shared fetcher does not throw on
@@ -243,8 +248,8 @@ export async function login(
   }
   // Kept where no cookie reaches the server, so subsequent requests (the
   // immediate `refresh()` → /api/auth/me too) sign in with X-User-Auth: the
-  // desktop app's WKWebView can't store it, the direct link carries none.
-  if (response.token && (isDesktopTauri() || isOpenPage())) {
+  // desktop app's WKWebView can't store it, the encrypted link carries none.
+  if (response.token && (isDesktopTauri() || signInKept())) {
     setStoredUserToken(response.token)
   }
   return {
@@ -290,7 +295,7 @@ export async function performLogout(): Promise<void> {
   }
   // Drop the persisted desktop token so the next /api/auth/me is unauthenticated
   // and the gate shows the account picker.
-  if (isDesktopTauri() || isOpenPage()) {
+  if (isDesktopTauri() || signInKept()) {
     clearStoredUserToken()
   }
   // The phone app sends its stored token with every request: it forgets
