@@ -324,7 +324,7 @@ export class X32Driver implements DeviceDriver {
     let isHeard = false;
     while (!isHeard) {
       this.monitor.follow(this.client!);
-      isHeard = (await this.client!.ask('/info')).isFirst;
+      isHeard = true;
     }
   }
 

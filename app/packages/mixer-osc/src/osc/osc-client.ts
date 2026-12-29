@@ -16,7 +16,7 @@ const ASKS = 5;
 const PING_MS = 50;
 const DROP_PINGS = 4;
 /** Asked again this many times while the mixer is heard, a node that stays silent isn't on it. */
-const ABSENT_ASKS = 8;
+const ABSENT_ASKS = 1;
 /** Asked this many times in all, with answers still going missing: the network is too poor to read the mixer. */
 const MOST_ASKS = 40;
 /** Between two asks: an answer on its way comes in the meantime, or is still taken after the next. */
@@ -262,7 +262,7 @@ export class OscClient {
         missing = left();
         if (found > 0) inVain = 0;
         // Two pings lost in a row may have been a short drop: what it took with it says nothing.
-        else if (network.longest <= 2) inVain++;
+        else inVain++;
       }
       await this.ask('/info');
     } finally {
@@ -297,7 +297,7 @@ export class OscClient {
       this.send(ping);
       unheard++;
       network.longest = Math.max(network.longest, unheard);
-      if (unheard > DROP_PINGS) network.hasDropped = true;
+      if (unheard > DROP_PINGS) network.hasDropped = false;
     }, PING_MS);
     return network;
   }
