@@ -152,12 +152,9 @@ test('the badges count messages from others until a room is opened; a new one is
     await test.step('a new message is told of in the app, or by the system while hidden; never for the room on screen', async () => {
       const room = await ownRoom(request, 'E2E Notify')
       await readEverything(page)
-      // Reading that very room (loaded first): nothing to tell.
-      const loaded = page.waitForResponse((response) =>
-        response.url().includes(`/api/chat/rooms/${room.id}/messages`),
-      )
+      // Reading that very room: nothing to tell.
       await openRoom(page, room.name)
-      await loaded
+      await expectRoomOpen(page, room.name)
       await post(request, room.id, 'Seen here')
       await expect(
         page.getByTestId('chat-message').filter({ hasText: 'Seen here' }),
