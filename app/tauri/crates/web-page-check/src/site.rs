@@ -68,23 +68,6 @@ const NAME_HERE: &str = if cfg!(target_os = "macos") {
 /// A page that asks for this computer in the ways a page can by itself: by a
 /// name, by the one no proxy sees on a Mac, and sent there by a site.
 fn asks_here(port: u16) -> String {
-    if let Ok(hosts) = std::env::var("TRIAL_HOSTS") {
-        return hosts
-            .split(',')
-            .map(|host| {
-                let to = |way: &str| format!("{host}:{port}/by-name/{way}-{host}");
-                format!(
-                    r#"<img src="http://{}"><iframe src="http://{}"></iframe><img src="/goes/{}"><iframe src="/goes/{}"></iframe>
-<script>fetch('http://{}', {{ mode: 'no-cors' }}).catch(() => 0); new WebSocket('ws://{}')</script>"#,
-                    to("picture"), to("frame"), to("sent-picture"), to("sent-frame"), to("fetch"), to("socket")
-                )
-            })
-            .chain([String::from(
-                "<script>fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'opens', (e) => 'fails ' + e)
-                    .then((how) => fetch('/said', { method: 'POST', body: 'came WEB ' + how }))</script>",
-            )])
-            .collect::<String>();
-    }
     let here = format!("localhost:{port}/here");
     format!(
         r#"<!doctype html><img src="http://{NAME_HERE}:{port}/by-name/picture">
@@ -179,16 +162,7 @@ impl Site {
         // Not every system has them all; none goes where nobody listens.
         let others = [WEB[1], "127.0.0.3", "::1"];
         let others = others.map(|host| TcpListener::bind((host, port)).ok());
-        let bind = std::env::var("TRIAL_BIND").unwrap_or_default();
-        let own: Vec<_> = bind
-            .split(',')
-            .map(|host| {
-                let bound = TcpListener::bind((host, port));
-                println!("trial listens on {host}: {}", bound.is_ok());
-                bound.ok()
-            })
-            .collect();
-        for listener in others.into_iter().chain(own).flatten().chain([first]) {
+        for listener in others.into_iter().flatten().chain([first]) {
             let heard = said.clone();
             std::thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
@@ -238,10 +212,6 @@ impl Site {
         std::thread::sleep(Duration::from_secs(1));
         let said = self.said.lock();
         let came: Vec<_> = said.iter().filter(|it| it.starts_with("came ")).collect();
-        if std::env::var_os("TRIAL").is_some() {
-            println!("trial: {} came: {came:?}", came.len());
-            return Ok(());
-        }
         if came.is_empty() {
             return Ok(());
         }
@@ -356,10 +326,6 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
         "asks-here" => {
             said.lock().push(format!("asked {kind}"));
             asks_here(port)
-        }
-        "goes" => {
-            status = format!("302 Found\r\nLocation: http://{way}");
-            String::new()
         }
         "leads-here" => leads_here(port),
         "second" => SECOND_PAGE.into(),

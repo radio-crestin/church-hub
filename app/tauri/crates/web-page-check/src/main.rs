@@ -273,7 +273,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
         page.navigate(site.address(&format!("/{path}")).parse().map_err(text)?)
             .map_err(text)?;
         site.hears(&format!("asked {path}"))?;
-        std::thread::sleep(Duration::from_secs(20));
+        std::thread::sleep(Duration::from_secs(2));
         site.lets_nothing_in()?;
         println!("ok: {what} can't reach this computer by a name either");
     }
@@ -323,11 +323,7 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
         page.data_directory(folder.join("web-pages"))
     };
     let proxy = page_proxy::start(site.web()).map_err(text)?;
-    let page = if std::env::var("TRIAL").is_ok_and(|it| it == "without") {
-        page
-    } else {
-        system::through_proxy(window.app_handle(), page, proxy, &[])?
-    };
+    let page = system::through_proxy(window.app_handle(), page, proxy, &[])?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 
