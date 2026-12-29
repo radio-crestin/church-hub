@@ -1,4 +1,3 @@
-import { startWingEmulator } from '@church-hub/mixer-osc/testing'
 import type { APIRequestContext, Page, WebSocketRoute } from '@playwright/test'
 
 import type { VideoScript } from './types'
@@ -11,12 +10,6 @@ const mixing = <T>(api: APIRequestContext, tool: string, data = {}) =>
 /** The demo mixer, with its band; nothing real is touched. */
 const connectDemoMixer = (api: APIRequestContext) =>
   api.post('/api/mixing/connect', { data: { kind: 'practice' } }).then(json)
-
-/** What a church has on its mixer. */
-const CHANNELS = {
-  en: ['Pastor', 'Choir', 'Piano', 'Guitar', 'Bass', 'Violin', 'Drums'],
-  ro: ['Pastor', 'Cor', 'Pian', 'Chitară', 'Bas', 'Vioară', 'Tobe'],
-}
 
 /**
  * The livestream page with YouTube connected, and a start that works: the
@@ -73,8 +66,8 @@ export const videoScript: VideoScript = {
       highlight: 0,
       isPoster: true,
       say: {
-        en: 'Mixer is simpler now. It opens on the faders. Press a channel to see its sound, and find the rest in four tabs.',
-        ro: 'Mixer e mai simplu acum. Vezi direct faderele. Apasă pe un canal ca să vezi reglajele de sunet. Restul îl găsești în patru file.',
+        en: 'Mixer is simpler now. It opens on the faders, and the rest is in four tabs. It works with the Behringer WING mixer too.',
+        ro: 'Acum e mai simplu să folosești Mixer. Vezi direct faderele, iar restul îl găsești în patru file. Merge și cu consola Behringer WING.',
       },
       film: async ({ page, api, hand, start }) => {
         await connectDemoMixer(api)
@@ -94,47 +87,8 @@ export const videoScript: VideoScript = {
       },
     },
     {
-      id: 'wing',
-      highlight: 1,
-      say: {
-        en: 'Church Hub now works with the Behringer WING too. Add it once, then mix from any phone or computer.',
-        ro: 'Church Hub merge acum și cu Behringer WING. Adaugi consola o singură dată, apoi mixezi de pe orice telefon sau calculator.',
-      },
-      film: async ({ page, api, hand, start, language }) => {
-        await json(await api.post('/api/mixing/disconnect'))
-        const wing = await startWingEmulator({ name: 'WING' })
-        const channels = CHANNELS[language]
-        channels.forEach((name, i) => {
-          wing.move(`ch/${i + 1}/name`, name)
-          wing.move(`ch/${i + 1}/fdr`, -4 - ((i * 5) % 12))
-          wing.levels.set(i + 1, -14 - ((i * 7) % 16))
-        })
-        try {
-          await page.goto('/settings/mixing/devices')
-          const add = page.getByTestId('mixers-add')
-          await add.waitFor()
-          await hand.rest(1000)
-          start()
-          await hand.click(add)
-          await hand.click(page.getByTestId('add-mixer-by-address'))
-          const window = page.getByTestId('add-mixer-window')
-          await hand.click(window.locator('input').first())
-          await hand.type(`127.0.0.1:${wing.port}`)
-          await hand.click(window.getByTestId('add-mixer-address-submit'))
-          await window.waitFor({ state: 'hidden' })
-          await hand.rest(600)
-          await hand.click(page.getByTestId('sidebar-link-mixing'))
-          await page.getByTestId('mixing-strip-ch/01').waitFor()
-          await hand.rest(3500)
-        } finally {
-          await json(await api.post('/api/mixing/disconnect'))
-          await wing.close()
-        }
-      },
-    },
-    {
       id: 'automations',
-      highlight: 2,
+      highlight: 1,
       say: {
         en: 'A new page, Automations, shows everything Church Hub does by itself. Turn each one on or off, or make your own.',
         ro: 'Pe noua pagină Automatizări vezi tot ce face Church Hub automat. Poți activa sau dezactiva fiecare automatizare ori poți crea altele.',
@@ -163,7 +117,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'virtual-mixer',
-      highlight: 3,
+      highlight: 2,
       say: {
         en: 'No mixing console? Church Hub can now mix the microphones of this computer, each with its own volume.',
         ro: 'Nu ai consolă? Acum poți mixa în Church Hub microfoanele calculatorului și poți regla volumul fiecăruia în parte.',
@@ -193,7 +147,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'livestream',
-      highlight: 4,
+      highlight: 3,
       say: {
         en: 'The livestream page has one big button to start and stop, and a message with the day, the date and the link, ready to copy.',
         ro: 'Pe pagina Transmisiune live ai un buton mare pentru pornire și oprire, iar mesajul cu ziua, data și linkul e gata de copiat.',
@@ -215,7 +169,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'kept-pages',
-      highlight: 5,
+      highlight: 4,
       say: {
         en: 'Go to another page and come back. It opens at once, just as you left it.',
         ro: 'Treci pe altă pagină și apoi revino. Pagina se deschide imediat, exact cum ai lăsat-o.',
@@ -233,6 +187,43 @@ export const videoScript: VideoScript = {
         await hand.rest(1100)
         await hand.click(page.getByTestId('sidebar-link-songs'))
         await hand.rest(1800)
+      },
+    },
+    {
+      id: 'recordings',
+      highlight: 5,
+      say: {
+        en: 'Play a recording, zoom in, and put a note on any moment. You can pause it from the menu, on every page.',
+        ro: 'Pornește o înregistrare, mărește o porțiune și adaugă o notiță în orice moment vrei. Poți pune înregistrarea pe pauză din meniu, de pe orice pagină.',
+      },
+      film: async ({ page, api, hand, start, language }) => {
+        await connectDemoMixer(api)
+        await mixing(api, 'recording_start', {
+          name: language === 'ro' ? 'Repetiție' : 'Rehearsal',
+          routing: 'keep',
+        })
+        await hand.rest(20_000)
+        const { id } = await mixing<{ id: string }>(api, 'recording_stop')
+        await page.goto(`/mixing?view=recordings&recording=${id}`)
+        const wave = page.getByTestId('mixing-recordings-waveform-1')
+        await wave.waitFor()
+        await hand.rest(1500)
+        start()
+        await hand.click(page.getByTestId('mixing-recordings-play'))
+        await hand.move(wave)
+        for (let press = 0; press < 3; press++) {
+          await page.keyboard.press('+')
+          await hand.rest(350)
+        }
+        await wave.click({ button: 'right' })
+        await hand.click(page.getByTestId('mixing-recordings-note-menu-note'))
+        await hand.type(language === 'ro' ? 'Începe refrenul' : 'Chorus starts')
+        await page.keyboard.press('Enter')
+        await hand.rest(700)
+        await hand.click(page.getByTestId('sidebar-link-songs'))
+        await hand.click(page.getByTestId('sidebar-recording-play-pause'))
+        await hand.rest(1500)
+        await mixing(api, 'playback_stop')
       },
     },
   ],
