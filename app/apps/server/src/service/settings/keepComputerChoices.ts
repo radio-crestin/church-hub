@@ -4,13 +4,15 @@ import type { Database } from 'bun:sqlite'
  * What an administrator chose for this computer itself: whether other
  * devices reach its terminals, whether agents install Python and Rust, what
  * agents may do without asking, whether and where clips of sound go to
- * be heard. Each has its own route, with its own check.
+ * be heard, whether effects may be plug-ins (with their folders and the sound
+ * card they play through). Each has its own route, with its own check.
  */
 const COMPUTER_CHOICES = [
   'mixing_terminals',
   'mixing_analysis',
   'mixing_agent_permissions',
   'mixing_hearing',
+  'mixing_hostfx',
 ]
 
 /**

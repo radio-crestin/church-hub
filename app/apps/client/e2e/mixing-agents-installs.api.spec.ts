@@ -110,7 +110,7 @@ test('never touched: it is on, starting downloads nothing, and an agent installs
   }
 })
 
-test('a backup from before an administrator turned them off turns nothing on again: installs, other devices, hearing, commands', async () => {
+test('a backup from before an administrator turned them off turns nothing on again: installs, other devices, hearing, commands, plug-ins', async () => {
   const admin = await server.adminRequest()
   const folder = join(server.dataDir, 'backups')
   mkdirSync(folder)
@@ -118,6 +118,7 @@ test('a backup from before an administrator turned them off turns nothing on aga
     data: { localBackupPath: folder },
   })
   expect(saved.ok(), await saved.text()).toBe(true)
+  await call(admin, 'host_fx_settings', { pluginsAllowed: true })
   const made = await admin.post('/api/backup/local/now')
   expect(made.ok(), await made.text()).toBe(true)
   await expect
@@ -127,6 +128,7 @@ test('a backup from before an administrator turned them off turns nothing on aga
 
   await call(admin, 'app_python_settings', { allowed: false })
   await call(admin, 'app_hearing_settings', { allowed: false })
+  await call(admin, 'host_fx_settings', { pluginsAllowed: false })
   const never = await admin.put('/api/mixing/agents/permissions', {
     data: { claudeCode: 'off', codex: 'off' },
   })
@@ -155,6 +157,11 @@ test('a backup from before an administrator turned them off turns nothing on aga
     'app_hearing_settings',
   )
   expect(hearing.allowed).toBe(false)
+  const effects = await call<{ pluginsAllowed: boolean }>(
+    admin,
+    'host_fx_settings',
+  )
+  expect(effects.pluginsAllowed).toBe(false)
   const modes = await admin.get('/api/mixing/agents/permissions')
   expect((await modes.json()).data).toMatchObject({
     claudeCode: 'off',
