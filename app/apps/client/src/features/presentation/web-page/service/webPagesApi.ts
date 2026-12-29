@@ -1,11 +1,11 @@
 import { fetcher, fetchJsonWithStatus } from '~/utils/fetcher'
-import type { OpenWebPage, WebPageRefusal, WebPages } from '../types'
+import type { OpenWebPage, WebPageError, WebPages } from '../types'
 
 const PATH = '/api/web-pages'
 
 /** The server didn't open a page, and why. */
 export class WebPageRefusedError extends Error {
-  constructor(readonly reason: WebPageRefusal) {
+  constructor(readonly reason: WebPageError) {
     super(`Web page refused: ${reason}`)
   }
 }
@@ -24,7 +24,7 @@ async function post(path: string, body: object): Promise<OpenWebPage | null> {
     body: JSON.stringify(body),
   })
   if (status === 422 || status === 409) {
-    throw new WebPageRefusedError(answer.error as WebPageRefusal)
+    throw new WebPageRefusedError(answer.error as WebPageError)
   }
   if (status !== 200) {
     throw new Error(answer.error ?? `Web page request failed (${status})`)

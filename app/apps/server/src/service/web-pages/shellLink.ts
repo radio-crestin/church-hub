@@ -16,6 +16,7 @@ const logger = createLogger('web-pages')
 type Socket = ServerWebSocket<WebSocketData>
 
 interface ShellListener {
+  onLinked: () => void
   onReport: (report: ShellReport) => void
   /** The app went away, and its pages with it. */
   onGone: () => void
@@ -48,6 +49,7 @@ export function openShellSocket(socket: Socket) {
   shell?.close(1000, 'replaced')
   shell = socket
   logger.info('The desktop app can show web pages')
+  listener?.onLinked()
 }
 
 export function closeShellSocket(socket: Socket) {

@@ -415,6 +415,31 @@ test.describe
       expect(await answer.json()).toEqual({ error: 'no_app' })
     })
 
+    test('a page asked for while the desktop app still starts goes up once it is there', async ({
+      baseURL,
+    }) => {
+      const program = await addProgram({ autoplaySeconds: null })
+      app.unlink()
+      await expect
+        .poll(async () =>
+          answerOf<{ isAvailable: boolean }>(await api.get('/api/web-pages')),
+        )
+        .toMatchObject({ isAvailable: false })
+      await post(`/api/schedules/${program}/steps/1/present`)
+      expect(await pageOnScreens()).toBeNull()
+      await app.link(baseURL as string)
+      await expect.poll(pageOnScreens).not.toBeNull()
+
+      // With none at all, the operator reads why.
+      app.unlink()
+      await expect.poll(pageOnScreens).toBeNull()
+      await post(`/api/schedules/${program}/steps/1/present`)
+      await expect
+        .poll(async () => (await openPages()).at(-1))
+        .toMatchObject({ status: 'failed', error: 'no_app' })
+      await api.delete(`/api/schedules/${program}`)
+    })
+
     test('the desktop app is taken only with its token', async ({
       baseURL,
     }) => {

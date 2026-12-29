@@ -8,7 +8,7 @@ import {
   openWebPage,
   WebPageRefusedError,
 } from '../service/webPagesApi'
-import type { WebPageRefusal } from '../types'
+import type { WebPageError } from '../types'
 
 const TYPED_FOR_MS = 600
 
@@ -21,7 +21,7 @@ export interface WebPageTrial {
   /** What the page calls itself. */
   title: string
   isTrying: boolean
-  error: WebPageRefusal | null
+  error: WebPageError | null
 }
 
 /**

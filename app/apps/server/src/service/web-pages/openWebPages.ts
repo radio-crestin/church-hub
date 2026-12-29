@@ -14,6 +14,8 @@ const logger = createLogger('web-pages')
 /** Each takes a browser tab's memory: one on the screens, the next ones ready. */
 const MOST_OPEN = 3
 const LOADS_WITHIN_MS = 20_000
+/** The desktop app links a moment after it has started this server. */
+const LINKS_WITHIN_MS = 5_000
 export const MIN_ZOOM = 30
 export const MAX_ZOOM = 300
 
@@ -26,6 +28,8 @@ export interface OpenWebPage {
   token: string
   stream: ReturnType<typeof createPageStream>
   usedAt: number
+  /** The desktop app was asked for it: there may be none yet, or none at all. */
+  asked: boolean
   siteAnswers: boolean
   loaded: boolean
   timer: ReturnType<typeof setTimeout>
@@ -100,6 +104,25 @@ function projectorWindows() {
   }
 }
 
+function askForPage(entry: OpenWebPage) {
+  const { page, token } = entry
+  entry.asked = toShell({
+    type: 'open',
+    page: page.id,
+    url: page.url,
+    token,
+    ownHosts: ownHosts(),
+    ...projectorWindows(),
+  })
+}
+
+/** The desktop app linked: it opens what was asked for before it did. */
+export function askForWaitingPages() {
+  for (const entry of open.values()) {
+    if (!entry.asked && entry.page.status === 'loading') askForPage(entry)
+  }
+}
+
 /** A presentation's item, as a page is opened from it. */
 export interface WebPageItem {
   itemId: number
@@ -147,20 +170,19 @@ export function openWebPage(
     token: crypto.randomUUID(),
     stream: createPageStream(),
     usedAt: Date.now(),
+    asked: false,
     siteAnswers: false,
     loaded: false,
     timer: setTimeout(() => fail(entry, 'stopped'), LOADS_WITHIN_MS),
   }
   open.set(page.id, entry)
   logger.info(`Opening web page ${page.id}`)
-  toShell({
-    type: 'open',
-    page: page.id,
-    url: config.url,
-    token: entry.token,
-    ownHosts: ownHosts(),
-    ...projectorWindows(),
-  })
+  askForPage(entry)
+  if (!entry.asked) {
+    setTimeout(() => {
+      if (!entry.asked) fail(entry, 'no_app')
+    }, LINKS_WITHIN_MS)
+  }
   canReachSite(config.url).then((answers) => {
     if (open.get(page.id) !== entry) return
     if (!answers) return fail(entry, 'unreachable')

@@ -25,9 +25,9 @@ export const webPageSchemas = {
       error: {
         type: 'string',
         nullable: true,
-        enum: ['address', 'own', 'unreachable', 'stopped', null],
+        enum: ['address', 'own', 'unreachable', 'stopped', 'no_app', null],
         description:
-          '`own`: one of Church Hub’s pages, or a page on this computer; `unreachable`: the site doesn’t answer; `stopped`: it didn’t load in time, or its web view ended',
+          '`own`: one of Church Hub’s pages, or a page on this computer; `unreachable`: the site doesn’t answer; `stopped`: it didn’t load in time, or its web view ended; `no_app`: no desktop app runs to show it',
       },
       canGoBack: { type: 'boolean' },
       zoom: { type: 'integer', description: 'Percent', example: 100 },

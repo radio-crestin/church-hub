@@ -1,7 +1,6 @@
 import type {
   WebPage,
   WebPageConfig,
-  WebPageError,
 } from '../../../../../server/src/service/web-pages/types'
 
 export type {
@@ -28,6 +27,3 @@ export interface WebPages {
   pages: OpenWebPage[]
   used: WebPageConfig[]
 }
-
-/** Why a page didn't open: the server's word for it. */
-export type WebPageRefusal = WebPageError | 'no_app'

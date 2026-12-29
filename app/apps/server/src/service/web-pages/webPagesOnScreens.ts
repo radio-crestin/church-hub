@@ -1,5 +1,6 @@
 import { openNextWebPage } from './openNextWebPage'
 import {
+  askForWaitingPages,
   askPresentedPage,
   closeAllWebPages,
   closeWebPage,
@@ -157,6 +158,7 @@ export function startWebPages() {
     broadcastPresentationState(present(page, step))
   })
   followShell({
+    onLinked: askForWaitingPages,
     onReport: takeShellReport,
     onGone: () => {
       if (presentedPage()) {

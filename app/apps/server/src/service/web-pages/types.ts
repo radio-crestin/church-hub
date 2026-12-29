@@ -14,6 +14,8 @@ export type WebPageError =
   | 'unreachable'
   /** It didn't load in time, or its web view stopped. */
   | 'stopped'
+  /** No desktop app runs here to show it. */
+  | 'no_app'
 
 export type WebPageStatus = 'loading' | 'ready' | 'failed'
 
