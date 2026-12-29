@@ -962,6 +962,18 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     await expect.poll(async () => (await watch(request, 0)).watched).toBe(false)
+    const consoleId = await activeConsoleId(request)
+    const newestBackup = async () =>
+      (
+        await data<Scene[]>(
+          request.get(`/api/mixing/scenes?kind=backup&consoleId=${consoleId}`),
+        )
+      )[0]?.id
+    const backup = await newestBackup()
+    // So that coming back makes a new backup, to wait for.
+    await setLevels(request, {
+      16: (await level(request, 16)) > -20 ? -25 : -12,
+    })
     // Another console, left at once: its scene read must end with it, not
     // keep the next console's baseline waiting.
     const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
@@ -978,6 +990,9 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     } finally {
       await emulator.close()
     }
+    // That backup logs what changed since the last one, a moment after the
+    // connect: the moves of the tests before, which are not this one's.
+    await expect.poll(newestBackup).not.toBe(backup)
     const away = (await level(request, 16)) > -20 ? -25 : -12
     const start = Date.now()
     await moveOnConsole('/ch/16/mix/fader', away)

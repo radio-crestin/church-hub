@@ -97,7 +97,11 @@ function unixScript(
   ].join('\n')
 }
 
-function windowsScript(program: Program, fails: boolean): string {
+function windowsScript(
+  program: Program,
+  fails: boolean,
+  endsSlowly: boolean,
+): string {
   const { dirVar, file, body } = CONFIGS[program]
   const log = join(BIN, `${program}.log`)
   if (fails) {
@@ -109,9 +113,18 @@ function windowsScript(program: Program, fails: boolean): string {
     program === 'claude'
       ? `echo %* | findstr /C:"--input-format stream-json" >nul && ("${process.execPath}" "${CLAUDE_STREAM}" %* & exit /b)`
       : `echo %* | findstr /C:"app-server" >nul && (set "FAKE_AGENTS_BIN=${BIN}" & "${process.execPath}" "${CODEX_APP_SERVER}" %* & exit /b)`,
-    'if "%2"=="add" (',
+    // `~`: an argument cmd.exe got in quotes would break the comparison.
+    'if "%~2"=="add" (',
     `  if not exist "%${dirVar}%" mkdir "%${dirVar}%"`,
     `  echo ${body}> "%${dirVar}%\\${file}"`,
+    // In the block, which cmd.exe reads whole: this file may be another by the end.
+    ...(endsSlowly
+      ? [
+          ') else (',
+          `  "${process.execPath}" -e "setInterval(() => {}, 1000)"`,
+          '  exit /b',
+        ]
+      : []),
     ')',
     '',
   ].join('\r\n')
@@ -119,8 +132,9 @@ function windowsScript(program: Program, fails: boolean): string {
 
 /**
  * Puts a stand-in for `program` where the test server looks for it.
- * `endsSlowly` (not on Windows): in a terminal it runs until it is closed,
- * and takes a second over it, as a real agent does. `talks` (Claude Code,
+ * `endsSlowly`: in a terminal it runs until it is closed, as a real agent
+ * does, and takes a second over it (not on Windows, where Church Hub ends it
+ * with taskkill, which gives no time). `talks` (Claude Code,
  * not on Windows): in a terminal it takes messages (fake-claude-terminal.mjs).
  */
 export function installFakeAgent(
@@ -130,7 +144,7 @@ export function installFakeAgent(
   mkdirSync(BIN, { recursive: true })
   const path = join(BIN, isWindows ? `${program}.cmd` : program)
   const script = isWindows
-    ? windowsScript(program, fails)
+    ? windowsScript(program, fails, endsSlowly)
     : unixScript(program, fails, endsSlowly, talks)
   writeFileSync(path, script, { mode: 0o755 })
 }
