@@ -56,6 +56,7 @@ import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContext'
+import { useTerminalOpened } from '../terminals/hooks/useTerminalOpened'
 import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
 import type { MixingPane, MixingView } from '../types'
 import { allStrips } from '../utils/allStrips'
@@ -180,6 +181,8 @@ function MixingWorkspace({
     workspaceRef,
   } = useMixingPanes()
   const unsentMessages = useUnsentMessages()
+  // On a phone another pane's tab may be open over the conversation.
+  useTerminalOpened(() => setTab('view'))
   const isPhone = useIsPhone()
   const agentIsMixing = useAgentIsMixing()
   const { part } = useSearch({ from: '/mixing/' })

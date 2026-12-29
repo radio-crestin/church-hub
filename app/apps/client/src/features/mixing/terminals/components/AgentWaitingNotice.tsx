@@ -1,11 +1,11 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Suspense, useState } from 'react'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { usePermissions } from '~/provider/permissions-provider'
 import { AgentWaitingCard } from './AgentWaitingCard'
 import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
-import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
+import { useTerminalOnScreen } from '../hooks/useTerminalOnScreen'
 import { useTerminals } from '../hooks/useTerminals'
 import { openTerminal } from '../openTerminal'
 
@@ -22,18 +22,14 @@ export function AgentWaitingNotice() {
   const list = useTerminals(canWatch)
   const navigate = useNavigate()
   const [later, setLater] = useState<string[]>([])
-  const onAgents = useLocation({
-    select: ({ pathname, search }) =>
-      pathname === '/mixing' && (search as { view?: string }).view === 'agents',
-  })
-  const shown = useSelectedTerminal()
+  const onScreen = useTerminalOnScreen()
   const terminal = (list.data?.terminals ?? [])
     .filter(
       (candidate) =>
         candidate.running &&
         candidate.waiting &&
         !later.includes(candidate.waiting.requestId) &&
-        !(onAgents && candidate.id === shown),
+        candidate.id !== onScreen,
     )
     .at(-1)
   const waiting = terminal?.waiting

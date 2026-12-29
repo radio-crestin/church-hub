@@ -629,5 +629,41 @@ test.describe('Mixing › Agents: a conversation', () => {
       await page.goto('/mixing?view=agents')
       await expect(allow).toBeInViewport({ ratio: 1 })
     })
+
+    test('a question behind another tab says so, and Answer or a start there opens the conversation', async ({
+      page,
+    }) => {
+      const tab = (id: string) => page.getByTestId(`workspace-tab-${id}`)
+      const notice = page.getByTestId('mixing-agent-waiting')
+      const answer = page.getByTestId('mixing-agent-waiting-answer')
+      const allow = page.getByTestId('mixing-conversation-allow')
+      await startAgent(page, 'claude-code')
+      await write(page, 'ask first')
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect(notice).toHaveCount(0)
+
+      await tab('agent').tap()
+      await expect(allow).toHaveCount(0)
+      await answer.tap()
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect(notice).toHaveCount(0)
+
+      // From another page too, with that tab left open here.
+      await tab('agent').tap()
+      await page.evaluate(() => history.pushState({}, '', '/songs'))
+      await expect(page.getByTestId('mixing-page')).toBeHidden()
+      await answer.tap()
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await allow.tap()
+      await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
+
+      // A review started from that tab shows its conversation, not the form again.
+      await tab('agent').tap()
+      await page.getByTestId('mixing-review-run').tap()
+      await expect(page.getByTestId('mixing-conversation')).toBeVisible()
+      await expect(
+        page.getByTestId('mixing-terminal-sessions').getByRole('tab'),
+      ).toHaveCount(2)
+    })
   })
 })

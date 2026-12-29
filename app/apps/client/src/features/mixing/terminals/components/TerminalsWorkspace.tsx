@@ -21,8 +21,9 @@ import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useShowAgentOf } from '../hooks/useShowAgentOf'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
+import { usePutOnScreen } from '../hooks/useTerminalOnScreen'
 import { useTerminals } from '../hooks/useTerminals'
-import { OPEN_TERMINAL_EVENT, openTerminal } from '../openTerminal'
+import { OPEN_TERMINAL_EVENT, selectTerminal } from '../openTerminal'
 import type { TerminalAgent, TerminalInfo } from '../types'
 
 /**
@@ -62,7 +63,7 @@ export function TerminalsWorkspace({
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
   const select = (id: string, takeOver: boolean) => {
-    openTerminal(id)
+    selectTerminal(id)
     setSearching(false)
     setTakesOver(takeOver ? id : null)
   }
@@ -82,6 +83,7 @@ export function TerminalsWorkspace({
   // either. Another screen may have opened one since: then that one shows.
   const opening = useOpenFirst((agent) => void start(agent, !touch, true))
   useShowAgentOf(current)
+  usePutOnScreen(current?.id)
 
   // Another session shows, chosen here or elsewhere (also while this page was
   // hidden): the search was for the one before.
