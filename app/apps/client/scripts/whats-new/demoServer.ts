@@ -1,5 +1,11 @@
 import { spawn } from 'node:child_process'
-import { createWriteStream, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import {
+  createWriteStream,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -11,10 +17,26 @@ const FAKE_AUDIO = join(
   import.meta.dirname,
   '../../e2e/helpers/fake-audio-server.ts',
 )
+const NO_SOUND_CARDS = join(
+  import.meta.dirname,
+  '../../e2e/fixtures/alsa-no-devices.conf',
+)
 const READY = /Server Ready/
 const BOOT_TIMEOUT_MS = 120_000
 /** Nothing listens there: a demo talks to no cloud and no GitHub. */
 const NOWHERE = 'http://127.0.0.1:9'
+/** The computer's microphones in the demo (audio-io's test cards): never this computer's own. */
+const MICROPHONES = [
+  {
+    id: 'pulpit',
+    name: 'USB Mic 1',
+    inputs: 1,
+    rate: 48_000,
+    hz: 220,
+    db: -14,
+  },
+  { id: 'choir', name: 'USB Mic 2', inputs: 2, rate: 48_000, hz: 330, db: -20 },
+]
 
 export interface DemoServer {
   url: string
@@ -31,6 +53,8 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
   const dataDir = mkdtempSync(join(tmpdir(), 'church-hub-film-'))
   const filesDir = join(dataDir, 'files')
   mkdirSync(filesDir)
+  const microphones = join(dataDir, 'sound-cards.json')
+  writeFileSync(microphones, JSON.stringify(MICROPHONES))
   const port = await freePort()
   // Music plays without a sound, on a clock of its own.
   const audioPort = await freePort()
@@ -56,6 +80,9 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
       CHURCH_HUB_BACKEND_URL: NOWHERE,
       CHURCH_HUB_THEME_BACKGROUNDS_URL: backgrounds.url,
       CHURCH_HUB_TEST_FAKE_AUDIO: 'true',
+      CHURCH_HUB_TEST_CARDS: microphones,
+      ALSA_CONFIG_PATH: NO_SOUND_CARDS,
+      PULSE_SERVER: 'unix:/no-sound-server',
       CHURCH_HUB_AUDIO_SERVER_PORT: String(audioPort),
       CHURCH_HUB_EXIT_WITH_PARENT: 'true',
     },
