@@ -271,6 +271,7 @@
   "mixing-solo-loop.spec.ts": 2,
   "mixing-stage-inputs.api.spec.ts": 0,
   "mixing-sunday-playbooks.spec.ts": 14,
+  "mixing-tabs.spec.ts": 42,
   "mixing-terminals-agent-modes.spec.ts": 0,
   "mixing-terminals-role-template.spec.ts": 2,
   "mixing-terminals-tunnel.spec.ts": 3,

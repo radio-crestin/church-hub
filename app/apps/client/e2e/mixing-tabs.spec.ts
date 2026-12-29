@@ -326,6 +326,7 @@ test.describe('Mixer’s tabs', () => {
       ],
       ['view=stream', /mixer=virtual/, 'broadcast-master'],
       ['view=rooms', /view=rooms/, 'mixing-rooms'],
+      ['view=service', /\/automations/, ''],
       ['view=settings&section=stage', /\/settings\/mixing\/stage/, ''],
     ] as const) {
       await page.goto(`/mixing?${old}`)

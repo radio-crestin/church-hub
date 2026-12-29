@@ -10,6 +10,7 @@ import { MonitorOnMixer } from './MonitorOnMixer'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
 import { useStreamSource } from '../../mixers/hooks/useStreamSource'
+import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { useMonitorMixes } from '../hooks/useMonitorMixes'
 import { useMonitorPlayer } from '../hooks/useMonitorPlayer'
@@ -34,6 +35,12 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
     stream !== 'console' &&
     stream !== null &&
     stream.mixerId === data?.virtual?.id
+  // What plays is named as the list names it.
+  const virtualName = isStream
+    ? t('monitor.stream')
+    : data?.virtual
+      ? mixerName({ ...data.virtual, kind: 'virtual' }, t)
+      : undefined
   const player = useMonitorPlayer()
   const routing = useMonitorRouting(data?.consoleId, data?.mixes)
 
@@ -77,7 +84,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
             <MonitorNowPlaying
               player={player}
               idleText={idleText}
-              mixName={isStream ? t('monitor.stream') : undefined}
+              mixName={virtualName}
             />
           </div>
         )}

@@ -188,6 +188,29 @@ test.describe('Mixing: the broadcast mix desk', () => {
     )
   })
 
+  test('Listen has it by its name, its parts folded away, and what plays is called the same', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?mixer=virtual')
+    await page.getByTestId('mixing-open-listen').click()
+    const modal = page.getByTestId('monitor-modal')
+    const playing = modal.getByTestId('monitor-now-label')
+    const whole = modal.getByTestId('monitor-mix-broadcast')
+    await expect(whole).toContainText('Virtual mixer')
+    await expect(whole).toContainText('not on the stream now')
+    await whole.getByRole('button').click()
+    await expect(playing).toHaveText('Virtual mixer')
+
+    const kick = modal.getByRole('button', { name: /Kick/ })
+    await expect(kick).toBeHidden()
+    await modal.getByTestId('monitor-virtual-parts').click()
+    await kick.click()
+    await expect(playing).toHaveText('Kick')
+    await modal.getByTestId('monitor-stop').click()
+    await expect(playing).toHaveCount(0)
+  })
+
   test('an effect added from its dialog shows in the selected strip’s chain', async ({
     page,
     request,
