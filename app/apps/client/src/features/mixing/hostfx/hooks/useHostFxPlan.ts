@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { HostFxPlan, HostFxRequest } from '../types'
 
@@ -22,7 +22,7 @@ export function useHostFxPlan(
   const query = useQuery({
     queryKey: hostFxKey('plan', slotId, request),
     queryFn: () =>
-      callMixingTool<HostFxPlan>('host_fx_routing_plan', {
+      readMixingTool<HostFxPlan>('host_fx_routing_plan', {
         ...request,
         slotId,
       }),

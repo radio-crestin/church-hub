@@ -152,6 +152,36 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await expect(row).toContainText(/\d → .*\d dB/)
   })
 
+  test('Undo right after a fader moved takes that one back, not the one before, on a slow connection too', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setAppLanguage(page, 'en')
+    const faders = async () =>
+      (await config(request)).channels.map(({ strip }) => strip.faderDb)
+    const [kick, voice] = (await faders()) as [number, number]
+    await page.goto('/mixing?view=mixer&mixer=virtual')
+    const undo = page.getByTestId('mixing-undo')
+    await page.getByTestId('broadcast-strip-0-fader').press('ArrowDown')
+    await expect(undo).toHaveAccessibleName(/^Undo Virtual mixer · Kick/)
+    await expect.poll(faders).toEqual([kick - 1, voice])
+
+    await page.route('**/api/mixing/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      await route.continue()
+    })
+    await page.getByTestId('broadcast-strip-1-fader').press('ArrowDown')
+    await undo.click()
+    await expect
+      .poll(async () => {
+        const res = await request.get('/api/mixing/changes?limit=1')
+        return (await res.json()).data.changes[0].source
+      })
+      .toBe('undo')
+    expect(await faders()).toEqual([kick - 1, voice])
+  })
+
   test('Undo and Redo name a change of the whole setup in words, never its JSON', async ({
     page,
     request,

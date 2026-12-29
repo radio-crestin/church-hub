@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { planText } from '../../utils/planText'
 import { hostFxKey } from '../constants'
 import type { EffectsCatalog } from '../types'
@@ -29,7 +29,7 @@ export function useHostFxEffects(enabled = true) {
   )
   return useQuery({
     queryKey: hostFxKey('effects'),
-    queryFn: () => callMixingTool<EffectsCatalog>('host_fx_effects'),
+    queryFn: () => readMixingTool<EffectsCatalog>('host_fx_effects'),
     select,
     enabled,
   })

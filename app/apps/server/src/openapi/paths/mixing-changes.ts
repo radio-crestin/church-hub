@@ -24,11 +24,24 @@ const undoResult = {
           changeId: { type: 'integer' },
           reason: {
             type: 'string',
-            enum: ['changed_since', 'already_undone', 'not_undoable'],
+            enum: [
+              'changed_since',
+              'already_undone',
+              'not_undoable',
+              'other_mixer',
+              'mixer_removed',
+              'removes_mixer',
+            ],
             description:
-              '`changed_since`: the parameter moved after the change (`current` is what the console has now). `already_undone`. `not_undoable`: a skipped change, or one whose value before was not known.',
+              '`changed_since`: the parameter moved after the change (`current` is what the console has now). `already_undone`. `not_undoable`: a skipped change, or one whose value before was not known. `other_mixer`: made on another console than the connected one. `mixer_removed`: that mixer is gone. `removes_mixer`: undoing it removes a mixer (`current` is its name), and nothing was undone: ask the person, then send `confirmRemoval`.',
           },
-          current: { oneOf: [{ type: 'boolean' }, { type: 'number' }] },
+          current: {
+            oneOf: [
+              { type: 'boolean' },
+              { type: 'number' },
+              { type: 'string' },
+            ],
+          },
         },
       },
     },
@@ -48,6 +61,11 @@ const undoBody = {
         type: 'boolean',
         description:
           'Write the values back even where the parameter moved since (or was undone already).',
+      },
+      confirmRemoval: {
+        type: 'boolean',
+        description:
+          'The person said yes to removing the mixer this undo takes away, with all it was set up with since.',
       },
     },
   }),

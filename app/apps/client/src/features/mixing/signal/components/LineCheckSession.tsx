@@ -29,6 +29,7 @@ export function LineCheckSession({
   const { t } = useTranslation('mixing')
   const check = useMixingToolAction('signal', 'signal_phone_check', {
     timeoutMs: CHECK_TIMEOUT_MS,
+    leavesMix: true,
   })
   const update = useMixingToolAction('signal', 'signal_phone_update')
   const active = session.status === 'active'
