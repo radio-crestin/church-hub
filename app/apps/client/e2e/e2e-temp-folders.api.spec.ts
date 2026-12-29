@@ -89,13 +89,18 @@ test('a temp folder is kept in memory only while the machine has plenty', () => 
   const GB = 1024 ** 3
   const plenty = {
     freeMemory: 32 * GB,
+    totalMemory: 64 * GB,
     memoryDisk: { size: 32 * GB, free: 30 * GB },
   }
   expect(hasRoomInMemory(plenty)).toBe(true)
-  // Short of memory, whatever the memory disk could hold.
-  expect(hasRoomInMemory({ ...plenty, freeMemory: 4 * GB })).toBe(false)
+  // Short of memory, whatever the memory disk could hold: a large machine
+  // keeps a quarter of its memory for others, a small one 8 GB.
+  expect(hasRoomInMemory({ ...plenty, freeMemory: 15 * GB })).toBe(false)
+  const small = { ...plenty, totalMemory: 16 * GB }
+  expect(hasRoomInMemory({ ...small, freeMemory: 9 * GB })).toBe(true)
+  expect(hasRoomInMemory({ ...small, freeMemory: 7 * GB })).toBe(false)
   // Windows and macOS have no memory disk; Docker's is tiny.
-  expect(hasRoomInMemory({ freeMemory: 32 * GB })).toBe(false)
+  expect(hasRoomInMemory({ ...plenty, memoryDisk: undefined })).toBe(false)
   const tiny = { size: 0.06 * GB, free: 0.06 * GB }
   expect(hasRoomInMemory({ ...plenty, memoryDisk: tiny })).toBe(false)
   // More than half full: the rest is for the other programs that use it.
