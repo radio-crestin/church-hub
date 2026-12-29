@@ -743,6 +743,34 @@ test.describe('Mixing: a Behringer WING', () => {
     ])
   })
 
+  test("an agent's proposal for one compressor isn't applied once another is loaded", async ({
+    request,
+  }) => {
+    const load = (value: string) =>
+      apply(request, [{ target: ch(20), param: 'dyn/mode', value }])
+    await load('LA')
+    const gain = (await params(request, 'channel:20')).find(
+      ({ param, description }) =>
+        param.startsWith('dyn/par/') && description === 'Gain',
+    )
+    const { id } = await runTool<{ id: string }>(request, 'proposal_save', {
+      reason: 'E2E: more gain',
+      changes: [{ target: 'channel:20', param: gain?.param, value: 40 }],
+    })
+    const decide = () =>
+      tryTool(request, 'app_proposal_decide', { id, decision: 'apply' })
+    await load('76LA')
+    const from = wing.writes.length
+    const refused = await decide()
+    expect(refused.status, refused.body).toBe(400)
+    expect(wing.writes.slice(from)).toEqual([])
+
+    await load('LA')
+    const applied = await decide()
+    expect(applied.status, applied.body).toBe(200)
+    expect(Number(wing.value('ch/20/dyn/ingain'))).toBe(40)
+  })
+
   test('is lost and found again, with what changed meanwhile', async ({
     request,
   }) => {
