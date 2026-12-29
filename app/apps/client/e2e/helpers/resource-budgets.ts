@@ -43,6 +43,11 @@
  * from 334-345 MB to 421-435 MB, past SIDECAR_RSS_MB; its tool catalogue
  * (6,500 Zod schemas) and the MCP SDK loaded at boot. Loaded on first use,
  * it is back at 340-349 MB.
+ *
+ * T-444 (Linux, windows idle, v0.1.119 and v0.1.120 beside it): v0.1.119
+ * 383-400 MB, v0.1.120 453-457 MB, as opening a window loaded that tool
+ * catalogue again (the sidebar asked what plays through a tool); without
+ * it 402-405 MB, and 332 MB once the start lets go of its page cache.
  */
 
 /** The phases the resource budgets spec measures, in order. */
@@ -122,7 +127,7 @@ const IDLE_SIDECAR_CPU_PERCENT = 2
  * where Linux and Windows measured 307-375 MB. Each OS keeps its own limit
  * just above its own figure, so growth still fails on all three.
  */
-const SIDECAR_RSS_MB = process.platform === 'darwin' ? 650 : 450
+const SIDECAR_RSS_MB = process.platform === 'darwin' ? 650 : 360
 
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
