@@ -6,10 +6,10 @@ use crate::serve::{reply_to as request, Server};
 use audio_io::WavReader;
 use serde_json::{json, Value};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// One live mix at a time: the monitor point is published process-wide.
-static LIVE: Mutex<()> = Mutex::new(());
+pub(super) static LIVE: Mutex<()> = Mutex::new(());
 
 fn setup(extra: bool) -> Value {
     let mut channels = vec![
@@ -41,6 +41,11 @@ fn mixes_the_practice_card_live_and_changes_without_stopping() {
         json!({ "deviceId": "practice", "config": setup(false) }),
     );
     assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+    let first = status(&mut server, &lines);
+    assert!(
+        first["loudness"]["truePeakDbtp"].as_f64().unwrap() < -0.5,
+        "nothing measured yet is silence, not full scale: {first}"
+    );
     std::thread::sleep(Duration::from_millis(800));
 
     let s = status(&mut server, &lines);
@@ -451,4 +456,83 @@ fn feeds_obs_and_the_relay_and_switches_to_the_backup_by_hand() {
     for name in ["mix", "backup", "relay", "again"] {
         let _ = std::fs::remove_file(wav(name));
     }
+}
+
+#[test]
+fn a_monitor_plays_one_part_of_the_mix_until_it_is_gone() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let config = setup(true);
+    request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config }),
+    );
+    let part = |kind: &str, index: u8| json!({ "source": "broadcast", "node": { "kind": kind, "index": index } });
+    for (args, why) in [
+        (part("channel", 3), "no channel 4: it has 3"),
+        (part("group", 200), "no group 201"),
+        (part("master", 0), "a channel, a group or an effects bus"),
+        (
+            json!({ "deviceId": "null", "channels": [1], "node": { "kind": "group", "index": 0 } }),
+            "`source: \\\"broadcast\\\"`",
+        ),
+    ] {
+        let refused = request(&mut server, &lines, "monitor.start", args);
+        assert_eq!(refused["error"]["code"], "bad_request", "{refused}");
+        assert!(refused["error"].to_string().contains(why), "{refused}");
+    }
+
+    // Eight on the voice and one on the room, beside the whole mix.
+    let mut parts = vec![part("channel", 1); 8];
+    parts.push(part("channel", 2));
+    parts.push(json!({ "source": "broadcast" }));
+    let ids: Vec<Value> = parts
+        .into_iter()
+        .map(|args| {
+            let started = request(&mut server, &lines, "monitor.start", args);
+            assert_eq!(started["result"]["channels"], 2, "{started}");
+            started["result"]["id"].clone()
+        })
+        .collect();
+    let playing = |lines: &Lines| {
+        lines.take();
+        std::thread::sleep(Duration::from_millis(400));
+        let heard = lines.take();
+        let plays = |id: &&Value| {
+            let theirs = |l: &&Value| l["event"] == "monitor.packet" && l["id"] == **id;
+            heard.iter().filter(theirs).count() >= 5
+        };
+        ids.iter().filter(plays).cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(playing(&lines), ids);
+
+    // The voice moves up a place: whoever hears it still does. Then it goes, and only they stop.
+    let mut fewer = config.clone();
+    fewer["channels"].as_array_mut().unwrap().remove(0);
+    let args = json!({ "config": fewer });
+    let applied = request(&mut server, &lines, "broadcast.apply", args);
+    assert_eq!(applied["result"]["rebuilt"], true, "{applied}");
+    assert_eq!(playing(&lines), ids);
+    fewer["channels"].as_array_mut().unwrap().remove(0);
+    server.line(
+        &json!({ "id": 2, "action": "broadcast.apply", "args": { "config": fewer } }).to_string(),
+    );
+    let mut ended = Vec::new();
+    let until = Instant::now() + Duration::from_secs(10);
+    while ended.len() < 8 {
+        assert!(Instant::now() < until, "ended: {ended:?}");
+        std::thread::sleep(Duration::from_millis(20));
+        server.tick();
+        let said = lines.take().into_iter();
+        ended.extend(said.filter(|l| l["event"] == "monitor.ended"));
+    }
+    ended.sort_by_key(|l| l["id"].as_u64());
+    for (l, id) in ended.iter().zip(&ids) {
+        assert_eq!((&l["id"], &l["reason"]), (id, &json!("sourceStopped")));
+    }
+    assert_eq!(playing(&lines), ids[8..]);
+    request(&mut server, &lines, "broadcast.stop", json!({}));
 }

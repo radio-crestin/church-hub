@@ -3,6 +3,14 @@ import { join } from 'node:path'
 
 import type { EngineJob } from './engineJob'
 import { createLogger } from '../../../../utils/logger'
+import { forgetObsAttempts, obsAttemptProblem } from '../obs-relay/obsAttempts'
+import {
+  onRelayConnected,
+  onRelayDropped,
+  readRelayLine,
+  relayProblem,
+  resetRelayProblem,
+} from '../obs-relay/relayProblem'
 import { appendEndList } from '../outputs/appendEndList'
 import { HLS_PLAYLIST } from '../outputs/teeOutputArgs'
 import { ffmpegLogLevel } from '../process/ffmpegLogLevel'
@@ -30,6 +38,7 @@ const IDLE: StreamEngineStatus = {
   fps: null,
   restarts: 0,
   error: null,
+  problem: null,
 }
 
 let job: EngineJob | null = null
@@ -45,11 +54,18 @@ let respawnTimer: ReturnType<typeof setTimeout> | null = null
 let stoppingNow: Promise<void> | null = null
 /** A restart asked for (its inputs changed), not a crash: it starts again at once and counts no failure. */
 let restartAsked = false
+/** Looking for why a stream ended by itself: it opens the devices, so a new start ends it first. */
+let problemSearch: { abort: () => void; ended: Promise<void> } | null = null
 const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
 export function getStreamEngineStatus(): StreamEngineStatus {
-  return { ...status }
+  const problem = job
+    ? job.source === 'obs-relay'
+      ? relayProblem()
+      : null
+    : (status.problem ?? obsAttemptProblem())
+  return { ...status, problem }
 }
 
 /** Whether a relay or camera stream runs. */
@@ -76,8 +92,11 @@ function handleLine(line: string) {
   const level = isRelayInputEnd(line) ? 'verbose' : ffmpegLogLevel(line)
   logger[level](`ffmpeg: ${line}`)
   if (level === 'error') lastError = messageOf(line)
-  if (/\bInput #0\b/.test(line) && job?.source === 'obs-relay') {
+  if (job?.source !== 'obs-relay') return
+  readRelayLine(line)
+  if (/\bInput #0\b/.test(line)) {
     status.receiving = true
+    onRelayConnected()
     logger.info('OBS is connected: relaying its stream')
   }
 }
@@ -130,7 +149,32 @@ function giveUp(reason: string) {
   // The page still says which stream stopped, and why.
   status = { ...IDLE, source: ended?.source ?? null, error: reason }
   if (ended) appendEndList(ended.hlsDir)
+  if (ended?.findProblem) searchProblem(ended.findProblem)
   for (const listener of gaveUpListeners) listener(reason)
+}
+
+/** Finds why the stream just ended; the status says it, unless another stream or setting replaced it. */
+function searchProblem(find: NonNullable<EngineJob['findProblem']>) {
+  const stopped = status
+  const search = new AbortController()
+  const ended = find(search.signal)
+    .then((problem) => {
+      stopped.problem = problem
+    })
+    .catch((error) => logger.warning(`Why it stopped is not known: ${error}`))
+  problemSearch = { abort: () => search.abort(), ended }
+}
+
+/** Ends a search for an earlier stream's problem, so its devices are free. */
+export async function endProblemSearch(): Promise<void> {
+  problemSearch?.abort()
+  await problemSearch?.ended
+  problemSearch = null
+}
+
+/** The stream's source or its settings changed: an earlier stream's error is over. */
+export function clearStreamEngineError(): void {
+  if (!job) status = { ...IDLE }
 }
 
 function handleExit(ended: FfmpegProcess, code: number) {
@@ -146,6 +190,7 @@ function handleExit(ended: FfmpegProcess, code: number) {
   }
   if (job.source === 'obs-relay' && code === 0) {
     logger.info('OBS stopped sending: listening for it again')
+    onRelayDropped()
     respawn()
     return
   }
@@ -216,6 +261,8 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   stopping = false
   failures = 0
   restartAsked = false
+  resetRelayProblem()
+  forgetObsAttempts()
   status = {
     ...IDLE,
     running: true,
@@ -232,6 +279,8 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   } catch (error) {
     job = null
     proc?.kill()
+    // It lets go of its camera only then: the next attempt opens it again.
+    await proc?.exited
     status = {
       ...IDLE,
       error: String(error instanceof Error ? error.message : error),

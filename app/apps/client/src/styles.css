@@ -87,14 +87,40 @@ body {
   }
 }
 
+/* The Linux app (router.tsx marks it): its web view draws some controls in the
+   desktop's own colours, whatever the page asks for. A focused control's ring
+   was Ubuntu's orange, which means a warning here, and a dropdown stayed white
+   with white text in the dark theme. */
+@layer base {
+  :root[data-desktop="linux"] :focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+:root[data-desktop="linux"] select {
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-fg-hint) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--color-fg-hint) 50%);
+  background-position:
+    right 0.875rem center,
+    right 0.625rem center;
+  background-repeat: no-repeat;
+  background-size: 0.25rem 0.25rem;
+}
+
 /* The pairing camera (features/api-url-config) draws the camera behind the
-   webview: the page goes clear and the app hides, leaving its own screen. */
+   webview: the page goes clear and the app hides, leaving its own screen,
+   however deep in the page that one is. */
 html.camera-live,
 html.camera-live body {
   background: transparent;
 }
-html.camera-live body > :not([data-camera-screen]) {
+html.camera-live body > * {
   visibility: hidden;
+}
+html.camera-live [data-camera-screen] {
+  visibility: visible;
 }
 
 #app {
@@ -425,6 +451,38 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-shake {
+    animation: none;
+  }
+}
+
+/* The livestream's button (StreamStateIcon.tsx): waves go out from its dot
+   while it is live. Only transform and opacity move; under reduced motion the
+   two rings stand still. */
+@keyframes stream-wave {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+.stream-wave {
+  animation: stream-wave 2s ease-out infinite;
+}
+
+.stream-wave-late {
+  animation-delay: 0.35s;
+  animation-fill-mode: backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-wave {
     animation: none;
   }
 }

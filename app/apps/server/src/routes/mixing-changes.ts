@@ -20,7 +20,9 @@ import {
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
+import type { ToolCaller } from '../service/mixing/mcp/types'
 import { setCardRate } from '../service/mixing/obs/hold/cardClock'
+import { pretendLate } from '../service/mixing/obs/hold/cardLateness'
 import { look } from '../service/mixing/obs/hold/watchSounds'
 import { CALM_MS } from '../service/mixing/obs/sound/applyWaiting'
 import { forgetSoundsForTest } from '../service/mixing/obs/test/forgetSoundsForTest'
@@ -107,13 +109,14 @@ async function applyAsTest(req: Request, userId: number | null) {
 export async function answerMixingChanges(
   req: Request,
   url: URL,
-  userId: number | null,
+  { userId, agent }: ToolCaller,
   checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   const options = async () => ({
     force: (await readBody(req)).force === true,
     userId,
+    agent,
   })
   // An undo writes back what the changes replaced: it needs what writing them needs.
   const refuseUndo = (changes: MixChange[]) =>
@@ -169,12 +172,13 @@ export async function answerMixingChanges(
       if (!MIXING_TEST_HOOKS) return null
       const { fresh, lateMs, cardPpm } = (await readBody(req)) as {
         fresh?: boolean
-        lateMs?: number
+        lateMs?: number | null
         cardPpm?: number | null
       }
       if (fresh) forgetSoundsForTest()
       if (cardPpm !== undefined) setCardRate(cardPpm ?? undefined)
-      const card = await look({ now: Date.now() + CALM_MS, lateMs })
+      if (lateMs !== undefined) pretendLate(lateMs)
+      const card = await look(Date.now() + CALM_MS)
       return Response.json({ data: { looked: true, card } })
     }
     default:

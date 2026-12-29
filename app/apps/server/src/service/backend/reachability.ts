@@ -9,10 +9,10 @@ const REMIND_EVERY_MS = 10 * 60 * 1000
 /**
  * What of Church Hub's backend this computer talks to: the cloud sync
  * service, and the signaling relay phones away from the church meet it on.
- * Work that only logs its outage has its own name (`sync:media`, a legacy
- * relay as `relay:<host>`), so it never flips what the indicator shows.
+ * Work that only logs its outage has its own name (`sync:media`), so it
+ * never flips what the indicator shows.
  */
-export type BackendService = 'sync' | 'relay' | `${'sync' | 'relay'}:${string}`
+export type BackendService = 'sync' | 'relay' | `sync:${string}`
 
 interface Outage {
   since: number

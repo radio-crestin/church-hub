@@ -10,6 +10,6 @@ export const mixingStatusQuery = () =>
   })
 
 /** The console's connection, kept fresh by the `mixing_changed` ping. */
-export function useMixingStatus() {
-  return useQuery(mixingStatusQuery())
+export function useMixingStatus(enabled = true) {
+  return useQuery({ ...mixingStatusQuery(), enabled })
 }

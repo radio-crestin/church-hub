@@ -22,6 +22,11 @@ import {
  * preview shows a still of a video background instead of playing it.
  */
 
+/**
+ * Longer than the 10 s between two reads of what is live and its highlights,
+ * when polled. The slower polls (backend 15 s, OBS scenes 30 s,
+ * notifications 60 s) show here only when one falls due.
+ */
 const QUIET_MS = 12_000
 const PHONE = { width: 390, height: 844 }
 // Below lg, where the song page shows its compact stage (a phone shows only
@@ -51,16 +56,20 @@ async function goLive(request: APIRequestContext, songId: number) {
 
 /** Counts the page's requests whose path matches, from now on. */
 function countRequests(page: Page, path: RegExp) {
-  const seen: string[] = []
   const listener = (request: Request) => {
     const url = new URL(request.url())
-    if (path.test(`${url.pathname}${url.search}`)) seen.push(url.pathname)
+    if (!path.test(`${url.pathname}${url.search}`)) return
+    counted.seen.push(url.pathname)
+    counted.lastAt = Date.now()
   }
-  page.on('request', listener)
-  return {
-    seen,
+  const counted = {
+    seen: [] as string[],
+    /** When the last one was sent. */
+    lastAt: Date.now(),
     stop: () => page.off('request', listener),
   }
+  page.on('request', listener)
+  return counted
 }
 
 const POLLED =
@@ -104,7 +113,7 @@ test.describe('Windows get pushed updates', () => {
     })
 
     await page.goto(`/screen/${screenId}`)
-    await expect.poll(() => opened, { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => opened).toBe(1)
     await page.waitForLoadState('networkidle')
 
     // Open socket: nothing is polled.
@@ -132,13 +141,18 @@ test.describe('Windows get pushed updates', () => {
     // Back: one reconnect (the back-off waits 10 s at most), the missed
     // highlights read once, then quiet again.
     highlightsAfterGap.seen.length = 0
+    const catchUp = countRequests(page, POLLED)
     down = false
     await expect.poll(() => opened, { timeout: 20_000 }).toBe(2)
-    await expect
-      .poll(() => highlightsAfterGap.seen.length, { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(() => highlightsAfterGap.seen.length).toBeGreaterThan(0)
     highlightsAfterGap.stop()
-    await page.waitForLoadState('networkidle')
+    // What it missed is read in a burst, the highlights first: quiet starts
+    // once a second passed with no read. A poll still shows: it comes again
+    // within QUIET_MS.
+    await expect
+      .poll(() => Date.now() - catchUp.lastAt, { intervals: [100] })
+      .toBeGreaterThan(1000)
+    catchUp.stop()
     const afterReconnect = countRequests(page, POLLED)
     await page.waitForTimeout(QUIET_MS)
     afterReconnect.stop()
@@ -162,14 +176,14 @@ test.describe('Windows get pushed updates', () => {
         ],
       },
     })
-    await expect(underlined).toHaveText('strofa', { timeout: 10_000 })
+    await expect(underlined).toHaveText('strofa')
 
     // Hide clears the highlights on the server with no message of its own.
     expect((await request.post('/api/presentation/clear')).ok()).toBe(true)
     expect((await request.post('/api/presentation/show')).ok()).toBe(true)
     await expect(
       page.getByText(`${title} strofa 0`).filter({ visible: true }),
-    ).toBeVisible({ timeout: 10_000 })
+    ).toBeVisible()
     await expect(underlined).toHaveCount(0)
   })
 
@@ -189,6 +203,7 @@ test.describe('Windows get pushed updates', () => {
 
     const library = countRequests(page, /^\/api\/songs\?.*limit=100000/)
     await goLive(request, songId)
+    // Nothing may be asked: longer than a reload would take to start.
     await page.waitForTimeout(3000)
     expect(library.seen, 'library reloads after going live').toEqual([])
 
@@ -197,9 +212,7 @@ test.describe('Windows get pushed updates', () => {
       data: { id: songId, title: renamed },
     })
     expect(saved.ok()).toBe(true)
-    await expect(page.getByText(renamed).first()).toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(page.getByText(renamed).first()).toBeVisible()
     library.stop()
     expect(library.seen, 'library reloads after an edit').toEqual([])
   })

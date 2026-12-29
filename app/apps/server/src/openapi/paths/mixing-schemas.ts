@@ -164,7 +164,7 @@ export const mixChange = {
       type: 'string',
       enum: ['operator', 'console', 'automation', 'undo', 'ai'],
       description:
-        '`operator`: a person in Church Hub. `console`: someone on the console itself or in another app (X32-Edit, X Air Edit), one change per knob turn. `automation`: the default mix and its overrides. `undo`: an undo. `ai`: the assistant.',
+        '`operator`: a person in Church Hub. `console`: someone on the console itself or in another app (X32-Edit, X Air Edit), one change per knob turn. `automation`: the mixer’s automations. `undo`: an undo. `ai`: the assistant.',
     },
     reason: {
       type: ['string', 'null'],
@@ -194,6 +194,11 @@ export const mixChange = {
       type: ['integer', 'null'],
       description:
         "A setting the console reset as an effect slot took another effect (X Air): the type change that reset it, from the old effect's value to the new one's. Undoing that change writes it back too; the app counts it on that change instead of listing it.",
+    },
+    needsSetup: {
+      type: 'boolean',
+      description:
+        "Undoing it needs `mixing.setup`: the console's setup, or a mixer added, set up or removed. Only in the list of changes, and only when true.",
     },
     user: {
       type: ['object', 'null'],

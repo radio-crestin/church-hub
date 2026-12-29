@@ -20,6 +20,8 @@ export function analysisPaths() {
       root: python,
       venv: join(python, 'venv'),
       uvDir: join(python, 'uv'),
+      /** The CPythons uv downloads, one of which the venv runs on. */
+      interpreters: join(python, 'pythons'),
       state: join(python, 'state.json'),
       lock: join(python, 'install.lock'),
       log: join(python, 'install.log'),

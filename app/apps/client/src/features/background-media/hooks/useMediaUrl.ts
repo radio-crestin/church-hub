@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { useKeptPage } from '~/features/kept-pages'
 import { createLogger } from '~/utils/logger'
 import { fetchMedia, type MediaProblem, MediaProblemError } from '../service'
 import { reachedDirectly } from '../service/reachedDirectly'
@@ -17,6 +18,15 @@ export interface MediaSource {
   progress: number | null
 }
 
+interface LoadedFile {
+  url: string
+  size: number
+  free: () => void
+}
+
+/** Past this (a video) a hidden page doesn't keep a file in memory. */
+const MAX_BYTES_WHILE_HIDDEN = 10 * 1024 * 1024
+
 const NONE: MediaSource = { src: null, unavailable: null, progress: null }
 
 /**
@@ -25,43 +35,63 @@ const NONE: MediaSource = { src: null, unavailable: null, progress: null }
  * not signed in there, the phone refuses plain http, or there is no address
  * at all): the file is fetched (fetchMedia) into a blob URL, from the church
  * PC or from the server in this browser, which reads the church's bucket. A
- * page that no longer shows it stops the download.
+ * page that no longer shows it stops the download. A picture on a page that is
+ * only hidden (features/kept-pages) stays, there when the page is back.
  */
 export function useMediaUrl(url: string | null | undefined): MediaSource {
   const resolved = url ? resolveMediaUrl(url) : null
   const fetched = !!url && resolved !== url && !reachedDirectly()
   const [source, setSource] = useState<MediaSource>(NONE)
+  const page = useKeptPage()
+  const kept = useRef<LoadedFile>(undefined)
 
   useEffect(() => {
     if (!fetched || !url) return
-    setSource(NONE)
-    let objectUrl: string | null = null
+    let file = kept.current
+    kept.current = undefined
+    if (file) page?.onLetGo.delete(file.free)
+    if (file && file.url !== url) {
+      file.free()
+      file = undefined
+      setSource(NONE)
+    }
     const abort = new AbortController()
-    fetchMedia(url, {
-      signal: abort.signal,
-      onProgress: (progress) => {
-        if (!abort.signal.aborted) setSource({ ...NONE, progress })
-      },
-    }).then(
-      (file) => {
-        if (abort.signal.aborted) return
-        objectUrl = URL.createObjectURL(file)
-        setSource({ ...NONE, src: objectUrl })
-      },
-      (error: unknown) => {
-        if (abort.signal.aborted) return
-        logger.warn(`${url} could not be fetched`, error)
-        const unavailable =
-          error instanceof MediaProblemError ? error.problem : 'offline'
-        setSource({ ...NONE, unavailable })
-      },
-    )
+    if (!file) {
+      fetchMedia(url, {
+        signal: abort.signal,
+        onProgress: (progress) => {
+          if (!abort.signal.aborted) setSource({ ...NONE, progress })
+        },
+      }).then(
+        (blob) => {
+          if (abort.signal.aborted) return
+          const src = URL.createObjectURL(blob)
+          const free = () => URL.revokeObjectURL(src)
+          file = { url, size: blob.size, free }
+          setSource({ ...NONE, src })
+        },
+        (error: unknown) => {
+          if (abort.signal.aborted) return
+          logger.warn(`${url} could not be fetched`, error)
+          const unavailable =
+            error instanceof MediaProblemError ? error.problem : 'offline'
+          setSource({ ...NONE, unavailable })
+        },
+      )
+    }
     return () => {
       abort.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      const isHidden = page && !page.isShown && !page.isLetGo
+      if (file && isHidden && file.size <= MAX_BYTES_WHILE_HIDDEN) {
+        kept.current = file
+        page.onLetGo.add(file.free)
+        return
+      }
+      file?.free()
+      // Asked for again, it starts anew: never with the last answer.
+      setSource(NONE)
     }
-  }, [fetched, url])
+  }, [fetched, url, page])
 
-  if (!resolved) return NONE
   return fetched ? source : { ...NONE, src: resolved }
 }

@@ -267,9 +267,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
           request.get(`/api/mixing/scenes?kind=backup&consoleId=${consoleId}`),
         )
       ).filter((scene) => scene.origin === 'connect')
-    await expect
-      .poll(async () => (await backups()).length, { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(async () => (await backups()).length).toBeGreaterThan(0)
     const [first] = await backups()
     expect(first).toMatchObject({
       kind: 'backup',
@@ -333,11 +331,9 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       await setLevels(request, { 16: -40 + i })
       await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
       // A changed console: a new backup each time.
-      await expect.poll(newest, { timeout: 5000 }).toBeGreaterThan(before)
+      await expect.poll(newest).toBeGreaterThan(before)
     }
-    await expect
-      .poll(async () => (await connectBackups()).length, { timeout: 5000 })
-      .toBe(20)
+    await expect.poll(async () => (await connectBackups()).length).toBe(20)
   })
 
   test('a snapshot is taken, renamed, compared and restored as one change you can undo', async ({
@@ -824,6 +820,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     await setLevels(request, { 6: -30, 7: -30 })
+    // The moments compared are a few ms apart, never the same one.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const start = Date.now()
     await setLevels(request, { 6: -8 })
@@ -860,6 +857,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     await setLevels(request, { 8: -15 })
+    // The marked moment is after the change, never the same ms.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const sermon = await data<{ id: number; name: string; at: number }>(
       request.post('/api/mixing/locators', { data: { name: 'Sermon' } }),
@@ -907,9 +905,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     // A page that just closed keeps watching a few seconds (PAGE_GRACE_MS).
-    await expect
-      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
-      .toBe(false)
+    await expect.poll(async () => (await watch(request, 0)).watched).toBe(false)
     // Somewhere it isn't (a run before may have left it anywhere).
     const away = (await level(request, 14)) > -20 ? -25 : -12
     const toward = (await level(request, 15)) > -15 ? -18 : -6
@@ -917,20 +913,21 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     await moveOnConsole('/ch/14/mix/fader', away)
     // Followed, but not logged.
     await expect
-      .poll(async () => Math.round(await level(request, 14)), { timeout: 5000 })
+      .poll(async () => Math.round(await level(request, 14)))
       .toBe(away)
+    // Nothing may be logged: longer than logging a move takes.
     await new Promise((resolve) => setTimeout(resolve, 1000))
     expect(await changes(request, `&source=console&since=${start}`)).toEqual([])
 
     // Someone watches: what changed meanwhile is logged at once.
     expect((await watch(request, 60)).watched).toBe(true)
     await expect
-      .poll(
-        async () =>
-          (await changes(request, `&source=console&since=${start}`)).map(
-            (c) => [c.change.target.number, c.reason, c.after],
-          ),
-        { timeout: 5000 },
+      .poll(async () =>
+        (await changes(request, `&source=console&since=${start}`)).map((c) => [
+          c.change.target.number,
+          c.reason,
+          c.after,
+        ]),
       )
       .toEqual([[14, 'while_away', away]])
 
@@ -946,7 +943,6 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
               `&source=console&target=channel:15&since=${start}`,
             )
           )[0]?.after,
-        { timeout: 5000 },
       )
       .toBe(toward)
     expect(
@@ -961,9 +957,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test('a console left just as it answered holds up no catching up after', async ({
     request,
   }) => {
-    await expect
-      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
-      .toBe(false)
+    await expect.poll(async () => (await watch(request, 0)).watched).toBe(false)
     // Another console, left at once: its scene read must end with it, not
     // keep the next console's baseline waiting.
     const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
@@ -984,17 +978,17 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     const start = Date.now()
     await moveOnConsole('/ch/16/mix/fader', away)
     await expect
-      .poll(async () => Math.round(await level(request, 16)), { timeout: 5000 })
+      .poll(async () => Math.round(await level(request, 16)))
       .toBe(away)
 
     expect((await watch(request, 60)).watched).toBe(true)
     await expect
-      .poll(
-        async () =>
-          (await changes(request, `&source=console&since=${start}`)).map(
-            (c) => [c.change.target.number, c.reason, c.after],
-          ),
-        { timeout: 5000 },
+      .poll(async () =>
+        (await changes(request, `&source=console&since=${start}`)).map((c) => [
+          c.change.target.number,
+          c.reason,
+          c.after,
+        ]),
       )
       .toEqual([[16, 'while_away', away]])
   })
@@ -1006,6 +1000,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     const phantom = '/headamp/010/phantom'
     const was = (await onConsole(phantom)) as string
     const start = await level(request, 10)
+    // The moment gone back to is strictly between two changes.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const at = Date.now()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -1020,7 +1015,6 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
               request.get(`/api/mixing/changes/diff?since=${at}`),
             )
           ).find((entry) => entry.address === phantom)?.setup,
-        { timeout: 5000 },
       )
       .toBe('phantom')
 
@@ -1076,7 +1070,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     )
     expect(await timelines()).toBe(before + 1)
     for (const close of [stranger, lacking, viewer]) close()
-    await expect.poll(timelines, { timeout: 5000 }).toBe(before)
+    await expect.poll(timelines).toBe(before)
 
     // A holder's name is at most 100 characters.
     const long = await request.post('/api/mixing/watch', {

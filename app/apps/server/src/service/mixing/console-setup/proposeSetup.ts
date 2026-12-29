@@ -83,7 +83,7 @@ export async function proposeSetup(
   const hostFx = given.options?.hostFx ?? activeEngineSlots.size > 0
   if (hostFx && !consoleId)
     throw new MixingInputError(
-      'Host FX are kept per saved console: choose the console in Mixing › Settings › Devices, or plan with hostFx: false.',
+      'Host FX are kept per saved console: choose the console in Settings › Mixing › Devices, or plan with hostFx: false.',
     )
   const holders = consoleHolders(consoleId)
   const read = sceneReader(lines, kind)

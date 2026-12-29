@@ -29,6 +29,8 @@ export const CategoryEditDialog = forwardRef<CategoryEditDialogHandle>(
     // Lock body scroll when dialog is open
     useEffect(() => {
       if (!isOpen) return
+      // Shut with its page when the user went to another one.
+      if (!dialogRef.current?.open) dialogRef.current?.showModal()
 
       const scrollY = window.scrollY
       document.body.style.position = 'fixed'

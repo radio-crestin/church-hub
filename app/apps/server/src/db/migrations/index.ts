@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 
+import { addAutomations } from './add-automations'
 import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
@@ -74,6 +75,7 @@ import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
+import { addVirtualConfigMixer } from './add-virtual-config-mixer'
 import { addWebhooks } from './add-webhooks'
 import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
 import { alignFactorySongSlides } from './align-factory-song-slides'
@@ -96,6 +98,7 @@ import { migrateShortcuts } from './migrate-shortcuts'
 import { moveAmenBottomRight } from './move-amen-bottom-right'
 import { moveChordsToScreens } from './move-chords-to-screens'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
+import { moveMixLayersIntoAutomations } from './move-mix-layers-into-automations'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
@@ -622,8 +625,8 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => addBibleTopicTemplates(rawDb),
   )
 
-  // Mixing's default mix and overrides; the livestream's old OBS-scene mixer
-  // rules and address move into it (then their tables go).
+  // Where the mixer's scene and song mixes were kept; the livestream's old
+  // OBS-scene mixer rules and address move into it (then their tables go).
   runStep('add_mix_layers', 'Running add mix layers migration', () =>
     addMixLayers(rawDb),
   )
@@ -631,6 +634,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_scene_mutes_into_mixing',
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
+  )
+  // The automations people make, and what every automation did (CH-429);
+  // what a church had set in Mixer › Slujbă moves into them.
+  runStep('add_automations', 'Running add automations migration', () =>
+    addAutomations(rawDb),
+  )
+  runStep(
+    'move_mix_layers_into_automations',
+    "Moving the mixer's scene and song mixes into Automations",
+    () => moveMixLayersIntoAutomations(rawDb),
   )
   // The agent behind a mixing change made over MCP (CH-281).
   runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
@@ -968,6 +981,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // What a heavy job wrote so far, for one stopped half way (CH-400).
   runStep('add_heavy_job_steps', "Adding the heavy jobs' steps", () =>
     addHeavyJobSteps(rawDb),
+  )
+
+  // Which virtual mixer a saved configuration is of (CH-421).
+  runStep(
+    'add_virtual_config_mixer',
+    'Adding the mixer to the virtual mixer configurations',
+    () => addVirtualConfigMixer(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

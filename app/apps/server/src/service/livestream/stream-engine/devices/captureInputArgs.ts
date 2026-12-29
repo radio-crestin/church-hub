@@ -1,12 +1,34 @@
+import { avfoundationDevice } from './avfoundationDevice'
 import { isTestCamera, isTestCameraStalled } from './testCamera'
 import type { CameraSettings } from '../types'
 
 const SIZES = { '720p': '1280x720', '1080p': '1920x1080' } as const
 
+/**
+ * AVFoundation takes only a rate the camera has, and FFmpeg's own default
+ * (29.97) is one no Mac camera lists; 30 is.
+ */
+export const MAC_FPS = '30'
+
 export interface CaptureInput {
   args: string[]
   video: string
   audio: string
+}
+
+/** How the camera is asked for its picture. */
+export interface CaptureMode {
+  /**
+   * At the size and rate picked; else at the camera's own (the output is
+   * scaled), for a camera that has not the one asked for.
+   */
+  deviceMode: boolean
+  /**
+   * Linux: as MJPEG. FFmpeg takes the first format there, a raw one, for
+   * which USB has no room in Full HD: many cameras then give 5 pictures a
+   * second. DirectShow and AVFoundation pick the format by the rate asked for.
+   */
+  compressed?: boolean
 }
 
 /** A silent track: YouTube wants sound, and the camera may have none. */
@@ -18,25 +40,13 @@ const SILENCE = [
 ]
 
 /**
- * AVFoundation's option for a device by its id (parseAvfoundationDevices):
- * its unique id or its place in the list; it overrides the input name.
- */
-function avfoundationDevice(kind: 'video' | 'audio', id: string): string[] {
-  return id.startsWith('uid:')
-    ? [`-${kind}_device_id`, id]
-    : [`-${kind}_device_index`, id.replace(/^index:/, '')]
-}
-
-/**
  * FFmpeg's inputs for the camera and microphone `camera` picks (or the test
- * pattern in the e2e suite), and the streams to map. `deviceMode` false
- * leaves the camera at its own size and rate (the output is scaled), for a
- * camera that has not the one asked for.
+ * pattern in the e2e suite), and the streams to map.
  */
 export function captureInputArgs(
   camera: CameraSettings,
   devices: { video: string; audio: string | null },
-  deviceMode = true,
+  { deviceMode, compressed = false }: CaptureMode,
 ): CaptureInput {
   if (isTestCamera()) {
     // Stalled: an input nothing is ever sent to, which FFmpeg waits on.
@@ -56,7 +66,9 @@ export function captureInputArgs(
         '-video_size',
         SIZES[camera.resolution],
       ]
-    : []
+    : process.platform === 'darwin'
+      ? ['-framerate', MAC_FPS]
+      : []
   const { video, audio } = devices
   if (process.platform === 'darwin') {
     return {
@@ -94,6 +106,7 @@ export function captureInputArgs(
   return {
     args: [
       ...mode,
+      ...(compressed ? ['-input_format', 'mjpeg'] : []),
       '-f',
       'v4l2',
       '-i',

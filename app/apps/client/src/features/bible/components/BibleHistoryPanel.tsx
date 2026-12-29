@@ -2,6 +2,7 @@ import { ChevronDown, History, Search, SearchX, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { EmptyState } from '~/ui/page'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { ClearSearchButton } from '~/ui/search'
@@ -175,7 +176,7 @@ export function BibleHistoryPanel({
   }, [hasMore, totalItems])
 
   // Reset visible count when history or search changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     setVisibleCount(ITEMS_PER_PAGE)
   }, [filteredItems.length])
 

@@ -1,7 +1,8 @@
 import { ScanSearch } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
@@ -39,7 +40,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
 
   // Ticked at once, so a second tick builds on the first while it is saved.
   const [chosen, setChosen] = useState(screen.monitorNames)
-  useEffect(() => setChosen(screen.monitorNames), [screen.monitorNames])
+  useEffectOnChange(() => setChosen(screen.monitorNames), [screen.monitorNames])
 
   // Nothing to choose between in the browser, where the app cannot place a
   // window on a display at all.

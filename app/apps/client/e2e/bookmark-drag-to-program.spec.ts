@@ -133,9 +133,7 @@ test.describe('Drag a marked song into a program', () => {
         await dragOnto(page, row, panel)
 
         await expect
-          .poll(async () => await programSongIds(request, program.id), {
-            timeout: 10000,
-          })
+          .poll(async () => await programSongIds(request, program.id))
           .toContain(marked.id)
 
         // Copied, not moved: it is still marked, and the page did not navigate
@@ -177,9 +175,7 @@ test.describe('Drag a marked song into a program', () => {
           await dragOnto(page, row, panel)
 
           await expect
-            .poll(async () => await programSongIds(request, program.id), {
-              timeout: 10000,
-            })
+            .poll(async () => await programSongIds(request, program.id))
             .toContain(song.id)
           // Carrying the row must not also open the song.
           await expect(page).toHaveURL(/\/songs(\?|$)/)
@@ -207,14 +203,11 @@ test.describe('Drag a marked song into a program', () => {
           await dragOnto(page, row, panel)
 
           await expect
-            .poll(
-              async () => {
-                const response = await request.get('/api/song-bookmarks')
-                const { data } = await response.json()
-                return (data as Array<{ songId: number }>).map((b) => b.songId)
-              },
-              { timeout: 10000 },
-            )
+            .poll(async () => {
+              const response = await request.get('/api/song-bookmarks')
+              const { data } = await response.json()
+              return (data as Array<{ songId: number }>).map((b) => b.songId)
+            })
             .toContain(song.id)
         } finally {
           await request.delete('/api/song-bookmarks')

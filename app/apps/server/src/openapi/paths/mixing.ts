@@ -104,6 +104,11 @@ const paramInfo = {
     type: parameterType,
     unit: { type: ['string', 'null'], example: 'dB' },
     readonly: { type: 'boolean' },
+    setup: {
+      type: 'boolean',
+      description:
+        "The console's setup (routing, +48V, its own settings), not its sound: only `mixing.setup` writes it, and no automation does.",
+    },
     value: {
       oneOf: [mixParamValue, { type: 'null' }],
       description: 'null when the console did not answer for it.',
@@ -484,7 +489,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'The saved consoles',
       description:
-        "The consoles this computer knows (Settings › Consoles), which one is chosen (`active`), and the connection's status. One console is connected at a time. When the list changes, pages receive `mixing_changed` (`what: consoles`). Needs `mixing.view`.",
+        "The consoles this computer knows (Settings › Mixing › Devices), which one is chosen (`active`), and the connection's status. One console is connected at a time. When the list changes, pages receive `mixing_changed` (`what: consoles`). Needs `mixing.view`.",
       security,
       responses: {
         '200': {

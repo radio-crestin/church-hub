@@ -9,7 +9,7 @@ import { defineTool } from '../../mcp/defineTool'
 export const appHearingSettingsTool = defineTool({
   name: 'app_hearing_settings',
   description:
-    'The hearing setting (Mixing › Settings › Hearing): whether audio_hear may send clips off this computer to be heard (allowed; off until a person turns it on), ' +
+    'The hearing setting (Settings › Mixing › Listening and analysis): whether audio_hear may send clips off this computer to be heard (allowed; off until a person turns it on), ' +
     "to which provider and model (gemini and openai use Settings › Live translation's keys; openrouter its own key and address), and whether Codex chats run on GPT-6.3 Astra and hear clips themselves (codex). " +
     'Omit everything to read it (canAllow: whether this caller may turn it on; keys: which keys are set, never a key). ' +
     'Only an administrator can turn it on or change where audio goes; an agent may turn it off.',
@@ -51,7 +51,7 @@ export const appHearingSettingsTool = defineTool({
     )
     if (!onlyTurnsOff && !canAllow) {
       throw new MixingPermissionError(
-        'Only an administrator can turn hearing on or choose where clips go: ask them to, in Mixing › Settings › Hearing.',
+        'Only an administrator can turn hearing on or choose where clips go: ask them to, in Settings › Mixing › Listening and analysis.',
       )
     }
     return { ...publicHearingSettings(upsertHearingSettings(change)), canAllow }

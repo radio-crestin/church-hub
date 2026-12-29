@@ -12,7 +12,7 @@ interface AnalysisCardProps {
 }
 
 /**
- * Settings › Mixing › Python: whether agents may install Python and Rust on
+ * Settings › Mixing › Listening and analysis: whether agents may install Python and Rust on
  * this computer (off until an administrator allows it), and each one's state with
  * Install or Remove. Both live in the app's data folder.
  */

@@ -1,10 +1,12 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The Monitor audio page (/mixing/monitor) on the practice mixer, heard
+ * Monitor audio, open over the Mixer page, on the practice mixer, heard
  * through its own sound card: a mix not on USB is routed there after its
  * plan is shown, heard live on this device (decoded and played through the
  * jitter buffer, its level and delay shown), stopped, and released. On a
@@ -51,6 +53,8 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(main).toContainText('Main L/R')
     await expect(main).toContainText('Not on USB')
     await expect(page.getByTestId('monitor-listen-main')).toHaveCount(0)
+    const status = page.getByTestId('monitor-now-status')
+    await expect(status).toContainText('Route one to USB below')
 
     await page.getByTestId('monitor-route-main').click()
     const plan = page.getByTestId('monitor-plan-main')
@@ -58,6 +62,7 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(plan).toContainText('Card 25-32 carries XLR outputs 9-16')
     await page.getByTestId('monitor-apply-main').click()
     await expect(main).toContainText('USB 31-32')
+    await expect(status).toHaveText('Pick a mix below to hear it here.')
     await expect(plan).toHaveCount(0)
 
     const listen = page.getByTestId('monitor-listen-main')
@@ -68,32 +73,65 @@ test.describe('Mixing: the Monitor audio page', () => {
     // The player reports its jitter buffer: decoded packets are playing.
     await expect(page.getByTestId('monitor-stats')).toContainText(
       /Delay \d+ ms/,
-      {
-        timeout: 10_000,
-      },
     )
     await expect(page.getByTestId('monitor-level')).toBeVisible()
     await expect(main).toContainText('1 listening')
     expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
 
     await page.getByTestId('monitor-stop').click()
-    await expect(page.getByTestId('monitor-now-status')).toHaveText(
-      'Pick a mix below to hear it here.',
-    )
+    await expect(status).toHaveText('Pick a mix below to hear it here.')
     await expect.poll(() => streams(request)).toEqual([])
 
     await page.getByTestId('monitor-release-main').click()
     await expect(main).toContainText('Not on USB')
   })
 
-  test('opens from the Mixing control bar', async ({ page }) => {
+  test('opens over the Mixer from its More menu, and closes with the X, Escape, Back or a click outside', async ({
+    page,
+  }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing')
-    await page.getByTestId('mixing-open-monitor').click()
-    await expect(page).toHaveURL(/\/mixing\/monitor/)
-    await expect(
-      page.getByRole('heading', { name: 'Monitor audio' }),
-    ).toBeVisible()
+    await page.goto('/mixing?view=console')
+    const opener = page.getByTestId('mixing-actions-menu')
+    const modal = page.getByRole('dialog', { name: 'Monitor audio' })
+    const closings = {
+      'the X': () => modal.getByRole('button', { name: 'Close' }).click(),
+      Escape: () => page.keyboard.press('Escape'),
+      Back: () => page.goBack(),
+      'a click outside': () => page.mouse.click(5, 5),
+    }
+    for (const [name, close] of Object.entries(closings)) {
+      await test.step(name, async () => {
+        // By keyboard: only then does the menu give the focus back to its button.
+        await opener.press('Enter')
+        const item = page.getByTestId('mixing-open-monitor')
+        await expect(item).toBeVisible()
+        await expect(async () => {
+          await page.keyboard.press('ArrowDown')
+          await expect(item).toBeFocused({ timeout: 100 })
+        }).toPass({ intervals: [0] })
+        await page.keyboard.press('Enter')
+        await expect(modal.getByTestId('monitor-mix-main')).toBeVisible()
+        await expect(page).toHaveURL(/view=console&monitor=true/)
+        await close()
+        await expect(modal).toHaveCount(0)
+        await expect(page).toHaveURL(/\/mixing\?view=console$/)
+        await expect(opener).toBeFocused()
+      })
+    }
+
+    await selectAction(page, 'mixing-actions-menu', 'mixing-open-monitor')
+    await expect(modal).toBeVisible()
+  })
+
+  test('a refusal is seen over the modal, not behind it', async ({ page }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/monitor')
+    await page.route('**/api/mixing/tools/monitor_routing_plan', (route) =>
+      route.fulfill({ status: 500, json: { error: 'failed' } }),
+    )
+    await page.getByTestId('monitor-route-bus-1').click()
+    const toasts = page.locator('[popover]:popover-open')
+    await expect(toasts.locator('.bg-danger-fill')).toBeVisible()
   })
 
   test('on a phone every control is a 44px target', async ({
@@ -117,7 +155,47 @@ test.describe('Mixing: the Monitor audio page', () => {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)
     }
-    await page.getByTestId('monitor-stop').click()
+    // A sheet across the bottom, its top still on the screen; what plays stays in it, however far the mixes scroll.
+    const sheet = await page.getByTestId('monitor-modal').boundingBox()
+    expect(sheet).toMatchObject({ x: 0, width: 390 })
+    expect((sheet?.y ?? 0) + (sheet?.height ?? 0)).toBeCloseTo(844, 0)
+    expect(sheet?.y).toBeGreaterThan(44)
+    await page
+      .locator('[data-testid^="monitor-mix-"]')
+      .last()
+      .scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('monitor-stop')).toBeInViewport({ ratio: 1 })
+
+    // Held sideways, the mixes are still in reach while one plays.
+    await page.setViewportSize({ width: 667, height: 375 })
+    await page.getByTestId('monitor-route-bus-1').click()
+    await expect(page.getByTestId('monitor-plan-bus-1')).toBeVisible()
+    await page.getByTestId('monitor-listen-main').click()
+    await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
+  })
+
+  test('with no mix on USB, whoever may only look is told whom to ask', async ({
+    browser,
+    request,
+    baseURL,
+  }) => {
+    await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+    const userId = await createUser(request, ['mixing.view'])
+    const token = await loginToken(baseURL as string, userId)
+    const context = await browser.newContext({
+      locale: 'en-US',
+      storageState: { cookies: [], origins: [] },
+    })
+    await context.addCookies([
+      { name: 'user_auth', value: token, url: baseURL as string },
+    ])
+    const page = await context.newPage()
+    await page.goto('/mixing/monitor')
+    await expect(page.getByTestId('monitor-now-status')).toContainText(
+      'Ask the sound team to route one to USB',
+    )
+    await context.close()
+    await request.delete(`/api/users/${userId}`)
   })
 
   test('Settings › About credits Opus and arrayref, with their licences word for word, and the GPLv3 audio process', async ({

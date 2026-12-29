@@ -7,6 +7,7 @@ import {
   getCurrentPlatform,
   type Platform,
 } from '~/features/presentation/utils/platform'
+import { bringWindowForward } from '~/utils/bringWindowForward'
 import { createLogger } from '~/utils/logger'
 import type { SystemNotice } from './systemNotice'
 
@@ -48,11 +49,8 @@ function listenForClicks(): Promise<unknown> {
 }
 
 async function bringAppForward(): Promise<void> {
-  const appWindow = getCurrentWindow()
   try {
-    await appWindow.unminimize()
-    await appWindow.show()
-    await appWindow.setFocus()
+    await bringWindowForward(getCurrentWindow())
   } catch (error) {
     logger.error('Could not bring the app forward', error)
   }

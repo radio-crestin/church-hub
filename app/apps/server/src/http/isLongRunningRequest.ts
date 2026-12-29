@@ -46,6 +46,8 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   // A measurement sweeps each speaker in turn (seconds to a minute each), and
   // its analysis deconvolves every recording.
   ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
+  // AI Mixing's recordings are listened to for any sound: a silent one to its end.
+  ['POST', /^\/api\/mixing\/tools\/recording_import_ai_mixing(_scan)?$/],
   ['POST', /^\/api\/mixing\/mcp$/],
   // A MIDI file is rendered and its verses timed before it plays or shows.
   ['GET', /^\/api\/songs\/\d+\/music$/],
@@ -57,6 +59,11 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['PUT', /^\/api\/schedules\/\d+\/items\/\d+\/midi\/song-music$/],
   // A few megabytes, over a church's slow internet.
   ['POST', /^\/api\/media\/theme-backgrounds\/[a-z-]+\/download$/],
+  // A start waits for YouTube, OBS or a camera's first picture; a stop for
+  // OBS to end and FFmpeg to finish its files (10 s).
+  ['POST', /^\/api\/livestream\/obs\/stream\/(start|stop)$/],
+  // An OBS still trying Church Hub ends its stream before it takes settings.
+  ['POST', /^\/api\/livestream\/source\/obs\/(use-church-hub|restore)$/],
   // An open phone test-signal page's live stream.
   ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]

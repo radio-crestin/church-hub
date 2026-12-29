@@ -9,17 +9,15 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * hand, from the arrow on Mixing's row, with the mouse, the keyboard or touch.
  * It stays as they left it, on every page and after a restart; hovering or
  * pressing Mixing itself never opens it. Collapsed to icons, the sidebar shows
- * the views as icons. That nothing else moves: sidebar-submenu-no-shift.
+ * the views as icons. Where they open and what moves: sidebar-submenu-no-shift.
  */
 
 const VIEWS = [
   'mixer',
-  'service',
   'console',
   'recordings',
   'rooms',
   'stream',
-  'settings',
   'agents',
 ] as const
 
@@ -58,12 +56,10 @@ test.describe('Sidebar: Mixing views', () => {
       page.getByTestId('main-sidebar').locator('[data-submenu-row]'),
     ).toHaveText([
       'Mixer',
-      'Service',
       'Routing & FX',
       'Recordings',
       'Rooms',
       'Stream',
-      'Settings',
       'Agents',
     ])
 
@@ -77,14 +73,6 @@ test.describe('Sidebar: Mixing views', () => {
         page.locator('[data-submenu-row][aria-current="page"]'),
       ).toHaveCount(1)
     }
-    // A section open in Settings still marks Settings.
-    await rowOf(page, 'settings').click()
-    await page.getByTestId('mixing-setup-section-console-setup').click()
-    await expect(page).toHaveURL(/section=console-setup/)
-    await expect(rowOf(page, 'settings')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
   })
 
   for (const collapsed of [false, true]) {
@@ -113,6 +101,7 @@ test.describe('Sidebar: Mixing views', () => {
       await page.mouse.move(x, row.y - 60)
       await page.mouse.move(x, row.y + 90, { steps: 3 })
       await page.mouse.move(x, row.y - 60, { steps: 60 })
+      // Nothing may open, however long it rests: longer than a hover takes to act.
       await mixing.hover()
       await page.waitForTimeout(700)
       await toggleOf(page).hover()
@@ -181,9 +170,9 @@ test.describe('Sidebar: Mixing views', () => {
       await page.keyboard.press('ArrowRight')
       await expect(rowOf(page, 'mixer')).toBeFocused()
       await page.keyboard.press('ArrowDown')
-      await expect(rowOf(page, 'service')).toBeFocused()
+      await expect(rowOf(page, 'console')).toBeFocused()
       await page.keyboard.press('Enter')
-      await expect(page).toHaveURL(/view=service/)
+      await expect(page).toHaveURL(/view=console/)
       await page.keyboard.press('End')
       await expect(rowOf(page, 'agents')).toBeFocused()
       await page.keyboard.press('ArrowLeft')
@@ -207,11 +196,14 @@ test.describe('Sidebar: Mixing views', () => {
     for (const view of VIEWS) {
       await expect(rowOf(page, view).locator('svg')).toBeVisible()
     }
-    const service = page.getByRole('link', { name: 'Service', exact: true })
-    await expect(service).toHaveAttribute('data-tooltip', 'Service')
-    await service.click()
-    await expect(page).toHaveURL(/view=service/)
-    await expect(service).toHaveAttribute('aria-current', 'page')
+    const routing = page.getByRole('link', {
+      name: 'Routing & FX',
+      exact: true,
+    })
+    await expect(routing).toHaveAttribute('data-tooltip', 'Routing & FX')
+    await routing.click()
+    await expect(page).toHaveURL(/view=console/)
+    await expect(routing).toHaveAttribute('aria-current', 'page')
   })
 
   for (const theme of ['light', 'dark'] as const) {
@@ -240,7 +232,7 @@ test.describe('Sidebar: Mixing views', () => {
           document.querySelector(`[data-testid="sidebar-mixing-view-${view}"]`)
         return {
           panel: fillBehind(sidebar),
-          view: css(row('service'), 'color'),
+          view: css(row('console'), 'color'),
           current: css(row('mixer'), 'color'),
           currentFill: css(row('mixer'), 'backgroundColor'),
         }
@@ -283,6 +275,15 @@ test.describe('Sidebar: Mixing views', () => {
         'aria-selected',
         'true',
       )
+      // Another page closes it too when nothing in it was tapped.
+      const menu = page.getByTestId('main-sidebar')
+      await page.getByTestId('phone-menu-button').tap()
+      await expect(menu).toHaveAttribute('data-open', 'true')
+      await page.goBack()
+      await expect(page).toHaveURL(/\/songs/)
+      await expect(menu).toHaveAttribute('data-open', 'false')
+      await page.goForward()
+      await expect(page).toHaveURL(/view=recordings/)
       await page.getByTestId('phone-menu-button').tap()
       await toggleOf(page).tap()
       await expectOpen(page, false)

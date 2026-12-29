@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { AUTOMATIONS_QUERY_KEY } from '~/features/automations/constants'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
 import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
@@ -7,11 +8,11 @@ import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTo
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
 import { chordVersionsQueryKey } from '~/features/chord-versions/hooks/useChordVersions'
-import { interruptedSlideKey } from '~/features/interrupted-slide/hooks/interruptedSlideKey'
 import {
   applyLivestreamMessage,
   isLivestreamMessage,
 } from '~/features/livestream/socket/applyLivestreamMessage'
+import { readMessageAgain } from '~/features/livestream/socket/readMessageAgain'
 import { receiveMeterFrame } from '~/features/mixing/meters/service/meterStore'
 import { receiveRecordingLive } from '~/features/mixing/recordings/service/recordingLiveStore'
 import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
@@ -29,6 +30,7 @@ import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
 import { COUNTDOWN_SETTING } from '../../../../../server/src/service/countdown/countdownSetting'
+import { MESSAGE_TEMPLATE_SETTING } from '../../../../../server/src/service/livestream/message/messageTemplateSetting'
 import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
@@ -110,9 +112,6 @@ export function handleServerMessage(
       }))
       break
     }
-    case 'interrupted_slide':
-      queryClient.setQueryData(interruptedSlideKey, data.payload)
-      break
     case 'screen_config_updated':
       // The list carries the per-screen switches (close on hide, always on
       // top, …), so a change made in another window lands here too; the
@@ -210,6 +209,11 @@ export function handleServerMessage(
       // changed, from /api/mixing.
       refreshMixingQueries(queryClient, data.payload)
       break
+    case 'automations_changed':
+      // An automation was set, switched, paused or did something: the
+      // Automations page reads itself again, from /api/automations.
+      void queryClient.invalidateQueries({ queryKey: AUTOMATIONS_QUERY_KEY })
+      break
     case 'schedule_automation':
       // The presentation runner moved on, started or stopped
       // (useScheduleAutomation).
@@ -283,6 +287,7 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
     // Presentations with a countdown have it as a step only while it is on.
     void queryClient.invalidateQueries({ queryKey: ['schedule'] })
   }
+  if (key === MESSAGE_TEMPLATE_SETTING) readMessageAgain(queryClient)
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({
       queryKey: ['app_settings', 'global_keyboard_shortcuts'],

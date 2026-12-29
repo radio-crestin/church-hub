@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { HeldBackHint } from '~/features/automations/components/HeldBackHint'
+import { presentationKey } from '~/features/automations/constants'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Slider } from '~/ui/slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
@@ -42,7 +45,7 @@ export function ScheduleAutomationSettings({
     automation.musicVolume ?? DEFAULT_MUSIC_VOLUME,
   )
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setSeconds(automation.autoplaySeconds ?? DEFAULT_AUTOPLAY_SECONDS)
     setVolume(automation.musicVolume ?? DEFAULT_MUSIC_VOLUME)
   }, [automation.autoplaySeconds, automation.musicVolume])
@@ -83,6 +86,13 @@ export function ScheduleAutomationSettings({
     return () => clearTimeout(timer)
   }, [volumeOn, volume, automation.musicVolume])
 
+  const heldBack = (what: Parameters<typeof presentationKey>[0]) => (
+    <HeldBackHint
+      type="presentations"
+      keys={[presentationKey(what, schedule.id)]}
+    />
+  )
+
   return (
     <div className="divide-y divide-line">
       <div>
@@ -118,6 +128,7 @@ export function ScheduleAutomationSettings({
             testId="automation-by-text"
           />
         )}
+        {autoplayOn && heldBack('autoplay')}
       </div>
       <SwitchRow
         label={t('automation.loop')}
@@ -146,31 +157,43 @@ export function ScheduleAutomationSettings({
           />
         )}
       </div>
-      <SwitchRow
-        label={t('automation.startOnAppStart')}
-        description={t('automation.startOnAppStartDescription')}
-        checked={automation.startOnAppStart}
-        onCheckedChange={(startOnAppStart) => save({ startOnAppStart })}
-        testId="automation-start-on-app-start"
-      />
-      <StartOnDaysRow
-        value={automation.startOnDays}
-        onChange={(startOnDays) => save({ startOnDays })}
-      />
-      <AutomationTriggerRow
-        label={t('automation.trigger.start')}
-        description={t('automation.trigger.startDescription')}
-        trigger={automation.startTrigger}
-        onChange={(startTrigger) => save({ startTrigger })}
-        testId="automation-start-trigger"
-      />
-      <AutomationTriggerRow
-        label={t('automation.trigger.stop')}
-        description={t('automation.trigger.stopDescription')}
-        trigger={automation.stopTrigger}
-        onChange={(stopTrigger) => save({ stopTrigger })}
-        testId="automation-stop-trigger"
-      />
+      <div>
+        <SwitchRow
+          label={t('automation.startOnAppStart')}
+          description={t('automation.startOnAppStartDescription')}
+          checked={automation.startOnAppStart}
+          onCheckedChange={(startOnAppStart) => save({ startOnAppStart })}
+          testId="automation-start-on-app-start"
+        />
+        {automation.startOnAppStart && heldBack('appStart')}
+      </div>
+      <div>
+        <StartOnDaysRow
+          value={automation.startOnDays}
+          onChange={(startOnDays) => save({ startOnDays })}
+        />
+        {automation.startOnDays && heldBack('days')}
+      </div>
+      <div>
+        <AutomationTriggerRow
+          label={t('automation.trigger.start')}
+          description={t('automation.trigger.startDescription')}
+          trigger={automation.startTrigger}
+          onChange={(startTrigger) => save({ startTrigger })}
+          testId="automation-start-trigger"
+        />
+        {automation.startTrigger && heldBack('start')}
+      </div>
+      <div>
+        <AutomationTriggerRow
+          label={t('automation.trigger.stop')}
+          description={t('automation.trigger.stopDescription')}
+          trigger={automation.stopTrigger}
+          onChange={(stopTrigger) => save({ stopTrigger })}
+          testId="automation-stop-trigger"
+        />
+        {automation.stopTrigger && heldBack('stop')}
+      </div>
     </div>
   )
 }

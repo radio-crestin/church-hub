@@ -1,5 +1,10 @@
+import { broadcastAiMixingTool } from './broadcastAiMixing'
+import { broadcastAiMixingCopyTool } from './broadcastAiMixingCopy'
 import { broadcastApplyTool } from './broadcastApply'
 import { broadcastBusSetTool } from './broadcastBusSet'
+import { broadcastChannelAddTool } from './broadcastChannelAdd'
+import { broadcastChannelRemoveTool } from './broadcastChannelRemove'
+import { broadcastChannelRenameTool } from './broadcastChannelRename'
 import { broadcastChannelSetTool } from './broadcastChannelSet'
 import { broadcastDiagnoseTool } from './broadcastDiagnose'
 import { broadcastEffectsTool } from './broadcastEffects'
@@ -35,6 +40,9 @@ export const broadcastTools = [
   broadcastStatusTool,
   broadcastGetTool,
   broadcastApplyTool,
+  broadcastChannelAddTool,
+  broadcastChannelRemoveTool,
+  broadcastChannelRenameTool,
   broadcastChannelSetTool,
   broadcastBusSetTool,
   broadcastEffectsTool,
@@ -60,4 +68,6 @@ export const broadcastTools = [
   broadcastOutputTool,
   broadcastOnAirTool,
   broadcastSoloTool,
+  broadcastAiMixingTool,
+  broadcastAiMixingCopyTool,
 ]

@@ -98,7 +98,7 @@
     },
     "storage": {
       "title": "S3 storage settings",
-      "description": "Connect an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO) to share categories by link. Your secret key stays on this computer.",
+      "description": "Connect an S3-compatible bucket (Hetzner, AWS S3, Cloudflare R2, MinIO) to share categories by link. Your secret key stays on this computer.",
       "save": "Save S3 settings",
       "saved": "S3 settings saved",
       "saveFailed": "Couldn't save the S3 settings. {{error}}"

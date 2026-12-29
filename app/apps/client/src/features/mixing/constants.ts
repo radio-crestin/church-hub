@@ -1,5 +1,3 @@
-import type { LayerRef } from './types'
-
 /** Every Mixing query starts with this key: a `mixing_changed` ping re-fetches them all. */
 export const MIXING_QUERY_KEY = ['mixing'] as const
 
@@ -16,13 +14,6 @@ export const CHANGES_PAGE_SIZE = 50
 export const MIN_DB = -90
 export const MAX_DB = 10
 
-export const MIX_LAYERS_QUERY_KEY = ['mixing', 'mixes'] as const
-
-export const FOLLOW_STATUS_QUERY_KEY = ['mixing', 'following'] as const
-
-/** The default mix: the layer under every override. */
-export const DEFAULT_LAYER: LayerRef = { scope: 'default', key: '' }
-
 export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const
 
 /** A console block's parameters: `['mixing', 'params', <target key>]`. */
@@ -33,10 +24,16 @@ export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
 /** The consoles and the virtual mixer with their configurations (the mixer picker), kept fresh by the `mixers`, `changes` and `consoles` pings. */
 export const MIXERS_QUERY_KEY = ['mixing', 'mixers'] as const
 
+/** A recording's waveform, by its id: read again when a `waveform` ping names it. */
+export const RECORDING_WAVEFORM_QUERY_KEY = [
+  ...MIXING_QUERY_KEY,
+  'recordingWaveform',
+] as const
+
 /** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
 export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
 
-/** The chosen console's solo loop and whether it is safe (Settings › Devices). */
+/** The chosen console's solo loop and whether it is safe (Settings › Mixing › Devices). */
 export const SOLO_LOOP_QUERY_KEY = ['mixing', 'solo-loop'] as const
 
 /** Monitor audio's mixes (where each is on USB, the solo loop) and who listens. */

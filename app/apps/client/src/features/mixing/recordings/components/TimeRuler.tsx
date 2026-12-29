@@ -1,8 +1,8 @@
 import { useReducer, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { RulerNoteMarker } from './RulerNoteMarker'
-import { useInfo } from '../../hooks/useInfoLine'
+import { TimedNoteDots } from './TimedNoteDots'
+import type { NoteDots } from '../hooks/useNoteDots'
 import type { RecordingNote } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 import { rulerStep } from '../utils/rulerStep'
@@ -11,38 +11,50 @@ import { timeAtX } from '../utils/timeAtX'
 interface TimeRulerProps {
   durationMs: number
   width: number
+  /** The part of it to draw, in px: a zoomed one has thousands of times. */
+  drawn: { from: number; width: number }
   notes: RecordingNote[]
+  dots: NoteDots
   /** Where the playhead is now, for the arrow keys and screen readers. */
   positionAt: (now: number) => number
   /** While dragging: where the pointer is (null once it lets go). */
   onScrub: (ms: number | null) => void
   onSeek: (ms: number) => void
+  canEdit: boolean
 }
 
 /** An arrow key moves the playhead this far; with Shift, ten times as far. */
 const KEY_STEP_MS = 5000
 
 /**
- * The scrub area: times along the top, the notes as flags along the bottom
+ * The scrub area: times along the top, the notes as dots along the bottom
  * edge. Click or drag to move the playhead (sent when the pointer lets go);
  * with focus, ← → move it by 5 s (Shift: 50 s), Home and End to the ends.
  */
 export function TimeRuler({
   durationMs,
   width,
+  drawn,
   notes,
+  dots,
   positionAt,
   onScrub,
   onSeek,
+  canEdit,
 }: TimeRulerProps) {
   const { t } = useTranslation('mixing')
   const ref = useRef<HTMLDivElement>(null)
-  const info = useInfo(t('recordings.info.ruler'))
+  const info = canEdit
+    ? `${t('recordings.info.ruler')}; ${t('recordings.info.noteMenu')}`
+    : t('recordings.info.ruler')
   // A seek only moves the playhead's ref; re-render so the slider's value follows a key.
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const step = rulerStep(durationMs, width)
   const ticks: number[] = []
-  for (let at = 0; at < durationMs; at += step) ticks.push(at)
+  const msPerPx = durationMs / Math.max(1, width)
+  const first = Math.floor((drawn.from * msPerPx) / step) * step
+  const last = Math.min(durationMs, (drawn.from + drawn.width) * msPerPx)
+  for (let at = first; at < last; at += step) ticks.push(at)
   const at = (event: React.PointerEvent) =>
     timeAtX(event.clientX, ref.current!, durationMs)
   const position = Math.round(positionAt(performance.now()))
@@ -74,9 +86,11 @@ export function TimeRuler({
       aria-valuenow={position}
       aria-valuetext={formatDuration(position)}
       data-testid="mixing-recordings-ruler"
-      {...info}
+      data-tooltip={info}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
+        // A right-click (Ctrl and a click on a Mac) opens the menu: the playhead stays.
+        if (event.button !== 0 || event.ctrlKey) return
         event.currentTarget.setPointerCapture(event.pointerId)
         onScrub(at(event))
       }}
@@ -105,17 +119,13 @@ export function TimeRuler({
           <span className="h-2 w-px bg-line-strong" />
         </span>
       ))}
-      {notes.map(
-        (note) =>
-          note.atMs !== null && (
-            <RulerNoteMarker
-              key={note.id}
-              note={note}
-              left={(note.atMs / durationMs) * 100}
-              onSeek={onSeek}
-            />
-          ),
-      )}
+      <TimedNoteDots
+        notes={notes}
+        durationMs={durationMs}
+        width={width}
+        dots={dots}
+        className="bottom-1 max-md:after:-inset-x-2 max-md:after:-top-[30px] max-md:after:-bottom-1"
+      />
     </div>
   )
 }

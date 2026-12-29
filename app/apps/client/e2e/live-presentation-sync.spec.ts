@@ -270,7 +270,7 @@ test.describe
       expect(await liveView(pages.c)).toEqual({ title: songTitle, slide: 3 })
       for (const page of [pages.b, pages.a]) {
         await expect
-          .poll(() => liveView(page), { timeout: 10_000 })
+          .poll(() => liveView(page))
           .toEqual({ title: songTitle, slide: 3 })
       }
     })
@@ -308,6 +308,7 @@ test.describe
         state: onSlide(snapshot.state as LiveState, 1),
         prevSeq: snapshot.seq + 100,
       })
+      // Nothing may change: longer than an accepted state takes to show.
       await sleep(2000)
       for (const page of [pages.a, pages.b]) {
         expect(await liveView(page)).toEqual({ title: songTitle, slide: 3 })
@@ -365,7 +366,7 @@ test.describe
           .poll(() => liveView(page))
           .toEqual({ title: songTitle, slide: 3 })
       }
-      await test.step('the PC crashes and is back at once: its own slide is offered (T-406), never shown again by itself', async () => {
+      await test.step('the PC crashes and is back at once: its own slide is never shown again by itself (T-406), and the operator goes on', async () => {
         const move = (direction: 'next' | 'prev') =>
           api.post('/api/presentation/navigate-temporary', {
             data: { direction, requestTimestamp: Date.now() },
@@ -377,21 +378,19 @@ test.describe
         }
         await move('prev')
         await expect.poll(onBackend).toMatchObject({ currentSlideIndex: 2 })
+        const before = await api.get('/api/presentation/state')
+        const { songId } = (await before.json()).data.temporaryContent.data
         await pc.crash()
         await pc.start(pcEnv())
         // The PC has the live state again: its empty screens are the church's.
         await expect.poll(onBackend, { timeout: 60_000 }).toBeNull()
         const state = await api.get('/api/presentation/state')
         expect((await state.json()).data.temporaryContent).toBeNull()
-        const offer = await api.get('/api/presentation/interrupted')
-        expect((await offer.json()).data.content.data).toMatchObject({
-          title: songTitle,
-          currentSlideIndex: 2,
-        })
 
-        const resumed = await api.post('/api/presentation/interrupted/resume')
-        expect(resumed.ok()).toBe(true)
-        await move('next')
+        const shownAgain = await api.post('/api/presentation/temporary-song', {
+          data: { songId, slideIndex: 3 },
+        })
+        expect(shownAgain.ok()).toBe(true)
         for (const page of [pages.a, pages.b]) {
           await expect
             .poll(() => onThePc(page), { timeout: 120_000 })

@@ -19,7 +19,7 @@ import { rawRequest } from './helpers/raw-request'
 /**
  * Hearing for the mixing agents (CH-327): audio_hear sends a capture's clip
  * to an audio model only while an administrator allows audio to leave this
- * computer (Settings › Mixing › Hearing). Claude Code gets the model's answer
+ * computer (Settings › Mixing › Listening and analysis). Claude Code gets the model's answer
  * (here a stand-in OpenRouter); Codex runs on GPT-6.3 Astra and hears the clip
  * itself, steered into its running turn. Either way the chat says what left
  * and where, and what was heard becomes a proposal's evidence for its mixer.
@@ -131,6 +131,11 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
       provider: 'gemini',
       openrouterApiKey: '',
     })
+    // None, as on a new computer: other specs share this server.
+    const deleted = await request.delete(
+      '/api/settings/app_settings/mixing_hearing',
+    )
+    expect(deleted.ok(), await deleted.text()).toBe(true)
     await request.post('/api/mixing/disconnect')
     await provider.close()
   })
@@ -149,7 +154,9 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
       data: { captureId, track: 1, question: 'Is it muddy?' },
     })
     expect(refused.status()).toBe(403)
-    expect(await refused.text()).toContain('Settings › Mixing › Hearing')
+    expect(await refused.text()).toContain(
+      'Settings › Mixing › Listening and analysis',
+    )
     expect(provider.requests).toHaveLength(0)
   })
 
@@ -177,11 +184,11 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     expect((await call({ allowed: false })).status).toBe(200)
   })
 
-  test('in Settings › Mixing › Hearing the administrator turns it on for OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
+  test('in Settings › Mixing › Listening and analysis the administrator turns it on for OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
     page,
     request,
   }) => {
-    await page.goto('/settings/mixing/hearing')
+    await page.goto('/settings/mixing/analysis')
     const card = page.getByTestId('mixing-hearing')
     await expect(card).toBeVisible()
     await expect(page.getByTestId('mixing-hearing-sends')).toHaveCount(0)

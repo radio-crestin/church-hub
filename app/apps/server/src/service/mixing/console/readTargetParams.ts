@@ -10,6 +10,7 @@ import { mixParamOfAddress } from './mixParamOfAddress'
 import { stripPath } from './mixValueAddress'
 import { fromConsoleValue } from './paramValue'
 import { readConsoleValues } from './readStripValues'
+import { setupOfParam } from './setupOfParam'
 import { xairFxParamInfos } from './xairFxParamInfos'
 import type { ConsoleKind, MixParam, MixParamValue, MixTarget } from '../types'
 
@@ -24,6 +25,8 @@ export interface MixParamInfo {
   /** Empty when it has none (an effect's Size); null when the console doesn't say. */
   unit: string | null
   readonly: boolean
+  /** The console's setup (setupOfParam), not its sound: only `mixing.setup` writes it, and no automation does. */
+  setup?: boolean
   /** Its own starting value, where the console has one per use (an effect's settings). */
   defaultValue?: number
   /** null when the console didn't answer for it. */
@@ -53,6 +56,10 @@ function targetPrefix(kind: ConsoleKind, target: MixTarget): string {
     case 'broadcast':
       throw new MixingInputError(
         'The broadcast mix is on the virtual mixer, not the console: the broadcast_* tools change it.',
+      )
+    case 'mixer':
+      throw new MixingInputError(
+        'A mixer itself is not a parameter of the console: device_update and device_remove change it.',
       )
     default:
       return `/${stripPath(kind, target)}/`
@@ -95,13 +102,15 @@ export async function readTargetParams(
   }
   const infos = params.map((meta): MixParamInfo => {
     const raw = session.values.get(meta.address)
+    const named = mixParamOfAddress(meta.address)
     return {
-      ...mixParamOfAddress(meta.address),
+      ...named,
       address: meta.address,
       description: meta.description,
       type: meta.type,
       unit: meta.unit ?? null,
       readonly: meta.readonly ?? false,
+      setup: setupOfParam(named.target, named.param) !== null,
       value: raw === undefined ? null : fromConsoleValue(meta, raw),
     }
   })

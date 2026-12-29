@@ -91,16 +91,13 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     await channelOn(request, 8, false)
     let watched: Watch | null = null
     await expect
-      .poll(
-        async () => {
-          watched = await tool<Watch>(request, 'osc_watch_scene', {
-            since: version,
-            waitMs: 1000,
-          })
-          return watched.strips.map((strip) => strip.id)
-        },
-        { timeout: 10_000 },
-      )
+      .poll(async () => {
+        watched = await tool<Watch>(request, 'osc_watch_scene', {
+          since: version,
+          waitMs: 1000,
+        })
+        return watched.strips.map((strip) => strip.id)
+      })
       .toEqual(expect.arrayContaining(['ch/07', 'ch/08']))
     const after = watched as unknown as Watch
     expect(after.full).toBe(false)
@@ -110,15 +107,13 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     // A newer change after that version comes back alone.
     await channelOn(request, 9, false)
     await expect
-      .poll(
-        async () =>
-          (
-            await tool<Watch>(request, 'osc_watch_scene', {
-              since: after.version,
-              waitMs: 1000,
-            })
-          ).strips.map((strip) => strip.id),
-        { timeout: 10_000 },
+      .poll(async () =>
+        (
+          await tool<Watch>(request, 'osc_watch_scene', {
+            since: after.version,
+            waitMs: 1000,
+          })
+        ).strips.map((strip) => strip.id),
       )
       .toContain('ch/09')
     const latest = await tool<Watch>(request, 'osc_watch_scene', {
@@ -264,6 +259,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
   }) => {
     const record = async () => {
       await tool(request, 'osc_start_rta_recording', { intervalMs: 50 })
+      // What it records: about sixteen samples.
       await new Promise((resolve) => setTimeout(resolve, 800))
       return tool<{ id: string; sampleCount: number }>(
         request,

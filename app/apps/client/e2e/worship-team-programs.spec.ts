@@ -140,9 +140,7 @@ test('the worship team lead makes a presentation, fills it in and reorders it, a
   await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 10 })
   await page.mouse.up()
   await expect
-    .poll(async () => (await programItems(request))[1]?.songId, {
-      timeout: 10_000,
-    })
+    .poll(async () => (await programItems(request))[1]?.songId)
     .toBe(songId)
 
   // Presenting is not theirs: no control for it, and a click on a step
@@ -153,6 +151,7 @@ test('the worship team lead makes a presentation, fills it in and reorders it, a
   await rows.first().click()
   await rows.nth(1).click()
   await page.keyboard.press('ArrowDown')
+  // Nothing may be sent: longer than a press takes to.
   await page.waitForTimeout(1_000)
   expect(sent).toEqual([])
   await context.close()

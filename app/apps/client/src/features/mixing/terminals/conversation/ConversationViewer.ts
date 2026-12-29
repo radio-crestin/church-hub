@@ -33,8 +33,9 @@ export class ConversationViewer {
     void this.connect()
   }
 
-  send(request: ConversationRequest): void {
-    this.socket?.send(JSON.stringify(request))
+  /** Whether it left: not while it (re)connects. */
+  send(request: ConversationRequest): boolean {
+    return this.socket?.send(JSON.stringify(request)) ?? false
   }
 
   close(): void {

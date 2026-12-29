@@ -19,8 +19,12 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 - **Church Hub's URL in OBS is recognised by its passphrase**, a key Church Hub gave out (the current one or one of the last 20, sealed in `server_secrets`), whatever address it names: an OBS on another computer keeps an address that may have changed. A new key, port or address reaches such an OBS without asking; any other destination, an SRT one too, changes only after the user agrees.
 - **OBS's own destination** is kept (sealed) when Set up OBS replaces it: the first one only, until Restore gives it back, and never a Church Hub one.
 - **Before a start**, where OBS sends must fit the source: `obs-relay` while OBS sends elsewhere, or `obs-direct` while it still sends to Church Hub, is refused (`errorCode` on the `stream_start_progress` message), and the page offers the Stream source page to fix it. With OBS not connected, nothing is checked.
+- **OBS's stream that does not come in** gets a `problem` in the engine's status (`obs-relay/relayProblem.ts`, `obs-relay/obsAttempts.ts`), which the Live Stream page says in its own words, with what to do: `wrong-key` (turned away by SRT's handshake), `keeps-dropping` (3 breaks within 2 minutes), and, with no livestream running, `not-started` or `still-on-church-hub` (OBS, connected over obs-websocket, tried to stream here in the last 10 minutes; OBS itself only says to check the stream key). An OBS set up by hand and not connected can't be seen trying.
+- **An OBS that reconnects still streams** (`isStreaming`), as its `GetStreamStatus` says, though its `StreamStateChanged` event calls it inactive: Stop ends it, Start begins it anew, and it is stopped before its settings change, which OBS refuses while it streams.
+- **The bundled FFmpeg's libsrt** must work with the one in churches' OBS (OBS 32 has 1.5.2). libsrt's master from 2026-11-10 on does not: it ends the connection of any peer older than 1.5.4 after 3 s. `apps/server/scripts/ffmpeg-builds.ts` says which build is pinned and why; before a newer one, stream from an OBS with such a libsrt for a minute.
 - **YouTube gets RTMPS only** (`cdn.ingestionInfo.rtmpsIngestionAddress`): over plain RTMP its stream key would cross the network readable. The macOS and Linux FFmpeg builds use OpenSSL and get the OS's CA bundle (`SSL_CERT_FILE`); Windows' uses Schannel and the system store.
 - **Stop cancels a start** at its next step, the countdown and a camera waiting for its first picture included, and ends what it began. A start that fails or is cancelled leaves no FFmpeg.
+- **A camera stream that doesn't start, or stops by itself**, gets a `problem` (`stream-engine/capture-problem/`): the chosen camera, then the microphone, is looked up and opened alone, and the pages say in their own words which one it is, why (another program uses it, unplugged, not allowed, silent) and what to do. OBS is named when it has that camera among its sources. Both open: a general message. FFmpeg's own words are for the log, `error` in the status and the `stream.failed` webhook. Saving the source or its settings clears the error.
 - **FFmpeg on macOS** is signed with the camera and microphone entitlements only: [macos-signing.md](macos-signing.md).
 - **Quitting the app** ends a relay or camera stream properly: the shell writes `SIDECAR SHUTDOWN` to the sidecar's stdin and waits up to 15 s; the sidecar stops the stream (playlist ended, YouTube broadcast ended) within 10 s, then exits. OBS's own stream to YouTube goes on.
 
@@ -46,6 +50,12 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
 ```
 
 The HLS URL is `<public base URL>/<prefix>/<folder>/index.m3u8`.
+
+The public base URL is the bucket's public address (`service/s3-storage/`, `features/s3-storage/` in the client):
+
+- **Filled in** from the S3 address and the bucket (`<endpoint>/<bucket>`, where the files are written: Hetzner, AWS S3, MinIO) until the user gives one of their own, such as a CDN. Cloudflare R2's S3 address opens nothing publicly: the form says where Cloudflare shows the bucket's own.
+- **Checked** by the storage test, which each save runs too: a tiny file with a random text must read back from it. When it doesn't, the likely right addresses are tried and the one that opens is offered (`wrong_address`, `publicAddress` in the test's answer).
+- **Corrected later,** for the same endpoint and bucket, it corrects the streams that already ran: the last stream's link, a running upload's, and the watch pages of their videos (published again only when the new address opens, and checked again for listing). A new address that opens nothing never takes the place of one that plays, so a typing mistake during a livestream leaves people watching.
 
 What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on (`GET /api/livestream/hls/status` and the `hls_status` WebSocket message tell how it keeps up):
 
@@ -78,7 +88,7 @@ In code: the hub's side is `churchhub-backend/src/churchVideos/`, the pages and 
 
 Known limits:
 
-- **The stream keys are on FFmpeg's command line:** the SRT passphrase in the listener URL, YouTube's stream key in the RTMPS URL. FFmpeg 9.1 reads neither from a file (`-/` loads only FFmpeg's own options, not `-i` or protocol options), so another user signed in to the same computer can see them with `ps` on macOS and Linux. Church Hub never logs them.
+- **The stream keys are on FFmpeg's command line:** the SRT passphrase in the listener URL, YouTube's stream key in the RTMPS URL. FFmpeg reads neither from a file (`-/` loads only FFmpeg's own options, not `-i` or protocol options), so another user signed in to the same computer can see them with `ps` on macOS and Linux. Church Hub never logs them.
 
 - **The subtitles lead the picture** by the ingest latency: a cue is timed when the screens changed, the video segment's EXT-X-PROGRAM-DATE-TIME when the engine received its frames, which left the camera or OBS a moment earlier.
 - **The HLS URL is announced before its first segment exists:** webhooks and events carry it from `stream.started`, and it answers 404 until the first segment and the master playlist are up, a few seconds later.

@@ -3,12 +3,16 @@ import {
   type ChapterEntry,
   MIN_CHAPTER_MS,
 } from './add-presented-item'
-import { buildDescription } from './build-description'
+import { buildDescription, type DescriptionLists } from './build-description'
 import { toPresentedItem } from './presented-item'
+import { withoutListedItems } from './without-listed-items'
 import { createLogger } from '../../../../utils/logger'
 import { onPresentationStateBroadcast } from '../../../../websocket'
+import { readSwitchedOff } from '../../../automations/gate/switchedOff'
+import { YOUTUBE_TEXT } from '../../../automations/providers/youtubeTextKey'
 import { getPresentationState } from '../../../presentation/presentation-state'
 import type { PresentationState } from '../../../presentation/types'
+import type { YouTubeConfig } from '../../types'
 import { youtubeApiFetch } from '../client'
 
 const logger = createLogger('youtube-chapters')
@@ -29,10 +33,17 @@ interface VideoSnippet {
   defaultAudioLanguage?: string
 }
 
+/** The YouTube settings that say what the description lists. */
+type ListedInDescription = Pick<
+  YouTubeConfig,
+  'descriptionVerses' | 'descriptionSongs' | 'timelineVerses' | 'timelineSongs'
+>
+
 interface Session {
   broadcastId: string
   startedAt: number
   snippet: VideoSnippet
+  lists: DescriptionLists
   log: ChapterEntry[]
   published: string
   lastUpdateAt: number
@@ -49,11 +60,14 @@ function record(state: PresentationState) {
   scheduleUpdate()
 }
 
+/** Writes what was shown so far, unless the Automations page holds it back now. */
 async function publish(current: Session) {
+  if (readSwitchedOff().has(YOUTUBE_TEXT)) return
   const description = buildDescription(
     current.snippet.description,
     current.snippet.title,
     current.log,
+    current.lists,
     current.startedAt,
     Date.now(),
   )
@@ -72,7 +86,7 @@ async function publish(current: Session) {
   )
   current.published = description
   logger.info(
-    `Description of ${current.broadcastId}: ${current.log.length} chapter(s)`,
+    `Description of ${current.broadcastId}: ${current.log.length} item(s) shown`,
   )
 }
 
@@ -100,14 +114,21 @@ function scheduleUpdate() {
 
 /**
  * Starts logging the songs and verses shown during the broadcast, from
- * `startedAt` (the stream's 0:00): its description gets a chapter for each
- * and their full text.
+ * `startedAt` (the stream's 0:00): its description gets those the settings
+ * list, in its timeline and as full texts. What an earlier stream listed in a
+ * description copied from its broadcast is left out.
  */
 export async function startChapterLog(
   broadcastId: string,
   startedAt: number,
+  config: ListedInDescription,
 ): Promise<void> {
   await stopChapterLog()
+  const lists: DescriptionLists = {
+    timeline: { songs: config.timelineSongs, verses: config.timelineVerses },
+    texts: { songs: config.descriptionSongs, verses: config.descriptionVerses },
+  }
+  if (!Object.values(lists).some(({ songs, verses }) => songs || verses)) return
   const video = await youtubeApiFetch<{ items?: { snippet?: VideoSnippet }[] }>(
     'videos',
     { part: 'snippet', id: broadcastId },
@@ -117,7 +138,7 @@ export async function startChapterLog(
   const { title, description, categoryId, tags } = found
   const snippet: VideoSnippet = {
     title,
-    description: description ?? '',
+    description: withoutListedItems(description ?? ''),
     categoryId,
     tags,
     defaultLanguage: found.defaultLanguage,
@@ -127,8 +148,9 @@ export async function startChapterLog(
     broadcastId,
     startedAt,
     snippet,
+    lists,
     log: [],
-    published: snippet.description,
+    published: description ?? '',
     lastUpdateAt: 0,
     timer: null,
     unsubscribe: onPresentationStateBroadcast(record),

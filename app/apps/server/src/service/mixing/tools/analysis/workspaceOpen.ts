@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
+import { openInFileManager } from '../../../../utils/openInFileManager'
 import { listHistory } from '../../analysis/listHistory'
 import { resolveWorkspace } from '../../analysis/resolveWorkspace'
-import { revealFolder } from '../../analysis/revealFolder'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 
@@ -41,6 +41,7 @@ export const workspaceOpenTool = defineTool({
         `No "${entry}" in ${workspace.name}'s history: workspace_get lists it`,
       )
     }
-    return { opened: await revealFolder(target) }
+    await openInFileManager(target)
+    return { opened: target }
   },
 })

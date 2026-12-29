@@ -1,9 +1,4 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { englishWordsIn } from './helpers/english-words'
@@ -13,17 +8,13 @@ import {
 } from './helpers/practice-mixer'
 
 /**
- * Settings › Stage (CH-291): what is plugged into each console input. A mic
+ * Settings › Mixing › Stage (CH-291): what is plugged into each console input. A mic
  * and a source added, changed and taken off with Undo; a mic and a DI on one
  * channel each open on their own; the section's description shares its line
  * with the add buttons; and the same on a phone and in Romanian.
  */
 
 const RUN = `${Date.now()}`
-
-/** Screenshots for a review, only when SHOTS names the folder. */
-const SHOTS = process.env.SHOTS
-const SHOT_PREFIX = process.env.SHOT_PREFIX ?? ''
 
 interface Created {
   micIds: string[]
@@ -93,13 +84,6 @@ async function cleanUp(request: APIRequestContext, created: Created) {
     })
 }
 
-/** The app's theme, whatever the test database saved. */
-async function setTheme(page: Page, theme: 'light' | 'dark') {
-  await page.route('**/api/settings/app_settings/theme', (route) =>
-    route.fulfill({ json: { data: { key: 'theme', value: theme } } }),
-  )
-}
-
 test.describe('Mixing setup: stage', () => {
   const created: Created = { micIds: [], sourceIds: [] }
 
@@ -116,7 +100,7 @@ test.describe('Mixing setup: stage', () => {
   }) => {
     await setAppLanguage(page, 'en')
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
-    await page.goto('/mixing?view=settings&section=stage')
+    await page.goto('/settings/mixing/stage')
     const stage = page.getByTestId('mixing-stage')
     await expect(stage).toContainText('Names, gain and 48V')
 
@@ -187,7 +171,7 @@ test.describe('Mixing setup: stage', () => {
   }) => {
     await setAppLanguage(page, 'en')
     const { singer, keys, mic } = await sharedChannel(request, created)
-    await page.goto('/mixing?view=settings&section=stage')
+    await page.goto('/settings/mixing/stage')
     const row = page.getByTestId('mixing-stage-row-ch-7')
     await expect(row).toContainText('Two things are wired to this input')
     // The server's English list of conflicts is not shown: the row says it.
@@ -234,7 +218,7 @@ test.describe('Mixing setup: stage', () => {
       ['people', 'mixing-people-add'],
       ['equipment', 'mixing-equipment-add'],
     ] as const) {
-      await page.goto(`/mixing?view=settings&section=${section}`)
+      await page.goto(`/settings/mixing/${section}`)
       const header = page
         .getByTestId(`mixing-setup-${section}`)
         .getByTestId('page-header')
@@ -254,10 +238,10 @@ test.describe('Mixing setup: stage', () => {
       expect(line.x + line.width, section).toBeLessThanOrEqual(add.x)
     }
     // A section with no add buttons keeps its description whole.
-    await page.goto('/mixing?view=settings&section=devices')
+    await page.goto('/settings/mixing/console-setup')
     await expect(
       page
-        .getByTestId('mixing-setup-devices')
+        .getByTestId('mixing-setup-console-setup')
         .getByTestId('page-header')
         .locator('p'),
     ).not.toHaveAttribute('data-tooltip', /./)
@@ -271,7 +255,7 @@ test.describe('Mixing setup: stage', () => {
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
     const { keys } = await sharedChannel(request, created)
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/mixing?view=settings&section=stage')
+    await page.goto('/settings/mixing/stage')
     const about = page.getByTestId('mixing-setup-stage').locator('p').first()
     const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-stage-add-mic').boundingBox()
@@ -298,7 +282,7 @@ test.describe('Mixing setup: stage', () => {
   test('in Romanian the stage shows no English', async ({ page, request }) => {
     await setAppLanguage(page, 'ro')
     await sharedChannel(request, created)
-    await page.goto('/mixing?view=settings&section=stage')
+    await page.goto('/settings/mixing/stage')
     const section = page.getByTestId('mixing-setup-stage')
     await expect(section).toContainText('Adaugă microfon')
     await expect(section).toContainText('Două lucruri sunt legate')
@@ -306,38 +290,5 @@ test.describe('Mixing setup: stage', () => {
     await page.getByTestId('mixing-stage-add-mic').click()
     await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
     expect(await englishWordsIn(section)).toEqual([])
-  })
-
-  test('review screenshots, light and dark, desktop and phone', async ({
-    page,
-    request,
-  }) => {
-    test.skip(!SHOTS, 'only for a review (SHOTS=<folder>)')
-    await sharedChannel(request, created)
-    for (const theme of ['light', 'dark'] as const) {
-      await setAppLanguage(page, 'en')
-      await setTheme(page, theme)
-      for (const [device, size] of [
-        ['desktop', { width: 1440, height: 900 }],
-        ['phone', { width: 390, height: 844 }],
-      ] as const) {
-        await page.setViewportSize(size)
-        await page.goto('/mixing?view=settings&section=stage')
-        await expect(page.getByTestId('mixing-stage')).toBeVisible()
-        await expect(page.getByTestId('mixing-stage')).toContainText(
-          `Mic ${RUN}`,
-        )
-        await page.screenshot({
-          path: `${SHOTS}/${SHOT_PREFIX}stage-${device}-${theme}.png`,
-        })
-        for (const section of ['people', 'equipment']) {
-          await page.goto(`/mixing?view=settings&section=${section}`)
-          await expect(page.getByTestId(`mixing-${section}`)).toBeVisible()
-          await page.screenshot({
-            path: `${SHOTS}/${SHOT_PREFIX}${section}-${device}-${theme}.png`,
-          })
-        }
-      }
-    }
   })
 })

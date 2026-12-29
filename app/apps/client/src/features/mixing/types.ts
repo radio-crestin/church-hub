@@ -87,17 +87,30 @@ export interface HostFxTarget {
 
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix, a channel, group or effects bus by name, or the
- * master; `insert` one effect of its chain. `label` names it ("Broadcast · Kick").
+ * master; `insert` one effect of its chain. `label` names it ("Virtual mixer · Kick").
  */
 export interface BroadcastTarget {
   kind: 'broadcast'
+  /** Which virtual mixer's, by its id; none: the ready-made one's. */
+  mixer?: string
   node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
   name?: string
   insert?: string
   label: string
 }
 
-/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX or the broadcast mix on the virtual mixer. */
+/**
+ * A mixer itself, not its sound: added or removed (`saved`, the whole of it, '' while it doesn't exist), its name,
+ * room, address, solo loop or source console. `label` is its name then.
+ */
+export interface MixerSettingTarget {
+  kind: 'mixer'
+  mixer: 'console' | 'virtual'
+  id: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), Host FX or a virtual mixer's sound, or a mixer itself. */
 export type MixTarget =
   | StripTarget
   | { kind: 'send'; channel: number; bus: number }
@@ -106,6 +119,7 @@ export type MixTarget =
   | { kind: 'console' }
   | HostFxTarget
   | BroadcastTarget
+  | MixerSettingTarget
 
 export type MixParamValue = boolean | number | string
 
@@ -115,11 +129,6 @@ export interface MixValue {
   param: string
   value: MixParamValue
 }
-
-/** A mix layer's value: a strip's or a send's mute (`on`) or level in dB (`level`). */
-export type LayerValue =
-  | { target: MixTarget; param: 'on'; value: boolean }
-  | { target: MixTarget; param: 'level'; value: number }
 
 /** A parameter's type and range, as the console has it (server: @church-hub/mixer-osc ParameterType). */
 export type ParameterType =
@@ -141,12 +150,14 @@ export interface MixParamInfo {
   /** Empty when it has none (an effect's Size); null when the console doesn't say. */
   unit: string | null
   readonly: boolean
+  /** The console's setup, not its sound: no automation sets it. */
+  setup?: boolean
   /** Its own starting value, where it has one per use (an effect's settings). */
   defaultValue?: number
   value: MixParamValue | null
 }
 
-/** A console this computer knows (Settings › Consoles). */
+/** A console this computer knows (Settings › Mixing › Devices). */
 export interface SavedConsole extends ConsoleAddress {
   id: string
   name: string
@@ -168,20 +179,12 @@ export interface DiscoveredConsole {
 
 /** The workspace's views (docs/design/mixing.md). */
 export type MixingView =
-  | 'service'
   | 'mixer'
   | 'console'
   | 'recordings'
   | 'rooms'
   | 'stream'
-  | 'settings'
   | 'agents'
-
-/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
-export type StreamPlace = 'broadcast'
-
-/** Setup's sections, one per entry of SETUP_SECTIONS. */
-export type { SetupSection } from './components/setup/setupSectionKeys'
 
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
@@ -224,6 +227,8 @@ export interface MixChange {
   undoneBy: number | null
   /** The effect type change whose new effect reset this setting: shown and undone with it. */
   resetOf: number | null
+  /** Undoing it needs `mixing.setup`. */
+  needsSetup?: boolean
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null
@@ -240,42 +245,18 @@ export interface ChangePage {
 
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
+  reason:
+    | 'changed_since'
+    | 'already_undone'
+    | 'not_undoable'
+    | 'other_mixer'
+    | 'mixer_removed'
   current?: MixParamValue
 }
 
 export interface UndoResult {
   undone: MixChange[]
   refused: UndoRefusal[]
-}
-
-/** Where a mix layer applies: always, while an OBS scene is on air, or while a song is shown. */
-export type MixLayerScope = 'default' | 'scene' | 'song'
-
-/** The default mix or an override: only the parameters it sets (server: service/mixing/follow/types.ts). */
-export interface MixLayer {
-  scope: MixLayerScope
-  /** '' for the default; the OBS scene's name, or the song's id. */
-  key: string
-  values: LayerValue[]
-  /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
-  affectsRoom: boolean
-  /** Its scene or song was deleted: it applies to nothing until one comes back or it is removed. */
-  orphaned?: boolean
-  updatedAt: number
-}
-
-export type LayerRef = Pick<MixLayer, 'scope' | 'key'>
-
-export interface FollowStatus {
-  following: boolean
-  state: 'following' | 'paused' | 'disconnected'
-  moment: {
-    obsScene: string | null
-    songId: number | null
-  }
-  /** The layers that apply now, the lowest first: the last one wins. */
-  activeLayers: LayerRef[]
 }
 
 /** What automation and the assistant never turn down (server: GET /api/mixing/safety). */

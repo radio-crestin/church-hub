@@ -17,7 +17,7 @@ import type { MonitorMix, MonitorMixRef, MonitorPlan } from '../types'
  * mix is routed (here or by someone else).
  */
 export function useMonitorRouting(
-  consoleId: string | undefined,
+  consoleId: string | null | undefined,
   mixes: MonitorMix[] | undefined,
 ) {
   const queryClient = useQueryClient()

@@ -1,6 +1,6 @@
 // The console setup: what the planner is given (the stage's inputs, the
 // performers, the console as it is now), what it proposes (the plan), and the
-// record kept of each proposal (Mixing › Settings › Console setup).
+// record kept of each proposal (Settings › Mixing › Console setup).
 // Ported from AI Mixing's console setup. Left out on purpose: the room's
 // room's geometry (no fill matrices from speakers, no stage pans from
 // positions), capture setups and the solo loop. The room's speakers say which

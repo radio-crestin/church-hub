@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { mixerArg } from './mixerArg'
 import { atArg, insertArg } from './schemas'
 import { insertOf } from '../../broadcast/config/insertOf'
 import { engineNode, nodeOf } from '../../broadcast/config/nodeOf'
@@ -8,17 +9,19 @@ import { callBroadcast } from '../../broadcast/engine/callBroadcast'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { builtInEffect } from '../../hostfx/effects/builtInEffect'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 export const broadcastInsertParamsTool = defineTool({
   name: 'broadcast_insert_params',
   description:
     "One insert of the broadcast mix: its effect, each parameter's value with its range, unit and what it does, its " +
     'presets, and (while the mix runs) its meters, CPU and latency.',
-  input: z.object({ at: atArg, insert: insertArg }),
+  input: z.object({ mixer: mixerArg, at: atArg, insert: insertArg }),
   permission: 'mixing.view',
   readOnly: true,
-  run: async ({ at, insert }) => {
-    const { config } = readBroadcast()
+  run: async ({ mixer, at, insert }) => {
+    const mixerId = virtualMixerId(mixer)
+    const { config } = readBroadcast(mixerId)
     const node = nodeOf(config, at)
     const saved = insertOf(config, node, insert).insert
     const effect = builtInEffect(saved.effect)

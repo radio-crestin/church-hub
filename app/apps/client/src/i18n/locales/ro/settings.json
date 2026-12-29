@@ -272,6 +272,8 @@
         "otherPagesDescription": "Folosește o tastă sau un buton MIDI ca să deschizi altă pagină din bara laterală sau să mergi direct la căutarea ei.",
         "pagesDescription": "Alege scurtături ca să deschizi o pagină, să mergi direct la căutare sau să folosești comenzi pe pagina deschisă."
       },
+      "pageSlideKey": "Slide-uri, pe pagina deschisă",
+      "refusedByDesktop": "Linux-ul de pe acest calculator nu lasă Church Hub să folosească aceste taste în alte aplicații, așa că funcționează doar cât timp fereastra Church Hub e activă: {{keys}}",
       "scope": {
         "app": "Doar în Church Hub",
         "system": "În orice aplicație",
@@ -1991,7 +1993,12 @@
         "check": "Verifică acum",
         "checking": "Se verifică…",
         "upToDate": "Ai ultima versiune (v{{version}})",
-        "available": "Versiunea {{version}} este disponibilă"
+        "available": "Versiunea {{version}} este disponibilă",
+        "intelVersion": "Această copie este făcută pentru Mac-urile cu Intel"
+      },
+      "appleSilicon": {
+        "title": "Church Hub pentru Apple silicon",
+        "description": "Această copie Church Hub este făcută pentru Mac-urile cu Intel, iar macOS 28 nu o va mai deschide pe acest Mac. Instalează versiunea făcută pentru procesorul Mac-ului tău: cântările, prezentările și setările se păstrează."
       },
       "available": {
         "download": "Descarcă",
@@ -2007,6 +2014,7 @@
           "http": "Programul de instalare nu s-a putut descărca de pe hub.radiocrestin.ro. Așteaptă puțin și încearcă din nou.",
           "unknown": "Actualizarea nu s-a putut descărca. Încearcă din nou.",
           "signature": "Church Hub nu a putut verifica semnătura actualizării și a oprit instalarea. Încearcă din nou. Dacă problema se repetă, descarcă programul de instalare de pe hub.radiocrestin.ro.",
+          "folder": "Church Hub nu își poate înlocui fișierul din acest folder. Mută fișierul într-un folder al tău, de exemplu Aplicații din folderul personal, deschide-l de acolo și încearcă din nou.",
           "install": "Actualizarea nu s-a putut instala. Folosești în continuare versiunea curentă. Încearcă din nou sau descarcă programul de instalare de pe hub.radiocrestin.ro. Versiunile de dezvoltare nu se pot actualiza singure."
         }
       },
@@ -2053,7 +2061,7 @@
       },
       "audioProcess": {
         "title": "Procesul audio și ASIO",
-        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
+        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului; ASIO există doar acolo, iar pe Mac și pe Linux aplicația folosește sunetul sistemului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
       },
       "opus": {
         "title": "Opus",
@@ -2190,7 +2198,8 @@
     },
     "unknown": {
       "macos": "Church Hub nu știe încă dacă acest Mac lasă telefoanele să se conecteze. Dacă te întreabă, alege Permite. Dacă un telefon nu poate deschide linkul, activează Church Hub în Configurări sistem › Confidențialitate și securitate › Rețea locală.",
-      "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, iar dacă tot nu merge, și Public."
+      "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, iar dacă tot nu merge, și Public.",
+      "linux": "Firewallul acestui calculator este pornit, iar Church Hub nu poate afla dacă lasă telefoanele să se conecteze. Dacă un telefon nu poate deschide linkul, permite portul {{port}} (TCP) în setările firewallului."
     }
   }
 }

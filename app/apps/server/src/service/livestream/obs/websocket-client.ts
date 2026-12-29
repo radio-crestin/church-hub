@@ -378,6 +378,8 @@ export class OBSWebSocketClient {
           }
         }
       } catch (error) {
+        // An address that isn't valid: its timer would close the next connection.
+        cleanup()
         this.connecting = false
         this.notifyConnectionStatus()
         // Schedule reconnect on error if auto-reconnect is enabled
@@ -515,7 +517,11 @@ export class OBSWebSocketClient {
         break
 
       case 'StreamStateChanged':
-        this.isStreaming = eventData?.outputActive as boolean
+        // An OBS that lost its connection and tries again still streams, as
+        // GetStreamStatus says too: only this event calls it inactive.
+        this.isStreaming =
+          eventData?.outputActive === true ||
+          eventData?.outputState === 'OBS_WEBSOCKET_OUTPUT_RECONNECTING'
         this.notifyStreamingStatus()
         break
 
@@ -771,13 +777,13 @@ export class OBSWebSocketClient {
     await this.call('StartStream')
   }
 
-  /** Where OBS streams to (its Settings › Stream). */
   /** OBS's own version, e.g. "31.0.2". */
   async getObsVersion(): Promise<string> {
     const { obsVersion } = await this.call<{ obsVersion: string }>('GetVersion')
     return obsVersion
   }
 
+  /** Where OBS streams to (its Settings › Stream). */
   async getStreamServiceSettings(): Promise<OBSStreamService> {
     return this.call<OBSStreamService>('GetStreamServiceSettings')
   }

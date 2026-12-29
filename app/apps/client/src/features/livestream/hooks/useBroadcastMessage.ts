@@ -1,46 +1,28 @@
-import { useCallback, useRef, useState } from 'react'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { generateBroadcastMessage } from '../service'
 
-export function useBroadcastMessage() {
-  const [copied, setCopied] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  // Track which URL the current message was generated for
-  const messageUrlRef = useRef<string | null>(null)
+/** Where the link goes in the message the server fills in. */
+const LINK = '{link}'
 
-  const fetchMessage = useCallback(async (broadcastUrl?: string) => {
-    setIsLoading(true)
-    try {
-      const result = await generateBroadcastMessage(broadcastUrl)
-      setMessage(result)
-      messageUrlRef.current = broadcastUrl || null
-      return result
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+/** The church's message for today, its link still a place: read anew with each link. */
+export const broadcastMessageQuery = (url: string | null) =>
+  queryOptions({
+    queryKey: ['livestream', 'message', url],
+    queryFn: () => generateBroadcastMessage(LINK),
+  })
 
-  const copyMessage = useCallback(
-    async (broadcastUrl?: string) => {
-      // Re-fetch if the URL changed since the last fetch
-      let text = message
-      if (!text || messageUrlRef.current !== (broadcastUrl || null)) {
-        text = await fetchMessage(broadcastUrl)
-      }
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-      return text
-    },
-    [message, fetchMessage],
-  )
-
-  return {
-    message,
-    isLoading,
-    fetchMessage,
-    copyMessage,
-    copied,
-  }
+/**
+ * The message that shares a livestream, in the pieces between its links: the
+ * link goes between each two of them.
+ */
+export function useBroadcastMessage(url: string | null): string[] {
+  const queryClient = useQueryClient()
+  const { data: text } = useQuery({
+    ...broadcastMessageQuery(url),
+    // The words stay while they are read again for a new link.
+    placeholderData: () =>
+      queryClient.getQueryData(broadcastMessageQuery(null).queryKey),
+  })
+  return (text ?? LINK).split(LINK)
 }

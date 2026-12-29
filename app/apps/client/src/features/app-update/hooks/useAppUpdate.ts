@@ -55,6 +55,7 @@ export function useAppUpdate(): UseAppUpdateResult {
       releaseNotes: '',
       publishedAt: '',
       installable: false,
+      movesToAppleSilicon: false,
     })
     setError(null)
     setIsLoading(false)

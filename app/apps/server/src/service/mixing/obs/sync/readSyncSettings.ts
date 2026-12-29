@@ -1,4 +1,5 @@
 import { mixIsAway } from './mixIsAway'
+import { readAudioOffset } from './moveAudioOffset'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { soundDelay } from '../hold/soundDelay'
 import { looksLikeMixer } from '../inventory/looksLikeMixer'
@@ -32,19 +33,17 @@ export async function readSyncSettings(
     if (await mixIsAway(obs, inputName)) {
       return asLastSet(inputName, held)
     }
-    const { inputAudioSyncOffset } = await obs.request<{
-      inputAudioSyncOffset: number
-    }>('GetInputAudioSyncOffset', { inputName })
+    const offsetMs = await readAudioOffset(obs, inputName)
     const mixers =
       inputName === OBS_FEED ||
       looksLikeMixer(inputName) ||
       held?.delayMs !== undefined
     return {
       name: inputName,
-      offsetMs: inputAudioSyncOffset,
+      offsetMs,
       ...(mixers && { delayMs: await soundDelay(obs, inputName) }),
       ...(held?.unsure !== undefined &&
-        held.setMs === inputAudioSyncOffset && { unsure: held.unsure }),
+        held.setMs === offsetMs && { unsure: held.unsure }),
     }
   }
   const [audio, other, cameras] = await Promise.all([

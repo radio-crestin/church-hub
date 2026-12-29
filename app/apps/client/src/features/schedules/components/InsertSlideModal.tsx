@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDefaultBibleTranslation } from '~/features/bible'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import {
   type LocalVerseteTineriEntry,
@@ -72,7 +73,6 @@ export function InsertSlideModal({
   const { showToast } = useToast()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
-  const wasOpenRef = useRef(false)
   const addItemMutation = useAddItemToSchedule()
   const updateMutation = useUpdateScheduleSlide()
 
@@ -83,7 +83,7 @@ export function InsertSlideModal({
 
   const [selectedTemplate, setSelectedTemplate] =
     useState<SlideTemplate>('announcement')
-  const [content, setContent] = useState('')
+  const [content, setContent] = useState(editingItem?.slideContent ?? '')
   // How many of the passages it shows: null = all, in order.
   const [pickCount, setPickCount] = useState<number | null>(null)
 
@@ -104,8 +104,9 @@ export function InsertSlideModal({
       }),
     ],
     // Mounted on each opening (InsertSlideModalWhenOpen): it starts with
-    // the slide it edits, before its view exists to take commands.
-    content: editingItem?.slideContent ?? '',
+    // the slide it edits, before its view exists to take commands. Its page
+    // back after another one, it is made again: with what was written in it.
+    content,
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },
@@ -122,59 +123,59 @@ export function InsertSlideModal({
 
   // Dialog open/close handling - only initialize when modal opens (not on every editingItem reference change)
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      // Modal just opened - initialize state
-      wasOpenRef.current = true
+    if (isOpen) {
       dialogRef.current?.showModal()
-
-      // Load editing item data or reset state
-      if (editingItem) {
-        setSelectedTemplate(editingItem.slideType ?? 'announcement')
-        setContent(editingItem.slideContent ?? '')
-        setPickCount(
-          (editingItem.itemConfig as VerseteItemConfig | null)?.count ?? null,
-        )
-
-        // Load versete tineri entries if editing a versete_tineri slide
-        if (
-          editingItem.slideType === 'versete_tineri' &&
-          editingItem.verseteTineriEntries
-        ) {
-          const localEntries: LocalVerseteTineriEntry[] =
-            editingItem.verseteTineriEntries.map((entry) => ({
-              id: entry.id,
-              personName: entry.personName,
-              referenceInput: entry.reference,
-              parsedResult: {
-                status: 'valid' as const,
-                bookCode: entry.bookCode,
-                bookName: entry.bookName,
-                startChapter: entry.startChapter,
-                startVerse: entry.startVerse,
-                endChapter: entry.endChapter,
-                endVerse: entry.endVerse,
-              },
-              sortOrder: entry.sortOrder,
-            }))
-          setVerseteTineriEntries(localEntries)
-        } else {
-          setVerseteTineriEntries([])
-        }
-      } else {
-        setSelectedTemplate(initialTemplate ?? 'announcement')
-        setPickCount(null)
-        setContent('')
-        // Bible verses open with a reading ready to type in.
-        setVerseteTineriEntries(
-          initialTemplate === 'versete_tineri' ? [newReadingEntry(0)] : [],
-        )
-      }
-    } else if (!isOpen && wasOpenRef.current) {
-      // Modal just closed
-      wasOpenRef.current = false
+    } else {
       dialogRef.current?.close()
     }
-  }, [isOpen, editingItem, initialTemplate])
+  }, [isOpen])
+
+  // Filled in when it opens
+  useEffectOnChange(() => {
+    if (!isOpen) return
+    // Load editing item data or reset state
+    if (editingItem) {
+      setSelectedTemplate(editingItem.slideType ?? 'announcement')
+      setContent(editingItem.slideContent ?? '')
+      setPickCount(
+        (editingItem.itemConfig as VerseteItemConfig | null)?.count ?? null,
+      )
+
+      // Load versete tineri entries if editing a versete_tineri slide
+      if (
+        editingItem.slideType === 'versete_tineri' &&
+        editingItem.verseteTineriEntries
+      ) {
+        const localEntries: LocalVerseteTineriEntry[] =
+          editingItem.verseteTineriEntries.map((entry) => ({
+            id: entry.id,
+            personName: entry.personName,
+            referenceInput: entry.reference,
+            parsedResult: {
+              status: 'valid' as const,
+              bookCode: entry.bookCode,
+              bookName: entry.bookName,
+              startChapter: entry.startChapter,
+              startVerse: entry.startVerse,
+              endChapter: entry.endChapter,
+              endVerse: entry.endVerse,
+            },
+            sortOrder: entry.sortOrder,
+          }))
+        setVerseteTineriEntries(localEntries)
+      } else {
+        setVerseteTineriEntries([])
+      }
+    } else {
+      setSelectedTemplate(initialTemplate ?? 'announcement')
+      setPickCount(null)
+      setContent('')
+      // Bible verses open with a reading ready to type in.
+      setVerseteTineriEntries(
+        initialTemplate === 'versete_tineri' ? [newReadingEntry(0)] : [],
+      )
+    }
+  }, [isOpen])
 
   /** A slide showing some of its passages at random says how many. */
   const savePickCount = async (itemId: number) => {

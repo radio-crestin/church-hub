@@ -5,7 +5,7 @@ import type { TerminalAgent } from '../terminals/types'
 
 /**
  * The model a new session's Codex runs on: GPT-6.3 Astra, which hears audio, for a Codex conversation while hearing
- * is allowed with Codex hearing itself (Settings › Mixing › Hearing); null keeps Codex's own default. Only a
+ * is allowed with Codex hearing itself (Settings › Mixing › Listening and analysis); null keeps Codex's own default. Only a
  * conversation can be given a clip, so a terminal keeps its default.
  */
 export function codexHearingModel(

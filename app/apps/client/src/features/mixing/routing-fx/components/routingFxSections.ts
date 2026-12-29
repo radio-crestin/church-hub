@@ -4,14 +4,12 @@ import {
   Camera,
   Gauge,
   type LucideIcon,
-  Settings2,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
 import type { RoutingFxPart } from './routingFxParts'
 import { EffectsSection } from '../effects/EffectsSection'
 import { MetersSection } from '../meters/MetersSection'
-import { PreferencesSection } from '../preferences/PreferencesSection'
 import { RoutingSection } from '../routing/RoutingSection'
 import { SnapshotsSection } from '../snapshots/SnapshotsSection'
 
@@ -32,5 +30,4 @@ export const ROUTING_FX_SECTIONS: Record<RoutingFxPart, RoutingFxSectionEntry> =
     effects: { icon: AudioWaveform, Panel: EffectsSection },
     snapshots: { icon: Camera, Panel: SnapshotsSection },
     meters: { icon: Gauge, Panel: MetersSection },
-    preferences: { icon: Settings2, Panel: PreferencesSection },
   }

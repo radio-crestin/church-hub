@@ -32,7 +32,14 @@ export interface HlsTestResult {
   success: boolean
   error?: string
   /** Whether watch pages can play from the bucket, and what keeps them from it. */
-  watchPage?: 'ready' | 'not_public' | 'no_cors' | 'lists_files'
+  watchPage?:
+    | 'ready'
+    | 'wrong_address'
+    | 'not_public'
+    | 'no_cors'
+    | 'lists_files'
+  /** With `wrong_address`: the public address that opens the files. */
+  publicAddress?: string
   /** The site whose pages those are. */
   hubOrigin?: string
 }

@@ -16,6 +16,9 @@ export interface OBSStreamingStatus {
   updatedAt: number
 }
 
+/** What is missing before Church Hub and OBS can talk (POST obs/connect); asked again, it goes on by itself. */
+export type ObsNeeds = 'close_obs' | 'open_obs' | 'find_obs' | 'wait'
+
 export interface OBSStatus extends OBSConnectionStatus, OBSStreamingStatus {}
 
 export interface OBSScene {
@@ -82,8 +85,12 @@ export interface YouTubeConfig {
   enableAutoStart: boolean
   enableAutoStop: boolean
   thumbnailUrl?: string
-  /** The songs and verses shown go into the description: chapters and full text. */
-  descriptionChapters: boolean
+  /** Shown during the stream, added to the description with their full text. */
+  descriptionVerses: boolean
+  descriptionSongs: boolean
+  /** Shown during the stream, each a chapter in the video's timeline. */
+  timelineVerses: boolean
+  timelineSongs: boolean
 }
 
 export type LatencyPreference = 'normal' | 'low' | 'ultraLow'
@@ -128,6 +135,25 @@ export interface BroadcastInfo {
   endTime?: string
 }
 
+/**
+ * How the livestream's video does on YouTube, by YouTube's own word (the
+ * server's service/livestream/youtube/video-state/types.ts says each).
+ */
+export type YouTubeVideoState =
+  | 'waiting'
+  | 'needs-go-live'
+  | 'live'
+  | 'no-signal'
+  | 'ended'
+  | 'unknown'
+
+export interface YouTubeVideoStatus {
+  broadcastId: string
+  state: YouTubeVideoState
+  /** Viewers can watch it, or could: its link is ready, whatever came since. */
+  watchable: boolean
+}
+
 export interface LivestreamStatus {
   isLive: boolean
   broadcastId: string | null
@@ -161,6 +187,8 @@ export interface StreamStartProgress {
   error?: string
   /** A refused start: OBS sends somewhere the source does not. */
   errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
+  /** A failed start: what is wrong with the camera or the microphone. */
+  problem?: CaptureProblem
   updatedAt: number
 }
 
@@ -174,8 +202,11 @@ export type StreamSource = 'obs-direct' | 'obs-relay' | 'camera'
 
 export interface CameraSettings {
   videoDevice: string | null
+  /** Its name when it was picked, for when it is unplugged. */
+  videoDeviceName: string | null
   /** null: the first microphone; `none`: silence. */
   audioDevice: string | null
+  audioDeviceName: string | null
   resolution: '720p' | '1080p'
   fps: 25 | 30
   videoBitrateKbps: number
@@ -231,6 +262,24 @@ export interface ObsRelaySetup {
   canRestore: boolean
 }
 
+/** Why OBS's stream does not come in with OBS → Church Hub. */
+export interface ObsProblem {
+  kind: 'obs'
+  /** `wrong-key`: OBS was turned away; `keeps-dropping`: it connects, but the connection breaks. */
+  reason: 'not-started' | 'still-on-church-hub' | 'wrong-key' | 'keeps-dropping'
+}
+
+/** Why a camera or a microphone gives no picture or sound. */
+export interface CaptureProblem {
+  kind: 'capture'
+  device: 'camera' | 'microphone'
+  reason: 'busy' | 'missing' | 'denied' | 'silent' | 'failed' | 'none'
+  name: string | null
+  usedBy: 'OBS' | null
+}
+
+export type StreamProblem = ObsProblem | CaptureProblem
+
 export interface StreamEngineStatus {
   running: boolean
   source: StreamSource | null
@@ -239,6 +288,8 @@ export interface StreamEngineStatus {
   youtube: boolean
   fps: number | null
   restarts: number
+  /** FFmpeg's own words: never shown, `problem` is. */
   error: string | null
+  problem: StreamProblem | null
   configuredSource: StreamSource
 }

@@ -95,6 +95,9 @@ export function MixingPanesProvider({
   )
 }
 
+/** The panes, or null on a page that has none (a mixer's own in Settings). */
+export const useMixingPanesHere = () => useContext(MixingPanesContext)
+
 export function useMixingPanes(): MixingPanes {
   const panes = useContext(MixingPanesContext)
   if (!panes) throw new Error('useMixingPanes needs a MixingPanesProvider')

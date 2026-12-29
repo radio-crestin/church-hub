@@ -1,12 +1,12 @@
 import { importHold } from './importHold'
-import { listSources } from './listSources'
 import { queueCopies } from './queueCopies'
+import { readSources } from './readSources'
 import { sourceStates } from './sourceStates'
 import {
   MixingConflictError,
   MixingInputError,
 } from '../../console/mixingErrors'
-import { text } from '../../planText/planText'
+import { type PlanText, text } from '../../planText/planText'
 import { deleteRecording } from '../deleteRecording'
 import { diskSpace } from '../diskSpace'
 import { isImporting } from '../import/runningImports'
@@ -18,12 +18,16 @@ export const KEEP_FREE_BYTES = 1024 ** 3
 
 /**
  * Brings the chosen recordings of AI Mixing ("all": every one not here yet). Those here already are left as they
- * are; one whose import was cut short is brought again from the start. Returns them importing: their sound follows.
+ * are; one whose import was cut short is brought again from the start; one with nothing to hear never comes. Returns them importing: their sound follows.
  */
 export async function startAiMixingImport(
   ids: string[] | 'all',
   folder?: string,
-): Promise<{ recordings: Recording[]; alreadyHere: string[] }> {
+): Promise<{
+  recordings: Recording[]
+  alreadyHere: string[]
+  noSound: { id: string; why: PlanText | null }[]
+}> {
   const hold = importHold()
   if (hold) {
     throw new MixingConflictError(
@@ -31,7 +35,7 @@ export async function startAiMixingImport(
       hold,
     )
   }
-  const sources = listSources(folder)
+  const sources = await readSources(folder)
   const states = sourceStates(sources)
   const unknown = ids === 'all' ? [] : ids.filter((id) => !states.has(id))
   if (unknown.length) {
@@ -57,5 +61,9 @@ export async function startAiMixingImport(
     alreadyHere: chosen
       .filter(({ id }) => ['here', 'importing'].includes(states.get(id) ?? ''))
       .map(({ id }) => id),
+    /** Those with nothing to hear, and why. */
+    noSound: chosen
+      .filter(({ id }) => states.get(id) === 'silent')
+      .map(({ id, noSound }) => ({ id, why: noSound })),
   }
 }

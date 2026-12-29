@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,23 +14,22 @@ interface EngineBarProps {
   canSetup: boolean
   /** Why a slot can't be added now (no console), or null. */
   addBlocked: string | null
-  onInterface: () => void
   onAdd: () => void
 }
 
 /**
  * The audio engine in one row: whether it runs (only while a slot has
- * effects), the interface, CPU and dropouts; then the audio interface and
+ * effects), the interface, CPU and dropouts; then the way to the audio interface's settings and
  * "Add slot"; and, when the audio process died, its effects coming back.
  */
 export function EngineBar({
   engine,
   canSetup,
   addBlocked,
-  onInterface,
   onAdd,
 }: EngineBarProps) {
   const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
   const state = engine?.state ?? 'stopped'
   const running = state === 'running'
   return (
@@ -75,7 +75,7 @@ export function EngineBar({
         <Button
           variant="outline"
           size="sm"
-          onClick={onInterface}
+          onClick={() => void navigate({ to: '/settings/mixing/effects' })}
           data-testid="hostfx-interface"
           className="max-sm:h-11 max-sm:flex-1"
         >

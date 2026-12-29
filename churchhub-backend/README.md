@@ -285,6 +285,11 @@ load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
 - **Behind a proxy** the event streams must not be buffered or cut early: the routes send
   `X-Accel-Buffering: no`; give the ingress a read timeout well over 15 s (e.g.
   `proxy-read-timeout: 3600`).
+  A size or buffering limit on a proxy holds a whole answer back until it ends, so a
+  stream's page gets nothing at all: exempt each new stream's path there **before its
+  release**. Today's four: `/shared-screens/<channel>/events`, `/videos/<id>/events`,
+  `/video-page/events` and `/live/churches/<id>/stream` (each under the public base's path,
+  `/api` on the hub).
 - `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE`: viewer streams per IP and writes per channel
   (default 1200: a whole congregation shares the church's address). 500 viewers per channel at most.
 
@@ -952,7 +957,14 @@ To set up the custom domain:
 4. Add `churchub-backend.radiocrestin.ro`
 5. Cloudflare will automatically configure DNS and SSL
 
-### 4. Point the app at it
+### 4. The old address's signaling calls
+
+`wrangler.legacy-relay.toml` is a second, much smaller Worker: it passes
+`/signal/*` on the old address to the current backend, so released versions
+no longer use this Worker's KV. How to put it live, check it and undo it:
+[docs/backend-endpoint.md](../docs/backend-endpoint.md), "The old address".
+
+### 5. Point the app at it
 
 The app finds its backend with `getBackendBaseUrl()`: a release build bakes
 it in, and `CHURCH_HUB_BACKEND_URL` overrides it on one machine. How to move

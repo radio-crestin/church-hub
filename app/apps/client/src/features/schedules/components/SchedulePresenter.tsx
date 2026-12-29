@@ -57,6 +57,7 @@ import { SongEditorModal, SongPickerModal } from '~/features/songs/components'
 import { OtherVersionNotice } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, Button, HeaderIconButton } from '~/ui/button'
@@ -229,7 +230,7 @@ export function SchedulePresenter({
     ) ??
       false) ||
     (runner?.running === true && runner.scheduleId === scheduleId)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (automationNeeded) setAutomationOpen(true)
   }, [automationNeeded])
   const [showSlideModal, setShowSlideModal] = useState(false)
@@ -285,7 +286,7 @@ export function SchedulePresenter({
   }, [])
 
   // Focus title input when editing starts
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isEditingTitle && titleInputRef.current) {
       titleInputRef.current.focus()
       titleInputRef.current.select()

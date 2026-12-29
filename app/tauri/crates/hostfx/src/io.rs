@@ -6,11 +6,12 @@ pub use audio_io::{Block, Latency, Node, NodeId, StatsSnapshot, Stream, StreamOp
 
 /// What the daemon offers a module: its nodes on a device's shared stream.
 pub trait Streams {
-    /// Runs `node` on `device`'s stream, opening it with `options` when it isn't open yet (else the stream as it
-    /// runs: check `stream` for its rate and channels).
+    /// Runs `node` on `device`'s stream, opening it with `options` when none that has their sides is open yet (else
+    /// the stream as it runs: check `stream_of` for its rate and channels).
     fn add_node(&mut self, device: &str, options: &StreamOptions, node: Box<dyn Node>) -> Result<NodeId, String>;
     fn remove_node(&mut self, device: &str, id: NodeId) -> Result<(), String>;
-    fn stream(&self, device: &str) -> Option<&Stream>;
+    /// The stream the node runs on; None once that stream is lost.
+    fn stream_of(&self, device: &str, id: NodeId) -> Option<&Stream>;
 }
 
 /// Streams without a sound card, for the unit and integration tests: audio-io's `null` device, and `null-loopback`, the null device with each block's output fed
@@ -67,8 +68,9 @@ pub mod null {
             Ok(())
         }
 
-        fn stream(&self, device: &str) -> Option<&Stream> {
-            self.open.get(device).map(|(stream, ..)| stream)
+        fn stream_of(&self, device: &str, id: NodeId) -> Option<&Stream> {
+            let (stream, _, nodes) = self.open.get(device)?;
+            nodes.contains(&id).then_some(stream)
         }
     }
 

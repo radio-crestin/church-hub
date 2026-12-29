@@ -210,16 +210,12 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
   }) => {
     const kick = async () =>
       (await status(request)).channels?.find((c) => c.name === 'Kick')
-    await expect
-      .poll(async () => (await kick())?.consoleOpen, { timeout: 10_000 })
-      .toBe(true)
+    await expect.poll(async () => (await kick())?.consoleOpen).toBe(true)
 
     await tool(request, 'osc_set_parameter', {
       params: [{ address: '/ch/01/mix/on', value: false }],
     })
-    await expect
-      .poll(async () => (await kick())?.consoleOpen, { timeout: 10_000 })
-      .toBe(false)
+    await expect.poll(async () => (await kick())?.consoleOpen).toBe(false)
     expect((await kick())?.onAir).toBe(false)
     const voice = (await status(request)).channels?.find(
       (c) => c.name === 'Voice',
@@ -229,9 +225,7 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
     await tool(request, 'osc_set_parameter', {
       params: [{ address: '/ch/01/mix/on', value: true }],
     })
-    await expect
-      .poll(async () => (await kick())?.consoleOpen, { timeout: 10_000 })
-      .toBe(true)
+    await expect.poll(async () => (await kick())?.consoleOpen).toBe(true)
   })
 
   test('a channel write is logged with what it replaced and undone exactly', async ({
@@ -258,7 +252,7 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
     }
     const fader = changes.find((c) => c.change.param === 'faderDb')
     expect(fader).toMatchObject({
-      change: { target: { kind: 'broadcast', label: 'Broadcast · Kick' } },
+      change: { target: { kind: 'broadcast', label: 'Virtual mixer · Kick' } },
       before: -6,
       after: -12,
       mixer: { kind: 'virtual' },
@@ -348,7 +342,6 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
         async () =>
           (await status(request)).channels?.find((c) => c.name === 'Kick')
             ?.onAir,
-        { timeout: 10_000 },
       )
       .toBe(false)
 
@@ -358,7 +351,6 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
         async () =>
           (await status(request)).channels?.find((c) => c.name === 'Kick')
             ?.onAir,
-        { timeout: 10_000 },
       )
       .toBe(true)
   })

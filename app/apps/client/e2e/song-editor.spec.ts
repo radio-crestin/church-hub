@@ -36,9 +36,7 @@ async function storedSong(request: APIRequestContext, songId: number) {
 /** Save stores the song and closes the editor. */
 async function save(page: Page) {
   await page.getByTestId('song-editor-save').click()
-  await expect(page.getByTestId('song-editor')).toHaveCount(0, {
-    timeout: 10000,
-  })
+  await expect(page.getByTestId('song-editor')).toHaveCount(0)
 }
 
 const titleInput = (page: Page) =>
@@ -264,7 +262,7 @@ test('a new song is typed slide by slide, and opens once saved', async ({
   await page.keyboard.type('Second verse')
 
   await page.getByTestId('song-editor-save').click()
-  await expect(page).toHaveURL(/\/songs\/\d+(\?|$)/, { timeout: 10000 })
+  await expect(page).toHaveURL(/\/songs\/\d+(\?|$)/)
   const songId = Number(page.url().match(/\/songs\/(\d+)/)?.[1])
   try {
     expect(page.url()).not.toContain('edit=')

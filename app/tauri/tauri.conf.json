@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Church Hub",
   "mainBinaryName": "church-hub",
-  "version": "0.1.119",
+  "version": "0.1.120",
   "identifier": "com.church-hub",
   "build": {
     "devUrl": "http://localhost:3001",
@@ -48,6 +48,14 @@
     "macOS": {
       "minimumSystemVersion": "13.0"
     },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true,
+        "files": {
+          "/usr/bin/xdg-open": "linux/appimage/xdg-open"
+        }
+      }
+    },
     "resources": {
       "../apps/client/dist": "client-dist",
       "../apps/server/python": "python",
@@ -85,8 +93,7 @@
         "name": "Church Program",
         "description": "Church Hub Schedule",
         "role": "Editor"
-      }
-,
+      },
       {
         "ext": ["chsongs"],
         "name": "Church Hub Songs",

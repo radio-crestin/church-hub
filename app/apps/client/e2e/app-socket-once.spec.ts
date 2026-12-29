@@ -28,6 +28,7 @@ for (const path of ['/songs', '/livestream']) {
     const opened = countSockets(page)
     await page.goto(path)
     await page.waitForLoadState('networkidle')
+    // A second socket would have opened by then.
     await page.waitForTimeout(SETTLE_MS)
     expect(opened).toHaveLength(1)
   })
@@ -38,6 +39,7 @@ test("the stream's start progress comes over the app's socket", async ({
 }) => {
   await page.routeWebSocket(/\/ws(\?|$)/, async (socket) => {
     socket.connectToServer()
+    // After the page's own first messages, as a stream's progress comes.
     await page.waitForTimeout(500)
     socket.send(
       JSON.stringify({

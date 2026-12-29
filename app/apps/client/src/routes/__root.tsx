@@ -1,6 +1,11 @@
-import { createRootRoute, Outlet, useNavigate } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  Outlet,
+  retainSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 
 import { isTauri } from '~/config'
 import { AfterUpdateHost } from '~/features/after-update'
@@ -15,6 +20,7 @@ import { ChatKeySync } from '~/features/chat-keys'
 import { DataNoticeBanner } from '~/features/data-notice'
 import { DemoMusicSound } from '~/features/demo/components/DemoMusicSound'
 import { HistoryNavigationManager } from '~/features/history-navigation'
+import { KeptPages } from '~/features/kept-pages'
 import {
   GlobalAppShortcutManager,
   KeyboardNavigationProvider,
@@ -59,6 +65,11 @@ import '~/i18n/config'
 
 export const Route = createRootRoute({
   component: RootComponent,
+  // A page in a window of its own stays without the sidebar wherever it goes
+  // (Settings opens its last section at once).
+  search: {
+    middlewares: [retainSearchParams<Record<string, unknown>>(['standalone'])],
+  },
 })
 
 const isDev = import.meta.env.DEV
@@ -166,9 +177,10 @@ function ScreenLayout() {
 }
 
 /**
- * Full layout for main app routes
+ * Full layout for main app routes. Drawn once: what in it follows the address
+ * does so itself, so a page change draws the page, not the whole app.
  */
-function MainLayout() {
+const MainLayout = memo(function MainLayout() {
   return (
     <ThemeProvider>
       <QueryClientProvider>
@@ -209,9 +221,11 @@ function MainLayout() {
                               <CloudChatSync />
                               <OnboardingGate>
                                 <AppLayout>
-                                  <PcOnlyPageGate>
-                                    <Outlet />
-                                  </PcOnlyPageGate>
+                                  <KeptPages>
+                                    <PcOnlyPageGate>
+                                      <Outlet />
+                                    </PcOnlyPageGate>
+                                  </KeptPages>
                                 </AppLayout>
                                 <UsageDataPrompt />
                                 <AfterUpdateHost />
@@ -237,7 +251,7 @@ function MainLayout() {
       </QueryClientProvider>
     </ThemeProvider>
   )
-}
+})
 
 function RootComponent() {
   const pathname = usePathname()

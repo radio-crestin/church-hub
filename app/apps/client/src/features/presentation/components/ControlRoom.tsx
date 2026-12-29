@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Eraser, EyeOff, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +9,8 @@ import { ShowCountdownButton } from '~/features/countdown/components/ShowCountdo
 import { useCanShowCountdown } from '~/features/countdown/hooks/useCanShowCountdown'
 import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
 import { ShareButton } from '~/features/shared-links'
+import { LastSongButton } from '~/features/songs/components/LastSongButton'
+import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
@@ -65,6 +68,7 @@ export function ControlRoom({
   playlistTitle,
 }: ControlRoomProps) {
   const { t } = useTranslation(['presentation', 'common'])
+  const navigate = useNavigate()
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
   const isPhone = !useMediaQuery('(min-width: 1024px)')
   const hasPhoneTopBar = useIsPhone()
@@ -99,12 +103,26 @@ export function ControlRoom({
   // Prev/Next walk the live presentation, else the song or passage on screen.
   const canMove = !!liveProgram || (hasTemporaryContent && !isHidden)
 
-  // Render content button based on what's being presented
+  // What is on the screens, by name; nothing there, the song shown last.
+  const lastSongShown = useLastSongShown()
+  const contentOnScreen = isHidden ? null : state?.temporaryContent
+  const lastSong = state && !contentOnScreen ? lastSongShown : null
   const renderContentButton = () => {
-    const temporaryContent = state?.temporaryContent
-    if (!temporaryContent || isHidden) return null
-
-    return <ContentTypeButton temporaryContent={temporaryContent} />
+    if (contentOnScreen)
+      return <ContentTypeButton temporaryContent={contentOnScreen} />
+    if (!lastSong) return null
+    return (
+      <LastSongButton
+        title={lastSong.title}
+        onOpen={() =>
+          navigate({
+            to: '/songs/$songId',
+            params: { songId: String(lastSong.id) },
+          })
+        }
+        testId="control-room-open-last"
+      />
+    )
   }
 
   return (
@@ -136,14 +154,19 @@ export function ControlRoom({
           data-testid="control-room-panel"
           className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
         >
-          <div className="flex items-center justify-between mb-3 shrink-0 gap-4">
-            {/* LEFT: Content Button */}
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div
+            className={`flex items-center justify-between mb-3 shrink-0 gap-x-4 gap-y-2 ${lastSong ? 'flex-wrap' : ''}`}
+          >
+            {/* LEFT: Content Button; the last song's takes a line of its own
+                where the clock would leave no room for its name */}
+            <div
+              className={`flex items-center gap-2 min-w-0 flex-1 ${lastSong ? 'basis-72' : ''}`}
+            >
               {renderContentButton()}
             </div>
 
             {/* RIGHT: LIVE + Controls: on two lines rather than out of view */}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <ControlRoomClock />
               {/* LIVE Indicator */}
               <div

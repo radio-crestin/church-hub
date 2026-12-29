@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { AddSlotDialog } from './AddSlotDialog'
 import { EngineBar } from './EngineBar'
-import { InterfaceDialog } from './InterfaceDialog'
 import { MeasureLatencyDialog } from './MeasureLatencyDialog'
 import { ReapplyDialog } from './ReapplyDialog'
 import { RemoveSlotDialog } from './RemoveSlotDialog'
@@ -21,7 +20,6 @@ import { hostFxErrorText } from '../utils/hostFxErrorText'
 
 type Dialog =
   | { kind: 'add' }
-  | { kind: 'interface' }
   | { kind: 'measure' | 'reapply' | 'remove'; slot: SlotRouting }
 
 interface HostFxPlaceProps {
@@ -74,7 +72,6 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
         engine={live.data?.engine}
         canSetup={canSetup}
         addBlocked={isConnected ? null : t('hostFx.connectFirst')}
-        onInterface={() => setDialog({ kind: 'interface' })}
         onAdd={() => setDialog({ kind: 'add' })}
       />
       {!isConnected && (
@@ -124,13 +121,6 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
             setTarget(slotId)
             setDialog(null)
           }}
-        />
-      )}
-      {dialog?.kind === 'interface' && (
-        <InterfaceDialog
-          engine={live.data?.engine}
-          canSetup={canSetup}
-          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === 'measure' && (

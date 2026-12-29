@@ -3,61 +3,149 @@
  * page over (the church computer went off, or is on again) waits for it.
  */
 
-/** Fields typed in, and when last. */
-const typed = new Map<HTMLElement, number>()
+/** Fields typed in, their text not in a save yet. */
+const typed = new Set<HTMLElement>()
 /** Editors that say themselves they hold unsaved changes. */
 const editors = new Set<symbol>()
+/** Pages out of the document that come back as they were left (kept-pages), and whether an editor in them holds changes. */
+const hiddenPages = new Map<HTMLElement, boolean>()
 /** Told while the page waits, its server gone (PcGoneNotice). */
 let waitingShown: (waiting: boolean) => void = () => {}
 /** The user goes on without what they wrote. */
 let goOn = () => {}
 let wentOn = false
 
-/** A one-line field is done with this long after the last key in it (it saves by itself). */
-const LINE_IDLE_MS = 2 * 60 * 1000
 const CHECK_MS = 1000
 
-/** Remembers the fields the user types in (once, at the start). */
+/** Choices, and searches (one that is no `type=search` says so to a phone's keyboard, or by the arrow keys it leaves to the slides): no text to save. */
+const NO_TEXT = [
+  'select',
+  ...['checkbox', 'radio', 'range', 'color', 'file', 'search'].map(
+    (type) => `[type=${type}]`,
+  ),
+  '[inputmode=search]',
+  '[role=combobox]',
+  'input[data-slide-navigation]',
+].join()
+
+function noteTyped({ target }: Event) {
+  if (!(target instanceof HTMLElement) || target.matches(NO_TEXT)) return
+  typed.add(target)
+  wentOn = false
+}
+
+/** Remembers the fields the user types in, from the start. */
 export function watchTypedText(): void {
-  document.addEventListener(
-    'input',
-    ({ target }) => {
-      if (target instanceof HTMLElement) typed.set(target, Date.now())
-    },
-    { capture: true, passive: true },
-  )
+  document.addEventListener('input', noteTyped, {
+    capture: true,
+    passive: true,
+  })
 }
 
 /** An editor holds unsaved changes until the returned function is called. */
 export function holdUnsaved(): () => void {
   const editor = Symbol()
   editors.add(editor)
+  wentOn = false
   return () => editors.delete(editor)
 }
 
-/** A search is no text to save; a list's search field is told by its data-slide-navigation (isSearchFieldSlideKey). */
-const isSearch = (field: HTMLElement) =>
-  field.matches('[type=search], [role=combobox], input[data-slide-navigation]')
+const isHidden = (field: HTMLElement) =>
+  [...hiddenPages.keys()].some((page) => page.contains(field))
 
-function isUnsaved(
-  field: HTMLElement,
-  typedAt: number,
-  lineIdleMs: number,
-): boolean {
-  if (!field.isConnected || isSearch(field)) return false
-  if (field instanceof HTMLInputElement) {
-    return field.value !== '' && Date.now() - typedAt < lineIdleMs
-  }
-  const text =
-    field instanceof HTMLTextAreaElement ? field.value : field.textContent
-  return Boolean(text?.trim())
+const isOnPage = (field: HTMLElement) => field.isConnected || isHidden(field)
+
+function textOf(field: HTMLElement): string {
+  const isInput =
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+  return ((isInput ? field.value : field.textContent) ?? '').trim()
 }
 
-function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
-  for (const [field, typedAt] of typed) {
-    if (!isUnsaved(field, typedAt, lineIdleMs)) typed.delete(field)
+/** Requests that only try what was typed, or look for it. */
+const NOT_SAVES = /\/(test|search-history|ai-search)$/
+
+/**
+ * Adds each value in `json`, whole, as a field shows it. A setting's value is
+ * JSON of its own; a text that only looks like it is taken as it is.
+ */
+function addValues(json: string, values: Set<string>): void {
+  JSON.parse(json, (_key, value) => {
+    if (typeof value === 'object') return value
+    const text = String(value).trim()
+    values.add(text)
+    if (/^[[{]/.test(text)) {
+      try {
+        addValues(text, values)
+      } catch {
+        // "[Chorus]": a text, not JSON.
+      }
+    }
+    return value
+  })
+}
+
+/**
+ * A request is about to leave: which fields it saves, on the page that shows
+ * (a hidden one saves nothing) and with their text in it whole. Call what it
+ * returns once the server took it. Any other field stays unsaved, however
+ * long ago it was written: most forms wait for their Save button.
+ */
+export function savingText(url: string, sent: RequestInit['body']): () => void {
+  forgetGone()
+  if (typeof sent !== 'string' || !typed.size || NOT_SAVES.test(url)) {
+    return () => {}
   }
-  return typed.size > 0 || editors.size > 0
+  const values = new Set<string>()
+  addValues(sent, values)
+  const saving = [...typed]
+    .filter((field) => !isHidden(field) && values.has(textOf(field)))
+    .map((field) => ({ field, text: textOf(field) }))
+  return () => {
+    for (const { field, text } of saving) {
+      if (textOf(field) === text) typed.delete(field)
+    }
+  }
+}
+
+function forgetGone() {
+  for (const field of typed) {
+    if (!isOnPage(field) || !textOf(field)) typed.delete(field)
+  }
+}
+
+/** Whether anything written here isn't saved, on a hidden page too. */
+export function hasUnsaved(): boolean {
+  forgetGone()
+  return (
+    typed.size > 0 ||
+    editors.size > 0 ||
+    [...hiddenPages.values()].some(Boolean)
+  )
+}
+
+/** What the user wrote on a page that is hidden, not closed. */
+export interface HiddenPageText {
+  hasUnsaved: () => boolean
+  release: () => void
+}
+
+/**
+ * Keeps in mind the unsaved text of a page about to be hidden: its fields
+ * leave the document and its editors let go, yet it all comes back with it.
+ */
+export function holdHiddenPage(page: HTMLElement): HiddenPageText {
+  const hasEditor = editors.size > 0
+  hiddenPages.set(page, hasEditor)
+  forgetGone()
+  return {
+    hasUnsaved() {
+      forgetGone()
+      return hasEditor || [...typed].some((field) => page.contains(field))
+    },
+    release() {
+      hiddenPages.delete(page)
+    },
+  }
 }
 
 /**
@@ -74,17 +162,13 @@ export async function untilNothingUnsaved({
   signal?: AbortSignal
 } = {}): Promise<void> {
   if (!hasUnsaved()) return
-  const lineIdleMs = sayWaiting ? Number.POSITIVE_INFINITY : LINE_IDLE_MS
   if (sayWaiting) waitingShown(true)
   const goneOn = new Promise<true>((resolve) => {
-    goOn = () => {
-      wentOn = true
-      resolve(true)
-    }
+    goOn = () => resolve(true)
   })
   const nextCheck = () =>
     new Promise<false>((resolve) => setTimeout(() => resolve(false), CHECK_MS))
-  while (hasUnsaved(lineIdleMs) && !signal?.aborted) {
+  while (hasUnsaved() && !signal?.aborted) {
     if (await Promise.race([goneOn, nextCheck()])) break
   }
   waitingShown(false)
@@ -98,8 +182,11 @@ export function onWaitingForText(show: (waiting: boolean) => void): () => void {
   }
 }
 
-/** Starts over without what the user wrote: they said so. */
-export const goOnWithoutText = (): void => goOn()
+/** Goes on without what the user wrote: they said so. */
+export function goOnWithoutText(): void {
+  wentOn = true
+  goOn()
+}
 
-/** Whether they said so: nothing asks them again on the way out. */
+/** Whether they said so, and wrote no more since: nothing asks them again. */
 export const goesOnWithoutText = (): boolean => wentOn

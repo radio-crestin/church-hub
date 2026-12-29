@@ -160,6 +160,7 @@ export function LogsViewer({
               />
               <input
                 type="text"
+                inputMode="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('sections.logs.viewer.search')}

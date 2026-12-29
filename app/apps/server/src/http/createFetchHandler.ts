@@ -32,6 +32,7 @@ import { handleDeviceLogin } from '../routes/auth-device-login'
 import { handleLocalUsers } from '../routes/auth-local-users'
 import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
+import { handleAutomationRoutes } from '../routes/automations'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
 import { handleChatRoutes } from '../routes/chat'
@@ -45,15 +46,14 @@ import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
-import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
 import { handleLanAccessRoutes } from '../routes/lan-access'
+import { handleLastSongShownRoute } from '../routes/last-song-shown'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
-import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
 import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
 import { handleLocalPageRoutes } from '../routes/mixing-page-local'
@@ -404,6 +404,10 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import {
+  listenerSignIn,
+  MONITOR_STREAM_PATH,
+} from '../websocket/listenerSignIn'
 import { socketHolds, socketTokens } from '../websocket/socketAuth'
 
 /**
@@ -948,7 +952,10 @@ export function createFetchHandler(): (
 
     // All other /api/* routes require authentication
     if (url.pathname.startsWith('/api/')) {
-      const authResult = await combinedAuthMiddleware(req)
+      const authResult =
+        url.pathname === MONITOR_STREAM_PATH
+          ? await listenerSignIn(req, url)
+          : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
@@ -2866,7 +2873,7 @@ export function createFetchHandler(): (
       }
       const denied = checkPermission('logs.view')
       if (denied) return denied
-      const result = openLogsFolder()
+      const result = await openLogsFolder()
       return handleCors(
         req,
         new Response(JSON.stringify({ data: result }), {
@@ -4551,18 +4558,6 @@ export function createFetchHandler(): (
       },
     )
     if (galleryMediaResponse) return galleryMediaResponse
-
-    const interruptedSlideResponse = handleInterruptedSlideRoutes(
-      req,
-      url,
-      handleCors,
-      checkPermission,
-      (state) => {
-        broadcastPresentationState(state)
-        triggerSceneAutomation(state)
-      },
-    )
-    if (interruptedSlideResponse) return interruptedSlideResponse
 
     // ============================================================
     // Songs API Endpoints
@@ -7729,14 +7724,16 @@ export function createFetchHandler(): (
     )
     if (mixingTerminalResponse) return mixingTerminalResponse
 
-    // Mixing's default mix, its overrides and following the service
-    const mixingFollowResponse = await handleMixingFollowRoutes(
+    // Automations: everything Church Hub does by itself
+    const automationResponse = await handleAutomationRoutes(
       req,
       url,
       handleCors,
       checkPermission,
+      _context,
+      isStrictLocalhost(),
     )
-    if (mixingFollowResponse) return mixingFollowResponse
+    if (automationResponse) return automationResponse
 
     // Mixing routes (the sound console over OSC)
     const mixingResponse = await handleMixingRoutes(
@@ -7744,7 +7741,7 @@ export function createFetchHandler(): (
       url,
       handleCors,
       checkPermission,
-      _context?.userId ?? null,
+      _context,
     )
     if (mixingResponse) return mixingResponse
 
@@ -7849,6 +7846,15 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (musicResponse) return musicResponse
+
+    // The song shown last on the screens
+    const lastSongShownResponse = handleLastSongShownRoute(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (lastSongShownResponse) return lastSongShownResponse
 
     // Per-song edit history (list, entry detail, restore)
     const songHistoryResponse = await handleSongHistoryRoutes(

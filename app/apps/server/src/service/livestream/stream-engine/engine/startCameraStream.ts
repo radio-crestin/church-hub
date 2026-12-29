@@ -1,8 +1,14 @@
 import { FFMPEG_BASE_ARGS } from './ffmpegBaseArgs'
-import { startStreamEngine } from './streamEngine'
+import { StreamStartError } from './StreamStartError'
+import { endProblemSearch, startStreamEngine } from './streamEngine'
 import { createLogger } from '../../../../utils/logger'
 import { relayBroadcastArgs } from '../../../mixing/broadcast/output/relayBroadcastArgs'
-import { captureFilters, captureInputArgs } from '../devices/captureInputArgs'
+import { findCaptureProblem } from '../capture-problem/findCaptureProblem'
+import {
+  type CaptureMode,
+  captureFilters,
+  captureInputArgs,
+} from '../devices/captureInputArgs'
 import { listCaptureDevices } from '../devices/listCaptureDevices'
 import { isTestCamera } from '../devices/testCamera'
 import { pickVideoEncoder } from '../encoders/pickVideoEncoder'
@@ -24,19 +30,22 @@ async function chosenDevices(camera: CameraSettings) {
   return { video, audio }
 }
 
-interface Attempt {
-  deviceMode: boolean
+interface Attempt extends CaptureMode {
   encoder: VideoEncoder
 }
 
 /**
- * What to try, in order: the camera at the size and rate asked for, then at
- * its own (the picture scaled), then on the processor (a GPU encoder busy
- * elsewhere, as OBS's). The test camera has only the first.
+ * What to try, in order: the camera at the size and rate asked for (on Linux
+ * compressed first, see CaptureMode), then at its own (the picture scaled),
+ * then on the processor (a GPU encoder busy elsewhere, as OBS's). The test
+ * camera has only the first.
  */
 function attemptsFor(encoder: VideoEncoder): Attempt[] {
   if (isTestCamera()) return [{ deviceMode: true, encoder }]
   return [
+    ...(process.platform === 'linux'
+      ? [{ deviceMode: true, compressed: true, encoder }]
+      : []),
     { deviceMode: true, encoder },
     { deviceMode: false, encoder },
     ...(encoder === 'libx264'
@@ -49,10 +58,10 @@ function cameraArgs(
   camera: CameraSettings,
   devices: { video: string; audio: string | null },
   youtubeUrl: string | null,
-  { deviceMode, encoder }: Attempt,
+  { encoder, ...mode }: Attempt,
 ) {
   return (append: boolean) => {
-    const input = captureInputArgs(camera, devices, deviceMode)
+    const input = captureInputArgs(camera, devices, mode)
     const inputs = input.args.filter((arg) => arg === '-i').length
     const broadcast = relayBroadcastArgs(inputs)
     const video = videoEncoderArgs(encoder, {
@@ -83,23 +92,19 @@ function cameraArgs(
   }
 }
 
-/**
- * The `camera` source: FFmpeg captures the camera and microphone, encodes
- * them (the GPU's encoder when there is one) and sends them to YouTube and
- * the local HLS folder. `signal` (Stop) ends it between steps: no further
- * attempt starts once it is aborted.
- */
-export async function startCameraStream({
-  hlsDir,
-  youtubeUrl,
-  camera,
-  signal,
-}: {
+interface CameraStream {
   hlsDir: string
   youtubeUrl: string | null
   camera: CameraSettings
   signal: AbortSignal
-}): Promise<void> {
+}
+
+async function tryToStart({
+  hlsDir,
+  youtubeUrl,
+  camera,
+  signal,
+}: CameraStream): Promise<void> {
   const devices = await chosenDevices(camera)
   const attempts = attemptsFor(await pickVideoEncoder())
   for (const [index, attempt] of attempts.entries()) {
@@ -112,6 +117,7 @@ export async function startCameraStream({
         encoder: attempt.encoder,
         secrets: youtubeUrl ? [youtubeUrl.split('/').at(-1) as string] : [],
         args: cameraArgs(camera, devices, youtubeUrl, attempt),
+        findProblem: (search) => findCaptureProblem(camera, search),
       })
       return
     } catch (error) {
@@ -120,5 +126,23 @@ export async function startCameraStream({
         `The camera did not start (${attempt.encoder}, ${attempt.deviceMode ? `${camera.resolution} ${camera.fps} fps` : 'its own size'}): ${error instanceof Error ? error.message : error}`,
       )
     }
+  }
+}
+
+/**
+ * The `camera` source: FFmpeg captures the camera and microphone, encodes
+ * them (the GPU's encoder when there is one) and sends them to YouTube and
+ * the local HLS folder. `signal` (Stop) ends it between steps: no further
+ * attempt starts once it is aborted. A failed start throws a
+ * StreamStartError with what is wrong with the camera or the microphone.
+ */
+export async function startCameraStream(stream: CameraStream): Promise<void> {
+  const { camera, signal } = stream
+  await endProblemSearch()
+  try {
+    await tryToStart(stream)
+  } catch (error) {
+    if (signal.aborted) throw error
+    throw new StreamStartError(error, await findCaptureProblem(camera, signal))
   }
 }

@@ -11,7 +11,7 @@ The server side of Mixing: one sound console per Church Hub PC, over OSC, throug
 | x32, practice | 32 (`ch/01`) | 8 aux in (`auxin/01`), 8 FX returns (`fxrtn/01`) | 16 (`bus/01`) | none | 6 (`mtx/01`) | 8 (`dca/1`) | `main/st` | 8 (`fx/1`) | 16 |
 | xair | 16 (`ch/01`) | aux (`rtn/aux`), 4 FX returns (`rtn/1`) | 6 (`bus/1`) | 4 (`fxsend/1`) | none | 4 (`dca/1`) | `lr` | 4 (`fx/1`) | 10 (7-10 feed the FX sends) |
 
-Several consoles can be saved (Settings › Consoles, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
+Several consoles can be saved (Settings › Mixing › Devices, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
 
 ## State model (`types.ts`)
 
@@ -27,7 +27,7 @@ In-process (`service/mixing/index.ts`):
 - `readMixState(): MixState`: from the live cache (the strips are read on connect and on every reconnect, and followed through /xremote). Throws `MixingNotConnectedError` unless connected.
 - `readTargetParams(target): MixParamInfo[]`: every parameter of a strip, a send, an effect or a preamp, with its metadata and value (a channel also lists its preamp's).
 - `applyMix(changes: MixValue[]): Promise<{ applied, failed }>`: writes in order, each read back. Every change is checked against the console's metadata first (`MixingInputError`, nothing written: unknown parameter, out of range, read-only). Each `applied` entry is `{ change, before, after }`: `before` is what an undo writes back. People and agents write through `applyTracked` (Changes below), never `applyMix`.
-- `onMixingEvent(listener)`: `status`, `strips` (the strips that changed, batched every 100 ms), `params` (the blocks whose other parameters changed), `changes`, `mixes`, `consoles`; whoever changed them: the desk, X32-Edit, X Air Edit, or Church Hub.
+- `onMixingEvent(listener)`: `status`, `strips` (the strips that changed, batched every 100 ms), `params` (the blocks whose other parameters changed), `changes`, `consoles`; whoever changed them: the desk, X32-Edit, X Air Edit, or Church Hub.
 - `discoverConsoles({ host?, port? })`: `/xinfo` on the LAN's broadcast addresses, or one address.
 
 `MixValue` is typed and console-agnostic, so a stored mix works on any console of the same family:
@@ -68,7 +68,7 @@ HTTP (`routes/mixing.ts`, `routes/mixing-consoles.ts`, `routes/mixing-meters.ts`
 | `POST /api/mixing/disconnect` | `mixing.setup` |
 | `GET /api/mixing/consoles` | `mixing.view` |
 | `POST /api/mixing/consoles`, `PUT` / `DELETE /api/mixing/consoles/:id`, `POST /api/mixing/consoles/:id/connect` | `mixing.setup` |
-| `GET /api/mixing/mixers`: the consoles and the virtual mixer, with their configurations | `mixing.view` |
+| `GET /api/mixing/mixers`: the consoles and the virtual mixers, with their configurations | `mixing.view` |
 | `POST /api/mixing/mixers/:mixer/configurations` `{ name }`, `PUT` / `DELETE …/:configId`, `POST …/:configId/save`, `POST …/:configId/apply` `{ dryRun? }` | `mixing.control` |
 | `POST /api/mixing/meters/ticket`: a one-time ticket for watching meters on /ws | `mixing.view` |
 | `GET /api/mixing/meters/streaming`: whether the console streams levels and the analyser now | `mixing.view` |
@@ -102,7 +102,7 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_disconnect_device`, `/osc-disconnect` | `disconnectMixer` |
 | `osc_remove_device`, `device_remove` | `removeConsole` |
 | `device_add` | `addConsole` |
-| `device_add_software_mixer` | `upsertVirtualDevice` (the broadcast mix as a device: its console, room and memory) |
+| `device_add_software_mixer` | `createVirtualMixer` (`mixer_create`; one virtual mixer is there from the start) |
 | `device_update` | `updateConsole` |
 | `device_duplicate` | `duplicateConsole` |
 | `osc_get_state`, `osc_get_scene` | `getMixerState` |
@@ -127,6 +127,8 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_list_sessions` | `listChangeGroups`: the log's change sets (an agent's session is its sets) |
 | `list_mixers` | `listMixers` (`mixers/`) |
 | `mixer_configuration_save` | `saveConfiguration` |
+| `mixer_configuration_update` | `renameConfiguration` |
+| `mixer_configuration_delete` | `deleteConfiguration` |
 | `mixer_configuration_apply` | `applyConfiguration` (`dryRun`) |
 | `osc_read_session` | `listChanges` + `netChanges` of one set or one agent |
 | `osc_backup_delete` | `deleteScene` |
@@ -158,41 +160,28 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 
 Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingToolGroups.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_list_markers, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data, its backup settings and dismissing the data notice an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
 
-## Mixers: the console and the virtual mixer (`mixers/`)
+## Mixers: the console and the virtual mixers (`mixers/`)
 
 Church Hub mixes on two kinds of mixer, and every change, proposal and tool result says which (`MixerRef { kind, id }`, `MixerTag` adds its name):
 
-- **The console** (`kind: console`, id: the saved console's id): the desk in the room, changed over OSC. Several can be saved (Settings › Consoles); one is connected at a time, and it is where a change goes when none is named (`activeMixer`). Each practice console keeps its own scene (`practice`, `practice-2`, …), so a second one is a second mixer.
-- **The virtual mixer** (`kind: virtual`, id `virtual`): Church Hub's own processing of the connected console's USB channels for the broadcast: Host FX and the broadcast mix (CH-295, CH-299). Its insert slots return into the console and change what the room hears; its feed plugins are heard on the stream only.
+- **The console** (`kind: console`, id: the saved console's id): the desk in the room, changed over OSC. Several can be saved (Settings › Mixing › Devices); one is connected at a time, and it is where a change goes when none is named (`activeMixer`). Each practice console keeps its own scene (`practice`, `practice-2`, …), so a second one is a second mixer.
+- **A virtual mixer** (`kind: virtual`): Church Hub's own mix of this computer's sound inputs: a microphone, a line in, a sound card, the connected console over USB. One is there from the start (id `virtual`), the console's or none; more are made from the inputs chosen (`mixer_create`, `mixers/virtual/createVirtualMixer.ts`; what can go in: `mixer_inputs`, `mixers/inputs/`). They are saved in app_settings (`mixing_virtual_mixers`: the list and which one plays), each one's mix beside it (`readBroadcast(id)`), and never synced: their cards are this computer's. Many are saved, one plays: switching another one on switches the first off and takes over where its sound went, as one change group. Until one is switched on, nothing opens a sound card or uses the processor. Host FX belongs to the ready-made one: its insert slots return into the console and change what the room hears; its feed plugins are heard on the stream only.
 
-`mixing_changes.mixer_kind`/`mixer_id` log where each change went; `applyTracked` refuses a change named for another console (`resolveMixer`) or for the virtual mixer (its settings have their own tools), and an undo refuses one made on a console that isn't connected now (`other_mixer`). Locks need no mixer: they are cleared when the console disconnects.
+`mixing_changes.mixer_kind`/`mixer_id` log where each change went; `applyTracked` refuses a change named for another console (`resolveMixer`) or for a virtual mixer (its settings have their own tools), and an undo refuses one made on a console that isn't connected now (`other_mixer`). Locks need no mixer: they are cleared when the console disconnects.
 
-**Configurations** are a mixer's saved bases ("Sunday service", "Youth evening"). A console's is a whole scene in `mixing_scenes` (kind `configuration`), reusing the snapshot's read, diff and restore; the virtual mixer's is its settings by section in `mixing_virtual_configs` (`virtual/virtualSections.ts`: Host FX chains, and the broadcast mix's setup without its output, which stays this computer's). Switching previews what differs (`dryRun`), then writes it as one change group, "Switched to <name>" (`configuration:<name>`), undone as one. The configuration each mixer is on and when (`mixing_mixer_configs` in app_settings) gives its `editedSince`: the changes people made on it since (operator, console, ai; not the layers' automation), which the picker shows as "edited" with Save and Back to it. The OBS scene and song layers (`follow/`) go on top of the configuration, live changes on top of those. The console's own 64 snapshot slots are its memory (CH-323); one can be saved as a configuration. A configuration saved, renamed, deleted or switched to pings `mixing_changed` `mixers`.
+**The mixers themselves** are in Changes too (`mixers/changes/`): one added, renamed, moved to another address or room, removed. Undoing an added one removes it (asked again, with `force`, where it was changed since), undoing a removal brings it back whole under its id. An agent takes no mixer away that is on air, by removing it or by an undo.
+
+**Configurations** are a mixer's saved bases ("Sunday service", "Youth evening"). A console's is a whole scene in `mixing_scenes` (kind `configuration`), reusing the snapshot's read, diff and restore; a virtual mixer's is its settings by section in `mixing_virtual_configs` (`mixer_id`: whose) (`virtual/virtualSections.ts`: Host FX chains, and the broadcast mix's setup without its output, which stays this computer's). Switching previews what differs (`dryRun`), then writes it as one change group, "Switched to <name>" (`configuration:<name>`), undone as one. The configuration each mixer is on and when (`mixing_mixer_configs` in app_settings) gives its `editedSince`: the changes people made on it since (operator, console, ai; not the automations), which the picker shows as "edited" with Save and Back to it. Every mixer also has a **default** configuration (id 0), listed first and never renamed, deleted or saved over: it is what the mixer is on until a saved one is used, and after the one it was on is deleted. It keeps itself: a mixer that leaves it (a switch or a save) is first kept in it as it is then, a console's as a scene of kind `default`, a virtual mixer's in the setting `mixing_virtual_default_configs`. The mixer is on the new one before anything is written to it, and a mixer's switches, saves and deletes wait for each other (`inConfigurationTurn`), so a switch that stopped midway or two at once never end up kept as the default one; its scene is not renamed or deleted by its id either. Nothing is read or written for it at start. What the automations set goes on top of the configuration, live changes on top of that. The console's own 64 snapshot slots are its memory (CH-323); one can be saved as a configuration. A configuration saved, renamed, deleted or switched to pings `mixing_changed` `mixers`.
 
 ## Connection
 
 A heartbeat asks `/info` every 3 s; two misses in a row make it `reconnecting` (writes refused, 409), and the next answer reads every strip again before `connected`: nothing queued while away is replayed. A console that never answered at connect stays `reconnecting` until disconnected.
 
-## The default mix and its overrides (`follow/`)
+## What the console does by itself
 
-A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (this computer's, never synced): the `default` mix, and overrides per `scene` and per `song` (its id). A scene is one of Church Hub's own scenes (`obs_scenes`, made in the app or found in OBS), keyed by its `obsSceneName`: unique and never renamed (only its display name is), and the name OBS reports. Scenes work without OBS: switching one in Church Hub (the Live Stream page, a shortcut, a program's scene item, scene automation) goes through `switchScene`, which sets the current scene whether or not OBS is connected; that is what following hears. Deleting a scene or a song never removes its override (that needs `mixing.control`): the layer stays, `orphaned: true` in `GET /api/mixing/mixes`, until someone removes it in Mixing; a scene created again under the same name uses it again. `affectsRoom` is true when a layer sets a channel's or the main mix's mute or fader.
+The mix that follows the service (per OBS scene, per song, and the normal one under them) is made of automations: `service/automations/README.md`. They write here through `applyTracked({ source: 'automation', userRule: true })`, as one change group per moment.
 
-- **Effective mix** = default ← scene ← song, merged by parameter (`mixValueKey`): the later layer wins. Another trigger (the kind of content on screen, for churches without OBS) would be one more scope in `LAYER_ORDER` and `momentKey`.
-- **Leaving an override** (the user's rule, 2026-12-14: "go back to the default mix"): a value the default sets returns to the default's value; a value only an override set returns to what the console had before that override took it. So Sermon mutes the choir, Break has no rule, and the choir comes back as the default mix has it.
-- **Following** (`followService`): when the scene changes (in Church Hub or in OBS, `obs/index.ts`), a song goes on or off the screen (`onPresentationStateBroadcast`; a new slide of the same song changes nothing), a mix is saved or removed, following resumes or the mixer connects, the console gets only what differs from the effective mix, as one group: `applyTracked({ source: 'automation', userRule: true, reason, groupId })`. Every layer is the user's own saved setting, so `userRule` lifts the protected-strip and 10 dB step checks (a saved song override may lower the preacher's channel); the rate limit still applies. Each value is written once, when its moment comes (its layer starts or stops setting it, or it is edited: `followedValues`): a control moved by hand in between stays where the hand left it, through every moment that doesn't change its value. After a disconnect, or following again, the console catches up whole. A value only an override sets is remembered as the console had it and written back once no layer sets it (`followBaseline`, forgotten on disconnect). Paused (`mixing_following` in app_settings): nothing is written.
-- **The old OBS-scene rules** (`move-scene-mutes-into-mixing.ts`, once): each scene's `mixer_channel_actions` became that scene's override of channel `on` values (unmute, then mute: a channel in both stays muted); an enabled `mixer_config` became the saved console (port 10023 → `x32`, else `xair`); then `mixer_config`, `mixer_channels` and the column were dropped.
-
-| Route | Permission |
-| --- | --- |
-| `GET /api/mixing/mixes` → `MixLayer[]` `{ scope, key, values, affectsRoom, orphaned, updatedAt }` | `mixing.view` |
-| `PUT /api/mixing/mixes/{default \| scene/{name} \| song/{id}}` `{ values }` (400 bad value, 404 no such song) | `mixing.control` |
-| `PATCH /api/mixing/mixes/{…}` `{ set?: MixValue[], remove?: { target, param }[] }`: one setting at a time, the rest kept; creates the layer, removes it when left empty (`data: null`) | `mixing.control` |
-| `DELETE /api/mixing/mixes/{…}` (404 none) | `mixing.control` |
-| `POST /api/mixing/mixes/default/capture` `{ params? }`: the console's values as the default (409 not connected) | `mixing.control` |
-| `GET /api/mixing/following` → `{ following, state: following \| paused \| disconnected, moment: { obsScene, songId }, activeLayers, effective }` | `mixing.view` |
-| `PUT /api/mixing/following` `{ following }` | `mixing.control` |
-
-Edits, the switch and a new moment ping `mixing_changed` with `what: 'mixes'`.
+**The old OBS-scene rules** (`move-scene-mutes-into-mixing.ts`, once): each scene's `mixer_channel_actions` became values of that scene's own mix (unmute, then mute: a channel in both stays muted); an enabled `mixer_config` became the saved console (port 10023 → `x32`, else `xair`); then `mixer_config`, `mixer_channels` and the column were dropped. Those mixes, the default one and the songs' became automations with v0.1.120 (`move-mix-layers-into-automations.ts`).
 
 ## Changes: the one tracked write path (wave 2)
 
@@ -205,9 +194,9 @@ applyTracked({
   changes: MixValue[],
   source: TrackedSource,
   reason: string | null,  // what it was for: "Amazing grace", "Scene: Predica"
-  groupId?: string,        // changes undone together (one override switch); made when omitted
+  groupId?: string,        // changes undone together (one moment's automations); made when omitted
   userId?: number | null,  // the person who asked (operator, undo, an applied AI proposal)
-  userRule?: boolean,      // the user's saved settings (default mix, scene/song overrides, moved mute rules): no protected-strip or step checks
+  userRule?: boolean,      // the user's own automations: no protected-strip or step checks
 }): Promise<{
   groupId: string,
   applied: MixChange[],    // logged: id, before → after, source, reason, time, user
@@ -268,7 +257,7 @@ Host FX are effects this computer runs on the console's USB audio. A **slot** ho
 - **Catalog** (`hostfx/catalog/effects.json`): `fx.effects` generated from the Rust effects (`HOSTFX_CATALOG_UPDATE=1 cargo test -p church-hub-hostfx --lib the_servers_catalog_json_is_current`, which fails while it is stale; biome leaves it alone). Listing and finding effects never starts the engine.
 - **Installed plug-ins** (`hostfx/plugins/`): VST3/CLAP, each in its own `church-hub-plugin-host` process. Off until an administrator allows them (`host_fx_settings`, app_settings `mixing_hostfx`); scanned only when an administrator asks (`host_fx_plugins rescan`, which waits for `fx.scanDone`), never at start.
 - **Voice isolator** (`hostfx/voiceIsolator/`): Inworld's model and ONNX Runtime are not bundled: an administrator downloads them (`host_fx_voice_isolator install`) into `<data>/mixing/hostfx/voice-isolator`, each checked against its pinned SHA-256; the engine gets their paths with `fx.configure` as it starts. e2e servers write empty stand-ins instead.
-- **Songs** (`hostfx/songs/`): `mixing_song_hostfx`, keyed by the library song's id (`String(songId)`), keeps each chosen slot's chain; recalling it sets the chains back. The current song is the service moment's (`follow/serviceMoment.ts`).
+- **Songs** (`hostfx/songs/`): `mixing_song_hostfx`, keyed by the library song's id (`String(songId)`), keeps each chosen slot's chain; recalling it sets the chains back. The current song is the service moment's (`automations/mixer/serviceMoment.ts`).
 - **Meters**: a page watching the `hostfx` meter set gets the slots' `hostfx:<slot>:in` / `:out` levels and `hostfx:<slot>:<effect>` gain reduction in `mixing_meters`; the engine sends them (`fx.meters`) only while someone watches and a slot runs.
 
 | Tool (REST: `POST /api/mixing/tools/{name}`) | Permission |
@@ -287,7 +276,7 @@ Host FX are effects this computer runs on the console's USB audio. A **slot** ho
 
 ## The broadcast mix (`broadcast/`, CH-299)
 
-The livestream's own mix, made by the audio process from the console's USB inputs and heard only on the stream ([docs/broadcast-mix.md](../../../../../../docs/broadcast-mix.md)). It lives on the virtual mixer: `applyBroadcastTracked` logs each write with the value it replaced, guards the assistant's and automation's writes while on air (`guardBroadcast`), and commits a new setup (checked by the audio process's own rules) and a live state together, in one turn at a time (`inBroadcastTurn`). `undoChanges` and `restoreMoment` hand its changes to `undoBroadcastChanges` and `restoreBroadcastMoment`. Channels that follow the console are kept up to date from the console's own value events (`follow/consoleFollow.ts`); its output goes to OBS as a Media Source (`output/ensureObsFeeds.ts`) or to the relay (`output/relayBroadcastArgs.ts`).
+The livestream's own mix, made by the audio process from the console's USB inputs and heard only on the stream ([docs/broadcast-mix.md](../../../../../../docs/broadcast-mix.md)). It lives on the virtual mixer that plays: `applyBroadcastTracked` logs each write with the value it replaced, guards the assistant's and automation's writes while on air (`guardBroadcast`), and commits a new setup (checked by the audio process's own rules) and a live state together, in one turn at a time (`inBroadcastTurn`). `undoChanges` and `restoreMoment` hand its changes to `undoBroadcastChanges` and `restoreBroadcastMoment`. Channels that follow the console are kept up to date from the console's own value events (`follow/consoleFollow.ts`); its output goes to OBS as a Media Source (`output/ensureObsFeeds.ts`) or to the relay (`output/relayBroadcastArgs.ts`).
 
 ## The Changes view: snapshots, backups, locators and watching (CH-280)
 

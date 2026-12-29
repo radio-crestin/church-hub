@@ -1,25 +1,28 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { usePlayingMixerId } from '~/features/mixing/mixers/virtual/hooks/usePlayingMixerId'
 import { planText } from '~/features/mixing/utils/planText'
 import { Button } from '~/ui/button/Button'
-import type { ObsSound, ObsSoundSource } from '../../../hooks/useObsSound'
+import type { ObsSound } from '../../../hooks/useObsSound'
 
 interface ObsSoundNotesProps {
   sound: ObsSound
   canSetup: boolean
   busy: boolean
-  onKeep: (source: ObsSoundSource) => void
+  /** What waits is forgotten: OBS keeps the sound it plays. */
+  onKeep: () => void
 }
 
 /** What to know before changing OBS's sound: what waits, what stops it, what OBS plays by itself. */
 export function ObsSoundNotes({
-  sound: { source, obsConnected, live, waiting, problem, own },
+  sound: { source, playsOwn, obsConnected, live, waiting, problem, own },
   canSetup,
   busy,
   onKeep,
 }: ObsSoundNotesProps) {
   const { t } = useTranslation('livestream')
+  const playing = usePlayingMixerId()
   const { t: tMixing } = useTranslation('mixing')
   const hint = !canSetup
     ? 'needsSetup'
@@ -41,12 +44,12 @@ export function ObsSoundNotes({
               name: t(`obsSettings.sound.${waiting}.title`),
             })}
           </p>
-          {source && canSetup && (
+          {canSetup && (
             <Button
               variant="secondary"
               size="sm"
               disabled={busy}
-              onClick={() => onKeep(source)}
+              onClick={onKeep}
               data-testid="obs-sound-keep"
             >
               {t('obsSettings.sound.keep')}
@@ -54,9 +57,11 @@ export function ObsSoundNotes({
           )}
         </div>
       )}
-      {ownSound && source !== 'church-hub' && (
+      {(playsOwn || (ownSound && source !== 'church-hub')) && (
         <p data-testid="obs-sound-own">
-          {t('obsSettings.sound.own', { names: ownSound })}
+          {playsOwn
+            ? t('obsSettings.sound.playsOwn')
+            : t('obsSettings.sound.own', { names: ownSound })}
         </p>
       )}
       {problem && (
@@ -68,7 +73,7 @@ export function ObsSoundNotes({
           {problem.key === 'obsSound.emptyMix' && (
             <Link
               to="/mixing"
-              search={{ view: 'stream', place: 'broadcast' }}
+              search={{ mixer: playing }}
               className="font-medium underline"
             >
               {t('obsSettings.sound.open')}

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Opens a link, file or folder with the computer's own programs. The AppImage's
+# start script points libraries and modules into the package for everything the
+# app starts; a browser or file manager would load those and fail. The app finds
+# this file before the system's xdg-open (the package comes first in PATH).
+# What the app's server starts goes the same way in
+# src/linux_desktop/outside_package.rs.
+set -f
+IFS=:
+for name in PATH LD_LIBRARY_PATH XDG_DATA_DIRS PERLLIB PYTHONHOME PYTHONPATH \
+  QT_PLUGIN_PATH GDK_PIXBUF_MODULE_FILE GI_TYPELIB_PATH GIO_MODULE_DIR \
+  GSETTINGS_SCHEMA_DIR GTK_DATA_PREFIX GTK_EXE_PREFIX GTK_IM_MODULE_FILE \
+  GTK_PATH; do
+  eval "value=\${$name-}"
+  kept=
+  for entry in $value; do
+    case $entry in
+      '' | "$APPDIR"*) ;;
+      *) kept=$kept${kept:+:}$entry ;;
+    esac
+  done
+  if [ -n "$kept" ]; then
+    export "$name=$kept"
+  else
+    unset "$name"
+  fi
+done
+unset IFS APPDIR GST_REGISTRY GST_REGISTRY_REUSE_PLUGIN_SCANNER GST_PLUGIN_PATH_1_0 \
+  GST_PLUGIN_SYSTEM_PATH GST_PLUGIN_SYSTEM_PATH_1_0 GST_PLUGIN_SCANNER_1_0 GST_PTP_HELPER_1_0
+command -v xdg-open >/dev/null || exec gio open "$@"
+exec xdg-open "$@"

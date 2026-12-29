@@ -323,10 +323,15 @@ export function usePresentTemporaryVerseteTineri() {
   const onError = usePresentProblemToast()
 
   return useMutation({
-    mutationFn: presentTemporaryVerseteTineri,
+    mutationFn: (
+      input: Parameters<typeof presentTemporaryVerseteTineri>[0],
+    ) => {
+      const presented = presentTemporaryVerseteTineri(input)
+      // Next pressed while it starts steps the slideshow, not what it replaces.
+      navigationQueue = presented.catch(() => {})
+      return presented
+    },
     onSuccess: async (data: PresentationState) => {
-      // Reset tracking when presenting new content
-      resetNavigationTracking()
       await queryClient.cancelQueries({ queryKey: presentationStateQueryKey })
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)

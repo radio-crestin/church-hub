@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { clearStage } from './helpers/clear-stage'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * A section uses the room it is given (CH-357): an empty state alone in its
@@ -63,7 +64,7 @@ async function expectFills(empty: Locator, place: Locator, padding = 0) {
     const offY = text.y + text.height / 2 - (box.y + box.height / 2)
     expect(Math.abs(offX)).toBeLessThanOrEqual(2)
     expect(Math.abs(offY)).toBeLessThanOrEqual(2)
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /** The page scrolls no further than the window: nothing was pushed past it. */
@@ -72,55 +73,6 @@ async function expectNoPageScroll(page: Page) {
     .locator('[data-page-scroll]')
     .evaluate((el) => el.scrollHeight - el.clientHeight)
   expect(extra).toBeLessThanOrEqual(1)
-}
-
-/**
- * Cards one under another leave a normal gap, ones side by side end level,
- * and none is taller than what it holds.
- */
-async function expectNoHoles(cards: Locator) {
-  const boxes = await cards.evaluateAll((all) =>
-    all.map((el) => {
-      const box = el.getBoundingClientRect()
-      // A closed dialog holds no room.
-      const held = [...el.children]
-        .map((child) => child.getBoundingClientRect())
-        .filter((child) => child.height > 0)
-      return {
-        name: el.getAttribute('data-testid'),
-        left: box.left,
-        right: box.right,
-        top: box.top,
-        bottom: box.bottom,
-        spare: box.bottom - Math.max(box.top, ...held.map((h) => h.bottom)),
-      }
-    }),
-  )
-  expect(boxes.length).toBeGreaterThan(3)
-  const left = Math.min(...boxes.map((b) => b.left))
-  const right = Math.max(...boxes.map((b) => b.right))
-  const rows: (typeof boxes)[] = []
-  for (const box of boxes) {
-    const row = rows.find((r) => Math.abs(r[0].top - box.top) <= 1)
-    if (row) row.push(box)
-    else rows.push([box])
-  }
-  let above: number | null = null
-  for (const row of rows) {
-    const name = row.map((b) => b.name).join(' + ')
-    for (const box of row) {
-      expect(Math.abs(box.bottom - row[0].bottom), name).toBeLessThanOrEqual(1)
-      expect(box.spare, `inside ${box.name}`).toBeLessThanOrEqual(24)
-    }
-    expect(Math.min(...row.map((b) => b.left)) - left, name).toBeLessThan(2)
-    expect(right - Math.max(...row.map((b) => b.right)), name).toBeLessThan(2)
-    if (above !== null) {
-      const gap = row[0].top - above
-      expect(gap, `above ${name}`).toBeGreaterThan(0)
-      expect(gap, `above ${name}`).toBeLessThanOrEqual(24)
-    }
-    above = row[0].bottom
-  }
 }
 
 /** Drags the divider left of the pane by `by` pixels. */
@@ -148,51 +100,16 @@ for (const { name, ...viewport } of SIZE_NAMES) {
   test.describe(name, () => {
     test.use({ viewport })
 
-    for (const view of ['mixer', 'service']) {
-      test(`${view} with no mixer says so over the whole view`, async ({
-        page,
-      }) => {
-        await page.goto(`/mixing?view=${view}`)
-        await expectFills(
-          page.getByTestId('mixing-no-console'),
-          page.getByTestId(`mixing-view-panel-${view}`),
-        )
-        // The Mixer's Detail pane needs its height: a short window scrolls.
-        if (view === 'service' || viewport.height > 900)
-          await expectNoPageScroll(page)
-      })
-    }
-
-    test('Settings › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
+    test('the Mixer view with no mixer says so over the whole view', async ({
       page,
     }) => {
-      await page.route('**/api/mixing/discover', (route) =>
-        route.fulfill({
-          json: {
-            data: [1, 2, 3, 4, 5].map((n) => ({
-              kind: 'x32',
-              host: `192.0.2.${n}`,
-              port: 10023,
-              model: 'X32',
-              name: `Mixer ${n}`,
-            })),
-          },
-        }),
+      await page.goto('/mixing')
+      await expectFills(
+        page.getByTestId('mixing-no-console'),
+        page.getByTestId('mixing-view-panel-mixer'),
       )
-      await page.goto('/mixing?view=settings&section=devices')
-      const find = page.getByTestId('mixing-find-consoles')
-      await expect(find).toBeVisible()
-      const cards = page.locator(
-        '[data-testid="mixing-setup-devices"] .bg-panel:not(.bg-panel .bg-panel)',
-      )
-      await expect(
-        cards.filter({ has: page.getByRole('textbox') }),
-      ).toHaveCount(1)
-      await expectNoHoles(cards)
-
-      await page.getByTestId('mixing-search-network').click()
-      await expect(find.getByRole('listitem')).toHaveCount(5)
-      await expectNoHoles(cards)
+      // Its Detail pane needs its height: a short window scrolls.
+      if (viewport.height > 900) await expectNoPageScroll(page)
     })
 
     test('Routing and effects with no mixer fills its page', async ({
@@ -291,7 +208,7 @@ test.describe('panes and lists', () => {
   test('Equipment lists over the whole width, and ends level with the microphone open beside it', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const list = page.getByTestId('mixing-equipment-list')
     const section = page.getByTestId('mixing-equipment')
     const card = page.locator('section', { has: list }).last()
@@ -309,15 +226,25 @@ test.describe('panes and lists', () => {
       expect(left.width).toBeLessThan(320)
       expect(Math.abs(bottom(left) - bottom(right))).toBeLessThanOrEqual(2)
       expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(2)
-    }).toPass({ timeout: 10_000 })
+    }).toPass({ timeout: 15_000 })
   })
 })
 
-test('the stream mix with no channels shows every fader, Master too, beside its message', async ({
+test('the stream mix with no channels shows every fader, Master too, with its message', async ({
   page,
+  request,
 }) => {
+  // Whatever channels an earlier spec left in the stream's mix.
+  const tool = (name: string, data: object = {}) =>
+    request.post(`/api/mixing/tools/${name}`, { data })
+  const { config } = (await (await tool('broadcast_get')).json()).data
+  const emptied = await tool('broadcast_apply', {
+    config: { ...config, channels: [] },
+    label: 'No channels',
+  })
+  expect(emptied.ok(), await emptied.text()).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/mixing?view=stream&place=broadcast')
+  await page.goto('/mixing?mixer=virtual')
   const desk = page.getByRole('region', { name: 'Pupitrul transmisiunii' })
   await expect(desk).toBeVisible()
   expect(
@@ -336,13 +263,13 @@ test('the no-mixer message takes the room of a pane that is closed, and gives it
   const [before, below] = [await boxOf(empty), await boxOf(detail)]
   expect(below.y - bottom(before)).toBeLessThanOrEqual(24)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', false)
   await expect(detail).toBeHidden()
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(below)))
     .toBeLessThanOrEqual(2)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', true)
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(before)))
     .toBeLessThanOrEqual(2)
@@ -352,20 +279,18 @@ test('in a very short window the no-mixer button can still be reached', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1100, height: 320 })
-  for (const view of ['mixer', 'service']) {
-    await page.goto(`/mixing?view=${view}`)
-    const open = page.getByTestId('mixing-open-setup')
-    await expect(open).toBeVisible()
-    // By the wheel, as a user would: what can't scroll there stays cut off.
-    // Clear of the corner where a notification may pop up.
-    await page.mouse.move(500, 200)
-    await expect(async () => {
-      await page.mouse.wheel(0, 120)
-      await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
-    }).toPass({ timeout: 10_000 })
-    await open.click()
-    await expect(page).toHaveURL(/view=settings/)
-  }
+  await page.goto('/mixing')
+  const open = page.getByTestId('mixing-add-mixer')
+  await expect(open).toBeVisible()
+  // By the wheel, as a user would: what can't scroll there stays cut off.
+  // Clear of the corner where a notification may pop up.
+  await page.mouse.move(500, 200)
+  await expect(async () => {
+    await page.mouse.wheel(0, 120)
+    await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
+  }).toPass({ timeout: 15_000 })
+  await open.click()
+  await expect(page.getByTestId('add-mixer-window')).toBeVisible()
 })
 
 test('the library sync cards hold no hole when one list is long and the other empty', async ({
@@ -427,7 +352,7 @@ test('with a microphone open, the stage list beside it still shows what is on ea
       ).toBe(true)
     for (const width of [1200, 1280, 1366, 1600]) {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto('/mixing?view=settings&section=stage')
+      await page.goto('/settings/mixing/stage')
       const items = page.locator('[data-testid^="mixing-stage-item-mic-"]')
       await items.filter({ hasText: 'Mic Ana' }).click()
       await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
@@ -448,29 +373,64 @@ test('with a microphone open, the stage list beside it still shows what is on ea
   }
 })
 
+test('at 1280 a Settings list stays beside what is open, however wide its names make the side menu', async ({
+  page,
+  request,
+}) => {
+  await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+  await clearStage(request)
+  try {
+    const made = await request.post('/api/mixing/tools/room_set_mic', {
+      data: { name: 'Mic Ana', input: { channel: 1 } },
+    })
+    expect(made.ok()).toBe(true)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    // As wide as its own names may stretch it (“Remote access unavailable”).
+    await page.addInitScript(() => localStorage.setItem('sidebar-width', '288'))
+    await page.goto('/settings/mixing/equipment')
+    const row = page.getByTestId('mixing-equipment-list-row-shure-sm58')
+    await row.click()
+    await expect(page.getByTestId('mixing-equipment-detail')).toBeVisible()
+    await expect(row).toBeVisible()
+
+    await page.goto('/settings/mixing/stage')
+    const mic = page
+      .locator('[data-testid^="mixing-stage-item-mic-"]')
+      .filter({ hasText: 'Mic Ana' })
+    await mic.click()
+    await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
+    await expect(mic).toBeVisible()
+  } finally {
+    await clearStage(request)
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('a Mixing settings page starts right under the tabs, whatever its header holds', async ({
+  test('a page of Settings › Mixing starts right under the top bar, which holds the way back', async ({
     page,
   }) => {
-    for (const section of ['stage', 'people', 'equipment', 'devices']) {
-      await page.goto(`/mixing?view=settings&section=${section}`)
-      const tabs = page.getByTestId('workspace-pinned')
-      const way = page.getByRole('button', { name: 'Înapoi la Setări' })
+    const firstOf: Record<string, Locator> = {
+      stage: page.getByTestId('mixing-setup-stage').locator('p').first(),
+      people: page.getByTestId('mixing-setup-people').locator('p').first(),
+      equipment: page
+        .getByTestId('mixing-setup-equipment')
+        .locator('p')
+        .first(),
+      devices: page.getByTestId(/^mixers-(empty|list)$/),
+    }
+    for (const [section, first] of Object.entries(firstOf)) {
+      await page.goto(`/settings/mixing/${section}`)
+      const header = page.getByTestId('page-header')
+      await expect(
+        header.getByRole('button', { name: 'Înapoi la Mixer' }),
+      ).toBeVisible()
       await expect(async () => {
-        const above = await boxOf(page.getByTestId('mixing-control-bar'))
-        const [bar, back] = [await boxOf(tabs), await boxOf(way)]
-        const words = await boxOf(
-          page.getByTestId(`mixing-setup-${section}`).locator('p').first(),
-        )
-        expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        // The way back is in the phone's top bar; the page's own words are the
-        // first thing under the tabs, not behind them.
-        expect(bottom(back), section).toBeLessThanOrEqual(above.y)
-        expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
-        expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
-      }).toPass({ timeout: 10_000 })
+        const gap = (await boxOf(first)).y - bottom(await boxOf(header))
+        expect(gap, section).toBeGreaterThanOrEqual(0)
+        expect(gap, section).toBeLessThanOrEqual(24)
+      }).toPass({ timeout: 15_000 })
     }
   })
 

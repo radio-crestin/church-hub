@@ -11,6 +11,7 @@
     "videos": "Videos",
     "music": "Music",
     "songKey": "Song keys",
+    "automations": "Automations",
     "mixing": "Mixing",
     "liveTranslation": "Live translation",
     "kiosk": "Kiosk",
@@ -42,7 +43,9 @@
     "download": "Download update",
     "downloading": "Downloading {{progress}}%…",
     "installing": "Installing…",
-    "updateDescription": "Download the update. The app will restart when you install it."
+    "updateDescription": "Download the update. The app will restart when you install it.",
+    "appleSilicon": "Get Church Hub for Apple silicon",
+    "appleSiliconDescription": "This copy is made for Intel Macs, and macOS 28 won’t open it on this Mac. Your data is kept."
   },
   "notifications": {
     "title": "Notifications",
@@ -141,13 +144,18 @@
   "mixingViews": {
     "label": "Mixing views",
     "shortcut": "{{view}} ({{key}})",
-    "service": "Service",
     "mixer": "Mixer",
     "console": "Routing & FX",
     "stream": "Stream",
     "recordings": "Recordings",
     "rooms": "Rooms",
-    "settings": "Settings",
     "agents": "Agents"
+  },
+  "recording": {
+    "playing": "Recording playing",
+    "open": "Open the recording: {{title}}",
+    "play": "Play the recording: {{title}}",
+    "pause": "Pause the recording: {{title}}",
+    "stop": "Stop the recording"
   }
 }

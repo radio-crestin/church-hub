@@ -16,7 +16,7 @@ import { stripNumberLabel } from '../../utils/stripNumberLabel'
 const NONE = 'none'
 
 /**
- * Settings › Devices › Solo loop: the console's Phones out cabled back into
+ * Settings › Mixing › Devices › Solo loop: the console's Phones out cabled back into
  * one or two of its inputs, so Listen hears whatever is soloed. Says whether
  * it is safe (muted, in no mix, hearing its input) and where the computer
  * hears it, and makes it safe in one undoable change.

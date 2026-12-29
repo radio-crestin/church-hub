@@ -1,81 +1,97 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
+import { openedRecordingState } from '~/features/mixing/recordings/utils/openedRecordingState'
 import {
   isRoutingFxPart,
   type RoutingFxPart,
 } from '~/features/mixing/routing-fx/components/routingFxParts'
-import type {
-  MixingView,
-  SetupSection,
-  StreamPlace,
-} from '~/features/mixing/types'
+import type { MixingView } from '~/features/mixing/types'
 import {
   DEFAULT_MIXING_VIEW,
   isMixingView,
 } from '~/features/mixing/utils/isMixingView'
-import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
-import {
-  layerFromParam,
-  layerToParam,
-} from '~/features/mixing/utils/layerParam'
+import { mixingSettingsPath } from '~/features/mixing/utils/mixingSettingsPages'
 
 interface MixingSearch {
-  view?: MixingView
-  /** The mix open in the Service view: `default`, `scene:<name>`, `song:<id>`. */
-  layer?: string
-  /** Setup's open section. */
-  section?: SetupSection
+  /** `settings` only in an old link: Mixing's settings are in Settings now. */
+  view?: MixingView | 'settings'
+  /** The section an old `settings` link names. */
+  section?: string
   /** Routing & FX's open section. */
   part?: RoutingFxPart
-  /** Stream's place opened full width: the broadcast mix's desk. */
-  place?: StreamPlace
+  /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
+  mixer?: string
+  /** Recordings' open recording, by its id. */
+  recording?: string
+  /** Monitor audio, open over the page. */
+  monitor?: boolean
 }
+
+/** A link from before Mixing's settings moved to Settings: its own Settings view, or the console's preferences (now on the mixer's page). */
+const isOldSettingsLink = (search: Record<string, unknown>) =>
+  search.view === 'settings' || search.part === 'preferences'
 
 export const Route = createFileRoute('/mixing/')({
   // Each key is set, to undefined when it isn't valid: a key left out would
   // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    view: isMixingView(search.view) ? search.view : undefined,
-    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
-    section: isSetupSection(search.section) ? search.section : undefined,
-    part: isRoutingFxPart(search.part) ? search.part : undefined,
-    place:
-      search.view === 'stream' && search.place === 'broadcast'
-        ? 'broadcast'
+    view: isOldSettingsLink(search)
+      ? 'settings'
+      : isMixingView(search.view)
+        ? search.view
         : undefined,
+    section:
+      search.part === 'preferences'
+        ? 'devices'
+        : isOldSettingsLink(search)
+          ? String(search.section ?? '')
+          : undefined,
+    part: isRoutingFxPart(search.part) ? search.part : undefined,
+    mixer:
+      typeof search.mixer === 'string' && search.mixer
+        ? search.mixer
+        : undefined,
+    recording:
+      search.view === 'recordings' && typeof search.recording === 'string'
+        ? search.recording
+        : undefined,
+    monitor: search.monitor === true ? true : undefined,
   }),
+  // Views that moved out of Mixing in v0.1.120: their old links still open. Its
+  // settings are in Settings now, and the Service view became the Automations page.
+  beforeLoad: ({ search, location }) => {
+    if (search.view === 'settings')
+      throw redirect({ to: mixingSettingsPath(search.section), replace: true })
+    if (new URLSearchParams(location.searchStr).get('view') === 'service') {
+      throw redirect({ to: '/automations', replace: true })
+    }
+  },
   component: MixingRoute,
   loader: () => warmMixingPage(),
 })
 
 function MixingRoute() {
-  const {
-    view = DEFAULT_MIXING_VIEW,
-    layer,
-    section,
-    place,
-  } = Route.useSearch()
+  const { view, mixer, recording } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
-      view={view}
-      layer={layerFromParam(layer)}
-      section={section}
-      place={place}
+      view={isMixingView(view) ? view : DEFAULT_MIXING_VIEW}
+      mixerId={mixer}
+      recording={recording}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
             ...(next === DEFAULT_MIXING_VIEW ? {} : { view: next }),
-            ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
-            ...(next === 'settings' && options.section
-              ? { section: options.section }
+            ...(next === 'mixer' && options.mixerId
+              ? { mixer: options.mixerId }
               : {}),
-            ...(next === 'stream' && options.place
-              ? { place: options.place }
+            ...(next === 'recordings' && options.recording
+              ? { recording: options.recording }
               : {}),
           },
+          ...(options.recording ? { state: openedRecordingState } : {}),
         })
       }
     />

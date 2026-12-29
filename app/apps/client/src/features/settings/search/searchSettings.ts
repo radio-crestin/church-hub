@@ -17,7 +17,8 @@ export interface SettingsSearchResult {
  * Finds the pages and settings whose labels contain every word of `query`,
  * ignoring case and diacritics. A label matches in the app's language or in
  * English (`tEnglish`), as many type "debug" or "backup" whatever the language;
- * a page or a setting is also found by its `searchWordsKey`.
+ * a page or a setting is also found by its `searchWordsKey`, and a subpage by
+ * the line that says what it holds.
  * Pages come before their settings, and an item's subpages follow it.
  */
 export function searchSettings(
@@ -28,11 +29,9 @@ export function searchSettings(
 ): SettingsSearchResult[] {
   const words = normalizeForSearch(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
-  const matches = (key: string, wordsKey?: string) =>
+  const matches = (...keys: (string | undefined)[]) =>
     [t, tEnglish].some((translate) => {
-      const text = wordsKey
-        ? `${translate(key)} ${translate(wordsKey)}`
-        : translate(key)
+      const text = keys.map((key) => (key ? translate(key) : '')).join(' ')
       const folded = normalizeForSearch(text)
       return words.every((word) => folded.includes(word))
     })
@@ -44,10 +43,10 @@ export function searchSettings(
     path: string,
     to: string,
     settings: SearchableSetting[] = [],
-    searchWordsKey?: string,
+    ...wordsKeys: (string | undefined)[]
   ) => {
     const pageLabel = t(pageKey)
-    if (matches(pageKey, searchWordsKey))
+    if (matches(pageKey, ...wordsKeys))
       results.push({ label: pageLabel, path, to })
     const seen = new Set([pageLabel])
     for (const setting of settings) {
@@ -68,7 +67,14 @@ export function searchSettings(
       searchPage(pageKey, path, item.to, item.settings, item.searchWordsKey)
       for (const subpage of item.subpages ?? []) {
         const subpagePath = `${path} › ${t(subpage.labelKey)}`
-        searchPage(subpage.labelKey, subpagePath, subpage.to, subpage.settings)
+        searchPage(
+          subpage.labelKey,
+          subpagePath,
+          subpage.to,
+          subpage.settings,
+          subpage.descriptionKey,
+          subpage.searchWordsKey,
+        )
       }
     }
   }

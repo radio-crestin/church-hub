@@ -27,7 +27,7 @@ const DEFAULT_CHOICES: PlanChoices = {
 }
 
 /**
- * Settings › Console setup: the whole console planned from the stage, reviewed
+ * Settings › Mixing › Console setup: the whole console planned from the stage, reviewed
  * as a layout and as every change it writes (the risky strips first), then
  * applied by a person in one undoable step. An agent's plan waits here for
  * that person's yes.

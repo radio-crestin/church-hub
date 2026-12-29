@@ -18,8 +18,21 @@ export interface YouTubeRequest {
   body: string
 }
 
+/** How the broadcast it created does, as YouTube says it. */
+export interface MockLiveVideo {
+  lifeCycleStatus: string
+  /** Its stream key's: "active" while video arrives. */
+  streamStatus: string
+  enableAutoStart?: boolean
+}
+
 export interface MockYouTubeApi {
   origin: string
+  /**
+   * What it says of the broadcast it created: nothing until a spec sets it
+   * (YouTube doesn't find it), "down" answers an error.
+   */
+  video: MockLiveVideo | 'down' | null
   requests: YouTubeRequest[]
   /** The JSON bodies sent with `method` to `path` (e.g. POST /youtube/v3/liveBroadcasts). */
   bodiesOf: (method: string, path: string) => Record<string, unknown>[]
@@ -48,7 +61,10 @@ export const PAST_BROADCASTS = [
   {
     id: 'past-wednesday',
     title: 'Rugăciune 12 noiembrie 2025',
-    description: 'Seara de rugăciune.',
+    // With what v0.1.119 listed in it during the stream.
+    description:
+      'Seara de rugăciune.\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\n' +
+      'Ce mare ești\nO, Doamne mare\n\nIoan 3:16\n16 Fiindcă atât de mult',
     privacyStatus: 'unlisted',
     completedAt: '2025-11-12T19:00:00Z',
     categoryId: '22',
@@ -117,6 +133,17 @@ export async function startMockYouTubeApi({
     },
   })
 
+  const api: MockYouTubeApi = {
+    origin: '',
+    video: null,
+    requests,
+    bodiesOf: (method, path) =>
+      requests
+        .filter((r) => r.method === method && r.path === path)
+        .map((r) => JSON.parse(r.body) as Record<string, unknown>),
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  }
+
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
     const chunks: Buffer[] = []
@@ -140,7 +167,28 @@ export async function startMockYouTubeApi({
         res.end(THUMBNAIL)
         return
       }
+      const { video } = api
       if (path === '/youtube/v3/liveBroadcasts' && method === 'GET') {
+        if (id === CREATED_BROADCAST_ID && video === 'down') {
+          res.writeHead(503)
+          res.end()
+          return
+        }
+        if (id === CREATED_BROADCAST_ID && video && video !== 'down') {
+          const { lifeCycleStatus, enableAutoStart = true } = video
+          return json(res, {
+            items: [
+              {
+                id,
+                status: { lifeCycleStatus },
+                contentDetails: {
+                  boundStreamId: STREAM_KEYS[0].id,
+                  enableAutoStart,
+                },
+              },
+            ],
+          })
+        }
         if (id) {
           const found = PAST_BROADCASTS.filter((b) => b.id === id)
           return json(res, { items: found.map(broadcastItem) })
@@ -192,6 +240,7 @@ export async function startMockYouTubeApi({
           items: STREAM_KEYS.filter((k) => !id || k.id === id).map((k) => ({
             id: k.id,
             snippet: { title: k.title },
+            ...(video && video !== 'down' && { status: video }),
             ...(withCdn &&
               ingestion && {
                 cdn: {
@@ -235,13 +284,6 @@ export async function startMockYouTubeApi({
   const { port } = server.address() as AddressInfo
   origin = `http://127.0.0.1:${port}`
 
-  return {
-    origin,
-    requests,
-    bodiesOf: (method, path) =>
-      requests
-        .filter((r) => r.method === method && r.path === path)
-        .map((r) => JSON.parse(r.body) as Record<string, unknown>),
-    close: () => new Promise((resolve) => server.close(() => resolve())),
-  }
+  api.origin = origin
+  return api
 }

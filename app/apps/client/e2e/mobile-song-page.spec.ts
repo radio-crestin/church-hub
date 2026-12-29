@@ -236,9 +236,7 @@ test.describe('A song on a phone', () => {
         .toBe(VERSE_COUNT - 2)
       for (let i = VERSE_COUNT - 3; i >= 0; i--) {
         await page.getByTestId('song-phone-prev').click()
-        await expect
-          .poll(() => presentedSlideIndex(request), { timeout: 10000 })
-          .toBe(i)
+        await expect.poll(() => presentedSlideIndex(request)).toBe(i)
       }
       await expect(live).toHaveAttribute('aria-current', 'true')
       await expect(live).toBeInViewport()

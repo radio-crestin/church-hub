@@ -1,9 +1,12 @@
 import { Play, Square, Volume2 } from 'lucide-react'
-import { type CSSProperties, useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
+import { usePlayingMixerId } from '../../mixers/virtual/hooks/usePlayingMixerId'
+import { useVirtualMixerName } from '../../mixers/virtual/hooks/useVirtualMixerName'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
+import { useSilentMix } from '../hooks/useSilentMix'
 import type { MonitorStats } from '../types'
 
 /** The codes with a text of their own under `monitor.player.*`; any other reads as "the stream stopped". */
@@ -14,11 +17,16 @@ const CODES = new Set([
   'refused',
   'socketRefused',
   'noConsole',
+  'consoleChanged',
   'noSoloLoop',
   'soloNotOnUsb',
   'noMix',
   'notOnUsb',
+  'mixOff',
   'noAudioDevice',
+  'channelNotOnCard',
+  'cardNotOpened',
+  'noPart',
   'audioProcess',
   'usbLost',
   'released',
@@ -31,21 +39,41 @@ const codeKey = (code: string) =>
 /**
  * The top of Monitor audio, like a console's phones section: what this
  * device hears, its level and clip light, the volume, the delay, and Stop;
- * "Reconnecting…" while the stream comes back, and a button to resume what
- * the device paused. Only this re-renders with the stats, twice a second.
+ * "Reconnecting…" while the stream comes back, a button to resume what the
+ * browser or the device holds back, and a word when the mix is silent. Why
+ * nothing is heard is brought into view when it was scrolled away. Only this
+ * re-renders with the stats, twice a second.
  */
 export function MonitorNowPlaying({
   player,
+  idleText,
 }: {
   player: MonitorPlayerControls
+  /** What to do to hear something, where it is shown while nothing plays. */
+  idleText?: string
 }) {
   const { t } = useTranslation('mixing')
   const { state, suspended, volume, subscribeStats } = player
   const [stats, setStats] = useState<MonitorStats | null>(null)
   useEffect(() => subscribeStats(setStats), [subscribeStats])
+  const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
+  const virtualName = useVirtualMixerName(usePlayingMixerId())
+  const name =
+    playing?.mixKey === 'broadcast'
+      ? (virtualName ?? t('monitor.virtualMixer'))
+      : playing?.label
+  const notHeard =
+    state.kind === 'error' ||
+    (player.listening !== null && suspended) ||
+    (playing !== null && silent)
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (notHeard) card.current?.scrollIntoView({ block: 'nearest' })
+  }, [notHeard])
   return (
     <section
+      ref={card}
       data-testid="monitor-now"
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
     >
@@ -54,12 +82,14 @@ export function MonitorNowPlaying({
         <div className="min-w-0 flex-1" aria-live="polite">
           {playing ? (
             <>
-              <p className="text-xs text-fg-hint">{t('monitor.listening')}</p>
+              <p className="text-xs text-fg-hint">
+                {t(suspended ? 'monitor.paused' : 'monitor.listening')}
+              </p>
               <p
                 className="truncate text-base font-semibold text-fg"
                 data-testid="monitor-now-label"
               >
-                {playing.label}
+                {name}
               </p>
             </>
           ) : (
@@ -75,7 +105,7 @@ export function MonitorNowPlaying({
                     ? t('monitor.player.reconnecting')
                     : state.kind === 'error'
                       ? t(codeKey(state.code))
-                      : t('monitor.idle')}
+                      : idleText}
               </p>
               {state.kind === 'reconnecting' && state.code && (
                 <p className="text-xs text-fg-hint">{t(codeKey(state.code))}</p>
@@ -87,11 +117,7 @@ export function MonitorNowPlaying({
           <button
             type="button"
             onClick={player.stop}
-            aria-label={
-              playing
-                ? t('monitor.stopLabel', { name: playing.label })
-                : undefined
-            }
+            aria-label={playing ? t('monitor.stopLabel', { name }) : undefined}
             data-testid="monitor-stop"
             className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >
@@ -116,7 +142,16 @@ export function MonitorNowPlaying({
           </button>
         </div>
       )}
-      {playing && (
+      {playing && silent && !suspended && (
+        <p
+          role="status"
+          data-testid="monitor-silent"
+          className="text-sm text-warning"
+        >
+          {t('monitor.silent')}
+        </p>
+      )}
+      {playing && !suspended && (
         <>
           <MonitorLevel
             peakDb={stats?.peakDb ?? Array(playing.channels).fill(-90)}
@@ -149,6 +184,9 @@ export function MonitorNowPlaying({
               ? `${t('monitor.delay', { ms: stats.delayMs })} · ${t('monitor.dropouts', { count: stats.dropouts })}`
               : t('monitor.connecting')}
           </p>
+          {!silent && (
+            <p className="text-xs text-fg-hint">{t('monitor.nothingHeard')}</p>
+          )}
         </>
       )}
     </section>

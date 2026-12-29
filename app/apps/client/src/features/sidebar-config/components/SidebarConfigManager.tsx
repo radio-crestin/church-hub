@@ -34,7 +34,7 @@ import type {
   CustomPageMenuItem,
   SidebarMenuItem,
 } from '../types'
-import { isGroupable } from '../utils/sidebarGroups'
+import { isArrangeable } from '../utils/sidebarGroups'
 
 /**
  * Main component for managing sidebar configuration in settings
@@ -165,7 +165,7 @@ export function SidebarConfigManager() {
     )
   }
 
-  // Filter out settings - it's fixed at the bottom and not configurable
+  // Filter out settings - it's always right below Mixing, not configurable
   const sortedItems = config?.items
     ? [...config.items]
         .filter((item) => item.id !== 'settings')
@@ -224,7 +224,7 @@ export function SidebarConfigManager() {
                 item={item}
                 onToggleVisibility={() => toggleVisibility(item.id)}
                 onChangeGroup={
-                  isGroupable(item.id)
+                  isArrangeable(item.id)
                     ? (group) => changeGroup(item.id, group)
                     : undefined
                 }

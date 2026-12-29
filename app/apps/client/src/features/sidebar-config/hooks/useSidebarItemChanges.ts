@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { useSidebarConfig } from './useSidebarConfig'
-import type { SidebarGroupId, SidebarMenuItem } from '../types'
+import type { SidebarConfiguration, SidebarGroupId } from '../types'
 import { keepMixingPlace } from '../utils/mixingPlace'
 import { withAlwaysInWindow } from '../utils/withAlwaysInWindow'
 
@@ -19,10 +19,10 @@ export function useSidebarItemChanges() {
   const { mutate } = updateConfig
 
   const save = useCallback(
-    (items: SidebarMenuItem[]) => {
+    (changes: Partial<SidebarConfiguration>) => {
       if (!config) return
       mutate(
-        { ...config, items },
+        { ...config, ...changes },
         {
           onSuccess: () =>
             showToast(t('sections.sidebar.toast.saved'), 'success'),
@@ -36,22 +36,22 @@ export function useSidebarItemChanges() {
   const toggleVisibility = useCallback(
     (itemId: string) =>
       config &&
-      save(
-        config.items.map((item) =>
+      save({
+        items: config.items.map((item) =>
           item.id === itemId ? { ...item, isVisible: !item.isVisible } : item,
         ),
-      ),
+      }),
     [config, save],
   )
 
   const changeGroup = useCallback(
     (itemId: string, group: SidebarGroupId) =>
       config &&
-      save(
-        config.items.map((item) =>
+      save({
+        items: config.items.map((item) =>
           item.id === itemId ? { ...item, group } : item,
         ),
-      ),
+      }),
     [config, save],
   )
 
@@ -66,23 +66,30 @@ export function useSidebarItemChanges() {
       if (!moving || at === -1) return
       rest.splice(side === 'before' ? at : at + 1, 0, moving)
       const items = rest.map((item, order) => ({ ...item, order }))
-      save(keepMixingPlace(items, itemId))
+      save({ items: keepMixingPlace(items, itemId) })
     },
     [config, save],
   )
 
   /**
    * Makes a click on the page open (or focus) its own window, or follow the
-   * link again. Turning it on also allows the page a window of its own.
+   * link again. Turning it on also allows the page a window of its own. A row
+   * with no item in the list (Settings, a subpage) is remembered beside it.
    */
   const setAlwaysInWindow = useCallback(
-    (itemId: string, on: boolean) =>
-      config &&
-      save(
-        config.items.map((item) =>
-          item.id === itemId ? withAlwaysInWindow(item, on) : item,
-        ),
-      ),
+    (itemId: string, on: boolean) => {
+      if (!config) return
+      if (config.items.some((item) => item.id === itemId)) {
+        save({
+          items: config.items.map((item) =>
+            item.id === itemId ? withAlwaysInWindow(item, on) : item,
+          ),
+        })
+        return
+      }
+      const others = (config.alwaysInWindow ?? []).filter((id) => id !== itemId)
+      save({ alwaysInWindow: on ? [...others, itemId] : others })
+    },
     [config, save],
   )
 

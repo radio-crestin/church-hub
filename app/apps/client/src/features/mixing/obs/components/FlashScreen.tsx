@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
 import { callMixingTool } from '../../agents/service/callMixingTool'
@@ -64,10 +64,11 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
       if (e.key === 'Escape') closeRef.current()
     }
     window.addEventListener('keydown', onKey)
-    const controller = abort.current
     return () => {
       window.removeEventListener('keydown', onKey)
-      controller.abort()
+      // Its page left mid-test: the test ends, and full screen with it.
+      if (playingRef.current && !abort.current.signal.aborted)
+        closeRef.current()
     }
   }, [])
 
@@ -95,6 +96,8 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
       void ctx.close()
       if (abort.current.signal.aborted) return
       await signal('done')
+      // Over: closing it has nothing left to cancel.
+      abort.current.abort()
       leaveFullscreen()
       onClose()
     } catch (problem) {
@@ -103,7 +106,7 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
     }
   }
 
-  return createPortal(
+  return createPagePortal(
     <div
       className={`dark fixed inset-0 z-[60] flex items-center justify-center ${frame.lit ? 'bg-flash' : 'bg-slide'}`}
       data-testid="obs-flash-screen"

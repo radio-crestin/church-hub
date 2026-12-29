@@ -46,12 +46,17 @@
       "addressDescription": "Scrie „localhost” dacă OBS rulează pe acest calculator. Altfel, scrie adresa IP a calculatorului pe care rulează OBS.",
       "addressPlaceholder": "localhost",
       "noteDescription": "Folosește aceeași parolă în OBS. Church Hub o folosește automat la conectare."
-    }
+    },
+    "needs": {
+      "close_obs": "Închide OBS acum. Conexiunea lui nu a fost pornită niciodată, iar pentru asta OBS trebuie să fie închis. Church Hub vede că l-ai închis și o pornește.",
+      "open_obs": "Acum deschide OBS. Church Hub se conectează singur la el.",
+      "find_obs": "Church Hub nu a găsit OBS pe acest calculator. Deschide OBS aici o dată sau scrie, în setările OBS, adresa calculatorului pe care rulează.",
+      "wait": "OBS pornește…"
+    },
+    "connectFailed": "OBS nu răspunde sau cere altă parolă. Verifică dacă este deschis și ce adresă și parolă are în setările OBS."
   },
   "stream": {
     "startStream": "Pornește transmisiunea",
-    "start": "Pornește",
-    "stop": "Oprește",
     "stopStream": "Oprește transmisiunea",
     "isLive": "Live",
     "notStreaming": "Nu se transmite",
@@ -78,19 +83,32 @@
       "message": "Dacă oprești acum, transmisiunea nu va începe.",
       "confirm": "Oprește transmisiunea",
       "cancel": "Continuă"
-    }
+    },
+    "notLiveYet": "Nu e live încă",
+    "checkingYouTube": "Se verifică pe YouTube…",
+    "stoppingHint": "Durează câteva secunde."
   },
   "broadcast": {
-    "currentBroadcast": "Transmisiunea curentă",
-    "noBroadcast": "Nicio transmisiune activă",
     "loading": "Se încarcă detaliile transmisiunii…",
-    "copyMessage": "Copiază mesajul",
-    "messageCopied": "Mesaj copiat",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
-    "openInYouTube": "Deschide în YouTube",
-    "watchLive": "Urmărește live",
-    "openStudio": "Deschide YouTube Studio"
+    "openOnYouTube": "Deschide pe YouTube",
+    "linkNotReady": "Linkul nu e gata încă",
+    "openStudio": "Deschide YouTube Studio",
+    "linkAfterStart": "Linkul apare aici după ce pornești.",
+    "linkComing": "Se pregătește linkul…",
+    "noLink": "Fără link pe YouTube",
+    "youtube": {
+      "idle": "Nicio transmisiune acum",
+      "notConnected": "Neconectat. Conectează-l ca să ai un link.",
+      "webOnly": "Transmisiunea asta nu e aici.",
+      "waiting": "Se pregătește…",
+      "needsGoLive": "Apasă „Intră live” în Studio.",
+      "live": "Live",
+      "noSignal": "Nu ajunge imaginea. Verifică sursa și internetul.",
+      "ended": "Încheiată de YouTube. Oprește-o și aici, apoi pornește alta.",
+      "unknown": "Verificarea n-a reușit. Se reia…"
+    }
   },
   "scenes": {
     "title": "Scene",
@@ -164,7 +182,7 @@
     "obs": {
       "title": "Conectează OBS Studio",
       "install": "Instalează aplicația gratuită OBS Studio pe calculatorul de pe care transmiți. Ea trimite imaginea camerei și textul din Church Hub către YouTube.",
-      "connect": "În OBS, deschide Tools → WebSocket Server Settings și pornește serverul. Folosește parola din setările OBS din Church Hub ca să conectezi cele două aplicații.",
+      "connect": "Apoi apasă „Conectează OBS” în setările OBS din Church Hub. Conexiunea o pregătește singur în OBS.",
       "sound": "Church Hub îi pregătește apoi singur și sunetul. Dacă OBS are deja sunetul lui, rămâne așa până îl schimbi din setările OBS.",
       "openSetup": "Deschide setările OBS",
       "download": "Descarcă OBS Studio"
@@ -203,7 +221,7 @@
     },
     "mixer": {
       "title": "Configurează sunetul în pagina Mixer",
-      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul și alege mixajul implicit și excepțiile în pagina Mixer.",
+      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul în pagina Mixer, apoi adaugă ce trebuie să facă în Automatizări.",
       "openSetup": "Deschide pagina Mixer"
     },
     "youtube": {
@@ -286,8 +304,12 @@
       "streamTitleHint": "Church Hub înlocuiește data din titlu (de exemplu, 16.11.2025 sau 16 noiembrie 2025) cu data transmisiunii.",
       "streamDescription": "Descriere",
       "streamDescriptionHint": "Apare sub videoclip.",
-      "chapters": "Cântările și versetele în descriere",
-      "chaptersHint": "Fiecare cântare sau verset biblic afișat în timpul transmisiunii devine un capitol al videoclipului. Textul complet apare sub descriere.",
+      "listedInDescription": "Apar în descriere",
+      "listedInDescriptionHint": "Ce afișezi în timpul transmisiunii se adaugă o singură dată, cu textul complet.",
+      "listedInTimeline": "Apar în cronologia videoclipului",
+      "listedInTimelineHint": "Fiecare devine un capitol al videoclipului, de când a fost afișat prima dată. Cronologia are nevoie de cel puțin trei capitole.",
+      "listedVerses": "Versete biblice",
+      "listedSongs": "Cântări",
       "category": "Categorie",
       "categoryHint": "Ajută YouTube să recomande transmisiunea.",
       "categoryPlaceholder": "Cea implicită a canalului",
@@ -350,37 +372,34 @@
     "title": "Setări OBS",
     "connection": {
       "title": "Conexiune",
-      "description": "Church Hub controlează OBS prin serverul WebSocket din OBS.",
+      "description": "Pe acest calculator, Church Hub pregătește singur OBS: nu ai nimic de scris în OBS.",
       "autoConnectHint": "Church Hub se conectează la OBS de fiecare dată când pornește."
     },
     "access": {
       "title": "Adresă și parolă",
-      "description": "Folosește același port și aceeași parolă în OBS → Tools → WebSocket Server Settings.",
+      "description": "Doar pentru un OBS de pe alt calculator: folosește acolo același port și aceeași parolă, în Tools → WebSocket Server Settings.",
       "portHint": "Folosește 4455 dacă nu ai schimbat portul în OBS.",
       "save": "Salvează"
     },
     "steps": {
-      "title": "Configurează OBS o singură dată"
+      "title": "OBS pe alt calculator"
     },
     "sound": {
       "title": "Sunetul din OBS",
       "description": "Alege de unde ia OBS sunetul transmisiunii. Se aude doar unul.",
       "church-hub": {
-        "title": "Church Hub",
-        "caption": "În OBS se aude mixajul transmisiunii din Church Hub, cu sunetul mixerului ca rezervă."
+        "title": "Mixerul virtual Church Hub",
+        "caption": "În OBS se aude mixajul făcut în Church Hub pentru transmisiune, cu sunetul mixerului ca rezervă."
       },
       "mixer": {
         "title": "Direct din mixer",
-        "caption": "OBS ia singur sunetul din mixer, fără mixajul din Church Hub."
-      },
-      "ai-mixing": {
-        "title": "AI Mixing",
-        "caption": "În OBS se aude sunetul din sursa AI Mixing."
+        "caption": "OBS ia singur sunetul din mixer, fără mixerul virtual Church Hub."
       },
       "live": "Slujba e în direct. Schimbarea aleasă acum se face după ce se termină.",
       "waiting": "Sunetul trece pe „{{name}}” la aproximativ un minut după ce se termină slujba.",
       "keep": "Nu-l schimba",
       "own": "Acum OBS are sunetul lui: {{names}}. Rămâne așa până alegi tu.",
+      "playsOwn": "Acum OBS are sunetul lui. Rămâne așa până alegi tu.",
       "connectFirst": "Conectează mai sus OBS, iar Church Hub îi pregătește sunetul.",
       "needsSetup": "Ca să schimbi sunetul, ai nevoie de permisiunea de configurare a mixajului.",
       "confirm": {
@@ -388,10 +407,16 @@
         "message": "Asta se schimbă în OBS. Poți pune oricând totul la loc.",
         "confirm": "Schimbă sunetul",
         "cancel": "Lasă-l așa",
-        "addsMix": "Mixajul transmisiunii din Church Hub se adaugă în fiecare scenă.",
+        "addsMix": "Sunetul mixerului virtual Church Hub se adaugă în fiecare scenă.",
         "usesMixer": "Se folosește intrarea mixerului; dacă OBS nu are una, se adaugă.",
         "mutes": "Fără sunet: {{names}}",
-        "hidesAiMixing": "Sursa AI Mixing se ascunde."
+        "hidesOwn": "Sunetul de acum din OBS se ascunde, ca să se audă doar unul.",
+        "useTitle": "Folosești {{name}} în OBS?",
+        "useMessage": "Church Hub îl configurează în OBS în locul tău. Sunetul de dinainte rămâne ținut minte: „Pune OBS la loc” îl aduce înapoi.",
+        "use": "Folosește în OBS",
+        "addsMixer": "Sunetul lui se adaugă în fiecare scenă, cu numele „Church Hub · Broadcast mix”.",
+        "replaces": "{{name}} se aude în OBS în locul lui {{other}}.",
+        "later": "Slujba e în direct. OBS se schimbă la vreun minut după ce se termină."
       },
       "putBack": {
         "since": "Church Hub se ocupă de sunetul din OBS din {{date}}.",
@@ -399,9 +424,13 @@
         "title": "Pui OBS la loc, cum era?",
         "message": "Sunetul, întârzierea lui și întârzierile camerelor din OBS revin la cum erau pe {{date}}. Ce a adăugat Church Hub se șterge."
       },
-      "broughtOver": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
-      "left": "Ce nu s-a copiat sau funcționează altfel",
-      "open": "Deschide mixajul transmisiunii"
+      "open": "Deschide mixerul virtual",
+      "listen": {
+        "title": "Ascultă-l înainte să schimbi",
+        "hint": "Mixerul virtual Church Hub se aude doar pe acest dispozitiv. OBS rămâne cu sunetul de acum.",
+        "action": "Ascultă",
+        "notStarted": "Mixerul virtual nu a putut porni. Dacă e deschis alt program de sunet, poate că ține ocupată placa de sunet a mixerului. Închide-l, apoi încearcă din nou."
+      }
     },
     "cameraSync": {
       "title": "Sincronizarea camerelor",
@@ -438,7 +467,7 @@
       "newKey": "Creează cheia",
       "keyframes": "În OBS, setează Output › Keyframe Interval la 2 s pentru transmisiunea pe web.",
       "obs": {
-        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi.",
+        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi. Când intri în direct, pornește întâi transmisiunea aici, apoi pornește transmisiunea și în OBS.",
         "usesChurchHub": "OBS transmite către Church Hub.",
         "elsewhere": "OBS e configurat să transmită către altă destinație.",
         "outdated": "OBS folosește o adresă sau o cheie Church Hub veche. Configurează din nou OBS.",
@@ -487,7 +516,9 @@
       "encoderHardware": "{{name}} folosește codificarea hardware ca să solicite mai puțin procesorul.",
       "encoderSoftware": "{{name}} folosește procesorul deoarece codificarea hardware nu e disponibilă pe acest calculator.",
       "encoderChecking": "Se verifică codificatorul…",
-      "videoBitrateInvalid": "Alege o rată de biți video între 500 și 20000 kbit/s."
+      "videoBitrateInvalid": "Alege o rată de biți video între 500 și 20000 kbit/s.",
+      "notConnected": "{{name}} (neconectat)",
+      "chosenNotConnected": "Dispozitivul ales (neconectat)"
     },
     "cancel": "Anulează",
     "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
@@ -506,7 +537,35 @@
     "restarts_one": "Repornită o dată",
     "restarts_few": "Repornită de {{count}} ori",
     "restarts_other": "Repornită de {{count}} de ori",
-    "stopped": "Oprită: {{error}}"
+    "stopped": "Oprită. {{reason}}",
+    "stoppedByError": "Oprită din cauza unei erori. Încearcă să o pornești din nou."
+  },
+  "problem": {
+    "camera": {
+      "usedByObs": "OBS folosește camera „{{name}}”. Închide OBS sau alege OBS ca sursă a transmisiunii.",
+      "busy": "Camera „{{name}}” e folosită, probabil, de alt program. Închide programul (de exemplu OBS, Zoom sau Teams) și încearcă din nou.",
+      "missing": "Camera „{{name}}” nu e conectată. Conecteaz-o sau alege alta în setările sursei.",
+      "chosenMissing": "Camera aleasă nu e conectată. Conecteaz-o sau alege alta în setările sursei.",
+      "denied": "Church Hub nu are voie să folosească camera „{{name}}”. Permite accesul din setările de confidențialitate ale calculatorului și încearcă din nou.",
+      "silent": "Camera „{{name}}” nu trimite imagine. Verifică dacă e pornită și dacă are cablul conectat, apoi încearcă din nou.",
+      "failed": "Camera „{{name}}” nu s-a deschis. Deconecteaz-o, conecteaz-o la loc și încearcă din nou.",
+      "none": "Nu s-a găsit nicio cameră. Conectează una și încearcă din nou."
+    },
+    "microphone": {
+      "busy": "Microfonul „{{name}}” e folosit, probabil, de alt program. Închide programul și încearcă din nou.",
+      "missing": "Microfonul „{{name}}” nu e conectat. Conectează-l sau alege altul în setările sursei.",
+      "chosenMissing": "Microfonul ales nu e conectat. Conectează-l sau alege altul în setările sursei.",
+      "denied": "Church Hub nu are voie să folosească microfonul „{{name}}”. Permite accesul din setările de confidențialitate ale calculatorului și încearcă din nou.",
+      "silent": "Microfonul „{{name}}” nu trimite sunet. Verifică dacă e pornit și dacă are cablul conectat, apoi încearcă din nou.",
+      "failed": "Microfonul „{{name}}” nu s-a deschis. Deconectează-l, conectează-l la loc și încearcă din nou.",
+      "none": "Nu s-a găsit niciun microfon. Conectează unul sau alege „Fără sunet” în setările sursei."
+    },
+    "obs": {
+      "not-started": "OBS a încercat să transmită înainte să pornești transmisiunea. Apasă aici „Pornește transmisiunea”: Church Hub pornește și OBS.",
+      "still-on-church-hub": "OBS a încercat să transmită către Church Hub, dar sursa aleasă e „{{source}}”. Restaurează setările OBS sau alege „OBS → Church Hub”.",
+      "wrong-key": "Church Hub a refuzat OBS: adresa serverului din OBS are o cheie veche sau nu are cheie. Copiază din nou adresa în OBS.",
+      "keeps-dropping": "OBS se conectează, dar legătura se întrerupe mereu. Dacă OBS e pe alt calculator, verifică cablul de rețea sau Wi-Fi-ul. Dacă nu, repornește OBS."
+    }
   },
   "sceneSettingsPage": {
     "notFound": "Scena nu mai există."
@@ -516,7 +575,7 @@
     "hlsLabel": "HLS",
     "storage": {
       "title": "Bucket",
-      "description": "Folosește un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune are propriul folder, iar cheia secretă rămâne pe acest calculator.",
+      "description": "Folosește un bucket compatibil S3 (Hetzner, AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune are propriul folder, iar cheia secretă rămâne pe acest calculator.",
       "enable": "Încarcă fiecare transmisiune",
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
       "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
@@ -527,10 +586,12 @@
       "testOk": "Conexiunea funcționează",
       "testFailed": "Nu s-a putut testa conexiunea ({{error}}). Verifică setările bucketului.",
       "save": "Salvează",
+      "saveWithAddress": "Salvează cu această adresă",
       "saved": "Setările HLS și S3 au fost salvate",
       "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
       "watchPage": {
         "ready": "Conexiunea funcționează, iar paginile de vizionare pot reda din acest bucket.",
+        "wrong_address": "Conexiunea funcționează, dar adresa publică nu deschide fișierele din bucket, așa că linkurile transmisiunilor nu se deschid. Fișierele se deschid la {{address}}",
         "not_public": "Conexiunea funcționează, dar adresa publică nu deschide fișierele, așa că paginile de vizionare nu le pot reda. Permite citirea publică a bucketului sau verifică adresa publică.",
         "no_cors": "Conexiunea funcționează, dar paginile de vizionare nu pot reda din acest bucket. Church Hub nu a putut adăuga regula CORS: permite GET de la {{origin}} în setările CORS ale bucketului.",
         "lists_files": "Conexiunea funcționează, dar oricine poate vedea lista fișierelor din bucket, așa că adresa unui video duce la toate celelalte. Oprește listarea publică și păstrează citirea publică."
@@ -549,7 +610,11 @@
       "uploaded_other": "{{count}} de segmente încărcate",
       "behind": "{{seconds}} s în urmă",
       "upToDate": "Încărcare la zi",
-      "lastError": "Ultima eroare: {{error}}"
+      "lastError": "Ultima eroare: {{error}}",
+      "copyLink": "Copiază linkul HLS",
+      "failing": "Încărcarea are o problemă.",
+      "details": "Detalii",
+      "noPage": "Fără pagină de vizionare încă"
     }
   },
   "youtubeConnection": {
@@ -564,5 +629,28 @@
     "stop": "oprește transmisiunea live înainte de a schimba sursa",
     "failed": "nicio confirmare de la calculatorul bisericii",
     "invalid": "verifică setările sursei"
+  },
+  "player": {
+    "label": "Linkul de trimis",
+    "hls": "Player HLS",
+    "hasProblem": "Are o problemă",
+    "onlyHls": "Transmisiunea asta nu are pagină de vizionare. Linkul HLS e pentru un player video.",
+    "notOnHls": "Transmisiunea asta nu e pe playerul HLS."
+  },
+  "message": {
+    "label": "Mesajul de trimis",
+    "edit": "Editează mesajul",
+    "title": "Mesajul de trimis",
+    "hint": "Church Hub completează ziua, data și linkul la fiecare transmisiune. Tu copiezi mesajul; nu se trimite niciodată singur.",
+    "text": "Mesajul tău",
+    "places": {
+      "day": "Adaugă ziua",
+      "date": "Adaugă data",
+      "link": "Adaugă linkul"
+    },
+    "useDefault": "Folosește mesajul implicit",
+    "cancel": "Anulează",
+    "save": "Salvează",
+    "saveFailed": "Nu s-a putut salva mesajul ({{error}}). Încearcă din nou."
   }
 }

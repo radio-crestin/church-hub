@@ -1,5 +1,6 @@
 export { useBroadcastMessage } from './useBroadcastMessage'
 export { useCaptureDevices } from './useCaptureDevices'
+export { useConnectObs } from './useConnectObs'
 export { useOBSConfig } from './useOBSConfig'
 export { useOBSConnection } from './useOBSConnection'
 export { useOBSScenes } from './useOBSScenes'

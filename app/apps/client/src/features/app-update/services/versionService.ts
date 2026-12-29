@@ -4,6 +4,7 @@ import { check, type Update } from '@tauri-apps/plugin-updater'
 import { compareVersions, readHubReleases } from '~/features/release-notes'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
+import { isMoveToAppleSilicon } from '../utils/isMoveToAppleSilicon'
 
 const logger = createLogger('app-update')
 
@@ -18,6 +19,11 @@ export interface UpdateInfo {
    * in the desktop app: a browser tab can read about a release, not apply it.
    */
   installable: boolean
+  /**
+   * True when this is the Intel version on an Apple silicon Mac and the
+   * update is the Apple silicon build of the version it already runs.
+   */
+  movesToAppleSilicon: boolean
 }
 
 export interface UpdateCheck {
@@ -48,6 +54,7 @@ function upToDate(currentVersion: string): UpdateInfo {
     releaseNotes: '',
     publishedAt: '',
     installable: false,
+    movesToAppleSilicon: false,
   }
 }
 
@@ -78,14 +85,16 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
       releaseNotes: update.body ?? '',
       publishedAt,
       installable: true,
+      movesToAppleSilicon: isMoveToAppleSilicon(update),
     },
     update,
   }
 }
 
 /**
- * Browser: a tab controlling the app from another machine cannot install
- * anything, but it can still say a newer release exists.
+ * What the hub says of the latest release, with nothing to install: for a
+ * browser tab, which controls the app from another machine, and for a computer
+ * the updater has no installer for.
  */
 async function checkWithHub(currentVersion: string): Promise<UpdateInfo> {
   const { latest, releases } = await readHubReleases()
@@ -100,6 +109,7 @@ async function checkWithHub(currentVersion: string): Promise<UpdateInfo> {
     releaseNotes: release.notes,
     publishedAt: release.publishedAt,
     installable: false,
+    movesToAppleSilicon: false,
   }
 }
 
@@ -113,8 +123,9 @@ export async function checkForUpdates(): Promise<UpdateCheck> {
     try {
       return await checkWithUpdater()
     } catch (error) {
-      logger.warn('Update check failed (offline?):', error)
-      return { info: upToDate(await getCurrentVersion()), update: null }
+      // Offline, or a release with no installer for this computer: the hub
+      // tells which, so the second never reads as "up to date".
+      logger.warn('The updater could not check:', error)
     }
   }
 

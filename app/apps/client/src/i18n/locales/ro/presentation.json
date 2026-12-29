@@ -491,6 +491,7 @@
         "empty": "Nu s-a găsit niciun ecran și nicio fereastră.",
         "error": "Nu s-au putut afișa ecranele și ferestrele. Reîncarcă lista ca să încerci din nou.",
         "noPreview": "Fără previzualizare",
+        "linuxHint": "Pe Linux, telefoanele și OBS primesc cel mult 10 imagini pe secundă: filmele se văd mai puțin fluid.",
         "permissionHint": "Dacă previzualizările nu apar pe macOS, acordă acces aplicației Church Hub în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide aplicația."
       }
     }
@@ -717,13 +718,6 @@
     "announcement": "<h1>Slujba de duminică</h1><p>Duminica viitoare, slujba începe la ora 10.</p>",
     "readingRef": "Romani 8:28",
     "reading": "De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu, și anume spre binele celor ce sunt chemați după planul Său."
-  },
-  "interrupted": {
-    "label": "Slide-ul dinainte să se oprească Church Hub",
-    "place": "slide-ul {{current}} din {{total}}",
-    "shownAt": "Pe ecran de la {{time}}, până s-a oprit Church Hub",
-    "putBack": "Pune înapoi pe ecran",
-    "dismiss": "Închide"
   },
   "openOnScreen": {
     "label": "Deschide ce e pe ecran: {{item}}"

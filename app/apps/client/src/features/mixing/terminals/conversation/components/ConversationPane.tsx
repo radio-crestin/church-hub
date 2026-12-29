@@ -1,15 +1,17 @@
 import {
   useCallback,
-  useEffect,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Composer } from './Composer'
 import { ConversationItemView } from './ConversationItemView'
 import { TerminalExitBar } from '../../components/TerminalExitBar'
+import { UnsentMessagesContext } from '../../context/UnsentMessagesContext'
 import { useDroppedFiles } from '../../hooks/useDroppedFiles'
 import { usePageVisible } from '../../hooks/usePageVisible'
 import type { TerminalInfo } from '../../types'
@@ -46,7 +48,8 @@ export function ConversationPane({
   const { t } = useTranslation('mixing')
   const visible = usePageVisible()
   const { state, send } = useConversation(terminal.id, visible)
-  const [files, setFiles] = useState<string[]>([])
+  const unsent = useContext(UnsentMessagesContext)
+  const [files, setFiles] = useState(() => unsent.of(terminal.id).files)
   const list = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const canInput = state.canInput && state.running
@@ -62,7 +65,7 @@ export function ConversationPane({
     if (element && following.current) element.scrollTop = element.scrollHeight
   }, [state.items])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     following.current = true
   }, [terminal.id])
 
@@ -159,6 +162,7 @@ export function ConversationPane({
         />
       ) : (
         <Composer
+          terminalId={terminal.id}
           takeOver={takeOver}
           agentLabel={terminal.label}
           files={files}
@@ -167,13 +171,15 @@ export function ConversationPane({
           }
           onAttach={dropped.give}
           onSend={(text) => {
+            if (!send({ t: 'say', text, files })) return false
             following.current = true
-            send({ t: 'say', text, files })
             setFiles([])
+            return true
           }}
           onStop={() => send({ t: 'stop' })}
           busy={state.busy}
           canInput={canInput}
+          connected={state.connected}
           uploading={dropped.uploading > 0}
         />
       )}
