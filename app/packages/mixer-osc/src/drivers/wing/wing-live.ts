@@ -112,7 +112,9 @@ export class WingLive {
       if (own !== this.tries) return connection.close()
       this.connection = connection
       meters.use(connection)
-      void this.settle(connection)
+      this.settle(connection).catch((error: unknown) => {
+        if (this.connection === connection) this.subscribe(String(error))
+      })
     } catch (error) {
       if (own === this.tries)
         this.lost(error instanceof Error ? error.message : String(error))
