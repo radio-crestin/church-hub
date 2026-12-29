@@ -834,6 +834,48 @@ test.describe('on a computer', () => {
     await expect(site.locator('input')).toHaveValue('')
   })
 
+  test('a fader held while its page is left is let go: back on it, only a new press moves it', async ({
+    page,
+    request,
+  }) => {
+    await connectFreshPracticeMixer(request)
+    const level = async () => {
+      const { data } = await (await request.get('/api/mixing/state')).json()
+      return data.channels.find(({ id }: { id: string }) => id === 'ch/13')
+        .level as number
+    }
+    try {
+      await page.goto('/songs')
+      await openPath(page, '/mixing')
+      const fader = page.getByTestId('mixing-strip-ch/13-fader')
+      await expect(fader).toHaveAttribute('role', 'slider')
+      const before = await level()
+      // Hovered: in view, and still where it stays.
+      await fader.hover()
+      const box = await fader.boundingBox()
+      if (!box) throw new Error('the fader has no size')
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await page.mouse.down()
+      await page.mouse.move(x, y + 20, { steps: 5 })
+      await expect.poll(level).toBeLessThan(before)
+      await page.goBack()
+      await expect(page).toHaveURL(/songs/)
+      await page.mouse.up()
+
+      await page.goForward()
+      await expect(fader).toBeVisible()
+      await expect(page.getByTestId('mixing-drag-readout')).toHaveCount(0)
+      const left = await level()
+      await page.mouse.move(x, y + 60, { steps: 5 })
+      // Nothing may move: the time a held fader takes to reach the mixer.
+      await page.waitForTimeout(500)
+      expect(await level()).toBe(left)
+    } finally {
+      await resetPracticeMixer(request)
+    }
+  })
+
   test('what changed meanwhile is there on return, and what changes next', async ({
     page,
     request,
