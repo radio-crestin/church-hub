@@ -35,17 +35,30 @@ const fn is_blue([red, green, blue]: Colour) -> bool {
     blue > 120 && red < 60 && green < 90
 }
 
-/// Until the page is seen in its window, or (`page_seen` false) nothing but the
-/// app's own blue page, and stays so.
-pub fn waits_for(window: &WebviewWindow, page_seen: bool) -> Result<(), String> {
+const fn is_black([red, green, blue]: Colour) -> bool {
+    red < 10 && green < 10 && blue < 10
+}
+
+/// What a window with a page in it is to show.
+#[derive(Clone, Copy, Debug)]
+pub enum Shown {
+    Page,
+    /// Nothing but the app's own blue page.
+    OnlyApp,
+    /// Neither: the app's page has no picture yet.
+    Black,
+}
+
+/// Until the window shows that, and stays so.
+pub fn waits_for(window: &WebviewWindow, shown: Shown) -> Result<(), String> {
     let mut rows = Vec::new();
     let mut held = 0;
     for _ in 0..60 {
         rows = look_at(window)?;
-        let as_asked = if page_seen {
-            rows.iter().any(|row| is_green(*row))
-        } else {
-            rows.iter().all(|row| is_blue(*row))
+        let as_asked = match shown {
+            Shown::Page => rows.iter().any(|row| is_green(*row)),
+            Shown::OnlyApp => rows.iter().all(|row| is_blue(*row)),
+            Shown::Black => rows.iter().all(|row| is_black(*row)),
         };
         held = if as_asked { held + 1 } else { 0 };
         if held == 4 {
@@ -55,12 +68,7 @@ pub fn waits_for(window: &WebviewWindow, page_seen: bool) -> Result<(), String> 
     }
     let green = rows.iter().filter(|row| is_green(**row)).count();
     Err(format!(
-        "{} (green in {green} of {} rows)",
-        if page_seen {
-            "the page is not seen in its window"
-        } else {
-            "the app's page is not whole in its window"
-        },
+        "the window doesn't show {shown:?}: the page is seen in {green} of its {} rows",
         rows.len()
     ))
 }

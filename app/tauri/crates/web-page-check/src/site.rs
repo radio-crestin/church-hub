@@ -287,6 +287,9 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
         "second" => SECOND_PAGE.into(),
         "third" => THIRD_PAGE.into(),
         "app" => APP_PAGE.into(),
+        "never-answers" => loop {
+            std::thread::park();
+        },
         _ => PAGE.into(),
     };
     write!(

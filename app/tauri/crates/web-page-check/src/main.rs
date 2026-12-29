@@ -37,6 +37,8 @@ mod page_area;
 #[allow(dead_code)]
 mod page_overlay;
 
+#[cfg(target_os = "linux")]
+use on_window::Shown;
 use page_area::LogicalRect;
 use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
@@ -102,7 +104,7 @@ fn text(error: impl std::fmt::Display) -> String {
 
 fn check(app: &AppHandle) -> Result<(), String> {
     let site = Site::open();
-    let window = open_window(app, &site, "projector", SIZE.height)?;
+    let window = open_window(app, &site, "projector", "/app", SIZE.height)?;
     let page = add_covered(&window, &site)?;
     let (sender, wrong) = mpsc::channel();
     system::harden(&page, move |trouble| {
@@ -148,10 +150,19 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears(&format!("field {written}"))?;
     println!("ok: typing, Romanian letters too");
 
-    // The app's own window: larger than the page, and still by then.
-    let other = open_window(app, &site, "other", SIZE.height + 80.0)?;
+    // A projector window as it opens: the app's page there is still loading.
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    {
+        let opening = open_window(app, &site, "opening", "/never-answers", SIZE.height)?;
+        move_to(&page, &opening)?;
+        draws_unseen(&page, &site, (&opening, Shown::Black), 1)?;
+        println!("ok: it isn't seen in a window before the app's page is");
+    }
+
+    // The app's own window: larger than the page, and still by then.
+    let other = open_window(app, &site, "other", "/app", SIZE.height + 80.0)?;
+    #[cfg(target_os = "linux")]
+    on_window::waits_for(&other, Shown::OnlyApp)?;
     move_to(&page, &other)?;
     // On Linux it takes the keys at once, before it is laid out there.
     #[cfg(not(target_os = "linux"))]
@@ -159,7 +170,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     send(&page, Input::Text { text: "!".into() })?;
     site.hears(&format!("field {written}!"))?;
     #[cfg(target_os = "linux")]
-    draws_unseen(&page, &site, &other, 1)?;
+    draws_unseen(&page, &site, (&other, Shown::OnlyApp), 2)?;
     println!("ok: moved to another window it goes on as it was");
     press(&page, Key::SelectAll, true)?;
     press(&page, Key::Backspace, false)?;
@@ -206,11 +217,11 @@ fn check(app: &AppHandle) -> Result<(), String> {
     system::set_sound(&page, true).map_err(text)?;
     shows_green(&page)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, true)?;
+    on_window::waits_for(&other, Shown::Page)?;
     system::set_sound(&page, false).map_err(text)?;
     layers::cover(&page)?;
     #[cfg(target_os = "linux")]
-    draws_unseen(&page, &site, &other, 2)?;
+    draws_unseen(&page, &site, (&other, Shown::OnlyApp), 3)?;
     println!("ok: it comes up and goes under again");
 
     if can_go_back(&page)? {
@@ -281,9 +292,10 @@ fn open_window(
     app: &AppHandle,
     site: &Site,
     label: &str,
+    app_page: &str,
     height: f64,
 ) -> Result<WebviewWindow, String> {
-    let page = WebviewUrl::External(site.address("/app").parse().map_err(text)?);
+    let page = WebviewUrl::External(site.address(app_page).parse().map_err(text)?);
     let window = WebviewWindowBuilder::new(app, label, page)
         .incognito(true)
         .inner_size(SIZE.width, height)
@@ -373,7 +385,7 @@ fn can_go_back(page: &Webview) -> Result<bool, String> {
 fn draws_unseen(
     page: &Webview,
     site: &Site,
-    window: &WebviewWindow,
+    (window, shown): (&WebviewWindow, Shown),
     times: usize,
 ) -> Result<(), String> {
     page.eval(
@@ -384,7 +396,7 @@ fn draws_unseen(
     )
     .map_err(text)?;
     site.hears_again("drew anew", times)?;
-    on_window::waits_for(window, false)
+    on_window::waits_for(window, shown)
 }
 
 /// The page's picture has its green button in the top left quarter. The first
