@@ -58,7 +58,7 @@ test('the suite keeps its temp folders in one run folder and reaps killed runs',
       const killed = runFolder(4_000_001, fourHoursAgo)
       const killedRecently = runFolder(4_000_002)
       const stillRunning = runFolder(process.pid, fourHoursAgo)
-      // This checkout's, on these ports: a run killed a moment ago.
+      // Our own, on these ports: a run killed a moment ago.
       const ownMark = runDir.split('-').at(-1)
       const ownKilled = runFolder(4_000_003, undefined, ownMark)
       const ownRunning = runFolder(process.pid, undefined, ownMark)

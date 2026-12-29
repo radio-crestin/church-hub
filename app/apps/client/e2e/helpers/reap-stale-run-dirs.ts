@@ -14,7 +14,7 @@ const STALE_AFTER_MS = 3 * 60 * 60 * 1000
  * Cleans up after earlier runs that were killed before their globalTeardown:
  * kills what their specs left running on this run's port block, so this run
  * finds its ports free, and removes their folders, from the disk and from
- * memory: this checkout's own on these ports at once, others' once untouched
+ * memory: our own on these ports at once, others' once untouched
  * for three hours. Only runs whose runner is gone; the age matters too, since
  * a run in another pid namespace (a task session) looks gone from here.
  */
