@@ -1,0 +1,70 @@
+import type { ServerWebSocket } from 'bun'
+
+import { findOpenWebPage } from './openWebPages'
+import { parseWebPageInput } from './parseWebPageInput'
+import {
+  closeShellSocket,
+  openShellSocket,
+  shellMessage,
+  toShell,
+} from './shellLink'
+import type { WebSocketData } from '../../websocket'
+import { streamSinkOf } from '../screen-share/streamSinkOf'
+
+type Socket = ServerWebSocket<WebSocketData>
+
+/** What a web page socket is for (routes/web-pages.ts). */
+export type WebPageSocket =
+  /** The desktop app, which holds the pages. */
+  | { role: 'shell' }
+  /** The desktop app sending one page's picture. */
+  | { role: 'ingest'; page: string }
+  /** Someone watching a page; a guest only while it is on the screens. */
+  | { role: 'viewer'; page: string; guest: boolean }
+  /** Someone using a page from the preview. */
+  | { role: 'input'; page: string }
+
+export function openWebPageSocket(ws: Socket, socket: WebPageSocket) {
+  if (socket.role === 'shell') return openShellSocket(ws)
+  const stream = findOpenWebPage(socket.page)?.stream
+  if (!stream) return ws.close(1000, 'page closed')
+  if (socket.role === 'ingest') stream.openIngest(ws)
+  if (socket.role === 'viewer') {
+    stream.openViewer(streamSinkOf(ws), {
+      remote: false,
+      h264: true,
+      jpegInBand: false,
+      guest: socket.guest,
+    })
+  }
+}
+
+export function webPageSocketMessage(
+  ws: Socket,
+  socket: WebPageSocket,
+  message: string | Buffer,
+) {
+  if (socket.role === 'shell') return shellMessage(ws, message)
+  const stream = findOpenWebPage(socket.page)?.stream
+  if (!stream) return ws.close(1000, 'page closed')
+  if (typeof message !== 'string') {
+    if (socket.role !== 'ingest') return
+    const { buffer, byteOffset, byteLength } = message
+    stream.relayIngestMessage(
+      ws,
+      new Uint8Array(buffer, byteOffset, byteLength),
+    )
+    return
+  }
+  if (socket.role === 'viewer') stream.viewerMessage(streamSinkOf(ws), message)
+  if (socket.role !== 'input') return
+  const input = parseWebPageInput(message)
+  if (input) toShell({ type: 'input', page: socket.page, input })
+}
+
+export function closeWebPageSocket(ws: Socket, socket: WebPageSocket) {
+  if (socket.role === 'shell') return closeShellSocket(ws)
+  const stream = findOpenWebPage(socket.page)?.stream
+  if (socket.role === 'ingest') stream?.closeIngest(ws)
+  if (socket.role === 'viewer') stream?.closeViewer(streamSinkOf(ws))
+}

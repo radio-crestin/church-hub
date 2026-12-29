@@ -68,6 +68,12 @@ import {
   getLibraryLoading,
   type LibraryLoading,
 } from '../service/sync/libraryLoading'
+import {
+  closeWebPageSocket,
+  openWebPageSocket,
+  type WebPageSocket,
+  webPageSocketMessage,
+} from '../service/web-pages/sockets'
 import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData extends SocketCredentials {
@@ -77,6 +83,8 @@ export interface WebSocketData extends SocketCredentials {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A web page's socket (routes/web-pages.ts), not a client. */
+  webPage?: WebPageSocket
   /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
   monitor?: { mixKey: string }
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
@@ -333,6 +341,7 @@ function generateClientId(): string {
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return openScreenShareSocket(ws)
+  if (ws.data.webPage) return openWebPageSocket(ws, ws.data.webPage)
   if (ws.data.monitor) return openMonitorSocket(ws)
   if (ws.data.terminal) return openTerminalSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
@@ -464,6 +473,9 @@ export function handleWebSocketMessage(
   message: string | Buffer,
 ) {
   if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
+  if (ws.data.webPage) {
+    return webPageSocketMessage(ws, ws.data.webPage, message)
+  }
   if (ws.data.monitor) return
   // Before any logging: a terminal's messages are what someone types.
   if (ws.data.terminal) return terminalSocketMessage(ws, message)
@@ -600,6 +612,7 @@ function runCommand(
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return closeScreenShareSocket(ws)
+  if (ws.data.webPage) return closeWebPageSocket(ws, ws.data.webPage)
   if (ws.data.monitor) return closeMonitorSocket(ws)
   if (ws.data.terminal) return closeTerminalSocket(ws)
   if (ws.data.clientId) {
@@ -955,6 +968,22 @@ export function broadcastSchedulePicks(scheduleId: number) {
  * Broadcasts what the presentation runner is doing (running which
  * presentation, at which step, when the next one goes up, or stopped).
  */
+/**
+ * A web page was opened, closed or changed. Only the fact is sent: its address
+ * is for who may present, who then reads GET /api/web-pages.
+ */
+export function broadcastWebPagesChanged() {
+  const message = JSON.stringify({ type: 'web_pages_changed' })
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
 export function broadcastScheduleAutomation(state: ScheduleAutomationState) {
   const message = JSON.stringify({
     type: 'schedule_automation',

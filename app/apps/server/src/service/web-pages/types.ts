@@ -1,0 +1,67 @@
+/** Where a web page item goes, and what the lists call it. */
+export interface WebPageConfig {
+  url: string
+  title: string
+}
+
+/** Why an address is refused, or a page isn't there to show. */
+export type WebPageError =
+  /** Not an http(s) address. */
+  | 'address'
+  /** Church Hub's own pages, or a page on this computer. */
+  | 'own'
+  /** The site doesn't answer. */
+  | 'unreachable'
+  /** It didn't load in time, or its web view stopped. */
+  | 'stopped'
+
+export type WebPageStatus = 'loading' | 'ready' | 'failed'
+
+/** A page the desktop app keeps open, on the screens or waiting under them. */
+export interface WebPage {
+  id: string
+  /** The presentation item it was opened from, if any. */
+  itemId: number | null
+  /** Where it is now: links followed in it move it on. */
+  url: string
+  title: string
+  status: WebPageStatus
+  error: WebPageError | null
+  canGoBack: boolean
+  /** Percent, as a browser's. */
+  zoom: number
+  /** The operator turned its sound off (off the screens it is always silent). */
+  muted: boolean
+}
+
+/** Where a page stands in a presentation, as every presented step says it. */
+export interface WebPageStep {
+  scheduleId?: number
+  scheduleItemIndex?: number
+}
+
+/** One thing a person does on the preview; x and y are parts of the page (0–1). */
+export type WebPageInput =
+  | { kind: 'move'; x: number; y: number }
+  | { kind: 'down' | 'up'; x: number; y: number; clicks: number }
+  | { kind: 'wheel'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'text'; text: string }
+  | { kind: 'key'; key: WebPageKey; shift: boolean; command: boolean }
+
+/** The keys that are no text. `command`: Ctrl, or ⌘ on a Mac. */
+export const WEB_PAGE_KEYS = [
+  'Enter',
+  'Tab',
+  'Backspace',
+  'Delete',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'SelectAll',
+] as const
+export type WebPageKey = (typeof WEB_PAGE_KEYS)[number]

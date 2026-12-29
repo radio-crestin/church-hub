@@ -1,0 +1,39 @@
+import type { WebPageInput } from './types'
+
+/**
+ * What this server and the desktop app tell each other over their link, as JSON
+ * (the app's side: app/tauri/src/web_page/messages.rs).
+ */
+
+/** To the desktop app. `page` is the page's id. */
+export type ShellCommand = { page: string } & (
+  | {
+      type: 'open'
+      url: string
+      /** What its picture is sent with (GET /api/web-pages/:id/ingest). */
+      token: string
+      /** The projector windows it may lie in, the main screen's first. */
+      windows: string[]
+      /** The main screen's size, while no projector window is open. */
+      width: number
+      height: number
+      /** This computer's own addresses, which it may never go to. */
+      ownHosts: string[]
+    }
+  | { type: 'close' | 'back' | 'reload' }
+  | { type: 'navigate'; url: string }
+  | { type: 'zoom'; percent: number }
+  | { type: 'sound'; on: boolean }
+  | { type: 'input'; input: WebPageInput }
+)
+
+/** From the desktop app: what changed about a page. */
+export interface ShellReport {
+  page: string
+  url?: string
+  title?: string
+  canGoBack?: boolean
+  loaded?: boolean
+  /** Its web view is gone (it crashed, or its window closed). */
+  gone?: boolean
+}

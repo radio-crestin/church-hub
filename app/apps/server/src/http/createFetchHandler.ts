@@ -86,6 +86,7 @@ import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
+import { handleWebPageRoutes } from '../routes/web-pages'
 import { handleWebhookRoutes } from '../routes/webhooks'
 import { handleWhatsNewRoutes } from '../routes/whats-new'
 import {
@@ -3021,7 +3022,7 @@ export function createFetchHandler(): (
         )
       }
       try {
-        const state = await startScheduleAutomation(id)
+        const state = await startScheduleAutomation(id, { byPerson: true })
         return handleCors(
           req,
           new Response(JSON.stringify({ data: state }), {
@@ -7770,6 +7771,19 @@ export function createFetchHandler(): (
       return undefined as unknown as Response
     }
     if (screenShareResponse) return screenShareResponse
+
+    // Web pages on the screens, held by the desktop app
+    const webPageResponse = await handleWebPageRoutes(
+      req,
+      url,
+      server,
+      handleCors,
+      checkPermission,
+    )
+    if (webPageResponse === SOCKET_UPGRADED) {
+      return undefined as unknown as Response
+    }
+    if (webPageResponse) return webPageResponse
 
     // Screen links: another device shows a screen over WebRTC (T-214)
     if (url.pathname.startsWith('/api/screen-links')) {

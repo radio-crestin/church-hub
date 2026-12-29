@@ -20,6 +20,7 @@ export type ScheduleItemType =
   | 'verses'
   /** A countdown to the service (service/countdown). */
   | 'countdown'
+  | 'web_page'
   | 'slides'
   /** Another presentation, played in its place (`childScheduleId`). */
   | 'schedule'

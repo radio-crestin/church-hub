@@ -1,0 +1,211 @@
+import { canReachSite } from './canReachSite'
+import { isOwnHost, ownAddresses } from './isOwnHost'
+import { toShell } from './shellLink'
+import type { ShellReport } from './shellMessages'
+import type { WebPage, WebPageConfig, WebPageError } from './types'
+import { createLogger } from '../../utils/logger'
+import { broadcastWebPagesChanged } from '../../websocket'
+import { getActiveScreens } from '../presentation/screens'
+import { createMjpegStream } from '../screen-share/createMjpegStream'
+import { createStreamRelay } from '../screen-share/createStreamRelay'
+
+const logger = createLogger('web-pages')
+
+/** Each takes a browser tab's memory: one on the screens, the next ones ready. */
+const MOST_OPEN = 3
+const LOADS_WITHIN_MS = 20_000
+export const MIN_ZOOM = 30
+export const MAX_ZOOM = 300
+
+/** A page the desktop app holds, with the stream of its picture. */
+export interface OpenWebPage {
+  page: WebPage
+  /** The address it was opened with: its item's, whatever was followed since. */
+  openedWith: string
+  /** What the desktop app sends its picture with. */
+  token: string
+  stream: ReturnType<typeof createPageStream>
+  usedAt: number
+  siteAnswers: boolean
+  loaded: boolean
+  timer: ReturnType<typeof setTimeout>
+}
+
+function createPageStream() {
+  const mjpeg = createMjpegStream()
+  return { ...mjpeg, ...createStreamRelay(mjpeg) }
+}
+
+const open = new Map<string, OpenWebPage>()
+let presentedPage: () => string | null = () => null
+let settled: (page: WebPage) => void = () => {}
+
+/** The page presented now, hidden or not: never the one closed to make room. */
+export function askPresentedPage(ask: () => string | null) {
+  presentedPage = ask
+}
+
+/** Each page as it becomes ready to show, or can't be shown (any more). */
+export function onWebPageSettled(listener: (page: WebPage) => void) {
+  settled = listener
+}
+
+export const findOpenWebPage = (id: string) => open.get(id) ?? null
+export const listWebPages = () => [...open.values()].map(({ page }) => page)
+
+function update(entry: OpenWebPage, change: Partial<WebPage>) {
+  const before = entry.page.status
+  entry.page = { ...entry.page, ...change }
+  if (entry.page.status !== before) {
+    clearTimeout(entry.timer)
+    settled(entry.page)
+  }
+  broadcastWebPagesChanged()
+}
+
+function fail(entry: OpenWebPage, error: WebPageError) {
+  if (open.get(entry.page.id) !== entry) return
+  logger.warning(`Web page ${entry.page.id} can't be shown: ${error}`)
+  toShell({ type: 'close', page: entry.page.id })
+  entry.stream.closeRelay()
+  entry.stream.closeMjpegStreams()
+  update(entry, { status: 'failed', error })
+}
+
+function readyWhenLoaded(entry: OpenWebPage) {
+  if (entry.page.status !== 'loading') return
+  if (entry.siteAnswers && entry.loaded) update(entry, { status: 'ready' })
+}
+
+function makeRoom() {
+  const spare = [...open.values()]
+    .filter(({ page }) => page.id !== presentedPage())
+    .sort((a, b) => a.usedAt - b.usedAt)
+  while (open.size >= MOST_OPEN && spare.length > 0) {
+    closeWebPage((spare.shift() as OpenWebPage).page.id)
+  }
+}
+
+/** The projector windows by screen (openDisplayWindow.ts), the main one's first. */
+function projectorWindows() {
+  const screens = getActiveScreens()
+  const first = screens.find(({ type }) => type === 'primary') ?? screens[0]
+  const rest = screens.filter((screen) => screen !== first)
+  return {
+    windows: [...(first ? [first] : []), ...rest].map(
+      ({ id }) => `display-${id}`,
+    ),
+    width: first?.width ?? 1920,
+    height: first?.height ?? 1080,
+  }
+}
+
+/** Opens a page for the operator alone; an item's page opened before goes on. */
+export function openWebPage(
+  config: WebPageConfig,
+  itemId: number | null,
+): WebPage {
+  const before = [...open.values()].find(
+    (entry) => itemId !== null && entry.page.itemId === itemId,
+  )
+  if (before) {
+    if (before.openedWith === config.url && before.page.status !== 'failed') {
+      before.usedAt = Date.now()
+      return before.page
+    }
+    closeWebPage(before.page.id)
+  }
+  makeRoom()
+
+  const page: WebPage = {
+    id: crypto.randomUUID(),
+    itemId,
+    url: config.url,
+    title: config.title,
+    status: 'loading',
+    error: null,
+    canGoBack: false,
+    zoom: 100,
+    muted: false,
+  }
+  const entry: OpenWebPage = {
+    page,
+    openedWith: config.url,
+    token: crypto.randomUUID(),
+    stream: createPageStream(),
+    usedAt: Date.now(),
+    siteAnswers: false,
+    loaded: false,
+    timer: setTimeout(() => fail(entry, 'stopped'), LOADS_WITHIN_MS),
+  }
+  open.set(page.id, entry)
+  logger.info(`Opening web page ${page.id}`)
+  toShell({
+    type: 'open',
+    page: page.id,
+    url: config.url,
+    token: entry.token,
+    ownHosts: ownAddresses(),
+    ...projectorWindows(),
+  })
+  canReachSite(config.url).then((answers) => {
+    if (open.get(page.id) !== entry) return
+    if (!answers) return fail(entry, 'unreachable')
+    entry.siteAnswers = true
+    readyWhenLoaded(entry)
+  })
+  broadcastWebPagesChanged()
+  return page
+}
+
+/** Closes a page for good: its web view, its picture and its sound. */
+export function closeWebPage(id: string) {
+  const entry = open.get(id)
+  if (!entry) return
+  open.delete(id)
+  clearTimeout(entry.timer)
+  toShell({ type: 'close', page: id })
+  entry.stream.closeRelay()
+  entry.stream.closeMjpegStreams()
+  logger.info(`Web page ${id} closed`)
+  broadcastWebPagesChanged()
+}
+
+export function closeAllWebPages() {
+  for (const id of [...open.keys()]) closeWebPage(id)
+}
+
+/** What the desktop app says about a page. */
+export function takeShellReport(report: ShellReport) {
+  const entry = open.get(report.page)
+  if (!entry) return
+  if (report.gone) return fail(entry, 'stopped')
+  const { url, title, canGoBack } = report
+  // The web view refuses its own computer's pages; this says so if it didn't.
+  if (url && URL.canParse(url) && isOwnHost(new URL(url).hostname)) {
+    return fail(entry, 'own')
+  }
+  update(entry, {
+    ...(url !== undefined && { url }),
+    ...(title && { title }),
+    ...(canGoBack !== undefined && { canGoBack }),
+  })
+  if (report.loaded) {
+    entry.loaded = true
+    readyWhenLoaded(entry)
+  }
+}
+
+export function setWebPageZoom(id: string, percent: number) {
+  const entry = open.get(id)
+  if (!entry) return
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(percent)))
+  toShell({ type: 'zoom', page: id, percent: zoom })
+  update(entry, { zoom })
+}
+
+export function setWebPageMuted(id: string, muted: boolean) {
+  const entry = open.get(id)
+  if (!entry) return
+  update(entry, { muted })
+}
