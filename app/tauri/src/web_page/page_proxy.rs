@@ -124,7 +124,12 @@ async fn read_request(page: &mut TcpStream) -> Result<Asked> {
             let mut name = vec![0; page.read_u8().await?.into()];
             page.read_exact(&mut name).await?;
             let name = String::from_utf8(name).map_err(|_| ErrorKind::InvalidData)?;
-            Asked::Name(name, page.read_u16().await?)
+            let port = page.read_u16().await?;
+            // Chromium writes an address where a name goes.
+            match name.parse() {
+                Ok(address) => Asked::Address(SocketAddr::new(address, port)),
+                Err(_) => Asked::Name(name, port),
+            }
         }
         _ => return Err(ErrorKind::InvalidData.into()),
     })
@@ -272,8 +277,7 @@ mod tests {
     #[tokio::test]
     async fn no_name_leads_to_this_computer() {
         let port = service();
-        // The second is looked up as the address it stands for.
-        for name in ["localhost", "127.0.0.1", "0.0.0.0"] {
+        for name in ["localhost", "127.0.0.1", "0.0.0.0", "::1"] {
             let told = ask_name(name, port).await;
             assert_eq!(told, (NOT_ALLOWED, String::new()), "{name}");
         }
@@ -304,6 +308,8 @@ mod tests {
         let except = &[(Ipv4Addr::LOCALHOST, port).into()];
         let told = ask(except, IPV4, &[127, 0, 0, 1], port).await;
         assert_eq!(told, (DONE, "in".into()));
+        let told = ask(except, NAME, b"\x09127.0.0.1", port).await;
+        assert_eq!(told, (DONE, "in".into()), "as Chromium writes it");
         let mut place = vec![9];
         place.extend(b"localhost");
         let told = ask(except, NAME, &place, port).await;
