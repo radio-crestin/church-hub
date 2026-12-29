@@ -14,7 +14,9 @@ const STALE_AFTER_MS = 3 * 60 * 60 * 1000
  * kills what their specs left running on this run's port block, so this run
  * finds its ports free, and removes their folders once untouched for three
  * hours. Only runs whose runner is gone; the age matters too, since a run in
- * another pid namespace (a task session) looks gone from here.
+ * another pid namespace (a task session) looks gone from here. The parts of a
+ * run start side by side and all clean up: a folder one of them removed first
+ * is done with.
  */
 export function reapStaleRunDirs(): void {
   const own = e2eRunDir()
@@ -22,13 +24,14 @@ export function reapStaleRunDirs(): void {
     if (!name.startsWith(RUN_DIR_PREFIX)) continue
     const dir = join(tmpdir(), name)
     if (dir === own || isRunning(runnerPid(name))) continue
-    reapLeftoverProcesses(dir)
-    if (Date.now() - statSync(dir).mtimeMs < STALE_AFTER_MS) continue
     try {
+      reapLeftoverProcesses(dir)
+      if (Date.now() - statSync(dir).mtimeMs < STALE_AFTER_MS) continue
       removeTempDir(dir)
     } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
       process.stderr.write(
-        `[e2e] could not remove the stale run folder ${dir}: ${error}\n`,
+        `[e2e] could not clean up the stale run folder ${dir}: ${error}\n`,
       )
     }
   }
