@@ -44,6 +44,34 @@ pub fn is_blocked(url: &Url, own_hosts: &[String]) -> bool {
     }
 }
 
+/// The same for the browser's own search for an address (windows.rs), in the
+/// form of Chromium's --host-resolver-rules: it finds none of these.
+#[cfg(any(windows, test))]
+pub fn resolver_rules(own_hosts: &[String]) -> String {
+    const HERE: [&str; 7] = [
+        "localhost",
+        "*.localhost",
+        "127.*",
+        "0.0.0.0",
+        "::",
+        "::1",
+        "::ffff:*",
+    ];
+    // What would end a rule, or stand for other sites, is no name of a computer.
+    let is_name = |host: &&str| {
+        !host.is_empty()
+            && host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || ".:-_".contains(c))
+    };
+    let own = own_hosts.iter().map(String::as_str).filter(is_name);
+    HERE.into_iter()
+        .chain(own)
+        .map(|host| format!("MAP {host} ~NOTFOUND,MAP {host}. ~NOTFOUND"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +101,28 @@ mod tests {
         ] {
             assert!(blocked(url), "{url} is this computer");
         }
+    }
+
+    #[test]
+    fn the_browser_finds_none_of_this_computer() {
+        let own = ["192.168.1.20", "fe80::1", "church-pc.local"].map(String::from);
+        let rules = resolver_rules(&own);
+        let rules: Vec<_> = rules.split(',').collect();
+        for host in ["localhost", "127.*", "::1"]
+            .into_iter()
+            .chain(own.iter().map(String::as_str))
+        {
+            assert!(
+                rules.contains(&format!("MAP {host} ~NOTFOUND").as_str()),
+                "{host} is found"
+            );
+        }
+    }
+
+    #[test]
+    fn no_name_writes_a_rule_or_an_argument_of_its_own() {
+        let own = ["", "*", "a,EXCLUDE *", "a\" --no-sandbox"].map(String::from);
+        assert_eq!(resolver_rules(&own), resolver_rules(&[]));
     }
 
     #[test]

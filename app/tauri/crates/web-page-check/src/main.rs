@@ -42,9 +42,13 @@ use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
+#[cfg(windows)]
+use tauri::Manager;
 use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+#[cfg(windows)]
+use web_page::blocked_address::resolver_rules;
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{blocked_address::is_blocked, harden::page_view, layers, system};
+use web_page::{harden::page_view, layers, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -106,7 +110,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     })
     .map_err(text)?;
     #[cfg(windows)]
-    system::guard_frames(&page, Vec::new()).map_err(text)?;
+    system::guard_frames(&page, site.guard()).map_err(text)?;
 
     site.hears("loaded 1600x900")?;
     println!("ok: it loads at the screen's size, under the app's page");
@@ -211,18 +215,30 @@ fn check(app: &AppHandle) -> Result<(), String> {
     if can_go_back(&page)? {
         return Err("a page just opened can go back".into());
     }
-    page.navigate(site.address("/second").parse().map_err(text)?)
+    page.navigate(site.address("/leads-here").parse().map_err(text)?)
         .map_err(text)?;
-    site.hears("second page")?;
+    site.hears("page with frames")?;
     if !can_go_back(&page)? {
         return Err("a second page can't go back".into());
     }
     println!("ok: it knows when it can go back");
-    if site.has_heard("framed") {
-        return Err("a frame went to this computer".into());
+    for frame in site::FRAMES {
+        site.refuses(frame)?;
     }
+    site.lets_nothing_in()?;
     println!("ok: a frame of it can't go to this computer");
+    for (way, script) in site.ways_of_the_page() {
+        page.eval(script).map_err(text)?;
+        site.refuses(way)?;
+    }
+    page.eval("say('still there')").map_err(text)?;
+    site.hears("still there")?;
+    site.lets_nothing_in()?;
+    println!("ok: nor can the page itself, by a redirect or a new tab either");
 
+    page.navigate(site.address("/second").parse().map_err(text)?)
+        .map_err(text)?;
+    site.hears("second page")?;
     click_at(&page, 0.25, 0.1)?;
     let place = site.hears_after("list")?;
     let (x, y) = place.split_once(' ').ok_or("the list has no place")?;
@@ -284,13 +300,20 @@ fn open_window(
 /// Under the app's page of its window, as src/web_page/place.rs adds it.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
-    let page = page_view("web-page-check", url)
-        // This one page is this computer's.
-        .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
+    let page = page_view("web-page-check", url).on_navigation(site.guard());
     #[cfg(target_os = "macos")]
     let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
+    // As the app does (src/web_page/open_page.rs), but for the check's own site.
+    #[cfg(windows)]
+    let page = {
+        let folder = window.path().app_local_data_dir().map_err(text)?;
+        let site = site::WEB.map(|host| format!(",EXCLUDE {host}")).concat();
+        let rules = resolver_rules(&[]) + &site;
+        page.data_directory(folder.join("web-pages"))
+            .additional_browser_args(&system::browser_args(&rules))
+    };
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 
