@@ -33,6 +33,7 @@ import {
   KioskWakeLockManager,
 } from '~/features/kiosk'
 import { isSignalPage } from '~/features/mixing/signal/isSignalPage'
+import { MixerRemovalHost } from '~/features/mixing/undo-question'
 import { OnboardingGate } from '~/features/onboarding'
 import { SocketFollowsSignIn } from '~/features/presentation/components'
 import { WebSocketProvider } from '~/features/presentation/context'
@@ -239,6 +240,7 @@ const MainLayout = memo(function MainLayout() {
                                 <DataNoticeBanner />
                                 <ProposalsHost />
                                 <ProgramProposalsHost />
+                                <MixerRemovalHost />
                                 <QuickScreenEditHost />
                               </OnboardingGate>
                             </FileDropZoneProvider>

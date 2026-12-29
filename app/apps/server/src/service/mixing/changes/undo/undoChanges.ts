@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { effectTypesFirst } from './effectTypesFirst'
 import { goneWithModel } from './goneWithModel'
+import { removalsToConfirm } from './removalsToConfirm'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { isBroadcastValue } from '../../broadcast/changes/isBroadcastValue'
@@ -45,12 +46,17 @@ const restoring = (change: MixChange) =>
  * (undoHostFxChanges), and the virtual mixers' sound with the mixers added,
  * set up or removed as another (undoBroadcastChanges, undoMixerChanges);
  * refused, per change, when the parameter moved since
- * it was made, unless forced.
+ * it was made, unless forced. A person's undo that would remove a mixer
+ * writes nothing until they said yes (`confirmRemoval`).
  */
 export async function undoChanges(
   changes: MixChange[],
   options: UndoOptions,
 ): Promise<UndoResult> {
+  const asksFirst = removalsToConfirm(changes, options)
+  if (asksFirst.length > 0) {
+    return { undone: [], refused: asksFirst, failed: null }
+  }
   const hostFx = changes.filter((c) => isHostFxValue(c.change))
   const broadcast = changes.filter((c) => isBroadcastValue(c.change))
   const mixers = changes.filter((c) => isMixerValue(c.change))

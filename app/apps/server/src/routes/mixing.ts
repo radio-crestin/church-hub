@@ -16,6 +16,7 @@ import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
 import { callerOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
+import { withChangeGroups } from './withChangeGroups'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -195,7 +196,9 @@ export async function handleMixingRoutes(
   if (refused) return refused
   try {
     const caller = callerOf(req, context, false)
-    const response = await answer(req, url, caller, checkPermission)
+    const response = await withChangeGroups(req, () =>
+      answer(req, url, caller, checkPermission),
+    )
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

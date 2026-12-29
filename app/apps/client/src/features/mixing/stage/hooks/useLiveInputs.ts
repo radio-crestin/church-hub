@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { agentQueryKey } from '../../agents/constants'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import type { LiveInputs } from '../types'
 
 /**
@@ -12,7 +12,7 @@ import type { LiveInputs } from '../types'
 export function useLiveInputs() {
   return useQuery({
     queryKey: agentQueryKey('inputs', 'room_list_inputs'),
-    queryFn: () => callMixingTool<LiveInputs>('room_list_inputs'),
+    queryFn: () => readMixingTool<LiveInputs>('room_list_inputs'),
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: false,
   })

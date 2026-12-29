@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { answerAgentSetup } from './mixing-agent-setup'
 import { callerOf, permissionsOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
+import { withChangeGroups } from './withChangeGroups'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentConnection } from '../service/mixing/agents/agentConnection'
@@ -131,7 +132,9 @@ export async function handleMixingAgentRoutes(
     url.pathname.startsWith('/api/mixing/agents/')
   if (!ours) return null
   try {
-    const response = await answer(req, url, context, checkPermission)
+    const response = await withChangeGroups(req, () =>
+      answer(req, url, context, checkPermission),
+    )
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

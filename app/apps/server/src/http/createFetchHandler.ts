@@ -401,6 +401,7 @@ import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
+import { CHANGE_GROUPS_HEADER } from '../utils/changeGroupsHeader'
 import {
   DATABASE_ID_HEADER,
   getDatabaseId,
@@ -502,7 +503,10 @@ export function createFetchHandler(): (
       )
       res.headers.set('Access-Control-Allow-Credentials', 'true')
       res.headers.set('Access-Control-Max-Age', '86400')
-      res.headers.set('Access-Control-Expose-Headers', DATABASE_ID_HEADER)
+      res.headers.set(
+        'Access-Control-Expose-Headers',
+        `${DATABASE_ID_HEADER}, ${CHANGE_GROUPS_HEADER}`,
+      )
     }
     res.headers.set(
       DATABASE_ID_HEADER,

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { HostFxSettings } from '../types'
 
@@ -8,6 +8,6 @@ import type { HostFxSettings } from '../types'
 export function useHostFxSettings() {
   return useQuery({
     queryKey: hostFxKey('settings'),
-    queryFn: () => callMixingTool<HostFxSettings>('host_fx_settings'),
+    queryFn: () => readMixingTool<HostFxSettings>('host_fx_settings'),
   })
 }

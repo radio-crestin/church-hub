@@ -299,6 +299,56 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect((await strip(request, 14)).on).toBe(preacher.on)
   })
 
+  test("a write's answer names the change it logged, whichever part of Mixing it went to: by it the page's Undo knows its own", async ({
+    request,
+  }) => {
+    const { consoles } = (
+      await (await request.get('/api/mixing/consoles')).json()
+    ).data as { consoles: { id: string; active: boolean }[] }
+    const deviceId = consoles.find((saved) => saved.active)?.id
+    const was = (await strip(request, 12)).on
+    const writes: [string, object][] = [
+      [
+        'apply',
+        { changes: [{ target: channel(12), param: 'on', value: !was }] },
+      ],
+      ['tools/device_update', { deviceId, name: 'Named by its answer' }],
+      ['tools/mixer_create', { name: 'Named by its answer' }],
+    ]
+    for (const [path, data] of writes) {
+      const newest = async () =>
+        (await (await request.get('/api/mixing/changes?limit=1')).json()).data
+          .changes[0] as Change
+      const before = (await newest())?.id
+      const res = await request.post(`/api/mixing/${path}`, { data })
+      expect(res.ok(), `${path}: ${await res.text()}`).toBe(true)
+      const logged = await newest()
+      const named = res.headers()['x-church-hub-change-groups']
+      // One that changed nothing logs nothing, and names nothing.
+      expect(named, path).toBe(
+        logged.id === before ? undefined : logged.groupId,
+      )
+    }
+    const made = (
+      await (await request.get('/api/mixing/changes?limit=1')).json()
+    ).data.changes[0] as Change
+    expect(made.change.param).toBe('saved')
+
+    // Undoing the last one removes a mixer: asked first, nothing written meanwhile, and `force` is no yes.
+    const undo = (data: object) =>
+      request.post(`/api/mixing/changes/${made.id}/undo`, { data })
+    for (const data of [{}, { force: true }]) {
+      const refused = await undo(data)
+      expect(refused.status()).toBe(409)
+      expect((await refused.json()).data).toMatchObject({
+        undone: [],
+        refused: [{ reason: 'removes_mixer', current: 'Named by its answer' }],
+      })
+    }
+    const agreed = await undo({ confirmRemoval: true })
+    expect(agreed.status(), await agreed.text()).toBe(200)
+  })
+
   test('safety: a too-large step and too many writes are refused', async ({
     request,
   }) => {
