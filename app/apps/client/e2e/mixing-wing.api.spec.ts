@@ -405,6 +405,45 @@ test.describe('Mixing: a Behringer WING', () => {
     await request.delete(`/api/mixing/scenes/${scene.id}`)
   })
 
+  test("a strip's settings paste onto another, its compressor's model and controls with them", async ({
+    request,
+  }) => {
+    await apply(request, [
+      { target: ch(20), param: 'dyn/mode', value: '76LA' },
+      { target: ch(20), param: 'eq/3/g', value: 4.5 },
+      { target: ch(20), param: 'tool/on', value: true },
+    ])
+    const input = (await params(request, 'channel:20')).find(
+      ({ description }) => description === 'Input',
+    )
+    await apply(request, [{ target: ch(20), param: input?.param, value: -20 }])
+    const before = [
+      wing.value('ch/21/dyn/mdl'),
+      wing.value('ch/21/dyn/thr'),
+      wing.value('ch/21/eq/2g'),
+    ]
+    const pasted = await runTool<{ groupId: string }>(
+      request,
+      'mixing_copy_strip',
+      {
+        from: 'channel:20',
+        to: 'channel:21',
+        sections: ['input', 'eq', 'comp'],
+      },
+    )
+    expect(wing.value('ch/21/dyn/mdl')).toBe('76LA')
+    expect(wing.value('ch/21/dyn/in')).toBeCloseTo(-20, 1)
+    expect(wing.value('ch/21/eq/2g')).toBeCloseTo(4.5, 1)
+    expect(wing.value('ch/21/flt/tf')).toBe(1)
+    const undone = await undoGroup(request, pasted.groupId)
+    expect(undone.status(), await undone.text()).toBe(200)
+    expect([
+      wing.value('ch/21/dyn/mdl'),
+      wing.value('ch/21/dyn/thr'),
+      wing.value('ch/21/eq/2g'),
+    ]).toEqual(before)
+  })
+
   test('the scenes of its open show are listed and loaded, and one undo puts the mix back', async ({
     request,
   }) => {

@@ -2,6 +2,7 @@ import { channelSocket } from './channelSocket'
 import { compactList } from './compactList'
 import { namedChannel } from './namedChannel'
 import { usbSource } from './usbSource'
+import { consoleLayout } from '../../console/consoleLayout'
 import { channelsText } from '../../planText/channelsText'
 import { type PlanText, text } from '../../planText/planText'
 import { rawText } from '../../planText/rawText'
@@ -38,8 +39,8 @@ export function usbCoverage(
   recorded: RecordedTrack[],
   names: ChannelNames,
 ): UsbCoverage {
-  const channels = kind === 'xair' ? 16 : 32
-  if (recordedUsb.length === 0 || (kind === 'xair' && !snapshot))
+  const channels = consoleLayout(kind).counts.channel
+  if (recordedUsb.length === 0 || (kind !== 'x32' && !snapshot))
     return { missing: [], copies: [] }
   const carried = new Set(
     recordedUsb.flatMap(
