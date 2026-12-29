@@ -33,6 +33,9 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
   }
 </script>"#;
 
+/// Stands for the app's own page, which hides what lies under it.
+const APP_PAGE: &str = "<!doctype html><title>App</title><body style='background: #1030a0'>";
+
 /// A frame of this computer in it, by the name a page may never go to.
 fn second_page(port: u16) -> String {
     format!(
@@ -115,6 +118,7 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
             String::new()
         }
         Some("/second") => second_page(port),
+        Some("/app") => APP_PAGE.into(),
         _ => PAGE.into(),
     };
     write!(

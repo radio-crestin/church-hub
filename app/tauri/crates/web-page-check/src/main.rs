@@ -3,6 +3,8 @@
 //! keyboard: a page lies under the app's, and is pictured, clicked, typed in
 //! and scrolled there. Says what worked; ends with 1 when something did not.
 
+#[cfg(target_os = "linux")]
+mod on_window;
 mod site;
 mod web_page;
 
@@ -83,7 +85,7 @@ fn text(error: impl std::fmt::Display) -> String {
 
 fn check(app: &AppHandle) -> Result<(), String> {
     let site = Site::open();
-    let window = open_window(app, "projector")?;
+    let window = open_window(app, &site, "projector", SIZE.height)?;
     let page = add_covered(&window, &site)?;
     let (gone_sender, gone) = mpsc::channel();
     system::harden(&page, move || {
@@ -126,13 +128,18 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears(&format!("field {written}"))?;
     println!("ok: typing, Romanian letters too");
 
-    let other = open_window(app, "other")?;
+    // The app's own window: larger than the page, and still by then.
+    let other = open_window(app, &site, "other", SIZE.height + 80.0)?;
+    #[cfg(target_os = "linux")]
+    on_window::waits_for(&other, false)?;
     page.reparent(&other.as_ref().window()).map_err(text)?;
     #[cfg(target_os = "linux")]
     page_overlay::place_page(&page, SIZE).map_err(text)?;
     system::cover(&page).map_err(text)?;
     // Drawn again there, it takes the keys.
     shows_green(&page)?;
+    #[cfg(target_os = "linux")]
+    on_window::waits_for(&other, false)?;
     send(&page, Input::Text { text: "!".into() })?;
     site.hears(&format!("field {written}!"))?;
     println!("ok: moved to another window it goes on as it was");
@@ -158,8 +165,12 @@ fn check(app: &AppHandle) -> Result<(), String> {
     system::uncover(&page).map_err(text)?;
     system::set_sound(&page, true).map_err(text)?;
     shows_green(&page)?;
+    #[cfg(target_os = "linux")]
+    on_window::waits_for(&other, true)?;
     system::set_sound(&page, false).map_err(text)?;
     system::cover(&page).map_err(text)?;
+    #[cfg(target_os = "linux")]
+    on_window::waits_for(&other, false)?;
     println!("ok: it comes up and goes under again");
 
     if can_go_back(&page)? {
@@ -183,10 +194,15 @@ fn check(app: &AppHandle) -> Result<(), String> {
 }
 
 /// A window with the app's page in it, as the app opens its projectors.
-fn open_window(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
-    let blank: Url = "about:blank".parse().map_err(text)?;
-    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
-        .inner_size(SIZE.width, SIZE.height)
+fn open_window(
+    app: &AppHandle,
+    site: &Site,
+    label: &str,
+    height: f64,
+) -> Result<WebviewWindow, String> {
+    let page = WebviewUrl::External(site.address("/app").parse().map_err(text)?);
+    let window = WebviewWindowBuilder::new(app, label, page)
+        .inner_size(SIZE.width, height)
         .position(OFF_SCREEN, OFF_SCREEN)
         .decorations(false)
         .focused(false)

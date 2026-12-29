@@ -90,8 +90,19 @@ pub fn raise(page: &gtk::Widget) {
 }
 
 fn reorder(page: &gtk::Widget, index: i32) {
-    match page.parent().and_then(|p| p.downcast::<gtk::Overlay>().ok()) {
-        Some(overlay) => overlay.reorder_overlay(page, index),
+    match page
+        .parent()
+        .and_then(|p| p.downcast::<gtk::Overlay>().ok())
+    {
+        Some(overlay) => {
+            overlay.reorder_overlay(page, index);
+            // GTK puts them in that order at its next layout, and then draws only
+            // a part again: of the page put under, a strip would stay seen.
+            overlay.size_allocate(&overlay.allocation());
+            for child in overlay.children() {
+                child.queue_draw();
+            }
+        }
         None => eprintln!("[webview] the page is on no overlay"),
     }
 }
