@@ -4,6 +4,7 @@ import { readAnalysisSettings } from '../../analysis/readAnalysisSettings'
 import { upsertAnalysisSettings } from '../../analysis/upsertAnalysisSettings'
 import { MixingPermissionError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import { refuseCopiedSignIn } from '../../mcp/refuseCopiedSignIn'
 
 export const appPythonSettingsTool = defineTool({
   name: 'app_python_settings',
@@ -24,6 +25,7 @@ export const appPythonSettingsTool = defineTool({
     // Turning installs on runs code from PyPI on this computer: an administrator's call.
     const canAllow = caller.kind === 'user' && caller.admin
     if (allowed === undefined) return { ...readAnalysisSettings(), canAllow }
+    if (allowed) refuseCopiedSignIn(caller, 'allow installs')
     if (allowed && !canAllow) {
       throw new MixingPermissionError(
         'Only an administrator can allow installs: ask them to turn it on in Settings › Mixing › Listening and analysis.',

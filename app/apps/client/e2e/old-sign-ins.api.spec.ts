@@ -109,20 +109,28 @@ test('after the update old sign-ins work as before but for terminals and codes, 
     expect(shown.filter(Boolean)).toEqual([])
   })
 
-  await test.step('nor does it run code on the church computer: no plug-in, no folder of them, no scan', async () => {
-    const tools = '/api/mixing/tools'
+  await test.step('nor does it run code on the church computer, or reach its files: whatever takes an administrator there', async () => {
+    const tool = (name: string, input: object) =>
+      elsewhere(old, `/api/mixing/tools/${name}`, 'POST', input)
     const refused = await Promise.all([
       elsewhere(old, '/api/mixing/hostfx/plugins/install?name=a.vst3', 'POST'),
-      elsewhere(old, `${tools}/host_fx_plugin_folders`, 'POST', { add: '/' }),
-      elsewhere(old, `${tools}/host_fx_plugins`, 'POST', { rescan: true }),
-      elsewhere(old, `${tools}/host_fx_settings`, 'POST', {
-        pluginsAllowed: true,
-      }),
+      tool('host_fx_plugin_folders', { add: '/' }),
+      tool('host_fx_plugins', { rescan: true }),
+      tool('host_fx_settings', { pluginsAllowed: true }),
+      tool('python_env', { install: true }),
+      tool('python_env', { reinstall: true }),
+      tool('python_install', { packages: ['iniconfig'], use: 'a test' }),
+      tool('app_python_settings', { allowed: true }),
+      tool('rust_env', { install: true }),
+      tool('app_hearing_settings', { allowed: true }),
+      tool('app_hearing_codex_sign_in', {}),
     ])
     for (const { status, body } of refused) {
       expect(status, body).toBe(403)
       expect(JSON.parse(body).data.text.key).toBe('refused.newCodeNeeded')
     }
+    const { body } = await tool('app_python_settings', {})
+    expect(JSON.parse(body).data.canAllow).toBe(false)
   })
 
   let renewed = ''
