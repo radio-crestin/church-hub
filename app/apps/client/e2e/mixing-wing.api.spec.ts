@@ -7,7 +7,9 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import {
   clearMixerAutomations,
   saveMixerAutomation,
+  type TestValue,
 } from './helpers/automations'
+import { ExtraServer } from './helpers/extra-server'
 import { runTool, tryTool } from './helpers/mixing-tool'
 
 /**
@@ -645,6 +647,102 @@ test.describe('Mixing: a Behringer WING', () => {
     await expect.poll(() => wing.value('ch/12/dyn/ratio')).toBe('6.0')
   })
 
+  /**
+   * Saves an automation for a song, beside a fader's move, lets the desk move,
+   * shows the song; returns what was written. `fader`: a channel of its own
+   * each time, since automations may move one control only so often.
+   */
+  const setsForSong = async (
+    request: Request,
+    fader: number,
+    values: TestValue[],
+    onDesk = () => {},
+  ): Promise<string[]> => {
+    await clearMixerAutomations(request)
+    wing.move(`ch/${fader}/fdr`, 0)
+    await saveMixerAutomation(request, {
+      trigger: { kind: 'song', songIds: [songId] },
+      values: [...values, { target: ch(fader), param: 'level', value: -13 }],
+    })
+    onDesk()
+    const from = wing.writes.length
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    try {
+      await expect
+        .poll(() => Number(wing.value(`ch/${fader}/fdr`)))
+        .toBeCloseTo(-13, 1)
+      return wing.writes.slice(from).map(({ path }) => path)
+    } finally {
+      await request.post('/api/presentation/stop')
+      await clearMixerAutomations(request)
+    }
+  }
+
+  test('an automation skips each value the WING has not, and sets the rest', async ({
+    request,
+  }) => {
+    // An X32 and an X Air have these; a WING has the control, not the value.
+    const values = [
+      { param: 'dyn/ratio', value: '7.0' },
+      { param: 'eq/1/type', value: 'LCut' },
+      { param: 'eq/1/f', value: 2500 },
+      { param: 'eq/2/q', value: 0.3 },
+      { param: 'gate/hold', value: 500 },
+      { param: 'gate/mode', value: 'EXP2' },
+    ].map((value) => ({ target: ch(15), ...value }))
+    expect(await setsForSong(request, 14, values)).toEqual(['ch/14/fdr'])
+  })
+
+  test("an automation's setting of one model is never written on another's", async ({
+    request,
+  }) => {
+    await apply(request, [{ target: ch(15), param: 'dyn/mode', value: '76LA' }])
+    const input = (await params(request, 'channel:15')).find(
+      ({ description }) => description === 'Input',
+    )
+    const values = [
+      { target: ch(15), param: input?.param as string, value: -24 },
+    ]
+    expect(await setsForSong(request, 16, values)).toEqual([
+      'ch/15/dyn/in',
+      'ch/16/fdr',
+    ])
+    for (const [i, model] of ['SBUS', 'LA', 'COMP'].entries()) {
+      const fader = 17 + i
+      wing.move('ch/15/dyn/mdl', '76LA')
+      const written = await setsForSong(request, fader, values, () =>
+        wing.move('ch/15/dyn/mdl', model),
+      )
+      expect(written, `${model} is loaded`).toEqual([`ch/${fader}/fdr`])
+    }
+  })
+
+  test("two at once on a strip's DCAs and mute groups both hold", async ({
+    request,
+  }) => {
+    wing.move('ch/16/tags', 'choir')
+    const both = await Promise.all([
+      apply(request, [{ target: ch(16), param: 'grp/dca', value: 0b110 }]),
+      apply(request, [{ target: ch(16), param: 'grp/mute', value: 0b1 }]),
+    ])
+    for (const res of both) expect(res.status(), await res.text()).toBe(200)
+    await expect
+      .poll(async () => {
+        const { dcas, muteGroups } = await channel(request, 16)
+        return { dcas, muteGroups }
+      })
+      .toEqual({ dcas: [2, 3], muteGroups: [1] })
+    // On the desk too, beside the strip's own tag.
+    expect(String(wing.value('ch/16/tags')).split(',').sort()).toEqual([
+      '#D2',
+      '#D3',
+      '#M1',
+      'choir',
+    ])
+  })
+
   test('is lost and found again, with what changed meanwhile', async ({
     request,
   }) => {
@@ -680,5 +778,62 @@ test.describe('Mixing: a Behringer WING', () => {
     )
     const tools = await tryTool(request, 'osc_get_scene', { strip: 'ch/01' })
     expect(tools.status, tools.body).toBe(200)
+  })
+})
+
+/** A computer whose Church Hub has never met a WING: what it knows of one, it learns while connected. */
+test.describe('Mixing: a WING Church Hub meets for the first time', () => {
+  const server = new ExtraServer()
+  test.afterAll(() => server.dispose())
+
+  test('Changes lists what was moved while away, and nothing nobody did', async () => {
+    const own = await startWingEmulator({ name: 'Untouched' })
+    const away = async (api: Request) =>
+      (await data(api, '/api/mixing/changes?limit=200')).changes
+        .filter(({ source }: Change) => source === 'console')
+        .map(({ change, after }: Change) => [change.param, after])
+    const learned = () =>
+      expect
+        .poll(() => server.log.includes('WING parameters read'), {
+          timeout: 30_000,
+        })
+        .toBe(true)
+    const address = { kind: 'wing', host: '127.0.0.1', port: own.port }
+    try {
+      await server.start()
+      let api = await server.adminRequest()
+      await runTool(api, 'osc_connect_device', {
+        deviceType: 'wing',
+        ip: address.host,
+        port: address.port,
+      })
+      await learned()
+      expect(await away(api)).toEqual([])
+
+      await api.post('/api/mixing/disconnect')
+      own.move('ch/1/fdr', -20)
+      await runTool(api, 'osc_connect_device', {
+        deviceType: 'wing',
+        ip: address.host,
+        port: address.port,
+      })
+      await expect.poll(() => away(api)).toContainEqual(['level', -20])
+      expect(await away(api)).toEqual([['level', -20]])
+
+      // The computer is off for the night.
+      await server.stop()
+      own.move('ch/1/fdr', -30)
+      await server.start()
+      api = await server.adminRequest()
+      await learned()
+      await expect.poll(() => away(api)).toContainEqual(['level', -30])
+      expect(await away(api)).toEqual([
+        ['level', -30],
+        ['level', -20],
+      ])
+    } finally {
+      await server.stop()
+      await own.close()
+    }
   })
 })
