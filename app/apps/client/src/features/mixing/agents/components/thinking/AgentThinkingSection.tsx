@@ -25,20 +25,25 @@ export function AgentThinkingSection() {
           {t('agents.permissions.adminOnly')}
         </p>
       )}
-      {AGENTS.map((agent) => (
-        <AgentChoiceRow
-          key={agent}
-          id={`mixing-thinking-${agent}`}
-          name={t(`agents.connect.clients.${agent}`)}
-          options={optionsOf(agent)}
-          value={data?.[agent]}
-          disabled={!data?.canChange || change.isPending}
-          onChange={(level) => change.mutate({ [agent]: level })}
-        />
-      ))}
+      {data &&
+        AGENTS.map((agent) => (
+          <AgentChoiceRow
+            key={agent}
+            id={`mixing-thinking-${agent}`}
+            name={t(`agents.connect.clients.${agent}`)}
+            options={optionsOf(agent)}
+            value={data[agent]}
+            disabled={!data.canChange || change.isPending}
+            onChange={(level) => change.mutate({ [agent]: level })}
+          />
+        ))}
       {(levels.isError || change.isError) && (
         <p className="mt-2 text-sm text-fg-hint">
-          {t('agents.thinking.failed')}
+          {t(
+            levels.isError
+              ? 'agents.permissions.loadFailed'
+              : 'agents.thinking.failed',
+          )}
         </p>
       )}
     </SettingsSection>

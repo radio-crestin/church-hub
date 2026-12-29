@@ -60,7 +60,8 @@ export interface CodexProtocolOptions {
 export function codexProtocol(options: CodexProtocolOptions) {
   return (host: ConversationHost): AgentProtocol => {
     let nextId = 1
-    let threadId = options.threadId
+    /** Null until Codex has the thread, new or resumed: what is said before waits for it. */
+    let threadId: string | null = null
     let effort = options.thinking
     let turnId: string | null = null
     /** When the turn now running was sent, for its "Done in N seconds". */
@@ -258,8 +259,12 @@ export function codexProtocol(options: CodexProtocolOptions) {
             host.write({ method: 'initialized' })
             // Resumed or new, the thread runs in today's permission mode.
             const policy = { cwd: options.cwd, ...CODEX_POLICY[options.mode] }
-            if (threadId) {
-              request('thread/resume', { threadId, ...policy }, onThread)
+            if (options.threadId) {
+              request(
+                'thread/resume',
+                { threadId: options.threadId, ...policy },
+                onThread,
+              )
             } else request('thread/start', policy, onThread)
           },
         )

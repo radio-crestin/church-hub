@@ -27,6 +27,8 @@ const BIN = join(TEST_AGENTS_DIR, 'bin')
 /** Claude Code headless (stream-json), played by a Node script beside this one. */
 const HELPERS = dirname(fileURLToPath(import.meta.url))
 const CLAUDE_STREAM = join(HELPERS, 'fake-claude-stream.mjs')
+/** Claude Code in its own terminal, for `talks`. */
+const CLAUDE_TERMINAL = join(HELPERS, 'fake-claude-terminal.mjs')
 /** Codex's app server, played by another. */
 const CODEX_APP_SERVER = join(HELPERS, 'fake-codex-app-server.mjs')
 /** Each Codex thread/start's params, as the stand-in got them. */
@@ -54,6 +56,7 @@ function unixScript(
   program: Program,
   fails: boolean,
   endsSlowly: boolean,
+  talks: boolean,
 ): string {
   const { dirVar, file, body } = CONFIGS[program]
   const log = join(BIN, `${program}.log`)
@@ -68,6 +71,11 @@ function unixScript(
           'case "$*" in *"--input-format stream-json"*)',
           `  exec '${process.execPath}' '${CLAUDE_STREAM}' "$@" ;;`,
           'esac',
+          ...(talks
+            ? [
+                `if [ -t 0 ]; then FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CLAUDE_TERMINAL}' "$@"; fi`,
+              ]
+            : []),
         ]
       : [
           'case "$*" in *"app-server")',
@@ -112,17 +120,18 @@ function windowsScript(program: Program, fails: boolean): string {
 /**
  * Puts a stand-in for `program` where the test server looks for it.
  * `endsSlowly` (not on Windows): in a terminal it runs until it is closed,
- * and takes a second over it, as a real agent does.
+ * and takes a second over it, as a real agent does. `talks` (Claude Code,
+ * not on Windows): in a terminal it takes messages (fake-claude-terminal.mjs).
  */
 export function installFakeAgent(
   program: Program,
-  { fails = false, endsSlowly = false } = {},
+  { fails = false, endsSlowly = false, talks = false } = {},
 ) {
   mkdirSync(BIN, { recursive: true })
   const path = join(BIN, isWindows ? `${program}.cmd` : program)
   const script = isWindows
     ? windowsScript(program, fails)
-    : unixScript(program, fails, endsSlowly)
+    : unixScript(program, fails, endsSlowly, talks)
   writeFileSync(path, script, { mode: 0o755 })
 }
 
@@ -136,6 +145,13 @@ export function fakeAgentCalls(program: Program): string[] {
   if (!existsSync(log)) return []
   const calls = readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)
   return isWindows ? calls.map((call) => call.replaceAll('"', '')) : calls
+}
+
+/** What the stand-in Claude Code that `talks` did in its terminal, a line each. */
+export function fakeClaudeTerminal(): string[] {
+  const log = join(BIN, 'claude-terminal.log')
+  if (!existsSync(log)) return []
+  return readFileSync(log, 'utf8').split('\n').filter(Boolean)
 }
 
 /** The params of each thread the stand-in Codex app server was asked to start. */

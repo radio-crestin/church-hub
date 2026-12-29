@@ -53,7 +53,7 @@ export class TerminalSession {
   readonly label: string
   readonly sessionDir: string
   readonly plan: LaunchPlan
-  readonly agentSessionId: string | null
+  agentSessionId: string | null
   thinking: ThinkingLevel | null
   readonly createdAt = Date.now()
   private readonly onChange: () => void

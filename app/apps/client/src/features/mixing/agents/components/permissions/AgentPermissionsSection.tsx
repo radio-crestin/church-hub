@@ -58,7 +58,11 @@ export function AgentPermissionsSection() {
       />
       {(modes.isError || change.isError) && (
         <p className="mt-2 text-sm text-fg-hint">
-          {t('agents.permissions.failed')}
+          {t(
+            modes.isError
+              ? 'agents.permissions.loadFailed'
+              : 'agents.permissions.failed',
+          )}
         </p>
       )}
     </SettingsSection>

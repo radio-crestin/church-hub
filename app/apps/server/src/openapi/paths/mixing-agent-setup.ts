@@ -185,6 +185,32 @@ export const mixingAgentSetupPaths = {
       },
     },
   },
+  '/api/mixing/agents/session': {
+    post: {
+      tags: ['Mixing agents'],
+      summary: 'Claude Code says which session it is on and how much it thinks',
+      description:
+        "Called by the hooks Church Hub puts in a session's folder (`UserPromptSubmit`, `Stop`), with the hook's own body: only `session_id` and `effort.level` are read, nothing is kept or logged of the rest. So a restart or the other view goes on after `/clear`, and the menu shows a level picked with `/effort`. Only with the token of a session running in Mixer › Agents, for itself.",
+      security,
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: {
+            session_id: { type: 'string', format: 'uuid' },
+            effort: {
+              type: 'object',
+              properties: { level: { type: 'string' } },
+            },
+          },
+        }),
+      },
+      responses: {
+        '204': { description: 'Noted; what makes no sense is passed over' },
+        '403': refusedByRole,
+      },
+    },
+  },
   '/api/mixing/agents/connect': {
     post: {
       tags: ['Mixing agents'],

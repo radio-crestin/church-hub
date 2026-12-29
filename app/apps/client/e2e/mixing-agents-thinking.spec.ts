@@ -8,6 +8,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import {
   fakeAgentCalls,
+  fakeClaudeTerminal,
   installFakeAgent,
   removeFakeAgents,
 } from './helpers/fake-agents'
@@ -133,6 +134,115 @@ test.describe('Mixing › Agents: how much an agent thinks', () => {
     await expect(confirm).toContainText('Codex would forget')
     installFakeAgent('claude')
     installFakeAgent('codex')
+  })
+
+  test('Claude Code on its own terminal: a level typed there shows here, and after /clear it goes on with the new talk', async ({
+    page,
+    request,
+  }) => {
+    test.skip(process.platform === 'win32', 'the stand-in is a Unix script')
+    installFakeAgent('claude', { talks: true })
+    try {
+      await openAgent(page, 'claude-code', 'terminal')
+      const terminal = page.getByTestId('mixing-terminal')
+      await expect.poll(fakeClaudeTerminal).toEqual(['ready'])
+      const type = async (text: string, answer: string) => {
+        await terminal.click()
+        await page.keyboard.type(text)
+        await page.keyboard.press('Enter')
+        await expect.poll(() => fakeClaudeTerminal().at(-1)).toBe(answer)
+      }
+      await type('first words', 'first words: hook 204')
+      await type('/clear', 'cleared')
+      await type('/effort medium', 'effort is medium')
+      await type('second talk', 'second talk: hook 204')
+      const menu = page.getByTestId('mixing-thinking')
+      await expect(menu).toHaveText('Medium')
+
+      // The other view goes on with what was on screen, at that level.
+      await page.getByTestId('mixing-session-mode-conversation').click()
+      await expect(page.getByTestId('mixing-conversation-user')).toHaveText([
+        'second talk',
+      ])
+      await expect(menu).toHaveText('Medium')
+      await expect
+        .poll(() => fakeAgentCalls('claude').at(-1))
+        .toMatch(/ --effort medium --resume .* stream-json/)
+    } finally {
+      installFakeAgent('claude')
+    }
+    // Only a running session's own agent says how it is.
+    const res = await request.post('/api/mixing/agents/session', {
+      data: { effort: { level: 'low' } },
+    })
+    expect(res.status()).toBe(403)
+  })
+
+  test('a message to Codex right after its terminal, while its thread comes back, is answered', async ({
+    page,
+  }) => {
+    await openAgent(page, 'codex')
+    await expectSaysEffort(page, 'high', 1)
+    await page.getByTestId('mixing-session-mode-terminal').click()
+    await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+    await page.getByTestId('mixing-session-mode-conversation').click()
+    // What was said before its terminal isn't shown again.
+    await expectSaysEffort(page, 'high', 1)
+    await expect(page.getByText('thread not found')).toHaveCount(0)
+  })
+
+  test('on a phone the level is in words and the open tab is whole, also with others open', async ({
+    page,
+    request,
+  }) => {
+    for (const agent of ['claude-code', 'codex', 'claude-code']) {
+      await request.post('/api/mixing/terminals', {
+        data: { agent, mode: 'conversation' },
+      })
+    }
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.goto('/mixing?view=agents')
+    await expect(page.getByTestId('mixing-thinking')).toHaveText('High')
+    const strip = page.getByTestId('mixing-terminal-sessions')
+    for (const tab of await strip.getByRole('tab').all()) {
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(tab).toBeInViewport({ ratio: 1 })
+      const id = (await tab.getAttribute('data-testid'))?.split('-').at(-1)
+      await expect(
+        page.getByTestId(`mixing-terminal-close-${id}`),
+      ).toBeInViewport({ ratio: 1 })
+    }
+  })
+
+  test('Settings say when the levels could not be loaded', async ({ page }) => {
+    await page.route('**/api/mixing/agents/thinking', (route) =>
+      route.fulfill({ status: 500, json: { error: 'no' } }),
+    )
+    await page.goto('/settings/mixing/agents')
+    const section = page.getByTestId('mixing-agent-thinking')
+    await expect(section).toContainText('Couldn’t load', { timeout: 30_000 })
+    await expect(section).not.toContainText('save')
+  })
+
+  test('the menu says it is for this agent only, and leads to what new ones start with, which Settings search finds too', async ({
+    page,
+  }) => {
+    await openAgent(page, 'claude-code')
+    await page.getByTestId('mixing-thinking').click()
+    const newAgents = page.getByTestId('mixing-thinking-new-agents')
+    await expect(newAgents).toContainText('only for the agent you see')
+    await newAgents.click()
+    await expect(page.getByTestId('mixing-agent-thinking')).toBeVisible()
+
+    await page.goto('/settings')
+    for (const words of ['effort', 'agents think']) {
+      await page.getByTestId('settings-search').fill(words)
+      await expect(
+        page.getByTestId('settings-search-results'),
+        words,
+      ).toContainText('AI agents')
+    }
   })
 
   test('Settings choose what a new agent starts with; one already open keeps its own', async ({
