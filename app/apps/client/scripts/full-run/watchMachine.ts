@@ -1,6 +1,5 @@
 import { cpus } from 'node:os'
 
-import { diskStall } from './diskStall'
 import { freeMemoryGb } from './freeMemoryGb'
 import type { MachineRoom } from './nextLaneCount'
 import { ownCpus } from './ownCpus'
@@ -27,8 +26,8 @@ function idleCpus(ids: number[], before: CpuTimes, after: CpuTimes): number {
 /**
  * Measures the machine between one call and the next: the CPUs nobody used
  * meanwhile, over all and among the run's own (on every OS; Windows has no
- * load average, and Linux's mixes in what waits for the disk), its free
- * memory and the wait for its disk.
+ * load average, and Linux's also counts what waits for the disk), and its
+ * free memory.
  */
 export function watchMachine(): () => MachineRoom {
   let last = cpuTimes()
@@ -43,7 +42,6 @@ export function watchMachine(): () => MachineRoom {
       ownCpus: own.length,
       ownIdleCpus: idleCpus(own, before, last),
       freeGb: freeMemoryGb(),
-      diskStall: diskStall(),
     }
   }
 }

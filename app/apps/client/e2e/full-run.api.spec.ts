@@ -12,6 +12,9 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 import { freePort } from './helpers/free-port'
+import { fullRunPort } from './helpers/full-run-port'
+import { PORT_OFFSETS, PORTS_PER_SERVER } from './helpers/server-ports'
+import { TASK_PORT_BASE } from './helpers/task-port-block'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { cameToItsEnd, testsPerFile } from '../scripts/e2e-shard/testsPerFile'
 import { missingTests } from '../scripts/full-run/missingTests'
@@ -97,7 +100,7 @@ test.describe('a run in parts', () => {
     }
   })
 
-  const ROOM = { cpus: 24, ownCpus: 24, freeGb: 64, diskStall: 0 }
+  const ROOM = { cpus: 24, ownCpus: 24, freeGb: 64 }
   /** Where the lanes come to rest while the machine stays as it is. */
   const settle = (from: number, room: MachineRoom, limits: LaneLimits) => {
     let lanes = from
@@ -135,10 +138,6 @@ test.describe('a run in parts', () => {
     expect(
       settle(2, { ...room, idleCpus: 9, ownIdleCpus: 4, freeGb: 2 }, limits),
     ).toBe(1)
-    const idle = { ...room, idleCpus: 9, ownIdleCpus: 4 }
-    expect(settle(2, { ...idle, diskStall: 0.45 }, limits)).toBe(1)
-    // A disk that only works never costs a lane.
-    expect(settle(2, { ...idle, diskStall: 0.2 }, limits)).toBe(2)
     // Its own lane keeps most of its CPUs busy; the squeeze has passed.
     expect(settle(1, { ...room, idleCpus: 9, ownIdleCpus: 0.5 }, limits)).toBe(
       2,
@@ -155,8 +154,33 @@ test.describe('a run in parts', () => {
     expect(room.ownIdleCpus).toBeLessThanOrEqual(room.ownCpus)
     expect(room.idleCpus).toBeLessThanOrEqual(room.cpus)
     expect(room.freeGb).toBeGreaterThan(0)
-    expect(room.diskStall).toBeGreaterThanOrEqual(0)
-    expect(room.diskStall).toBeLessThanOrEqual(1)
+  })
+
+  test('tasks close to each other never share a port, with every lane open and the extra servers its specs start', () => {
+    const LANES = 14
+    const listener = [...Object.values(PORT_OFFSETS), 0]
+    // An extra server's, and the stand-ins the specs put beside it.
+    const extra = Array.from({ length: 11 }, (_, i) => 600 + i)
+    const portsOf = (task: number) => {
+      const saved = { ...process.env }
+      delete process.env.TEST_PORT
+      process.env.SUPERFACTORY_TASK = `T-${task}`
+      const first = fullRunPort()
+      Object.assign(process.env, saved)
+      if (!saved.SUPERFACTORY_TASK) delete process.env.SUPERFACTORY_TASK
+      return Array.from({ length: LANES }, (_, lane) =>
+        [...listener, ...extra].map(
+          (offset) => first + lane * PORTS_PER_SERVER + offset,
+        ),
+      ).flat()
+    }
+    const owner = new Map<number, number>()
+    for (let task = 430; task < 478; task++)
+      for (const port of portsOf(task)) {
+        expect(owner.get(port) ?? task, `port ${port}`).toBe(task)
+        expect(port).toBeLessThan(TASK_PORT_BASE)
+        owner.set(port, task)
+      }
   })
 
   test('some tests of a file and the whole file never add up to a test run twice', () => {

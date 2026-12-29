@@ -34,7 +34,7 @@ export interface LanesRun {
  * Runs every spec file in parts, on lanes: a lane runs one part after
  * another on a test server of its own. It starts with its share of them, opens
  * more while the machine is calm, and closes them (once their part ends) while
- * it is short of processor time, memory or disk time. The specs that time the app
+ * it is short of processor time or memory. The specs that time the app
  * (timedSpecs.ts) come last, a round after another; the parts of a round
  * share a machine with room. Resolves to whether every part passed.
  */
@@ -167,7 +167,7 @@ export async function runLanes({
     const next = nextLaneCount(lanes, room, limits)
     if (next !== lanes)
       say(
-        `${next} lane(s) instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle (${room.ownIdleCpus.toFixed(1)} of its own ${room.ownCpus}), ${Math.round(room.freeGb)} GB free, ${Math.round(room.diskStall * 100)}% of the time waiting for the disk`,
+        `${next} lane(s) instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle (${room.ownIdleCpus.toFixed(1)} of its own ${room.ownCpus}), ${Math.round(room.freeGb)} GB free`,
       )
     lanes = next
     await openLanes()
