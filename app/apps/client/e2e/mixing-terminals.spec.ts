@@ -208,6 +208,54 @@ test.describe('Mixing › Agents', () => {
     }
   })
 
+  test('two screens opening Agents at the same moment share the one that opens', async ({
+    page,
+    request,
+    browser,
+    baseURL,
+  }) => {
+    installFakeAgent('claude')
+    const other = await browser.newPage({
+      baseURL,
+      storageState: test.info().project.use.storageState,
+    })
+    try {
+      // The other screen asks for its agent, then this one's gets there first.
+      const asked = Promise.withResolvers<void>()
+      const opened = Promise.withResolvers<void>()
+      await other.route(
+        (url) => url.pathname === '/api/mixing/terminals',
+        async (route) => {
+          if (route.request().method() !== 'POST') return route.fallback()
+          asked.resolve()
+          await opened.promise
+          await route.continue()
+        },
+      )
+      const answered = other.waitForResponse(
+        (res) =>
+          res.request().method() === 'POST' &&
+          new URL(res.url()).pathname === '/api/mixing/terminals',
+      )
+      await openAgent(other, 'claude-code')
+      await asked.promise
+      const tabs = '[data-testid="mixing-terminal-sessions"] [role="tab"]'
+      await openAgent(page, 'claude-code')
+      await expect(page.locator(tabs)).toHaveCount(1)
+      opened.resolve()
+      await answered
+
+      await expect(other.locator(tabs).first()).toBeVisible()
+      const { terminals } = (
+        await (await request.get('/api/mixing/terminals')).json()
+      ).data
+      expect(terminals).toHaveLength(1)
+    } finally {
+      await other.close()
+      removeFakeAgents()
+    }
+  })
+
   test('+ always asks which kind to start, and says how to install one that is missing', async ({
     page,
   }) => {
