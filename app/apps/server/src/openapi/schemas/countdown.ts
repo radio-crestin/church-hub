@@ -54,7 +54,7 @@ export const countdownSchemas = {
         type: 'string',
         enum: [...COUNTDOWN_ENDINGS],
         description:
-          'What happens at zero: its `message` is shown, the presentation goes on (`continue`), the screens empty (`clear`), or 00:00 stays (`stay`)',
+          'What happens at zero: its `message` is shown, the presentation goes on (`continue`; before a web page, which never goes up by itself, 00:00 stays), the screens empty (`clear`), or 00:00 stays (`stay`)',
       },
       message: { type: 'string', description: 'Plain text' },
       fadeMusic: {

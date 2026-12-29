@@ -18,11 +18,11 @@ test('every window that loads the app from the sidecar may run its commands', ()
     dirname(fileURLToPath(import.meta.url)),
     '../../../tauri/capabilities',
   )
-  const windows = (file: string): string[] =>
-    JSON.parse(readFileSync(join(capabilities, file), 'utf8')).windows
-  const remote = windows('remote.json')
+  const webviews = (file: string): string[] =>
+    JSON.parse(readFileSync(join(capabilities, file), 'utf8')).webviews
+  const remote = webviews('remote.json')
   expect(remote).toContain('monitor-badge-*')
-  for (const label of windows('default.json')) {
+  for (const label of webviews('default.json')) {
     if (label !== 'main') expect(remote).toContain(label)
   }
 })

@@ -259,6 +259,23 @@ test.describe('The control room queue', () => {
     await page.getByTestId('control-room-prev').click()
     await expectLive('announcement', 4)
 
+    // The keys that choose in the add window never move what is live.
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(addMenu(page).getByTestId('add-item-search')).toBeFocused()
+    await page.keyboard.type(`${programTitle} `)
+    await expect(addMenu(page).getByText(programTitle).first()).toBeVisible()
+    for (const key of [
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowUp',
+      'PageDown',
+      'Space',
+    ])
+      await page.keyboard.press(key)
+    await page.keyboard.press('Escape')
+    await expect(addMenu(page)).toBeHidden()
+    await expectLive('announcement', 4)
+
     // Clearing empties it.
     await request.post('/api/presentation/clear-temporary')
     await column.getByTestId('queue-clear').click()
@@ -268,5 +285,45 @@ test.describe('The control room queue', () => {
       .click()
     await expect(column.getByTestId('queue-empty')).toBeVisible()
     await expect.poll(() => itemsOf(request, queue)).toEqual([])
+  })
+
+  test('what was asked for the queue goes there, though a program starts before it is found', async ({
+    page,
+    request,
+  }) => {
+    created = { scheduleIds: [], songIds: [] }
+    const queue = await queueId(request)
+    const title = `E2E Coada ${uniq()}`
+    const song = await createSong(request, created, title)
+    const program = await createPresentation(
+      request,
+      created,
+      `E2E Pornit ${uniq()}`,
+      [{ slideType: 'announcement', slideContent: '<p>Bun venit</p>' }],
+    )
+    let answer = () => {}
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(/\/api\/songs\/search/, async (route) => {
+      await isAnswered
+      await route.continue()
+    })
+    await page.goto('/present')
+    const column = page.getByTestId('control-room-queue')
+    await expect(column).toHaveAttribute('data-showing', 'queue')
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(title)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.press('Escape')
+    await expect(addMenu(page)).toBeHidden()
+    await request.post(`/api/schedules/${program}/steps/0/present`)
+    await expect(column).toHaveAttribute('data-showing', 'program')
+
+    answer()
+    await expect.poll(() => itemsOf(request, queue)).toEqual([`song:${song}`])
+    expect(await itemsOf(request, program)).toEqual(['slide:announcement'])
   })
 })

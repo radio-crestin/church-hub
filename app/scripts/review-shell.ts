@@ -30,8 +30,12 @@ import { withLock } from './review-shell-lock'
 import { run, userCacheDir } from './worktree-common'
 
 const SHELL_SOURCES = ['app/tauri', 'app/tauri-plugins']
-// Copied per task, so they never make a new shell.
-const PER_TASK = ['app/tauri/bin/', 'app/tauri/resources/']
+// Copied per task, or a program of its own, so they never make a new shell.
+const NOT_IN_SHELL = [
+  'app/tauri/bin/',
+  'app/tauri/resources/',
+  'app/tauri/crates/web-page-check/',
+]
 const SHELLS_KEPT = 3
 const SHELLS_DIR = join(userCacheDir(), 'review-shells')
 
@@ -63,7 +67,7 @@ export function shellKey(root: string) {
     root,
   )
     .split('\n')
-    .filter((file) => file && !PER_TASK.some((dir) => file.startsWith(dir)))
+    .filter((file) => file && !NOT_IN_SHELL.some((dir) => file.startsWith(dir)))
     .sort()
   const hash = createHash('sha256').update(
     `${process.platform}-${process.arch}\n`,

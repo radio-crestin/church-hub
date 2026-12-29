@@ -5,12 +5,12 @@
  * shell is built with `useHttpsScheme`). The phone apps' Tauri HTTP plugin
  * sends the same origin with every request it makes.
  */
-const APP_WEBVIEW_ORIGINS = new Set([
+export const APP_WEBVIEW_ORIGINS = [
   'tauri://localhost',
   'http://tauri.localhost',
   'https://tauri.localhost',
-])
+]
 
 export function isAppWebviewOrigin(origin: string): boolean {
-  return APP_WEBVIEW_ORIGINS.has(origin.toLowerCase())
+  return APP_WEBVIEW_ORIGINS.includes(origin.toLowerCase())
 }

@@ -66,7 +66,7 @@ export interface LiveBible {
 }
 
 export interface LiveMedia {
-  type: 'scene' | 'screen_share' | 'video' | 'image' | 'deck_slide'
+  type: 'scene' | 'screen_share' | 'web_page' | 'video' | 'image' | 'deck_slide'
   url: string | null
   sceneName: string | null
   slideIndex: number | null

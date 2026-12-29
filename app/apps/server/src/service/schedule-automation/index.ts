@@ -9,6 +9,7 @@ export {
   stopScheduleAutomation,
 } from './scheduleAutomation'
 export { startAppStartSchedule } from './startAppStartSchedule'
+export { stepAt } from './stepAt'
 export { stepBackground } from './stepBackground'
 export { stepCountdown } from './stepCountdown'
 export type { ScheduleAutomationState } from './types'

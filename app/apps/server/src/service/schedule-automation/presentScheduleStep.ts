@@ -20,6 +20,7 @@ import type { VideoItemConfig } from '../schedule-items'
 import type { ScheduleItem } from '../schedules/types'
 import { deckSteps } from '../slides-deck/deckSteps'
 import type { SlideDeck } from '../slides-deck/types'
+import { showWebPageItem, type WebPageConfig } from '../web-pages'
 
 const logger = createLogger('schedule-automation')
 
@@ -95,6 +96,11 @@ export async function presentScheduleStep(
         config: item.itemConfig as CountdownConfig,
         itemId: item.id,
         ...common,
+      })
+    case 'web_page':
+      return showWebPageItem(item.id, item.itemConfig as WebPageConfig, {
+        scheduleId,
+        scheduleItemIndex: stepIndex,
       })
     case 'deck': {
       const deck = item.itemConfig as SlideDeck

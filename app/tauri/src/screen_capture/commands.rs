@@ -7,7 +7,7 @@ use super::gpu::share_surface::ShareSurfaces;
 use super::list_sources::{list_sources, CaptureSource};
 use super::log::{log, Level};
 use super::source_id::SourceId;
-use super::stream::StreamPublisher;
+use super::stream::{Ingest, StreamPublisher};
 use super::thumbnails::{self, Target, Thumbnail};
 use super::{CaptureSession, ScreenCapture};
 use crate::domain::AppState;
@@ -61,8 +61,12 @@ pub async fn screen_capture_start<R: Runtime>(
         let capture = capture::start(source, options, state.hub.clone(), move |reason| {
             let _ = ended_app.emit(CAPTURE_ENDED_EVENT, reason);
         })?;
+        let ingest = Ingest {
+            path: "/api/screen-share/ingest".into(),
+            token,
+        };
         let stream =
-            match StreamPublisher::start(state.hub.clone(), server_port, token, options.fps) {
+            match StreamPublisher::start(state.hub.clone(), server_port, ingest, options.fps) {
                 Ok(stream) => stream,
                 Err(e) => {
                     capture.stop();

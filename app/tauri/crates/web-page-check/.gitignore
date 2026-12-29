@@ -1,0 +1,4 @@
+/target/
+/gen/
+# The app's own, put here by the spec that runs this (e2e/web-page-native.api.spec.ts)
+/Cargo.lock

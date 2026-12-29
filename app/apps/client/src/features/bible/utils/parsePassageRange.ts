@@ -1,3 +1,4 @@
+import { findBookByAppName } from './findBookByAppName'
 import { findBookByName } from './findBookByName'
 import { formatVerseSegments } from './formatVerseSegments'
 import { mergeVerseSegments } from './mergeVerseSegments'
@@ -43,7 +44,8 @@ export interface ParsePassageRangeParams {
   chapters?: ChapterInfo[]
 }
 
-const BOOK = String.raw`(\d?\s*[a-zA-ZăâîșțĂÂÎȘȚ]+)\s*`
+// "Ioan", "1 Corinteni", "Faptele Apostolilor".
+const BOOK = String.raw`(\d?\s*\p{L}+(?:\s+\p{L}+)*)\s*`
 const SEPARATOR = String.raw`\s*([:.,])\s*`
 const DASH = String.raw`\s*[-–—]\s*`
 
@@ -51,7 +53,7 @@ const DASH = String.raw`\s*[-–—]\s*`
 // Groups: [full, book, startChapter, startSep, startVerse, endChapter, endSep, endVerse]
 const CROSS_CHAPTER_PATTERN = new RegExp(
   String.raw`^${BOOK}(\d+)${SEPARATOR}(\d+)${DASH}(\d+)${SEPARATOR}(\d+)$`,
-  'i',
+  'iu',
 )
 
 // Inside one chapter: "Ioan 3:16", "Ioan 3:16-18", "Geneza 1,1", and comma
@@ -59,7 +61,7 @@ const CROSS_CHAPTER_PATTERN = new RegExp(
 // Groups: [full, book, chapter, separator, verseList]
 const ONE_CHAPTER_PATTERN = new RegExp(
   String.raw`^${BOOK}(\d+)${SEPARATOR}(\d+(?:\s*[-–—,]\s*\d+)*)$`,
-  'i',
+  'iu',
 )
 
 interface ReferenceParts {
@@ -132,7 +134,9 @@ export function parsePassageRange(
   }
 
   // Find matching book
-  const matchedBook = findBookByName(parts.bookQuery, books)
+  const matchedBook =
+    findBookByName(parts.bookQuery, books) ??
+    findBookByAppName(parts.bookQuery, books)
   if (!matchedBook) {
     return {
       status: 'book_not_found',

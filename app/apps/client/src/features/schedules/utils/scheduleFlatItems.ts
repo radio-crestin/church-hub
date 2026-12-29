@@ -18,6 +18,7 @@ export type ScheduleFlatItemType =
   | 'deck'
   /** A countdown's own slide. */
   | 'countdown'
+  | 'web_page'
 
 /**
  * One presentable step of a program. A program item is rarely a single step:
@@ -50,6 +51,7 @@ export function countScheduleItemSteps(item: ScheduleItem): number {
   }
   // Music is no step: it starts as the presentation reaches the next one.
   if (item.itemType === 'music') return 0
+  if (item.itemType === 'web_page') return 1
   // A background video is no step either: it loops behind the next ones.
   if (item.itemType === 'video') {
     return item.video && !isBackgroundVideo(item) ? 1 : 0
@@ -94,6 +96,8 @@ export function buildScheduleFlatItems(
       if (item.video && !isBackgroundVideo(item)) {
         result.push({ item, type: 'video', index: 0 })
       }
+    } else if (item.itemType === 'web_page') {
+      result.push({ item, type: 'web_page', index: 0 })
     } else if (item.itemType === 'countdown') {
       if (countScheduleItemSteps(item)) {
         result.push({ item, type: 'countdown', index: 0 })

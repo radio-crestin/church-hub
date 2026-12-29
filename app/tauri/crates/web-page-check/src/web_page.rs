@@ -1,0 +1,23 @@
+//! The app's own web page code (app/tauri/src/web_page), as it is.
+
+#[path = "../../../src/web_page/blocked_address.rs"]
+pub mod blocked_address;
+#[path = "../../../src/web_page/harden.rs"]
+pub mod harden;
+#[path = "../../../src/web_page/layers.rs"]
+pub mod layers;
+#[path = "../../../src/web_page/messages.rs"]
+#[allow(dead_code)]
+pub mod messages;
+pub mod picture {
+    /// The app's (src/web_page/picture.rs).
+    pub struct Taken {
+        pub width: u32,
+        pub height: u32,
+        pub pixels: crate::screen_capture::frame::Pixels,
+    }
+}
+#[cfg_attr(target_os = "linux", path = "../../../src/web_page/linux.rs")]
+#[cfg_attr(target_os = "macos", path = "../../../src/web_page/macos.rs")]
+#[cfg_attr(windows, path = "../../../src/web_page/windows.rs")]
+pub mod system;
