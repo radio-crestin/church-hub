@@ -194,7 +194,11 @@ function SnapshotSlots() {
         title={t('routingFx.snapshots.loadTitle', {
           name: asking?.kind === 'load' ? asking.slot.name : '',
         })}
-        message={t('routingFx.snapshots.loadMessage')}
+        message={t(
+          isShow
+            ? 'routingFx.snapshots.loadSceneMessage'
+            : 'routingFx.snapshots.loadMessage',
+        )}
         confirmLabel={t('routingFx.snapshots.load')}
         onConfirm={() => {
           if (asking?.kind === 'load') actions.load.mutate(asking.slot.slot)

@@ -4038,7 +4038,8 @@
         }
       },
       "noShow": "No show with scenes is open on the mixer.",
-      "noSceneLoaded": "No scene of this show is loaded."
+      "noSceneLoaded": "No scene of this show is loaded.",
+      "loadSceneMessage": "The mixer replaces the live mix with this scene. Church Hub keeps a backup of the mix now, and Undo puts it back."
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",

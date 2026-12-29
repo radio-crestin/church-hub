@@ -4123,7 +4123,8 @@
         }
       },
       "noShow": "Pe mixer nu e deschis niciun spectacol cu scene.",
-      "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată."
+      "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată.",
+      "loadSceneMessage": "Mixerul înlocuiește mixajul de acum cu această scenă. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi."
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",
