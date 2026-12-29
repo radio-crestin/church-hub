@@ -228,6 +228,81 @@ test.describe('Mixer’s tabs', () => {
     await expect.poll(() => tabsShown(page)).toEqual(FIRST)
   })
 
+  test('two windows of one browser have the same tabs, and neither brings back what the other hid', async ({
+    page,
+    context,
+  }) => {
+    const other = await context.newPage()
+    await setAppLanguage(other, 'en')
+    await page.goto('/mixing')
+    await other.goto('/mixing')
+    await expect.poll(() => tabsShown(other)).toEqual(FIRST)
+
+    await pickInMenu(page, mixingTab(page, 'rooms'), 'hide')
+    await expect
+      .poll(() => tabsShown(other))
+      .toEqual(['Mixer', 'Agents', 'Recordings'])
+    await pickInMenu(other, mixingTab(other, 'recordings'), 'left')
+    await expect
+      .poll(() => tabsShown(page))
+      .toEqual(['Mixer', 'Recordings', 'Agents'])
+    await page.reload()
+    await expect
+      .poll(() => tabsShown(page))
+      .toEqual(['Mixer', 'Recordings', 'Agents'])
+  })
+
+  test('Escape closes a list opened over the faders, and leaves the words on the screens', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/songs', {
+      data: {
+        title: 'E2E Escape in Mixer',
+        slides: [{ content: '<p>Praise</p>', sortOrder: 0 }],
+      },
+    })
+    expect(created.ok()).toBe(true)
+    const songId = (await created.json()).data.id as number
+    const isShown = async () => {
+      const res = await request.get('/api/presentation/state')
+      const { data } = await res.json()
+      return data.temporaryContent?.type === 'song' && !data.isHidden
+    }
+    try {
+      const shown = await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      expect(shown.ok()).toBe(true)
+      await page.goto('/mixing')
+      const cleared: string[] = []
+      page.on('request', (sent) => {
+        if (sent.url().includes('/api/presentation/clear'))
+          cleared.push(sent.url())
+      })
+      for (const [button, list] of [
+        ['mixing-tabs-list-button', 'mixing-tabs-list'],
+        ['mixing-console-badge', 'mixer-picker'],
+        ['mixer-configuration', 'mixer-configurations'],
+      ]) {
+        await page.getByTestId(button).click()
+        await expect(page.getByTestId(list), button).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(page.getByTestId(list), button).toHaveCount(0)
+      }
+      // What Escape asks of the server is sent before this answer comes.
+      expect(await isShown()).toBe(true)
+      expect(cleared).toEqual([])
+
+      // With nothing open, Escape still takes the words off, as on every page.
+      await page.keyboard.press('Escape')
+      await expect.poll(isShown).toBe(false)
+    } finally {
+      await request.post('/api/presentation/clear-temporary')
+      await request.delete(`/api/songs/${songId}`)
+    }
+  })
+
   test('a tab opens in a window of its own, with just its page, now or on every press', async ({
     page,
     request,
