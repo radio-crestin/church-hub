@@ -56,7 +56,7 @@ Mixer's pages are tabs at its top (`features/mixing/tabs/`), in every size of wi
 
 ### Control bar
 On the Mixer tab only, over the faders, one row. Every button is an icon with its name; Undo and Redo are icons alone (the user's choice, 2026-12-28), with their name in the tooltip. It holds, left to right:
-- **The mixer:** its name and, under it, who hears it ("Heard in the hall", "Heard on the stream", "Not on the stream now"), with an `ok` dot on its icon when it is connected and a quiet grey "demo" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual ones, each with who hears it; one tap opens another, and that only changes what Mixer shows. One that can't be opened says why. New virtual mixer and Add mixer are the list's last rows.
+- **The mixer:** its name and, under it, who hears it ("Heard in the hall", "Heard on the stream", "On, not on the stream"), with an `ok` dot on its icon when it is connected and a quiet grey "demo" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual ones, each with who hears it; one tap opens another, and that only changes what Mixer shows. One that can't be opened says why. New virtual mixer and Add mixer are the list's last rows.
 - **The configuration:** a selector of its own for the mixer that is open. Default is always first; the saved ones are added, renamed and deleted in the same list, and the console's own snapshots open from its last row. Choosing one first shows what changes on the console.
 - **Undo and Redo:** at hand whichever panes are open.
 - **Copy and Paste:** the selected channel's settings, onto another of its kind.
