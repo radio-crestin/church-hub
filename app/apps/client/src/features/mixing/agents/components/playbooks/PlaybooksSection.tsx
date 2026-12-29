@@ -5,7 +5,7 @@ import { PlaybookList } from './PlaybookList'
 import { PlaybookView } from './PlaybookView'
 import { useMixingConsole } from '../../../hooks/useMixingConsole'
 
-/** What Settings › Playbooks shows: the list, one playbook open, or the editor. */
+/** What Settings › Mixing › Playbooks shows: the list, one playbook open, or the editor. */
 type PlaybookScreen =
   | { kind: 'list' }
   | { kind: 'open'; id: string }
@@ -13,7 +13,7 @@ type PlaybookScreen =
 
 const LIST: PlaybookScreen = { kind: 'list' }
 
-/** Settings › Playbooks: the list ⇄ one playbook with its steps live ⇄ its editor. */
+/** Settings › Mixing › Playbooks: the list ⇄ one playbook with its steps live ⇄ its editor. */
 export function PlaybooksSection() {
   const { canControl } = useMixingConsole()
   const [screen, setScreen] = useState<PlaybookScreen>(LIST)

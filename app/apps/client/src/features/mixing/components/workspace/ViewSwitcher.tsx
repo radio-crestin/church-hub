@@ -12,7 +12,7 @@ interface ViewSwitcherProps {
 
 /**
  * The views as a segmented control, where no sidebar shows them (a phone, a
- * page's own window): arrow keys move along it, 1-7 open one from anywhere;
+ * page's own window): arrow keys move along it, 1-6 open one from anywhere;
  * on a phone, a row of its own that scrolls sideways, each view one tap
  * away. Agents shows only to who may watch the terminals.
  */

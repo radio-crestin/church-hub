@@ -173,7 +173,7 @@ async function writeLocalBackup(
     logger.info(`Local backup written: ${destination}`)
 
     // The recordings' notes and analyses are in the database; their audio
-    // only when the operator chose it (Mixing › Recordings › Settings). The
+    // only when the operator chose it (Settings › Mixing › Recordings). The
     // database backup stands even when copying the audio fails: that is
     // logged and reported, and the next backup copies what is missing.
     if (withAudio) {

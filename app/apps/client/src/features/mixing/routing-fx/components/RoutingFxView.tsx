@@ -17,11 +17,11 @@ import { MixerTag } from '../../mixers/components/MixerTag'
 
 /**
  * Routing & FX: what the console does beyond its strips (in and out
- * routing, the effects rack, its own snapshots, meters, preferences), each a
+ * routing, the effects rack, its own snapshots, meters), each a
  * section of its own in Settings' look. Everything here is on the console,
  * which its mixer tag says once, in the open section's header, with the
  * console's name (CH-324). On a phone it is
- * master-detail, like Setup.
+ * master-detail, like Settings.
  */
 export function RoutingFxView() {
   const { t } = useTranslation('mixing')

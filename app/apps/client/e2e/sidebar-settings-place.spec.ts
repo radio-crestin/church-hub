@@ -10,15 +10,7 @@ import { readSidebar, writeSidebar } from './helpers/sidebar-setting'
  * (default-accounts.spec.ts).
  */
 
-const VIEWS = [
-  'mixer',
-  'console',
-  'recordings',
-  'rooms',
-  'stream',
-  'settings',
-  'agents',
-]
+const VIEWS = ['mixer', 'console', 'recordings', 'rooms', 'stream', 'agents']
 
 const settingsOf = (page: Page) => page.getByTestId('sidebar-link-settings')
 

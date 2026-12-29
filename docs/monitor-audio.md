@@ -33,8 +33,8 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
    Changes, undoable like any other.
 4. **Listen.** **Listen** on a mix plays it on this device. The bar at the top shows the level (green, amber in the top
    6 dB, a red clip light held until tapped), the volume, and the delay and dropouts of the jitter buffer. The phone's
-   screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Mixing's
-   settings.
+   screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Settings ›
+   Mixing › Devices, on the mixer's page.
 5. **Church Hub's virtual mixer** is there too, with a console or without one: the whole mix, one group or effect, or
    one input alone. It is heard while the mixer is on, whether or not its sound goes anywhere, and plays on when the
    console is changed or disconnected. One input is heard before its fader and mute, off the air too, so it needs

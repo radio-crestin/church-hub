@@ -1,6 +1,8 @@
+import { useNavigate } from '@tanstack/react-router'
 import {
   AudioLines,
   ClipboardPaste,
+  Cog,
   Copy,
   Ellipsis,
   Plus,
@@ -60,6 +62,7 @@ export function MixingMenu({
   onVirtualDialog,
 }: MixingMenuProps) {
   const { t } = useTranslation(['mixing', 'common'])
+  const navigate = useNavigate()
   const { openMonitor } = useMonitorModal()
   const isPhone = useIsPhone()
   const agentIsMixing = useAgentIsMixing()
@@ -82,6 +85,13 @@ export function MixingMenu({
       onSelect: openMonitor,
       testId: 'mixing-open-monitor',
     },
+    {
+      id: 'settings',
+      label: t('settings.open'),
+      icon: <Cog strokeWidth={1.5} />,
+      onSelect: () => void navigate({ to: '/settings/mixing' }),
+      testId: 'mixing-open-settings',
+    },
   ]
   if (onVirtualDialog) {
     items.unshift(
@@ -98,7 +108,14 @@ export function MixingMenu({
         label: t('virtual.settings.title'),
         description: t('virtual.controls.settings'),
         icon: <Settings strokeWidth={1.5} />,
-        onSelect: () => onVirtualDialog('settings'),
+        onSelect: () =>
+          void (
+            mixer &&
+            navigate({
+              to: '/settings/mixing/devices/$mixerId',
+              params: { mixerId: mixer.id },
+            })
+          ),
         testId: 'virtual-mixer-open-settings',
       },
     )

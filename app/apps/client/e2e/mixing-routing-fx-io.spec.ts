@@ -6,6 +6,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { changeRowsSince, lastChangeId } from './helpers/change-rows'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 
 /**
  * Routing & FX › In/Out and Preferences on an XR18 (the UDP emulator): the
@@ -164,7 +165,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
         await route.continue()
       },
     )
-    await page.goto('/mixing?view=console&part=preferences')
+    await openMixerSettings(page)
     await expect(page.getByTestId('mixing-preferences-reading')).toHaveText(
       'Reading the mixer…',
     )
@@ -175,9 +176,6 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
       timeout: 15_000,
     })
     await linkEq.click()
-    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
-      'Linked channels: EQ',
-    )
     await expect.poll(() => onConsole('/config/linkcfg/eq')).toBe(1)
     await expect(linkEq).toHaveAttribute('aria-pressed', 'true')
 
@@ -193,11 +191,6 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     const source = page.getByTestId('mixing-console-config-solo-source')
     await source.selectOption('LRPFL')
     await expect.poll(() => onConsole('/config/solo/source')).toBe(2)
-    // Logged as the list says it, not as the console's codes (OFF → LRPFL).
-    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
-      'Nothing → Main LR, solo before fader',
-    )
-
     await expect(page.getByTestId('mixing-preferences-address')).toHaveText(
       '127.0.0.1',
     )
@@ -208,6 +201,12 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(
       page.getByTestId('mixing-console--prefs-clockrate'),
     ).toHaveValue('48K')
+
+    // Logged as the list says it, not as the console's codes (OFF → LRPFL).
+    await page.goto('/mixing')
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toContainText('Linked channels: EQ')
+    await expect(changes).toContainText('Nothing → Main LR, solo before fader')
   })
 
   test("every preference's name shows whole, in English and Romanian", async ({
@@ -215,7 +214,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
   }) => {
     for (const language of ['en', 'ro'] as const) {
       await setAppLanguage(page, language)
-      await page.goto('/mixing?view=console&part=preferences')
+      await openMixerSettings(page)
       await expect(
         page.getByTestId('mixing-detail-console--config-solo-level'),
       ).toBeVisible({ timeout: 15_000 })

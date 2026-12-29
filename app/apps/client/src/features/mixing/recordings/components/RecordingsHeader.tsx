@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Circle, FolderInput, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -5,7 +6,7 @@ import { Button, HeaderIconButton } from '~/ui/button'
 import { DiskSpaceText } from './DiskSpaceText'
 import type { DiskSpace } from '../types'
 
-export type RecordingsPanelKind = 'record' | 'import' | 'settings'
+export type RecordingsPanelKind = 'record' | 'import'
 
 interface RecordingsHeaderProps {
   disk: DiskSpace | undefined
@@ -18,7 +19,7 @@ interface RecordingsHeaderProps {
   onOpen: (panel: RecordingsPanelKind) => void
 }
 
-/** "Recordings", the free disk space, and Record, Import and the settings. */
+/** "Recordings", the free disk space, and Record, Import and the way to their settings. */
 export function RecordingsHeader({
   disk,
   recordingTracks,
@@ -28,6 +29,7 @@ export function RecordingsHeader({
   onOpen,
 }: RecordingsHeaderProps) {
   const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline max-md:basis-28 gap-x-3 gap-y-0.5">
@@ -64,8 +66,7 @@ export function RecordingsHeader({
         <HeaderIconButton
           label={t('recordings.settings.title')}
           data-testid="mixing-recordings-settings"
-          pressed={open === 'settings'}
-          onClick={() => onOpen('settings')}
+          onClick={() => void navigate({ to: '/settings/mixing/recordings' })}
         >
           <Settings strokeWidth={1.5} className="h-4 w-4" />
         </HeaderIconButton>

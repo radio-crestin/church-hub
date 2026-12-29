@@ -24,10 +24,6 @@ import { StripDesk } from '../strip/StripDesk'
 import { StripGroup } from '../strip/StripGroup'
 import { ControlBarPortal } from '../workspace/ControlBarPortal'
 
-interface MixerViewProps {
-  onOpenSetup: () => void
-}
-
 /**
  * The console's desk, the main mix pinned right. Its tabs, in the bar over
  * it, choose what it shows: the channels, the groups (DCAs, and the mute
@@ -38,7 +34,7 @@ interface MixerViewProps {
  * alone (X AIR Edit's DCA Spill); an X Air's DCAs show their level, which it
  * streams only while the desk watches it.
  */
-export function MixerView({ onOpenSetup }: MixerViewProps) {
+export function MixerView() {
   const write = useMixWriter()
   const [chosen] = usePersistedStore(stripSizeSetting)
   const isPhone = useIsPhone()
@@ -50,7 +46,7 @@ export function MixerView({ onOpenSetup }: MixerViewProps) {
   )
 
   return (
-    <ConsoleGate onOpenSetup={onOpenSetup}>
+    <ConsoleGate>
       {(mix, frozen) => (
         <MixerDesk
           mix={mix}

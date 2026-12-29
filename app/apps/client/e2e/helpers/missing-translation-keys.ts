@@ -66,6 +66,9 @@ function translatorsIn(code: string) {
  * `<language>/<namespace>.json: <key> (<file>)`. Dynamic keys (template
  * strings, variables) cannot be checked and are skipped.
  */
+/** Keys written with their namespace, wherever they stand: the settings' lists hold theirs with no `t()` around. */
+const NAMESPACED_KEY = /(['"])([a-zA-Z_]+):([\w-]+(?:\.[\w-]+)+)\1/g
+
 export function missingTranslationKeys(clientSrcDir: string): string[] {
   const localesDir = join(clientSrcDir, 'i18n/locales')
   const locales = Object.fromEntries(
@@ -75,6 +78,15 @@ export function missingTranslationKeys(clientSrcDir: string): string[] {
   const missing = new Set<string>()
   for (const file of sourceFiles(clientSrcDir)) {
     const code = readFileSync(file, 'utf8')
+    for (const [, , namespace, key] of code.matchAll(NAMESPACED_KEY)) {
+      for (const language of LANGUAGES) {
+        const keys = locales[language][namespace]
+        if (keys && !hasKey(keys, key))
+          missing.add(
+            `${language}/${namespace}.json: ${key} (${relative(clientSrcDir, file)})`,
+          )
+      }
+    }
     const translators = translatorsIn(code)
     if (translators.length === 0) continue
     const names = [...new Set(translators.map((tr) => tr.name))].join('|')

@@ -105,7 +105,7 @@ export function MonitorNoMixer({
       )}
       hint={
         isError
-          ? t('setup.find.failed')
+          ? t('mixersPage.searchFailed')
           : known.length
             ? t('monitor.mixer.silentHint', { names: known.join(', ') })
             : t('monitor.mixer.noneHint')

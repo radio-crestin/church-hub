@@ -124,7 +124,7 @@ export const mixingScenes = sqliteTable(
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),
-    // The saved console it was read from (Settings › Consoles); NULL when unknown (imported).
+    // The saved console it was read from (Settings › Mixing › Devices); NULL when unknown (imported).
     consoleId: text('console_id'),
     // 'x32' | 'xair': which scene layout the lines follow.
     family: text('family').notNull(),

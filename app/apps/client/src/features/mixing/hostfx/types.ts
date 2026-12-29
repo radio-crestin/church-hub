@@ -187,7 +187,13 @@ export interface PluginInstall {
 export interface PluginCatalog {
   plugins: (InstalledPlugin & { removable?: boolean })[]
   blocked: { path: string; reason: string }[]
-  folders: { path: string; standard: boolean; exists: boolean; own?: boolean }[]
+  /** Not answered while plug-ins aren't allowed. */
+  folders?: {
+    path: string
+    standard: boolean
+    exists: boolean
+    own?: boolean
+  }[]
   scanning: boolean
 }
 

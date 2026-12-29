@@ -113,10 +113,7 @@
     }
   },
   "setup": {
-    "connect": "Connect",
     "current": {
-      "title": "This computer’s mixer",
-      "none": "No mixer chosen yet. Find one below or type its address.",
       "firmware": "Firmware {{version}}",
       "disconnect": "Disconnect"
     },
@@ -124,29 +121,8 @@
       "no_answer": "Nothing answered at this address. Check that the mixer is on and on the same network.",
       "connect_failed": "This computer couldn’t open a connection. Restart Church Hub and try again."
     },
-    "find": {
-      "title": "Find a mixer",
-      "description": "Looks for X32, M32 and X Air mixers on this computer’s network.",
-      "search": "Search",
-      "searching": "Searching…",
-      "failed": "The search didn’t work. Try again.",
-      "none": "No mixer answered. Check that it’s on and on the same network, or type its address.",
-      "connected": "Connected"
-    },
-    "address": {
-      "title": "Connect by address",
-      "description": "You’ll find the mixer’s IP address in its network settings.",
-      "kind": "Mixer",
-      "x32": "X32 or M32",
-      "xair": "X Air (XR12, XR16, XR18, MR18)",
-      "host": "IP address",
-      "port": "Port"
-    },
     "practice": {
-      "title": "Practice mixer",
-      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
-      "use": "Use the practice mixer",
-      "inUse": "In use"
+      "title": "Demo mixer"
     },
     "preacher": {
       "title": "Preacher’s channel",
@@ -154,41 +130,8 @@
       "none": "Not chosen"
     },
     "consoles": {
-      "title": "Consoles",
-      "description": "The mixers this computer knows. One is connected at a time.",
-      "none": "None saved yet. Connecting to one saves it here.",
-      "practiceAddress": "On this computer",
-      "kind": {
-        "x32": "X32",
-        "xair": "X Air"
-      },
-      "nameLabel": "Console name",
-      "rename": "Rename {{name}}",
-      "forget": "Forget",
-      "forgetLabel": "Forget {{name}}",
-      "forgetTitle": "Forget {{name}}?",
       "forgetMessage": "It leaves the list. You can add it again by finding it or typing its address.",
       "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
-    },
-    "sections": {
-      "label": "Settings sections",
-      "devices": "Devices",
-      "playbooks": "Playbooks",
-      "stage": "Stage",
-      "people": "People and bands",
-      "equipment": "Equipment",
-      "console-setup": "Console setup"
-    },
-    "title": "Settings",
-    "groups": {
-      "band": "Band and stage",
-      "console": "Console",
-      "agents": "Agents",
-      "settings": "App settings"
-    },
-    "settingsLink": "Layout and AI agents",
-    "descriptions": {
-      "devices": "The mixer this computer uses, the others it knows, and how to add one."
     },
     "soloLoop": {
       "title": "Solo loop",
@@ -285,7 +228,7 @@
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
-    "practice": "practice",
+    "practice": "demo",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}}",
     "redo": "Redo {{what}}",
@@ -705,7 +648,7 @@
     },
     "empty": {
       "snapshot": "No snapshots yet. Take one to keep the mix as it is now.",
-      "backup": "No backups yet. One is made each time this mixer connects."
+      "backup": "No backups yet."
     },
     "origin": {
       "manual": "Snapshot · {{when}}",
@@ -1123,6 +1066,7 @@
     }
   },
   "settings": {
+    "open": "Mixing settings",
     "strips": {
       "title": "Strips",
       "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
@@ -1213,7 +1157,7 @@
     "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
     "new": "New line check",
     "none": "No line check is running.",
-    "connectFirst": "Connect a console first (Settings › Devices).",
+    "connectFirst": "Connect a console first (Settings › Mixing › Devices).",
     "pageTitle": "Line check",
     "mics": "Mics to walk to",
     "channel": "Channel {{number}}",
@@ -1250,24 +1194,6 @@
       "hot": "Loud",
       "clipping": "Clipping",
       "unsteady": "Unsteady"
-    }
-  },
-  "phones": {
-    "title": "Phones and tablets",
-    "description": "Phones mix and play test tones through this computer, on the church Wi‑Fi or from anywhere with remote access.",
-    "mix": {
-      "title": "Mix from a phone while walking the hall",
-      "detail": "Pair it in Settings › Phones, then open Mixing on it: compact strips with big faders, mutes and Undo.",
-      "action": "Pair a phone"
-    },
-    "tones": {
-      "title": "Play test tones from where you stand",
-      "detail": "A line check gives a link for any phone, no pairing needed: it plays the signal and shows what the desk hears.",
-      "action": "Phone line check"
-    },
-    "listen": {
-      "title": "Listen to any mix in your headphones",
-      "detail": "Hear the main mix or a monitor mix on the phone."
     }
   },
   "cameras": {
@@ -1351,18 +1277,38 @@
   },
   "settingsPages": {
     "rail": {
-      "layout": "Layout",
+      "devices": "Devices",
+      "console-setup": "Console setup",
+      "recordings": "Recordings",
+      "effects": "Effects on this computer",
+      "stage": "Stage",
+      "people": "People and bands",
+      "equipment": "Equipment",
       "agents": "AI agents",
+      "playbooks": "Playbooks",
       "memory": "Agent memory",
-      "python": "Python",
-      "hearing": "Hearing"
+      "analysis": "Listening and analysis",
+      "layout": "Layout"
     },
     "overview": {
-      "layout": "Strips, the info line and the panes, on this device",
+      "devices": "Add a mixer, and each one’s name, headphones, backups and preferences",
+      "console-setup": "Plan the whole mixer from the stage: names, colours, monitors and effects",
+      "recordings": "The sound card they use, and whether backups keep the audio",
+      "effects": "The sound card they play through, and the plug-ins",
+      "stage": "What is plugged into each input, and who stands there",
+      "people": "Who sings, plays and preaches, and the bands",
+      "equipment": "Your microphones, and how each one sounds",
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
-      "memory": "What agents remember about the console, the room and how you mix",
-      "python": "The Python and Rust agents analyse the sound with",
-      "hearing": "An audio model hears clips for the agents"
+      "playbooks": "Step-by-step jobs an agent does with you",
+      "memory": "What agents remember about the mixer, the room and how you mix",
+      "analysis": "Whether an audio model may hear clips, and the tools agents measure sound with",
+      "layout": "Strips, the info line and the panes, on this device"
+    },
+    "groups": {
+      "devices": "Devices and recording",
+      "band": "Band and stage",
+      "agents": "Agents",
+      "device": "This device"
     },
     "status": {
       "active_one": "{{count}} working now",
@@ -1370,6 +1316,20 @@
       "connected_one": "{{count}} connected",
       "connected_other": "{{count}} connected",
       "none": "Not connected"
+    },
+    "searchWords": {
+      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual",
+      "console-setup": "plan channels",
+      "recordings": "record recording audio",
+      "effects": "plugin plugins VST effect reverb",
+      "stage": "inputs channels instruments",
+      "people": "singers musicians preacher band worship team",
+      "equipment": "microphone mic instrument",
+      "agents": "AI terminal assistant",
+      "playbooks": "guide steps Sunday",
+      "memory": "notes remember",
+      "analysis": "AI Python Rust hearing",
+      "layout": "strips panes view"
     }
   },
   "recordings": {
@@ -1833,8 +1793,8 @@
       "bufferDefault": "{{n}} samples ({{ms}} ms, default)",
       "bufferHelp": "A smaller buffer adds less delay; a larger one is safer if the sound drops out.",
       "save": "Save",
-      "practiceCard": "Practice mixer USB",
-      "practiceHelp": "The practice mixer's sound card: a band plays on its inputs."
+      "practiceCard": "Demo mixer USB",
+      "practiceHelp": "The demo mixer's sound card: a band plays on its inputs."
     },
     "browser": {
       "search": "Search effects",
@@ -1849,7 +1809,7 @@
       "scan": "Scan for plug-ins",
       "scanning": "Scanning…",
       "scanned": "Scan finished",
-      "allow": "Allow plug-ins on this computer"
+      "allow": "Allow plug-ins in Settings…"
     },
     "voiceIsolator": {
       "needsFiles": "The voice isolator needs its model and ONNX Runtime (233 MB, not part of the app). Until they are downloaded, the voice passes through it untouched.",
@@ -1903,7 +1863,9 @@
       "addFolder": "Add a folder to search",
       "folderPlaceholder": "Full path of a plug-in folder",
       "add": "Add",
-      "done": "Done"
+      "allow": "Allow plug-ins on this computer",
+      "allowHint": "A plug-in is a program that runs on this computer. Add only the ones you trust.",
+      "allowAdminOnly": "Only an administrator can change this."
     },
     "logged": {
       "chain": "Effects",
@@ -2445,8 +2407,8 @@
         "notFound": "AI Mixing's setup isn't on this computer, or it is under another user account.",
         "noChannels": "AI Mixing has no channels set up, so there is nothing to copy.",
         "unreadable": "AI Mixing's setup can't be read: its file is damaged or from another version.",
-        "noConsole": "No mixer is chosen. Choose yours in Settings › Devices, then try again.",
-        "practice": "The practice mixer is chosen. Choose your own mixer, then try again.",
+        "noConsole": "No mixer is chosen. Choose yours in Settings › Mixing › Devices, then try again.",
+        "practice": "The demo mixer is chosen. Choose your own mixer, then try again.",
         "notConnected": "The mixer isn't connected. Connect it, then try again.",
         "live": "A service is live. Copy it after the service ends.",
         "inUse": "The virtual mixer's sound goes to OBS or the stream already. Turn its output off first, then copy.",
@@ -2567,9 +2529,9 @@
     "external": "Use an agent from outside the app",
     "otherDevices": {
       "label": "Terminals from other devices",
-      "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
+      "hint": "Phones and other computers can watch the terminals in Mixing › Agents, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
-      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents."
     },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}. {{zoom}} changes the text size.",
@@ -2657,7 +2619,7 @@
     "review": "Proposes only"
   },
   "stage": {
-    "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",
+    "description": "What is plugged in, and who stands there. Nothing here changes the mixer.",
     "loading": "Reading the stage…",
     "failed": "The stage couldn’t be read. Try again.",
     "addMic": "Add mic",
@@ -2750,11 +2712,11 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "practice mixer"
+      "practice": "demo mixer"
     }
   },
   "people": {
-    "description": "Who sings, plays and preaches, how their voice behaves and what they want to hear; the bands with the sound they aim for and their songs. Agents read it before they touch a voice.",
+    "description": "Who sings, plays and preaches, and the bands. Agents read it too.",
     "loading": "Reading…",
     "failed": "People and bands couldn’t be read. Try again.",
     "tabs": {
@@ -2907,7 +2869,7 @@
     }
   },
   "equipment": {
-    "description": "The mics on the stage and the measurement mics: how each one colours the sound, its pickup pattern and the EQ that evens it out, with where each value comes from.",
+    "description": "The mics you use, and how each one sounds.",
     "loading": "Reading…",
     "failed": "The equipment couldn’t be read. Try again.",
     "list": "Mics",
@@ -3031,7 +2993,7 @@
       "fill-empty": "Fill in only what is off",
       "replace": "Start over"
     },
-    "offline": "Connect a console (or the practice mixer) to plan its setup.",
+    "offline": "Connect a console (or the demo mixer) to plan its setup.",
     "failed": "The console setup could not be read.",
     "review": "Review",
     "warnings": "Before you apply",
@@ -4304,7 +4266,7 @@
       "inputs": "Add channels from the sound inputs of this computer or the mixer",
       "output": "Where this mixer's sound goes",
       "profiles": "Which channels are on air in each part of the service",
-      "settings": "This mixer's name and inputs, and removing it"
+      "settings": "This mixer's name, and removing it, in Settings"
     },
     "new": {
       "title": "New virtual mixer",
@@ -4371,5 +4333,52 @@
       "waiting": "OBS switches to {{name}} about a minute after the service ends.",
       "keep": "Don’t change it"
     }
+  },
+  "mixersPage": {
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "addTitle": "Add a mixer",
+    "added": "{{name}} is in your list. The mixer in use stays the same.",
+    "addedInUse": "{{name}} is added.",
+    "close": "Close",
+    "otherWays": "Other ways",
+    "byAddress": "By address",
+    "byAddressHint": "Type the IP address from the mixer’s network settings",
+    "demo": "Demo mixer",
+    "demoHint": "A pretend mixer with a small band, to try things without real sound",
+    "demoBadge": "Demo",
+    "demoPlace": "Pretend mixer, on this computer",
+    "virtualHint": "Mixes this computer’s sound inputs, inside Church Hub",
+    "openInMixer": "Open in Mixer",
+    "onNetwork": "On your network",
+    "searching": "Searching your network…",
+    "searchAgain": "Search again",
+    "searchFailed": "The search didn’t work. Search again, or add the mixer by its address.",
+    "noneFound": "No mixer found. Check that it is on and on the same network, then search again or add it by its address.",
+    "inList": "In your list",
+    "knownAddress": "“{{name}}” is already in your list, at this address.",
+    "address": "IP address",
+    "addressHint": "You find it on the mixer, in its network settings.",
+    "asking": "Asking the mixer…",
+    "silent": "No mixer answers at this address. Check the address and that the mixer is on. You can also add it now and connect later.",
+    "kind": "Which mixer is it?",
+    "x32": "X32 or M32",
+    "xair": "X Air (XR12, XR16, XR18, MR18)",
+    "addAnyway": "Add anyway",
+    "emptyTitle": "The mixer in your hall isn’t here yet",
+    "emptyHint": "Add it, or a demo one to try things.",
+    "connection": "Connection",
+    "notInUse": "Not in use",
+    "name": "Name",
+    "nameHint": "What Church Hub calls this mixer.",
+    "save": "Save",
+    "backups": "Backups",
+    "backupsNote": "One is made each time this mixer connects.",
+    "remove": "Remove mixer",
+    "removeTitle": "Remove {{name}}?",
+    "gone": "This mixer is no longer in your list.",
+    "removeDemoHint": "You can add a demo mixer again at any time.",
+    "demoInUse": "{{demo}} is in use now instead of {{real}}.",
+    "backToReal": "Back to {{real}}"
   }
 }

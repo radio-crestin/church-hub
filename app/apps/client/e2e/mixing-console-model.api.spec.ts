@@ -7,7 +7,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * every parameter of a strip (gate, EQ, compressor, insert, sends, preamp)
  * read and written through the one tracked path, values checked against the
  * console's own ranges, a drag logged as one change, and the saved consoles
- * of Settings › Consoles.
+ * of Settings › Mixing › Devices.
  */
 
 interface ParamInfo {
@@ -209,7 +209,7 @@ test.describe('Mixing: the full console model', () => {
     expect(list.every((p) => p.address.startsWith('/ch/01/eq'))).toBe(true)
   })
 
-  test('Settings › Consoles: save, rename, connect and forget consoles', async ({
+  test('Settings › Mixing › Devices: save, rename, connect and forget consoles', async ({
     request,
   }) => {
     const listed = async () =>
@@ -244,7 +244,7 @@ test.describe('Mixing: the full console model', () => {
     expect((await listed()).consoles.some((c) => c.id === hall.id)).toBe(false)
   })
 
-  test('Settings › Consoles: one console is the chosen one, and moving it reconnects there', async ({
+  test('Settings › Mixing › Devices: one console is the chosen one, and moving it reconnects there', async ({
     request,
   }) => {
     const listed = async () =>

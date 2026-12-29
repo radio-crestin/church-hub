@@ -167,7 +167,7 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
       timeout: 15_000,
     })
     await page.getByTestId('monitor-add-mixer').click()
-    await expect(page.getByTestId('mixing-search-network')).toBeInViewport()
+    await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
   })
 
   test('no mixer: it says so, and one button opens where one is added', async ({
@@ -180,10 +180,11 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     await expect(empty).toContainText('No mixer found')
     await expect(page.locator('body')).not.toContainText('Settings ›')
     await page.getByTestId('monitor-add-mixer').click()
-    await expect(page.getByTestId('mixing-search-network')).toBeInViewport()
+    await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
 
-    // The same settings page leads back to it.
-    await page.getByTestId('mixing-phones-listen').click()
+    // Closed, Monitor audio is still there under it.
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('add-mixer-window')).toHaveCount(0)
     await expect(page.getByTestId('monitor-modal')).toBeVisible()
   })
 

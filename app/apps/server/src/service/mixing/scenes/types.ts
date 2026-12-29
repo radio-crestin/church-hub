@@ -38,7 +38,7 @@ export interface MixScene {
   id: number
   kind: SceneKind
   origin: SceneOrigin
-  /** The saved console it was read from (Settings › Consoles); null when unknown. */
+  /** The saved console it was read from (Settings › Mixing › Devices); null when unknown. */
   consoleId: string | null
   family: SceneFamily
   name: string
