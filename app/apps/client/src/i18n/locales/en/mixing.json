@@ -270,6 +270,7 @@
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
+    "noLevels": "Sends no levels",
     "practice": "demo",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}}",

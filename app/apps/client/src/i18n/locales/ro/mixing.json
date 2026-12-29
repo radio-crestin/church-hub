@@ -275,6 +275,7 @@
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
+    "noLevels": "Nu trimite nivelurile",
     "practice": "demo",
     "agentMixing": "Agentul mixează",
     "undo": "Anulează {{what}}",

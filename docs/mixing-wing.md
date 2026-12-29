@@ -18,7 +18,7 @@ Everything above the drivers speaks one language: Church Hub's addresses (`/ch/0
 | Reading and writing | OSC over UDP | 2223 (the address Church Hub saves) |
 | Changes made on the desk or in another app, and meters | the WING's own protocol: TCP, meters back over UDP | 2222 (one below the OSC port) |
 
-A WING tells only **one** OSC app about changes (the last that subscribed), so Church Hub uses its own protocol for them, which several apps can share, and falls back to the OSC subscription when that connection is refused (its remote lock). No levels come then: the status says so (`noLevels`), and the desk and the mixer's page tell the person.
+A WING tells only **one** OSC app about changes (the last that subscribed), so Church Hub uses its own protocol for them, which several apps can share, and falls back to the OSC subscription when that connection is refused (its remote lock). No levels come then: the status says so (`noLevels`), and the mixer's name on the desk and its settings page tell the person.
 
 ## Names
 

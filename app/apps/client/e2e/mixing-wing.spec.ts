@@ -335,7 +335,7 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test('one that refuses its levels says so on the desk', async ({
+  test('one that refuses its levels says so without moving the faders', async ({
     page,
     request,
   }) => {
@@ -351,7 +351,22 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
         port: locked.port,
       })
       await setAppLanguage(page, 'en')
+      await page.setViewportSize({ width: 390, height: 844 })
       await openDesk(page, 'channels')
+      await expect(page.getByTestId('mixer-heard')).toHaveText(
+        'Sends no levels',
+      )
+      // It comes by itself, seconds after the mixer opened: every Mute stays over the bottom bar.
+      const mute = page.getByRole('button', { name: /^Mute / }).first()
+      const bottomBar = page.getByTestId('mobile-tab-bar')
+      const [muteAt, barAt] = [
+        await mute.boundingBox(),
+        await bottomBar.boundingBox(),
+      ]
+      expect((muteAt?.y ?? 0) + (muteAt?.height ?? 0)).toBeLessThanOrEqual(
+        barAt?.y ?? 0,
+      )
+      await page.getByTestId('mixing-console-badge').click()
       await expect(page.getByTestId('mixing-no-levels-notice')).toContainText(
         'meters stay empty',
       )

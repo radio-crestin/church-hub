@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -5,6 +6,7 @@ import { InPhoneTopBarContext } from '~/ui/layout/in-phone-top-bar'
 import { AddMixerRow } from './AddMixerRow'
 import { MixerRow } from './MixerRow'
 import { Picker } from './Picker'
+import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useHeardWhere } from '../hooks/useHeardWhere'
 import { useMixers } from '../hooks/useMixers'
@@ -17,7 +19,8 @@ import { NewVirtualMixerRow } from '../virtual/components/NewVirtualMixerRow'
 /**
  * The mixer open now, and the list to open another one: the consoles (one
  * connected at a time) and the virtual mixers, then a way to make one more
- * and Add mixer. Under its name, who hears it: the hall, or the stream. In a
+ * and Add mixer. Under its name, who hears it: the hall, or the stream; for a
+ * console that sends no levels, that, and the list says what follows from it. In a
  * phone's top bar the name is the bar's title (MixingPhoneHeader).
  */
 export function MixerPicker() {
@@ -36,11 +39,13 @@ export function MixerPicker() {
   const openName = useOpenMixerName()
   const name = openName ?? t('bar.noConsole')
   const heardWhere = useHeardWhere()
-  // What it can't be asked now is said first: a mixer that doesn't answer.
-  const heard =
-    mixer && (isVirtual || consoleState === 'connected')
-      ? heardWhere(mixer)
-      : stateText
+  const isConnected = consoleState === 'connected'
+  const sendsNoLevels = !isVirtual && isConnected && status?.noLevels
+  // What it lacks now is said first: a mixer that doesn't answer, or sends no levels.
+  const problem = sendsNoLevels
+    ? t('bar.noLevels')
+    : !isVirtual && !isConnected && stateText
+  const heard = problem || (mixer ? heardWhere(mixer) : stateText)
   const inTopBar = useContext(InPhoneTopBarContext)
   const [isMaking, setIsMaking] = useState(false)
 
@@ -56,6 +61,17 @@ export function MixerPicker() {
         state={state}
         list={(close) => (
           <>
+            {sendsNoLevels && (
+              <div className="p-1">
+                <MixingNotice
+                  icon={TriangleAlert}
+                  tone="warning"
+                  testId="mixing-no-levels-notice"
+                >
+                  {t('notice.noLevels')}
+                </MixingNotice>
+              </div>
+            )}
             <ul>
               {mixers.map((entry) => (
                 <li key={entry.id}>
@@ -87,13 +103,11 @@ export function MixerPicker() {
           <Icon strokeWidth={1.5} className="h-4 w-4" />
           <span
             className={`absolute -right-1 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-panel ${
-              (
-                isVirtual
-                  ? mixer.virtual?.enabled
-                  : consoleState === 'connected'
-              )
-                ? 'bg-ok'
-                : 'bg-fg-hint'
+              sendsNoLevels
+                ? 'bg-warning'
+                : (isVirtual ? mixer.virtual?.enabled : isConnected)
+                  ? 'bg-ok'
+                  : 'bg-fg-hint'
             }`}
           />
         </span>
@@ -104,7 +118,7 @@ export function MixerPicker() {
           {!(inTopBar && !openName) && (
             <span
               data-testid="mixer-heard"
-              className="truncate text-xs text-fg-hint"
+              className={`truncate text-xs ${sendsNoLevels ? 'text-warning' : 'text-fg-hint'}`}
             >
               {heard}
             </span>
