@@ -1,6 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, utimesSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  utimesSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import globalTeardown from './global-teardown'
@@ -9,6 +17,7 @@ import { hasRoomInMemory, MEMORY_DISK } from './helpers/memory-disk'
 import { reapStaleRunDirs } from './helpers/reap-stale-run-dirs'
 import { e2eMemoryRunDir, e2eRunDir, RUN_DIR_PREFIX } from './helpers/run-dir'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { BASE_PORT } from '../playwright.config'
 
 /**
  * The suite's temp folders all go in its run's own folder, which
@@ -136,5 +145,30 @@ test("a run's end empties its folder on the disk and in memory, and no other's",
   } finally {
     process.env.CHURCH_HUB_E2E_RUN_DIR = ownRunDir
     for (const dir of [...folders, inUse]) removeTempDir(dir)
+  }
+})
+
+test('a run from another copy of the checkout knows our folder as its own, on the same ports only', () => {
+  const copy = makeTempDir('church-hub-e2e-copy-')
+  try {
+    cpSync(fileURLToPath(new URL('./helpers', import.meta.url)), copy, {
+      recursive: true,
+    })
+    const isOursThere = (firstPort: number) => {
+      const code = `
+        import { isOwnRunDir, nameE2eRunDir } from ${JSON.stringify(join(copy, 'run-dir.ts'))}
+        nameE2eRunDir(${firstPort})
+        console.log(isOwnRunDir(${JSON.stringify(basename(e2eRunDir()))}))
+      `
+      return execFileSync('bun', ['-e', code], {
+        env: { ...process.env, CHURCH_HUB_E2E_RUN_DIR: undefined },
+        stdio: 'pipe',
+        encoding: 'utf8',
+      }).trim()
+    }
+    expect(isOursThere(BASE_PORT)).toBe('true')
+    expect(isOursThere(BASE_PORT + 100)).toBe('false')
+  } finally {
+    removeTempDir(copy)
   }
 })
