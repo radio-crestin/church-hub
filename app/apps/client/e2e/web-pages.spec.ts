@@ -254,6 +254,34 @@ test('an address used before is the one chosen when it is typed in full', async 
     .toEqual([site.url, live.url, site.url])
 })
 
+test('Enter waits for the name of a page, not until all of it has loaded', async ({
+  page,
+  request,
+}) => {
+  const address = `camp.test/${Date.now()}-named`
+  app.loadsAtOnce = false
+  try {
+    await page.goto(`/schedules/${programId}`)
+    await expect(page.getByTestId('schedule-item')).toHaveCount(1)
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(address)
+    await expect.poll(openedPage).not.toBe('')
+    await page.keyboard.press('Enter')
+    const search = page.getByTestId('add-item-search')
+    await expect(
+      page.getByTestId('add-schedule-item-preview-add'),
+    ).toBeDisabled()
+    await expect(search).toBeVisible()
+
+    app.report({ page: openedPage(), title: CAMP.title, canGoBack: false })
+    await expect(search).toBeHidden()
+    await expect(rowOf(page)).toBeVisible()
+    expect(await addresses(request)).toEqual([`https://${address}`])
+  } finally {
+    app.loadsAtOnce = true
+  }
+})
+
 test('who prepares presentations but does not present adds a page too, and opens none', async ({
   browser,
   request,

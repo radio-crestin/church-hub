@@ -43,6 +43,9 @@ export function useWebPageMatches(
   const known = used.find(isTyped)
   const address = isOffered && !known && isWebAddress(typed) ? typed : ''
   const trial = useTriedWebPage(address)
+  // It has said its name: it answers, however long the rest of it takes.
+  const isNamed =
+    !!trial.url && !!trial.title && trial.title !== new URL(trial.url).hostname
   const usedPage = (page: WebPageConfig): AddItemMatch => ({
     key: `web-page-${page.url}`,
     icon: Globe,
@@ -65,7 +68,7 @@ export function useWebPageMatches(
           detail: trial.url ?? address,
           adds: trial.url ? adds({ url: trial.url, title: trial.title }) : null,
           preview: <WebPagePreview trial={trial} />,
-          isTrying: trial.isTrying,
+          isTrying: trial.isTrying && !isNamed,
           problem: trial.error,
         }
       : known
