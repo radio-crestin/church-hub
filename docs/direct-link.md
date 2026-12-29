@@ -42,7 +42,7 @@ A page behind the link never lets the browser itself ask the computer for someth
 
 ### The livestream screen
 
-OBS can't open the link, so a screen of type *livestream* is read as it is (`streamScreenDoor.ts`, `service/stream-screens/`). It gets the slide on the stream (and the next one, if the screen shows it), its look, the media on it, and the picture of a shared screen or a web page while it is on the screens. Never the notes, the rest of the program, another screen, or a name. Its live updates carry the same and take no command. With no livestream screen, none of it is open.
+OBS can't open the link, so a screen of type *livestream* is read as it is (`streamScreenDoor.ts`, `service/stream-screens/`). It gets the slide on the stream (and the next one, if the screen shows it), its look, the media on it, and the picture of a shared screen or a web page while it is on the screens. Hidden, both close for it at once, and shown again they begin with a new picture, never one from before. The page has no sign-in, whoever is signed in in the same browser (`withholdUserToken`). Never the notes, the rest of the program, another screen, or a name. Its live updates carry the same and take no command. With no livestream screen, none of it is open.
 
 A new field of what is shown stays out until it is added to `SHOWN` in `streamView.ts`.
 

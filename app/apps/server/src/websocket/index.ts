@@ -95,6 +95,8 @@ export interface WebSocketData extends SocketCredentials {
   screenShareVideo?: boolean
   /** A share's or web page's viewer behind the encrypted link (inBandViewer.ts). */
   inBand?: InBandViewer
+  /** A share's viewer with no encryption: only while it is on the screens. */
+  guest?: boolean
   /** A web page's socket (routes/web-pages.ts), not a client. */
   webPage?: WebPageSocket
   /** A socket of Listen (routes/mixing-monitor.ts): the mix it hears, not a client. */

@@ -124,6 +124,7 @@ import {
   stepBackground,
   stepCountdown,
 } from './service/schedule-automation'
+import { startShareOnScreens } from './service/screen-share/followShareOnScreens'
 import { startSharedScreens } from './service/shared-screens'
 import {
   startFeaturedSourcesRefresh,
@@ -407,6 +408,7 @@ async function main() {
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
   startWebPages()
+  startShareOnScreens()
   // Each livestream with video there gets its watch address on the hub.
   // First, so it reads where a crash left them before the uploads resume.
   startVideoPublisher()

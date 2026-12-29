@@ -8,10 +8,11 @@ import {
 
 import { JPEG_FIXTURE } from './helpers/background-media'
 import { FakeWebPageApp } from './helpers/fake-web-page-app'
-import { lanBaseUrl } from './helpers/lan-address'
+import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { openSocket } from './helpers/open-socket'
 import { rawRequest } from './helpers/raw-request'
+import { postFrame, startShare, stopShare } from './helpers/screenShare'
 
 /**
  * The church network, with no encryption (CH-443): another device's plain
@@ -53,6 +54,39 @@ const open = (
   path: string,
   options: Omit<Parameters<typeof rawRequest>[2], 'open'> = {},
 ) => rawRequest(lanBaseUrl(), path, { ...options, open: true })
+
+/** A picture one can tell by its words, which follow the JPEG's end. */
+const marked = (words: string) =>
+  Buffer.concat([readFileSync(JPEG_FIXTURE), Buffer.from(words)])
+
+/** Watches an MJPEG stream; from another device with no encryption, unless said. */
+async function watch(
+  path: string,
+  base = lanBaseUrl().replace(LAN_HOST, '127.0.0.1'),
+  headers: Record<string, string> = {},
+) {
+  const stop = new AbortController()
+  const response = await fetch(`${base}${path}`, {
+    headers,
+    signal: stop.signal,
+  })
+  expect(response.status, path).toBe(200)
+  let seen = ''
+  let ended = false
+  const reader = response.body?.getReader()
+  const read = async (): Promise<void> => {
+    const piece = await reader?.read()
+    if (!piece?.value) return
+    seen += Buffer.from(piece.value).toString('latin1')
+    return read()
+  }
+  void read()
+    .catch(() => {})
+    .finally(() => {
+      ended = true
+    })
+  return { seen: () => seen, ended: () => ended, stop: () => stop.abort() }
+}
 
 /**
  * The sign-in of a new account that may do nearly everything. Never the
@@ -276,6 +310,74 @@ test.describe('the livestream screen for OBS', () => {
       expect((await open(picture)).status).toBe(403)
     } finally {
       app.unlink()
+    }
+  })
+
+  test('never draws a shared screen while it is hidden, nor what it showed meanwhile', async ({
+    request,
+  }) => {
+    const share = await startShare(request)
+    const post = (path: string) => request.post(path, { data: {} })
+    const picture = '/api/screen-share/stream.mjpg'
+    try {
+      await postFrame(request, share, marked('shown at first'))
+      const watcher = await watch(picture)
+      await expect.poll(watcher.seen).toContain('shown at first')
+
+      await post('/api/presentation/clear')
+      await expect.poll(watcher.ended).toBe(true)
+      await postFrame(request, share, marked('while it was hidden'))
+      expect((await open(picture)).status).toBe(403)
+
+      await post('/api/presentation/show')
+      const again = await watch(picture)
+      await postFrame(request, share, marked('shown again'))
+      await expect.poll(again.seen).toContain('shown again')
+      for (const seen of [watcher.seen(), again.seen()]) {
+        expect(seen).not.toContain('while it was hidden')
+      }
+      again.stop()
+    } finally {
+      await stopShare(request)
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+    }
+  })
+
+  test('begins a web page with a picture from after it went up, not the operator’s last', async ({
+    request,
+    baseURL,
+  }) => {
+    const app = new FakeWebPageApp()
+    app.picture = marked('the operator signs in')
+    await app.link(baseURL as string)
+    const { cookies } = await request.storageState()
+    const cookie = cookies
+      .map(({ name, value }) => `${name}=${value}`)
+      .join('; ')
+    try {
+      const opened = await request.post('/api/web-pages/open', {
+        data: { address: 'camp.test/2027' },
+      })
+      const { id } = (await opened.json()).data as { id: string }
+      const picture = `/api/web-pages/${id}/stream.mjpg`
+      const operator = await watch(picture, baseURL as string, { cookie })
+      await expect.poll(operator.seen).toContain('the operator signs in')
+      operator.stop()
+
+      app.picture = null
+      await request.post(`/api/web-pages/${id}/show`, { data: {} })
+      const stream = await watch(picture)
+      app.picture = marked('on the stream')
+      await expect.poll(stream.seen).toContain('on the stream')
+      expect(stream.seen()).not.toContain('the operator signs in')
+      stream.stop()
+    } finally {
+      app.unlink()
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
     }
   })
 

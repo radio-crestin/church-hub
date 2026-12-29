@@ -144,7 +144,10 @@ function followScreens(state: PresentationState) {
     findOpenWebPage(before)?.stream.closeGuests()
     findOpenWebPage(before)?.stream.closeMjpegGuests()
   }
-  if (now) setSound(now)
+  if (!now) return
+  // The last picture may be of the operator signing in on it.
+  findOpenWebPage(now)?.stream.forgetFrame()
+  setSound(now)
 }
 
 /** Starts following the screens and the desktop app; once, as the server starts. */

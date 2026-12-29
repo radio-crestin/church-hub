@@ -123,6 +123,14 @@ export function createMjpegStream() {
     closeWhere(() => true)
   }
 
+  /**
+   * Drops the last frame, taken while only who works it could see it: whoever
+   * joins now waits for the next.
+   */
+  function forgetFrame() {
+    latestFrame = null
+  }
+
   /** Ends the streams of those who may see it only while it is on the screens. */
   function closeMjpegGuests() {
     closeWhere((_, guest) => guest)
@@ -150,6 +158,7 @@ export function createMjpegStream() {
     openMjpegStream,
     closeMjpegStreams,
     closeMjpegGuests,
+    forgetFrame,
   }
 }
 

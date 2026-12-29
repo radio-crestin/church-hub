@@ -1,7 +1,7 @@
 import type { RequestContext } from '../../middleware/types'
 import { getScenes } from '../../service/livestream/obs/scenes'
 import type { OBSScene } from '../../service/livestream/types'
-import { isScreenShareActive } from '../../service/screen-share'
+import { isShareOnScreens } from '../../service/screen-share/followShareOnScreens'
 import {
   getStreamTemplate,
   isOnStream,
@@ -98,7 +98,7 @@ export async function streamScreenDoor(
     return streamShowsNext(screens) ? 'serve' : null
   const mediaId = pathname.match(MEDIA)?.[1]
   if (mediaId) return isOnStream(decodeURIComponent(mediaId)) ? 'serve' : null
-  if (SHARE.test(pathname)) return isScreenShareActive() ? 'serve' : null
+  if (SHARE.test(pathname)) return isShareOnScreens() ? 'serve' : null
   const pageId = pathname.match(WEB_PAGE)?.[1]
   if (pageId) return isWebPageOnScreens(pageId) ? 'serve' : null
   return 'serve'

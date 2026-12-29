@@ -2,7 +2,11 @@ import { type Tunnel, waitBeforeRetry } from '~/features/remote-access'
 import { takeServerChangedFlag } from '~/features/server-identity/utils/trackServerDatabase'
 import { setLoadingError } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
-import { getStoredUserToken, setStoredUserToken } from '~/service/api-url'
+import {
+  getStoredUserToken,
+  setStoredUserToken,
+  withholdUserToken,
+} from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { askDoor } from './askDoor'
 import { isOpenStreamScreen } from './isOpenStreamScreen'
@@ -94,6 +98,7 @@ export async function comeThroughDirectLink(): Promise<boolean> {
   // is the same one, so nothing is said.
   takeServerChangedFlag()
   if (await isOpenStreamScreen()) {
+    withholdUserToken()
     // A screen link's sign-in in OBS's saved address: not needed, never sent.
     const { pathname, search } = window.location
     window.history.replaceState(null, '', pathname + search)
