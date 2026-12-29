@@ -1,10 +1,23 @@
 [
   {
     "version": "0.1.120",
-    "date": "2026-12-29T04:11:13+02:00",
+    "date": "2026-12-29T06:27:39+02:00",
     "features": [],
-    "bugFixes": [],
+    "bugFixes": [
+      {
+        "scope": "feedback",
+        "message": "a picture taken while the app starts is no longer pushed down"
+      },
+      {
+        "scope": "obs",
+        "message": "an address that isn't valid no longer drops the next connection"
+      }
+    ],
     "changes": [
+      {
+        "scope": null,
+        "message": "T-432 Going back to a page shows it at once, as you left it"
+      },
       {
         "scope": null,
         "message": "T-432 Going back to a page shows it at once, as you left it"
