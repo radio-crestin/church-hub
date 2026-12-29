@@ -33,14 +33,22 @@ export function TerminalsView({
       />
     )
   }
-  // Another device while "Terminals from other devices" is off.
+  // Another device: "Terminals from other devices" is off, or it signed in
+  // with a code others may have copied.
   if (error instanceof MixingRequestError && error.status === 403) {
+    const needsCode = error.code === 'new_code_needed'
     return (
       <EmptyState
         icon={MonitorSmartphone}
-        title={t('terminals.otherDevices.off')}
+        title={t(
+          `terminals.otherDevices.${needsCode ? 'needsNewCode' : 'off'}`,
+        )}
         panel
-        testId="mixing-terminals-other-devices-off"
+        testId={
+          needsCode
+            ? 'mixing-terminals-new-code'
+            : 'mixing-terminals-other-devices-off'
+        }
       />
     )
   }

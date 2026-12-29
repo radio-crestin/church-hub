@@ -12,7 +12,7 @@ let listenerOrigin: string | null = null
 
 /** Records the listener index.ts started on a free loopback port. */
 export function registerRemoteAccessListener(port: number) {
-  registerStandInListener(port, REMOTE_PEER)
+  registerStandInListener(port, REMOTE_PEER, { encrypted: true })
   listenerOrigin = `http://127.0.0.1:${port}`
 }
 

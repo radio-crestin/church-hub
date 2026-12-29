@@ -28,6 +28,16 @@ const settingsResponse = {
                 description:
                   "The signaling relay the room is on (the QR code's &relay=)",
               },
+              publicAppUrl: {
+                type: 'string',
+                description: "The hub's address, whose /pair page a code opens",
+              },
+              link: {
+                type: 'object',
+                nullable: true,
+                description:
+                  "How a device calls this computer on the church network, and its certificate's fingerprint, which the QR code carries (GET /api/direct-link)",
+              },
             },
           },
         },

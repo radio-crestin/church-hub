@@ -73,6 +73,8 @@ export function createTunnelSession(
   const { origin } = target
   /** Requests under way, to stop when the phone cancels or goes. */
   const requests = new Map<number, AbortController>()
+  /** Uploads arriving in parts. */
+  const uploads = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocket>()
   const send = (message: ComputerMessage) => sendFramed(sendText, message)
 
@@ -125,6 +127,17 @@ export function createTunnelSession(
     }
   }
 
+  /** The request's body: whole, or as its parts arrive. */
+  const bodyOf = (message: Extract<PhoneMessage, { type: 'http' }>) => {
+    if (!message.bodyFollows) {
+      return message.body ? fromBase64(message.body) : undefined
+    }
+    return new ReadableStream<Uint8Array>({
+      start: (controller) => void uploads.set(message.id, controller),
+      cancel: () => void uploads.delete(message.id),
+    })
+  }
+
   const forwardHttp = async (
     message: Extract<PhoneMessage, { type: 'http' }>,
     abort: AbortController,
@@ -141,7 +154,7 @@ export function createTunnelSession(
     const response = await target.fetch(url, {
       method: message.method,
       headers,
-      body: message.body ? fromBase64(message.body) : undefined,
+      body: bodyOf(message),
       redirect: 'manual',
       signal: abort.signal,
     })
@@ -149,7 +162,8 @@ export function createTunnelSession(
     response.headers.forEach((value, name) =>
       responseHeaders.push([name, value]),
     )
-    const length = Number(response.headers.get('Content-Length'))
+    // Unknown (NaN): it may never end (a page's live events), so in parts too.
+    const length = Number(response.headers.get('Content-Length') ?? Number.NaN)
     if (message.stream && response.body && !(length <= STREAM_FROM_BYTES)) {
       await sendInParts(message.id, response, responseHeaders, abort)
     } else if (!message.stream && length > TUNNEL_MAX_BODY_BYTES) {
@@ -182,6 +196,7 @@ export function createTunnelSession(
       logger.warn('Tunneled request failed', { error: String(error) })
       send({ type: 'http', id: message.id, status: 502, headers: [], body: '' })
     } finally {
+      uploads.delete(message.id)
       requests.delete(message.id)
     }
   }
@@ -213,13 +228,25 @@ export function createTunnelSession(
     }
   }
 
+  let saidHello = false
   const receive = createUnframer((raw) => {
+    if (!saidHello) send({ type: 'hello', takesBodyParts: true })
+    saidHello = true
     const message = raw as PhoneMessage
     switch (message.type) {
       case 'http':
         void answerHttp(message)
         break
+      case 'http-body':
+        uploads.get(message.id)?.enqueue(fromBase64(message.data))
+        break
+      case 'http-body-end':
+        uploads.get(message.id)?.close()
+        uploads.delete(message.id)
+        break
       case 'http-cancel':
+        uploads.get(message.id)?.error(new Error('The upload was stopped'))
+        uploads.delete(message.id)
         requests.get(message.id)?.abort()
         break
       case 'ws-open':

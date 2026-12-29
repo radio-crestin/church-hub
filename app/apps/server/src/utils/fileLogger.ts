@@ -3,6 +3,7 @@ import { appendFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { shouldLog } from './logger'
+import { maskSignIns } from './maskSignIns'
 import { getLogsDir } from './paths'
 import { pruneOldLogs } from './pruneOldLogs'
 
@@ -44,7 +45,8 @@ function formatLogMessage(
 ): string {
   const timestamp = new Date().toISOString()
   const dataStr = data ? ` ${JSON.stringify(data)}` : ''
-  return `[${timestamp}] [${level.toUpperCase()}] [${category}] ${message}${dataStr}\n`
+  const line = `[${timestamp}] [${level.toUpperCase()}] [${category}] ${message}${dataStr}\n`
+  return maskSignIns(line)
 }
 
 /** The lines waiting for the log file: whoever takes them writes them. */

@@ -37,6 +37,7 @@ import {
   terminalRegistry,
   upsertTerminalSettings,
 } from '../service/mixing/terminals'
+import { needsNewCode } from '../service/mixing/terminals/access/refuse'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -108,16 +109,21 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   )
 }
 
+const terminalCaller = (
+  req: Request,
+  context: RequestContext | null,
+): TerminalCaller => ({
+  ...callerOf(req, context, false),
+  local: isLocalhost(req),
+})
+
 async function answer(
   req: Request,
   url: URL,
   context: RequestContext | null,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
-  const caller: TerminalCaller = {
-    ...callerOf(req, context, false),
-    local: isLocalhost(req),
-  }
+  const caller = terminalCaller(req, context)
   switch (route) {
     case 'GET /api/mixing/terminals':
       return Response.json({
@@ -253,6 +259,11 @@ export async function handleMixingTerminalRoutes(
       })
     }
     const message = error instanceof Error ? error.message : String(error)
-    return handleCors(req, Response.json({ error: message }, { status }))
+    // Said by the app in the person's language.
+    const code =
+      status === 403 && needsNewCode(terminalCaller(req, context))
+        ? 'new_code_needed'
+        : undefined
+    return handleCors(req, Response.json({ error: message, code }, { status }))
   }
 }

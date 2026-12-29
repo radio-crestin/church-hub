@@ -29,6 +29,8 @@ interface PermissionsContextType {
   userName: string | null
   /** The signed-in user's own linked Google email, or null. */
   userEmail: string | null
+  /** This device's sign-in manages no people or codes (CurrentUser). */
+  needsNewCode: boolean
   refresh: () => Promise<void>
 }
 
@@ -115,6 +117,7 @@ export function PermissionsProvider({
     userId: currentUser?.id ?? null,
     userName: currentUser?.name ?? null,
     userEmail: currentUser?.email ?? null,
+    needsNewCode: currentUser?.needsNewCode ?? false,
     refresh: loadPermissions,
   }
 

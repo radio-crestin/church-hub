@@ -7,12 +7,12 @@ import type { AuthResult } from '../middleware/types'
 
 /**
  * The only API routes whose sign-in may come in their address: a Listen
- * listener's socket, and a web page's input and live picture. A browser can't
- * set headers on a WebSocket or an <img>, and there is no cookie over the
- * internet (the tunnel) or in the desktop app on macOS.
+ * listener's socket, a shared screen's, and a web page's input and live
+ * picture. A browser can't set headers on a WebSocket or an <img>, and there
+ * is no cookie inside the encrypted link or in the desktop app on macOS.
  */
 const ROUTES =
-  /^\/api\/(mixing\/monitor\/stream|web-pages\/[0-9a-f-]{36}\/(input|stream|stream\.mjpg))$/
+  /^\/api\/(mixing\/monitor\/stream|screen-share\/stream|web-pages\/[0-9a-f-]{36}\/(input|stream|stream\.mjpg))$/
 
 export const mayCarryToken = (req: Request, url: URL) =>
   req.method === 'GET' && ROUTES.test(url.pathname)

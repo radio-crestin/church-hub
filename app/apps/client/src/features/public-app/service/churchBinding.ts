@@ -1,5 +1,6 @@
 import type { DeviceAccount } from '~/features/browser-server'
 import { forgetCloudChat } from '~/features/chat-cloud/service/forgetCloudChat'
+import type { DirectLink } from '~/features/direct-link/types'
 import { clearStoredUserToken } from '~/service/api-url/userToken'
 import {
   CHURCH_BINDINGS_KEY,
@@ -23,6 +24,11 @@ export interface ChurchBinding {
   pcSignalId: string | null
   /** The signaling relay of that room, where WebRTC is set up (T-174). */
   relayUrl: string
+  /**
+   * How to call that computer on its own network, and its certificate, once
+   * it said so: no other computer is taken for it (features/direct-link).
+   */
+  link?: DirectLink
   /** The church's name, as its owner set it (or as it was opened by). */
   churchName?: string
   /** Its page's address (`/<slug>`), the app's too (`/<slug>/…`); none until named. */
@@ -45,6 +51,12 @@ export interface ChurchBinding {
    * (joining): the one start right after needn't ask again (takeFreshBinding).
    */
   verifiedAt?: number
+}
+
+/** Notes how the church's computer is called on its own network now. */
+export function noteDirectLink(churchId: string, link: DirectLink): void {
+  const kept = listChurchBindings().find((one) => one.churchId === churchId)
+  if (kept) saveChurchBinding({ ...kept, link })
 }
 
 /** How long a join's answer stands for the start that follows it. */

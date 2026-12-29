@@ -16,6 +16,7 @@ import {
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 
 /**
  * Messages: a singer of the worship team writes to the control room; the
@@ -50,9 +51,7 @@ async function signIn(
     viewport,
   })
   const page = await context.newPage()
-  await page.goto(`${lanBaseUrl()}/api/auth/user/${encodeURIComponent(token)}`)
-  await page.getByRole('button', { name: /Sign in|Conectează/ }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith('/api/'))
+  await signInFromLan(page, token)
   return page
 }
 

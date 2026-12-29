@@ -1,6 +1,8 @@
 import { getApiUrl } from '~/config'
+import { isOpenPage } from '~/features/direct-link'
 import { setLoadingError } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
+import { setStoredUserToken } from '~/service/api-url'
 import { parseDirectScreenLinkToken } from './screenLinkUrl'
 
 /** How often a direct link's device checks its link still stands. */
@@ -43,6 +45,8 @@ export async function signInWithScreenLink(): Promise<boolean> {
     )
     return false
   }
+  // No cookie through the direct link: the page sends the link's own token.
+  if (isOpenPage()) setStoredUserToken(token)
   watchScreenLink(api)
   return true
 }

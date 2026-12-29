@@ -15,6 +15,7 @@ import {
   MEDIA_API,
   uploadMedia,
 } from './helpers/background-media'
+import { answerInLink, answerNoMoreInLink, watchLink } from './helpers/in-link'
 import { lanBaseUrl } from './helpers/lan-address'
 import { largePhoto, largeVideo } from './helpers/large-media'
 import { ANDROID_UA, openPhoneApp } from './helpers/paired-phone'
@@ -258,17 +259,13 @@ test.describe('The gallery on a phone', () => {
       browser,
       request,
     }) => {
-      test.setTimeout(60_000)
+      test.setTimeout(240_000)
       const { phone, app } = await openGalleryOnPhone(browser, request, {
         computer: lanBaseUrl(),
         userAgent,
       })
       const errors: string[] = []
       app.on('pageerror', (error) => errors.push(String(error)))
-      let parts = 0
-      app.on('request', (sent) => {
-        if (sent.url().endsWith(`/${video.id}`) && sent.headers().range) parts++
-      })
       // Thumbnails are drawn once in view.
       await card(app, video.id).scrollIntoViewIfNeeded()
       await expect(
@@ -276,13 +273,13 @@ test.describe('The gallery on a phone', () => {
       ).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
       await card(app, video.id).getByRole('button').first().click()
       const preview = app.getByTestId('gallery-preview-modal')
-      await expectPlaying(preview.locator('video'), 30_000)
+      // All of it comes through the encrypted link: some 12 s on a calm
+      // machine, a minute on a full one.
+      await expectPlaying(preview.locator('video'), 180_000)
       // Whole and in order, however it was read.
       expect(await playedSha256(preview.locator('video'))).toBe(
         createHash('sha256').update(largeVideo(LARGE_VIDEO_MIB)).digest('hex'),
       )
-      // Tauri gives an Android page one small piece at a time.
-      expect(parts > 1).toBe(name === 'Android')
       const show = preview.getByTestId('gallery-preview-present')
       await show.click()
       await expect(show).toHaveText(label('gallery', 'preview.onScreen'))
@@ -304,6 +301,7 @@ test.describe('The gallery on a phone', () => {
     const { phone, app } = await openGalleryOnPhone(browser, request, {
       computer: lanBaseUrl(),
     })
+    await watchLink(app)
     const gone = await uploadMedia(
       request,
       largeVideo(1),
@@ -335,14 +333,13 @@ test.describe('The gallery on a phone', () => {
     await app.getByTestId('gallery-preview-close').click()
 
     const show = card(app, gone.id).getByTestId('gallery-item-present')
-    await app.route('**/api/presentation/temporary-video', (route) =>
-      route.abort(),
-    )
+    const present = '/api/presentation/temporary-video'
+    await answerInLink(app, present, {}, 503)
     await show.click()
     await expect(
       app.getByText(label('presentation', 'screensProblem.offline')),
     ).toBeVisible()
-    await app.unroute('**/api/presentation/temporary-video')
+    await answerNoMoreInLink(app, present)
     const offline = app.getByText(
       label('presentation', 'screensProblem.offline'),
     )
@@ -351,10 +348,11 @@ test.describe('The gallery on a phone', () => {
 
     // The bottom bar's buttons say why as well.
     await card(app, video.id).getByTestId('gallery-item-present').click()
-    await app.route('**/api/presentation/clear', (route) => route.abort())
+    const clear = '/api/presentation/clear'
+    await answerInLink(app, clear, {}, 503)
     await app.getByTestId('mobile-live-strip-hide').click()
     await expect(offline).toBeVisible()
-    await app.unroute('**/api/presentation/clear')
+    await answerNoMoreInLink(app, clear)
 
     await request.delete(`${MEDIA_API}/${gone.id}`)
     await show.click()

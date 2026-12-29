@@ -8,6 +8,9 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
+import { createUser, loginToken } from './helpers/mixing-user'
+import { openTraffic } from './helpers/open-traffic'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -80,6 +83,20 @@ async function slowConnection(page: Page) {
   })
 }
 
+/** The same on a page behind the encrypted link, whose requests page.route never sees; from its next load on. */
+async function slowLink(page: Page) {
+  await page.addInitScript((ms) => {
+    const { prototype } = RTCDataChannel
+    const send = prototype.send as (this: RTCDataChannel, data: string) => void
+    prototype.send = function (this: RTCDataChannel, data: unknown) {
+      const text = String(data)
+      const isMixing = text.includes('"/api/mixing/')
+      if (isMixing) setTimeout(() => send.call(this, text), ms)
+      else send.call(this, text)
+    }
+  }, SLOW_MS)
+}
+
 /** Holds the page's writes of the mix until the returned function answers them. */
 async function holdWrites(
   page: Page,
@@ -146,6 +163,43 @@ test.describe('Mixing: Undo pressed right after a change', () => {
       await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
     })
   }
+
+  test('on another device, over the encrypted link, a slow one too, it takes back that change, never the one before', async ({
+    browser,
+    request,
+    baseURL,
+  }) => {
+    const userId = await createUser(request, ['mixing.view', 'mixing.control'])
+    const token = await loginToken(baseURL as string, userId)
+    const device = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    await device.addCookies([
+      { name: 'user_auth', value: token, domain: LAN_HOST, path: '/' },
+    ])
+    const page = await device.newPage()
+    await setAppLanguage(page, 'en')
+    const crossed = openTraffic(page)
+    try {
+      await slowLink(page)
+      await page.goto(`${lanBaseUrl()}/mixing?view=mixer`)
+      await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
+      await mute(page, LEAD_VOX).click()
+      await undo(page).click()
+      await expect
+        .poll(async () => {
+          const [last, made] = await log(request)
+          return [last?.source, made?.change.target.number, made?.undoneBy]
+        })
+        .toEqual(['undo', LEAD_VOX, expect.any(Number)])
+      expect(await isOn(request, LEAD_VOX)).toBe(true)
+      expect(await isOn(request, KICK)).toBe(false)
+      expect(crossed).toEqual([])
+    } finally {
+      await device.close()
+      await request.delete(`/api/users/${userId}`)
+    }
+  })
 
   for (const how of ['button', 'keys'] as const) {
     test(`right after the mouse wheel moved a fader it puts it back for good (${how})`, async ({

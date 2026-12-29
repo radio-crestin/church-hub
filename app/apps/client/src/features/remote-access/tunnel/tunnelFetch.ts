@@ -3,6 +3,9 @@ import type { Tunnel } from './createTunnel'
 /** Statuses whose Response has no body. */
 const NULL_BODY = new Set([101, 103, 204, 205, 304])
 
+/** An upload up to this size goes whole: parts would only add messages. */
+const WHOLE_UP_TO_BYTES = 256 * 1024
+
 const toBase64 = (buffer: ArrayBuffer) => {
   let binary = ''
   const bytes = new Uint8Array(buffer)
@@ -30,14 +33,19 @@ export async function tunnelFetch(
     headers.push(['X-User-Auth', token])
   }
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+  const upload = hasBody ? await request.blob() : null
+  const inParts =
+    upload !== null && upload.size > WHOLE_UP_TO_BYTES && tunnel.takesUploads()
   const response = await tunnel.request(
     {
       method: request.method,
       path: url.pathname + url.search,
       headers,
-      body: hasBody ? toBase64(await request.arrayBuffer()) : undefined,
+      body:
+        upload && !inParts ? toBase64(await upload.arrayBuffer()) : undefined,
     },
     request.signal,
+    inParts ? upload.stream() : undefined,
   )
   const body = NULL_BODY.has(response.status)
     ? null

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 
 /**
  * "Share" (RO "Invită") is in the chat too, beside the Control Room's: it
@@ -76,11 +77,7 @@ test('the chat’s Share opens on access with the Worship team picked; only the 
     })
     try {
       const phonePage = await phone.newPage()
-      await phonePage.goto(
-        `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(team.token)}`,
-      )
-      await phonePage.getByRole('button', { name: /Sign in/ }).click()
-      await phonePage.waitForURL(/\/$/)
+      await signInFromLan(phonePage, team.token)
       await phonePage.goto(`${lanBaseUrl()}/chat`)
       await expect(phonePage.getByTestId('chat-page')).toBeVisible()
       await expect(phonePage.getByTestId('chat-invite')).toHaveCount(0)

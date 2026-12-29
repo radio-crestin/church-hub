@@ -2652,6 +2652,7 @@
       "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
       "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
       "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}.",
+      "newCodeNeeded": "Dispozitivul s-a conectat cu un cod mai vechi, cu parolă sau de la adresa din Wi-Fi-ul bisericii. Ca să faci asta aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane.",
       "pluginFile": "„{{name}}” nu e un plugin: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
       "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plugin.",
       "pluginZipEmpty": "„{{name}}” nu conține niciun plugin .vst3 sau .clap.",
@@ -2827,9 +2828,10 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Oprit până îl pornește cineva aici. Apoi telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Pornește-l doar dacă ai încredere în toți cei din rețeaua bisericii.",
+      "hint": "Telefoanele și alte calculatoare care au deschis Church Hub cu un cod nou pot urmări terminalele din Mixer › Agenți, printr-o conexiune criptată, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI.",
+      "needsNewCode": "Dispozitivul s-a conectat cu un cod mai vechi, cu parolă sau de la adresa din Wi-Fi-ul bisericii. Ca să deschizi terminale aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}. {{zoom}} schimbă mărimea textului.",

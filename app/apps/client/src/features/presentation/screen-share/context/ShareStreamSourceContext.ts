@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react'
 
+import { goesThroughTunnel } from '~/features/remote-access/tunnel/installTunnel'
 import { webPageStreamSource } from '../../web-page/utils/webPageStreamSource'
 import {
   screenShareSocketUrl,
   screenShareStreamUrl,
 } from '../service/screenShareApi'
+import { inBandQuery } from '../utils/inBandQuery'
 import {
   type OpenShareStream,
   openShareSocket,
@@ -28,11 +30,18 @@ export interface ShareStreamSource {
 /** The church's own screens: the server's websocket. */
 const serverSource: ShareStreamSource = {
   open: (session, attempt) => {
-    const url = screenShareSocketUrl(session)
-    return url ? openShareSocket(`${url}&attempt=${attempt}`) : null
+    const url = screenShareSocketUrl({
+      session: String(session),
+      attempt: String(attempt),
+      ...inBandQuery(),
+    })
+    return url ? openShareSocket(url) : null
   },
   mjpegUrl: screenShareStreamUrl,
-  jpegInBand: false,
+  // An <img> of the MJPEG stream would go outside the encrypted link.
+  get jpegInBand() {
+    return goesThroughTunnel()
+  },
   ofWebPage: webPageStreamSource,
 }
 

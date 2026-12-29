@@ -59,7 +59,18 @@ async function whoIs(baseURL: string, token: string) {
 }
 
 const tokenOf = (link: AccessLink) =>
-  decodeURIComponent(new URL(link.url).pathname.split('/').pop() ?? '')
+  new URLSearchParams(new URL(link.url).hash.slice(1)).get('t') ?? ''
+
+/** The sign-in a device gets when its person opens the link and says yes. */
+async function openLink(baseURL: string, link: AccessLink) {
+  const opened = await rawRequest(baseURL, '/api/auth/link-sign-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: tokenOf(link), confirmed: true }),
+  })
+  const { data } = JSON.parse(opened.body) as { data?: { token: string } }
+  return { status: opened.status, token: data?.token ?? '' }
+}
 
 test.describe('Access links on the church network', () => {
   test('an access link signs in as its user until deleted; unknown users, bad bodies and cloud links off the cloud are refused; only who manages the users makes, lists and deletes them', async ({
@@ -80,7 +91,7 @@ test.describe('Access links on the church network', () => {
           name: 'Phone',
           lastSeenAt: null,
         })
-        expect(phone.url).toMatch(/^http:\/\/[^/]+\/api\/auth\/user\/acc_/)
+        expect(phone.url).toMatch(/^http:\/\/[^/]+\/open-link#t=acc_/)
         expect(tokenOf(phone)).not.toBe(tokenOf(laptop))
 
         // Listed newest first, the address built afresh, the token in it.
@@ -89,25 +100,21 @@ test.describe('Access links on the church network', () => {
         expect(ours.map((link) => link.id)).toEqual([laptop.id, phone.id])
         expect(ours[1]?.url).toBe(phone.url)
 
-        // Opened by the user: signed in, the cookie carrying the link's token.
-        const opened = await rawRequest(base, new URL(phone.url).pathname, {
-          headers: { 'Sec-Fetch-Site': 'none', 'Sec-Fetch-Mode': 'navigate' },
-        })
-        expect(opened.status).toBe(302)
-        expect([opened.headers['set-cookie']].flat().join('\n')).toContain(
-          `user_auth=${tokenOf(phone)}`,
-        )
+        // Opened by the user: signed in, with a sign-in of the device's own.
+        const device = await openLink(base, phone)
+        expect(device.status).toBe(200)
+        expect(await whoIs(base, device.token)).toBe(name)
         expect(await whoIs(base, tokenOf(phone))).toBe(name)
         expect(await whoIs(base, tokenOf(laptop))).toBe(name)
 
-        // Deleting one signs out only it; the other and the user's token stay.
+        // Deleting one signs out only its device; the other and the user's token stay.
         const deleted = await request.delete(`/api/access-links/${phone.id}`)
         expect((await deleted.json()).data).toEqual({ deleted: true })
         expect(await whoIs(base, tokenOf(phone))).toBeUndefined()
+        expect(await whoIs(base, device.token)).toBeUndefined()
         expect(await whoIs(base, tokenOf(laptop))).toBe(name)
         expect(await whoIs(base, user.token)).toBe(name)
-        const gone = await rawRequest(base, new URL(phone.url).pathname)
-        expect(gone.status).toBe(401)
+        expect((await openLink(base, phone)).status).toBe(401)
         expect(
           (await listLinks(request)).some((link) => link.id === phone.id),
         ).toBe(false)

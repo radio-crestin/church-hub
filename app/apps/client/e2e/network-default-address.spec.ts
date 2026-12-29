@@ -13,6 +13,7 @@ import {
   SELF_ASSIGNED,
   WIREGUARD,
 } from './helpers/network-adapters'
+import { setRemoteAccess } from './helpers/set-remote-access'
 
 /**
  * The address other devices are given for this computer (CH-352). With a VPN
@@ -187,13 +188,27 @@ test.describe('The address other devices get for this computer', () => {
     const leadsTo = (host: string) =>
       expect(code).toHaveAttribute(
         'data-url',
-        new RegExp(`^http://${host}:${server.port}/api/auth/user/`),
+        new RegExp(`^http://${host}:${server.port}/open-link#t=cod_`),
       )
     const choice = ({ name, address }: Adapter) => `${name} - ${address}`
 
-    await test.step('the VPN listed first: the code is still the church network’s', async () => {
+    await test.step('the VPN listed first: a phone tries the church network’s address first', async () => {
       connect(WIREGUARD, CHURCH_ETHERNET)
+      await setRemoteAccess(api, true)
       await page.goto('/settings/phones')
+      const ways = async () =>
+        new URLSearchParams(
+          new URL((await code.getAttribute('data-url')) ?? '').hash.slice(1),
+        ).get('at')
+      await expect(code).toBeVisible()
+      expect(await ways()).toBe(
+        `${CHURCH_ETHERNET.address},${WIREGUARD.address}:${server.port}`,
+      )
+    })
+
+    await test.step('with access from anywhere off, the code is the church network’s own', async () => {
+      await setRemoteAccess(api, false)
+      await page.reload()
       await leadsTo(CHURCH_ETHERNET.address)
     })
 
@@ -209,10 +224,11 @@ test.describe('The address other devices get for this computer', () => {
       await leadsTo(WIREGUARD.address)
     })
 
-    await test.step('no network: a code still shows, for this computer', async () => {
+    await test.step('no network: no code that leads nowhere', async () => {
       connect()
       await page.reload()
-      await leadsTo('localhost')
+      await expect(page.getByTestId('pairing-code-kind')).toBeVisible()
+      await expect(code).toHaveCount(0)
       await expect(page.getByText('Network connection')).toHaveCount(0)
     })
     await context.close()

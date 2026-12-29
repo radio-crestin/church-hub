@@ -44,9 +44,7 @@ export function openWebPageSocket(ws: Socket, socket: WebPageSocket) {
   )
   if (socket.role === 'viewer') {
     stream.openViewer(streamSinkOf(ws), {
-      remote: false,
-      h264: true,
-      jpegInBand: false,
+      ...ws.data.inBand,
       guest: socket.guest,
     })
   }
