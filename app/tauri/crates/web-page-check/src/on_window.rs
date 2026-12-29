@@ -3,7 +3,7 @@
 
 use gtk::prelude::*;
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::WebviewWindow;
 
 type Colour = [u8; 3];
@@ -33,6 +33,25 @@ const fn is_green([red, green, blue]: Colour) -> bool {
 }
 const fn is_blue([red, green, blue]: Colour) -> bool {
     blue > 120 && red < 60 && green < 90
+}
+
+/// Shows a hidden window: for a second, as it opens, the page is never seen there.
+pub fn opens_without_the_page(window: &WebviewWindow) -> Result<(), String> {
+    window.show().map_err(|e| e.to_string())?;
+    let shown = Instant::now();
+    while shown.elapsed() < Duration::from_secs(1) {
+        let green = look_at(window)?
+            .iter()
+            .filter(|row| is_green(**row))
+            .count();
+        if green > 0 {
+            let after = shown.elapsed().as_millis();
+            return Err(format!(
+                "the page is seen in a window that opens (in {green} rows, {after} ms after it is shown)"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Until the page is seen in its window, or (`page_seen` false) nothing but the

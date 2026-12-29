@@ -7,10 +7,11 @@ const TRIES = 3
 
 /**
  * Every strip's values as the console has them now. A read during which the
- * network dropped is made again: a change made on the console may have got
- * lost with it. Its changes are heard before each read begins, so none made
- * from then on is missed. `wasGone`: the console was away before. Throws
- * when it stops answering, or the network drops in each read.
+ * network dropped, or the console ended the connection its changes come
+ * over, is made again: a change may have got lost. They are heard before
+ * each read begins, so none made from then on is missed. `wasGone`: the
+ * console was away before. Throws when it stops answering, or that happens
+ * in each read.
  */
 export async function readWholeMix(
   session: ConsoleSession,
@@ -26,5 +27,5 @@ export async function readWholeMix(
     })
     if (isWhole) return values
   }
-  throw new Error(`The network dropped in each of ${TRIES} reads`)
+  throw new Error(`The connection dropped in each of ${TRIES} reads`)
 }

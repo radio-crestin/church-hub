@@ -1,4 +1,4 @@
-import { WingDriver } from '@church-hub/mixer-osc'
+import { OscClient, WingDriver } from '@church-hub/mixer-osc'
 import {
   startWingEmulator,
   type WingEmulator,
@@ -305,6 +305,54 @@ test.describe('The driver and a simulated WING', () => {
         '/ch/03/eq/3/g': 6,
         '/ch/03/dyn/ratio': '3.0',
       })
+  })
+
+  test('its connection let in and ended late, each time: changes are missed once, until they come over OSC', async () => {
+    ;({ wing, driver, changes } = await connected({
+      locked: true,
+      refusesAfter: 60_000,
+    }))
+    let missed = 0
+    driver.startMonitoring(
+      ({ address, value }) => changes.set(address, value),
+      () => missed++,
+    )
+    // Its parameters' numbers are said: nothing more is asked. Only then would the subscription be let go.
+    let asked = -1
+    await expect
+      .poll(
+        () => wing.asked.length === asked || void (asked = wing.asked.length),
+        {
+          intervals: [300],
+          timeout: 30_000,
+        },
+      )
+      .toBe(true)
+    wing.dropConnections()
+    await expect.poll(() => missed).toBe(1)
+    await expect.poll(() => wing.hasSubscriber).toBe(true)
+    await expect.poll(() => wing.accepted).toBe(2)
+    wing.dropConnections()
+    await expect.poll(() => wing.accepted).toBe(3)
+    wing.move('ch/3/fdr', -4)
+    await expect.poll(() => changes.get('/ch/03/mix/fader')).toBe(-4)
+    expect(missed).toBe(1)
+  })
+
+  test('a strip asked for its contents and its controls at once: each answer goes to its own question, whichever comes first', async () => {
+    ;({ wing, driver, changes } = await connected())
+    const osc = new OscClient(wing.ip, wing.port)
+    await osc.bind()
+    try {
+      const contents = osc.request('/ch/13', 5000, '*')
+      const controls = osc.request('/ch/13', 5000, Buffer.from([0xdd]))
+      // Its contents go out only once its controls were said.
+      wing.onRead = async () => void (await controls)
+      expect((await contents).args[0]).toContain('fdr=')
+      expect(Buffer.isBuffer((await controls).args[0])).toBe(true)
+    } finally {
+      osc.close()
+    }
   })
 
   test("an effect's controls are the ones the WING says it has", async () => {
