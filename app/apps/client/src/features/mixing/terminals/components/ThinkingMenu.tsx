@@ -52,7 +52,6 @@ export function ThinkingMenu({ terminal, agent }: ThinkingMenuProps) {
           id: value,
           label,
           description,
-          icon: null,
           active: value === shown,
           testId: `mixing-thinking-${value}`,
           onSelect: () => {
@@ -63,7 +62,13 @@ export function ThinkingMenu({ terminal, agent }: ThinkingMenuProps) {
           },
         }))}
       >
-        <Brain size={14} strokeWidth={1.75} aria-hidden />
+        <Brain
+          size={14}
+          strokeWidth={1.75}
+          aria-hidden
+          // Alone on a phone: as wide as a finger.
+          className="shrink-0 max-md:mx-1.75"
+        />
         <span className="text-xs font-medium max-md:sr-only">
           {nameOf(shown)}
         </span>

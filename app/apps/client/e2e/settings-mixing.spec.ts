@@ -406,7 +406,8 @@ test.describe('Settings › Mixing', () => {
         await expect(allow).toHaveAttribute('aria-checked', String(on))
       }
     } finally {
-      await save(false)
+      // On, as it starts.
+      await save(true)
     }
   })
 })
