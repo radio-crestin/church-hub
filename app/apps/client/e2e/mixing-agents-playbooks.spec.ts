@@ -119,7 +119,7 @@ test.describe('Mixing: playbooks', () => {
       'Asked about a scene',
     )
 
-    // Beside the desk, the agent pane shows the playbook running now, after the Sunday's.
+    // On Mixer's Agents tab, the playbook running now, after the Sunday's.
     const desk = await page.context().newPage()
     await setAppLanguage(desk, 'en')
     await desk.goto('/mixing?view=mixer')

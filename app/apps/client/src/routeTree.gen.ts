@@ -95,6 +95,7 @@ import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings
 import { Route as SettingsLivestreamSourceRouteImport } from './routes/settings/livestream/source'
 import { Route as SettingsLivestreamObsRouteImport } from './routes/settings/livestream/obs'
 import { Route as SettingsLivestreamHlsRouteImport } from './routes/settings/livestream/hls'
+import { Route as SettingsLivestreamCamerasRouteImport } from './routes/settings/livestream/cameras'
 import { Route as SettingsDeveloperDebuggingRouteImport } from './routes/settings/developer/debugging'
 import { Route as SettingsDeveloperDatabaseRouteImport } from './routes/settings/developer/database'
 import { Route as SettingsDeveloperApiRouteImport } from './routes/settings/developer/api'
@@ -543,6 +544,12 @@ const SettingsLivestreamHlsRoute = SettingsLivestreamHlsRouteImport.update({
   path: '/hls',
   getParentRoute: () => SettingsLivestreamRouteRoute,
 } as any)
+const SettingsLivestreamCamerasRoute =
+  SettingsLivestreamCamerasRouteImport.update({
+    id: '/cameras',
+    path: '/cameras',
+    getParentRoute: () => SettingsLivestreamRouteRoute,
+  } as any)
 const SettingsDeveloperDebuggingRoute =
   SettingsDeveloperDebuggingRouteImport.update({
     id: '/debugging',
@@ -676,6 +683,7 @@ export interface FileRoutesByFullPath {
   '/settings/developer/api': typeof SettingsDeveloperApiRoute
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
+  '/settings/livestream/cameras': typeof SettingsLivestreamCamerasRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
@@ -769,6 +777,7 @@ export interface FileRoutesByTo {
   '/settings/developer/api': typeof SettingsDeveloperApiRoute
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
+  '/settings/livestream/cameras': typeof SettingsLivestreamCamerasRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
@@ -870,6 +879,7 @@ export interface FileRoutesById {
   '/settings/developer/api': typeof SettingsDeveloperApiRoute
   '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
   '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
+  '/settings/livestream/cameras': typeof SettingsLivestreamCamerasRoute
   '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
   '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
@@ -972,6 +982,7 @@ export interface FileRouteTypes {
     | '/settings/developer/api'
     | '/settings/developer/database'
     | '/settings/developer/debugging'
+    | '/settings/livestream/cameras'
     | '/settings/livestream/hls'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
@@ -1065,6 +1076,7 @@ export interface FileRouteTypes {
     | '/settings/developer/api'
     | '/settings/developer/database'
     | '/settings/developer/debugging'
+    | '/settings/livestream/cameras'
     | '/settings/livestream/hls'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
@@ -1165,6 +1177,7 @@ export interface FileRouteTypes {
     | '/settings/developer/api'
     | '/settings/developer/database'
     | '/settings/developer/debugging'
+    | '/settings/livestream/cameras'
     | '/settings/livestream/hls'
     | '/settings/livestream/obs'
     | '/settings/livestream/source'
@@ -1842,6 +1855,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLivestreamHlsRouteImport
       parentRoute: typeof SettingsLivestreamRouteRoute
     }
+    '/settings/livestream/cameras': {
+      id: '/settings/livestream/cameras'
+      path: '/cameras'
+      fullPath: '/settings/livestream/cameras'
+      preLoaderRoute: typeof SettingsLivestreamCamerasRouteImport
+      parentRoute: typeof SettingsLivestreamRouteRoute
+    }
     '/settings/developer/debugging': {
       id: '/settings/developer/debugging'
       path: '/debugging'
@@ -1967,6 +1987,7 @@ const SettingsDeveloperRouteRouteWithChildren =
   )
 
 interface SettingsLivestreamRouteRouteChildren {
+  SettingsLivestreamCamerasRoute: typeof SettingsLivestreamCamerasRoute
   SettingsLivestreamHlsRoute: typeof SettingsLivestreamHlsRoute
   SettingsLivestreamObsRoute: typeof SettingsLivestreamObsRoute
   SettingsLivestreamSourceRoute: typeof SettingsLivestreamSourceRoute
@@ -1978,6 +1999,7 @@ interface SettingsLivestreamRouteRouteChildren {
 
 const SettingsLivestreamRouteRouteChildren: SettingsLivestreamRouteRouteChildren =
   {
+    SettingsLivestreamCamerasRoute: SettingsLivestreamCamerasRoute,
     SettingsLivestreamHlsRoute: SettingsLivestreamHlsRoute,
     SettingsLivestreamObsRoute: SettingsLivestreamObsRoute,
     SettingsLivestreamSourceRoute: SettingsLivestreamSourceRoute,

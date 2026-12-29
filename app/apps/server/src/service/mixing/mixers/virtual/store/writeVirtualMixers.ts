@@ -3,7 +3,7 @@ import { upsertSetting } from '../../../../settings'
 import { emitMixingEvent } from '../../../mixingEvents'
 import type { VirtualMixers } from '../types'
 
-/** Saves the list of virtual mixers and which one plays, and tells the Mixing pages. */
+/** Saves the list of virtual mixers and which one plays, and tells the Mixer page. */
 export function writeVirtualMixers(next: VirtualMixers): void {
   const result = upsertSetting('app_settings', {
     key: VIRTUAL_MIXERS_KEY,

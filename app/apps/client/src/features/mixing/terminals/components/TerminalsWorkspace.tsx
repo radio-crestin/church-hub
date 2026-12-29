@@ -19,6 +19,7 @@ import { useNewTerminal } from '../hooks/useNewTerminal'
 import { useOpenFirst } from '../hooks/useOpenFirst'
 import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useShowAgentOf } from '../hooks/useShowAgentOf'
+import { useStartableAgents } from '../hooks/useStartableAgents'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { usePutOnScreen } from '../hooks/useTerminalOnScreen'
@@ -31,13 +32,16 @@ import type { TerminalAgent, TerminalInfo } from '../types'
  * to Mixing, for who may see them. Sessions keep running when this closes and
  * come back when it opens, here or on another screen; when none runs, one
  * opens by itself (useOpenFirst). Each is a tab in the row right above it,
- * where + asks which kind to start (CH-413). The workspace's right pane sits
- * beside it: Changes lists what the shown agent changed.
+ * where + asks which kind to start (CH-413). The same conversation shows large
+ * on Agents and beside the faders.
  */
 export function TerminalsWorkspace({
+  isInPane,
   onOpenChanges,
 }: {
-  /** Opens what the agent changed on the mixer (the pane on the right). */
+  /** Beside the faders, in a pane that frames it already. */
+  isInPane: boolean
+  /** Opens what the agent changed on the mixer (the Changes pane). */
   onOpenChanges: () => void
 }) {
   const { t } = useTranslation('mixing')
@@ -81,7 +85,11 @@ export function TerminalsWorkspace({
   }
   // Nobody asked for the one that opens by itself: on a phone, no keyboard
   // either. Another screen may have opened one since: then that one shows.
-  const opening = useOpenFirst((agent) => void start(agent, !touch, true))
+  const opening = useOpenFirst(
+    (agent) => void start(agent, !touch, true),
+    isInPane,
+  )
+  const { checked, preferred } = useStartableAgents()
   useShowAgentOf(current)
   usePutOnScreen(current?.id)
 
@@ -138,8 +146,12 @@ export function TerminalsWorkspace({
       )}
       <div
         data-testid="mixing-terminals-window"
-        // Its content adds no height of its own: on a phone the page would grow with the chat, and its end leave the screen.
-        className="flex min-h-88 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel [contain:size] lg:min-h-0"
+        // On its own page its content adds no height: on a phone the page would grow with the chat, and its end leave the screen.
+        className={`flex flex-1 flex-col overflow-hidden bg-panel ${
+          isInPane
+            ? 'min-h-0'
+            : 'min-h-88 rounded-xl border border-line [contain:size] lg:min-h-0'
+        }`}
       >
         {(current || canRun) && (
           <TerminalsRow
@@ -160,6 +172,7 @@ export function TerminalsWorkspace({
         {!current && list.isSuccess && (
           <NoTerminals
             opening={opening}
+            lacksAgent={isInPane && canRun && checked && !preferred}
             onNew={canRun ? () => setChoosing(true) : undefined}
           />
         )}

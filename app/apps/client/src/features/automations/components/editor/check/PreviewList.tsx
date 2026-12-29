@@ -33,13 +33,13 @@ export function PreviewList({ preview, asked, context }: PreviewListProps) {
                 <SettingLabel setting={change} context={context} />
               </span>
               <span className="tabular-nums text-fg-hint">
-                {settingValue(change.param, change.before, t)}
+                {settingValue(change, change.before, t)}
               </span>
               <span aria-hidden className="text-fg-hint">
                 →
               </span>
               <span className="min-w-16 text-right font-medium tabular-nums text-fg">
-                {settingValue(change.param, change.after, t)}
+                {settingValue(change, change.after, t)}
               </span>
             </li>
           ))}

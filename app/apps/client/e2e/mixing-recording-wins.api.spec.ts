@@ -101,7 +101,7 @@ async function endRecording(request: APIRequestContext, id: string) {
   await tool(request, 'recording_delete', { recordingId: id })
 }
 
-test.describe('Mixing: a recording always wins over Monitor audio (practice mixer, X32)', () => {
+test.describe('Mixing: a recording always wins over Listen (practice mixer, X32)', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)

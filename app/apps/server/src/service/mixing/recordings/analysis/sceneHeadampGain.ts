@@ -2,6 +2,7 @@ import {
   getSceneSchema,
   parseScene,
   scnTokenToHuman,
+  wingPreampOf,
   XAIR_INSRC_VALUES,
 } from '@church-hub/mixer-osc'
 
@@ -15,7 +16,7 @@ const XAIR_AUX: Record<string, number> = { L: 17, R: 18 }
 
 /**
  * The preamp a channel took in a recorded scene and its gain, by Church Hub's rule (channelHeadamp): an X Air
- * through its input socket (insrc), an X32 the local input of the same number (preamp 000 feeds channel 1).
+ * through its input socket (insrc), a WING through its source, an X32 the local input of the same number (preamp 000 feeds channel 1).
  */
 export function sceneHeadampGain(
   lines: string[],
@@ -38,6 +39,14 @@ export function sceneHeadampGain(
       (/^In(\d+)$/.test(String(socket))
         ? Number(String(socket).slice(2))
         : undefined)
+  } else if (family === 'wing') {
+    const ch = `/ch/${String(channel).padStart(2, '0')}/config`
+    const at = value(`${ch}/altsrc`) === 'ON' ? 'alt' : 'src'
+    input =
+      wingPreampOf(
+        String(value(`${ch}/${at}grp`)),
+        Number(value(`${ch}/${at}in`)),
+      ) ?? undefined
   } else if (channel >= 1 && channel <= 32) {
     input = channel - 1
   }

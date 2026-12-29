@@ -6,7 +6,7 @@ import { NEW_PLAYBOOK_TEMPLATE } from '../../playbooks'
 export const appNewPlaybookTemplateTool = defineTool({
   name: 'app_new_playbook_template',
   description:
-    "For Church Hub's Mixing page: the markdown a new playbook starts from in the editor.",
+    "For Church Hub's Mixer page: the markdown a new playbook starts from in the editor.",
   input: z.object({}),
   permission: 'mixing.view',
   readOnly: true,

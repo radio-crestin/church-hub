@@ -1,9 +1,9 @@
-import type { X32Driver } from '@church-hub/mixer-osc'
+import type { ConsoleDriver } from '@church-hub/mixer-osc'
 
 import { leaseMeters } from './meterLease'
 
 /** Keeps the strips' meters streaming for an agent's read, and waits for every bank of them: levels and reductions. */
-export const leaseLevels = (driver: X32Driver): Promise<void> =>
+export const leaseLevels = (driver: ConsoleDriver): Promise<void> =>
   leaseMeters(
     'levels',
     () =>

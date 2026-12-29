@@ -246,6 +246,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // What each mixer is and has, and the WING: every kind of mixer goes through these.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/mixing\/(family\/|console\/|routing\/(wing\/|readRouting|usbSend))/,
+    specs: /^mixing-(wing|families-unchanged)/,
+  },
   // How agents hear and measure the mixer: on the server and in the audio process.
   {
     files:
@@ -267,7 +273,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
-    specs: /^sidebar-|custom-page|whatsapp-opens/,
+    specs: /^sidebar-|^mixing-tabs\.|custom-page|whatsapp-opens/,
   },
   // The countdown before the service, in presentations that run by themselves.
   {

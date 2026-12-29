@@ -1,4 +1,4 @@
-# Monitor audio: a mix from the console, on a phone or a computer
+# Listen: a mix from the console, on a phone or a computer
 
 Church Hub streams a mix from the console (Main L/R or a bus) live to phones and computers on its network, so a
 musician can hear their in-ear mix in headphones, or someone at the back can hear what the stream gets. Open this when
@@ -19,24 +19,24 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 
 ## Using it
 
-1. **Open it.** Mixing › **Monitor audio** (in the control bar's **More** menu, ⋯ on a phone). It opens over the Mixer, as a
-   sheet on a phone, and closing it stops the sound. `/mixing/monitor` opens it on any device signed in
+1. **Open it.** Mixer › **Listen** (over the faders; the headphones in the top bar on a phone). It opens over the faders, as
+   a sheet on a phone, and closing it stops the sound. The hall is first, then the stream, then each monitor by its name. `/mixing/monitor` opens it on any device signed in
    to Church Hub (it needs `mixing.view`).
 2. **The mixer.** With none chosen, the page looks for one: the only one that answers is connected by itself, several
    are picked there, and none gives a button to where a mixer is added. It never picks the practice mixer, and someone
    without `mixing.setup` is told whom to ask. With several saved, **Change** picks another. When the chosen one doesn't
    answer, it looks for others too, but connects one only on a tap: the mixer is the same for everyone. Changing or
    disconnecting the mixer ends what plays, and says so; it isn't connected back by itself.
-3. **Put a mix on USB.** A mix not on USB has **Route to USB**: it shows what changes on the console and changes nothing
+3. **Put a mix on USB.** A mix not on USB says "Not set up yet" and has **Set up**: it shows what changes on the console and changes nothing
    before **Apply**. **Release** puts the console back exactly. A mix already on a USB send (a host FX send, or the
    console's own routing) is used as it is. Routing needs `mixing.control`; Apply and Release are one change each in
    Changes, undoable like any other.
 4. **Listen.** **Listen** on a mix plays it on this device. The bar at the top shows the level (green, amber in the top
    6 dB, a red clip light held until tapped), the volume, and the delay and dropouts of the jitter buffer. The phone's
-   screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Settings ›
-   Mixing › Devices, on the mixer's page.
-5. **Church Hub's virtual mixer** is there too, with a console or without one: the whole mix, one group or effect, or
-   one input alone. It is heard while the mixer is on, whether or not its sound goes anywhere, and plays on when the
+   screen stays on while it plays. **The mixer's headphones** plays the console's solo loop, when one is set in Settings ›
+   Mixing › Devices, on the mixer's page. While a channel is soloed there, the window says which, with Stop.
+5. **Church Hub's virtual mixer** is there too, with a console or without one, called **Stream** while OBS plays it: the
+   whole mix, and folded under it one group, effect or input alone. It is heard while the mixer is on, whether or not its sound goes anywhere, and plays on when the
    console is changed or disconnected. One input is heard before its fader and mute, off the air too, so it needs
    `mixing.control`.
 

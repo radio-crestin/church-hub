@@ -541,7 +541,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     }
   })
 
-  test('an agent asks before a solo while someone hears the solo in Monitor audio, and not once they left', async ({
+  test('an agent asks before a solo while someone hears the solo in Listen, and not once they left', async ({
     request,
     baseURL,
   }) => {
@@ -579,7 +579,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
         const res = await call(agent, name, input)
         const why = await res.text()
         expect(res.status(), `${name}: ${why}`).toBe(409)
-        expect(why, name).toContain('listens to the solo in Monitor audio')
+        expect(why, name).toContain('hears the solo in Listen')
       }
       expect(await askFirst()).toBe(true)
       expect(await read(request, SOLOS)).toEqual(before)

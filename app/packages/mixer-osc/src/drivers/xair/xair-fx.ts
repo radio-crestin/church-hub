@@ -17,7 +17,8 @@ export interface FxParamDef {
   steps: number;
   log: boolean;
   unit: string;
-  default: number;
+  /** What the effect starts from; unknown for a WING's, which doesn't say. */
+  default?: number;
   /** A choice: sent and read as an integer index, written as a word in scenes. */
   choice: boolean;
   /** A choice's word for each index, as the mixer writes it ("1/4", "ON", "LIM"). */
@@ -81,7 +82,7 @@ export function fxToken(def: FxParamDef, value: number): string | undefined {
 
 /** An effect's default for each of its parameters, on its scale's steps, as scene tokens: what a slot holds once it loads the effect. */
 export function fxDefaultTokens(type: string): string[] {
-  return fxParams(type).map((def) => fxToken(def, fxFromWire(def, fxToWire(def, def.default)))!);
+  return fxParams(type).map((def) => fxToken(def, fxFromWire(def, fxToWire(def, def.default ?? def.min)))!);
 }
 
 /** "Damping 3.07 kHz", "Pattern 1/4". */

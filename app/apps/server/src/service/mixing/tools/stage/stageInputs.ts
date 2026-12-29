@@ -11,7 +11,7 @@ export const vec3Schema = z
   )
 
 export const stageInputSchema = z.object({
-  channel: z.number().int().min(1).max(32),
+  channel: z.number().int().min(1).max(40),
 })
 
 export const micTypeSchema = z.enum(MIC_TYPES)

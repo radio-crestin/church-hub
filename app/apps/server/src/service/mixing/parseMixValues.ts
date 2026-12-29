@@ -13,6 +13,7 @@ const NUMBERED: ReadonlySet<string> = new Set<
   'bus',
   'fxsend',
   'matrix',
+  'extramain',
   'dca',
   'fx',
   'headamp',

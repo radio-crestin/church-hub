@@ -1,6 +1,7 @@
 // The console core Church Hub uses: what the server imports from @church-hub/mixer-osc.
 export { type KnobChange, KnobChanges } from './changes/knob-changes.js'
 export { OwnWrites } from './changes/own-writes.js'
+export type { ConsoleDriver } from './device/console-driver.js'
 export type {
   ConnectionConfig,
   DeviceDriver,
@@ -29,6 +30,24 @@ export {
   soloSwitchStrip,
 } from './drivers/solo-switches.js'
 export {
+  pad3,
+  WING_COLORS,
+  WING_COUNTS,
+  WING_NATIVE_PORT,
+  WING_OUTPUTS,
+  WING_PORT,
+  wingPreampOf,
+} from './drivers/wing/wing-constants.js'
+export { WingDriver } from './drivers/wing/wing-driver.js'
+export {
+  fromWingModelToken,
+  isWingModelAddress,
+  type WingModelParam,
+  wingModelParamAt,
+  wingModelParams,
+} from './drivers/wing/wing-models.js'
+export { wingNamedModelOf } from './drivers/wing/wing-parameters.js'
+export {
   CARD_ROUTING_BLOCKS,
   pad2,
   X32_OUTPUT_TAPS,
@@ -50,7 +69,15 @@ export {
   xairUsbSourceLabel,
 } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
-export { type FxParamDef, fxFromToken, fxFromWire, fxParam, fxParams, fxToken, fxToWire } from './drivers/xair/xair-fx.js'
+export {
+  type FxParamDef,
+  fxFromToken,
+  fxFromWire,
+  fxParam,
+  fxParams,
+  fxToken,
+  fxToWire,
+} from './drivers/xair/xair-fx.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export {
   decodeOscMessage,
@@ -81,6 +108,7 @@ export {
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
+  ABSENT_TOKEN,
   formatScnLine,
   humanToScnToken,
   parseScene,

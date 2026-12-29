@@ -18,7 +18,8 @@ interface Decision {
 /**
  * What agents propose (a session whose changes the person approves one by
  * one proposes here instead of changing the mix): the pending ones first, each applied or dismissed by a person, or
- * all those for the connected console at once; then the latest decided.
+ * all those for the connected console at once; then where a Mix review is
+ * started, and the latest decided.
  * An applied one is undone in Changes.
  */
 export function ProposalsPanel() {
@@ -63,7 +64,6 @@ export function ProposalsPanel() {
 
   return (
     <div className="flex flex-col gap-2" data-testid="mixing-proposals">
-      <MixReviewStart />
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-40 flex-1 text-sm text-fg-hint">
           {proposals.length > 0
@@ -101,6 +101,7 @@ export function ProposalsPanel() {
           {pending.map(card)}
         </ul>
       )}
+      <MixReviewStart />
       {decided.length > 0 && (
         <>
           <h4 className="text-xs font-medium text-fg-label">

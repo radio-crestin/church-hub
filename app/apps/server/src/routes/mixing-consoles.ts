@@ -1,3 +1,5 @@
+import { WING_PORT, X32_PORT, XAIR_PORT } from '@church-hub/mixer-osc'
+
 import {
   type ConsoleAddress,
   type ConsoleKind,
@@ -14,11 +16,12 @@ import {
 } from '../service/mixing/tools'
 import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
 
-const KINDS: ConsoleKind[] = ['x32', 'xair', 'practice']
+const KINDS: ConsoleKind[] = ['x32', 'xair', 'wing', 'practice']
 const PRACTICE_HOST = /^practice(-\d+)?$/
 const DEFAULT_PORTS: Record<ConsoleKind, number> = {
-  x32: 10023,
-  xair: 10024,
+  x32: X32_PORT,
+  xair: XAIR_PORT,
+  wing: WING_PORT,
   practice: 0,
 }
 
@@ -27,7 +30,7 @@ export function parseConsoleAddress(body: unknown): ConsoleAddress {
   const raw = (body ?? {}) as Record<string, unknown>
   const kind = raw.kind as ConsoleKind
   if (!KINDS.includes(kind)) {
-    throw new MixingInputError('`kind` must be x32, xair or practice')
+    throw new MixingInputError('`kind` must be x32, xair, wing or practice')
   }
   if (kind === 'practice') {
     // Each practice console keeps its own scene: `practice`, `practice-2`, ...

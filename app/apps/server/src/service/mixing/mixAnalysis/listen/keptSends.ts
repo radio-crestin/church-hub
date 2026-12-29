@@ -4,6 +4,7 @@ import { claimedXairSends } from '../../hostfx/plan/claimedXairSends'
 import type { SlotClaim } from '../../hostfx/types'
 import { blockChannels } from '../../routing/blockChannels'
 import type { RoutingSnapshot } from '../../routing/types'
+import { usbSendAddresses } from '../../routing/usbSendAddresses'
 import type { UsbSend } from '../types'
 
 /** What a program that opens the console's sound card by itself takes first (OBS, a DAW): its first pair. */
@@ -36,6 +37,13 @@ export function keptSends(
     return kept
   }
   const claimed = new Set(claims.flatMap((c) => Object.keys(c.requires)))
+  if (snapshot.kind === 'wing') {
+    for (const { usb } of sends) {
+      if (usbSendAddresses('wing', usb).some((a) => claimed.has(a)))
+        kept.add(usb)
+    }
+    return kept
+  }
   for (const block of CARD_ROUTING_BLOCKS) {
     const address = `/config/routing/CARD/${block}`
     const inputs = /^(AN|A|B)\d/.test(String(snapshot.values[address] ?? ''))

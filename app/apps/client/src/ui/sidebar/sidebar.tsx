@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -14,7 +14,6 @@ import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
-import { useSidebarSubmenu } from './use-sidebar-submenu'
 import { useSidebarWidth } from './use-sidebar-width'
 import { useDrawerFocus } from './useDrawerFocus'
 import { useDrawerSwipe } from './useDrawerSwipe'
@@ -24,8 +23,6 @@ import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
 import { FeedbackTool } from '../../features/feedback'
 import { useKioskSettings } from '../../features/kiosk'
-import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
-import { MixingSidebarSubmenu } from '../../features/mixing/components/nav/MixingSidebarSubmenu'
 import { SidebarRecording } from '../../features/mixing/recordings/components/SidebarRecording'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { SidebarMusic } from '../../features/music'
@@ -104,7 +101,6 @@ export function Sidebar({
   const { data: kioskSettings } = useKioskSettings()
 
   const groups = groupSidebarItems(useSidebarMenuItems())
-  const mixingViews = useSidebarSubmenu('mixing')
   const listRef = useRef<HTMLDivElement>(null)
   useScrollbarInPadding(listRef)
 
@@ -235,9 +231,10 @@ export function Sidebar({
                     {t(`sidebar:groups.${group.id}`)}
                   </h2>
                 )}
-                {group.items.map((item) => {
-                  const itemProps = {
-                    menuTriggerProps: pageMenu.triggerProps(() =>
+                {group.items.map((item) => (
+                  <SidebarItem
+                    key={item.id}
+                    menuTriggerProps={pageMenu.triggerProps(() =>
                       getPageMenu(
                         {
                           pageId: item.id,
@@ -251,45 +248,24 @@ export function Sidebar({
                         },
                         group.items,
                       ),
-                    ),
-                    pageId: item.id,
-                    icon: item.icon,
-                    label: item.label,
-                    to: item.to,
-                    isCollapsed,
-                    isActive:
-                      pathname === item.to ||
-                      pathname.startsWith(`${item.to}/`),
-                    className: 'md:flex',
-                    onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
-                      handleSidebarItemClick(item.to, e),
-                    nativeWindowSettings: nativeWindowOf(config, item.id),
-                    iconName: getItemIconName(item.id),
-                    externalUrl: getItemExternalUrl(item.id),
-                    customIconUrl: item.customIconUrl,
-                    unreadCount: unreadCounts[item.id],
-                  }
-                  // Its arrow opens its views, right below it.
-                  return item.id === 'mixing' ? (
-                    <Fragment key={item.id}>
-                      <MixingSidebarItem {...itemProps} submenu={mixingViews} />
-                      <MixingSidebarSubmenu
-                        submenu={mixingViews}
-                        isCollapsed={isCollapsed}
-                        pageLabel={item.label}
-                        menuTriggerProps={(view) =>
-                          pageMenu.triggerProps(() => getPageMenu(view))
-                        }
-                        onNavigate={() => {
-                          handleSidebarItemClick(item.to)
-                          setIsMobileMenuOpen(false)
-                        }}
-                      />
-                    </Fragment>
-                  ) : (
-                    <SidebarItem key={item.id} {...itemProps} />
-                  )
-                })}
+                    )}
+                    pageId={item.id}
+                    icon={item.icon}
+                    label={item.label}
+                    to={item.to}
+                    isCollapsed={isCollapsed}
+                    isActive={
+                      pathname === item.to || pathname.startsWith(`${item.to}/`)
+                    }
+                    className="md:flex"
+                    onClick={(e) => handleSidebarItemClick(item.to, e)}
+                    nativeWindowSettings={nativeWindowOf(config, item.id)}
+                    iconName={getItemIconName(item.id)}
+                    externalUrl={getItemExternalUrl(item.id)}
+                    customIconUrl={item.customIconUrl}
+                    unreadCount={unreadCounts[item.id]}
+                  />
+                ))}
               </section>
             ))}
           </div>

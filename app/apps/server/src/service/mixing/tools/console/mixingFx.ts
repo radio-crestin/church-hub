@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { mixerArg, reasonArg, stripKeyArg } from './schemas'
+import { mixerArg, modelParamsArg, reasonArg, stripKeyArg } from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -15,19 +15,16 @@ export const mixingFxTool = defineTool({
       .number()
       .int()
       .min(1)
-      .max(8)
+      .max(16)
       .optional()
-      .describe('The rack slot: X32 1-8, X Air 1-4'),
+      .describe('The rack slot: X32 1-8, X Air 1-4, WING 1-16'),
     type: z
       .string()
       .optional()
       .describe('The effect, as the console names it (HALL, PLAT, DLY…)'),
-    params: z
-      .record(z.string().regex(/^\d+$/), z.union([z.number(), z.string()]))
-      .optional()
-      .describe(
-        'Its parameters by number (1-based), on the console\'s scale: { "1": 40, "2": 2.5 } (osc_list_parameters section "fx/1/par"); an X Air choice also by its word, as the effect names it: { "3": "1/4", "7": "ON" }',
-      ),
+    params: modelParamsArg.describe(
+      'Its parameters by number (1-based), on the console\'s scale: { "1": 40, "2": 2.5 } (osc_list_parameters section "fx/1/par"); an X Air or WING choice also by its word, as the effect names it: { "3": "1/4", "7": "ON" }',
+    ),
     insert: z
       .object({
         target: stripKeyArg,
@@ -35,11 +32,15 @@ export const mixingFxTool = defineTool({
         sel: z
           .string()
           .optional()
-          .describe('Which slot, as the console names it'),
+          .describe(
+            'Which slot, as the console names it (a WING: FX1-FX16, NONE)',
+          ),
         pos: z
           .string()
           .optional()
-          .describe('Before or after the EQ: PRE or POST'),
+          .describe(
+            'Before or after the EQ: PRE or POST; a WING strip has two inserts, before (PRE) and after (POST) the fader, and this says which',
+          ),
       })
       .optional()
       .describe("A strip's insert"),

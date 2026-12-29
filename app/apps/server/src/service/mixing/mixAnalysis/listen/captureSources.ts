@@ -1,11 +1,11 @@
 import { keptSends } from './keptSends'
 import { listenWants } from './listenWants'
 import { nothingToListenTo } from './nothingToListenTo'
-import { planX32Listen } from './planX32Listen'
-import { planXairListen } from './planXairListen'
+import { listenAddresses, planListen } from './planListen'
 import { type Listened, labelsOf, takeListen, tracksOf } from './takeListen'
 import type { ListenSource, ListenWant } from './types'
 import { getMixingStatus } from '../../console/consoleConnection'
+import { mixerFamily } from '../../family/mixerFamily'
 import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
@@ -16,12 +16,11 @@ import { channelNamesNow } from '../../recordings/recorder/channelNamesNow'
 import { pickAudioDevice } from '../../recordings/recorder/pickAudioDevice'
 import { liveOutputs } from '../../rooms/outputs/liveOutputs'
 import { requireRoom } from '../../rooms/requireRoom'
-import { routingKindOf } from '../../routing/routingKindOf'
 import type { RoutingSnapshot } from '../../routing/types'
+import { USB_CHANNELS } from '../../routing/usbChannels'
 import type { MixWriter } from '../../tools/types'
 import { captureFromRecording } from '../captureFromRecording'
 import { tapClaims } from '../taps/tapClaims'
-import { x32TapAddresses } from '../taps/x32TapAddresses'
 import { usbSends } from '../usbSends'
 
 export interface ListenInput {
@@ -47,7 +46,7 @@ export async function captureSources(
   starting: (labels: string[]) => void = () => {},
 ): Promise<Listened> {
   const { session, key, device } = currentConsole()
-  const kind = routingKindOf(session.address.kind)
+  const kind = mixerFamily(session.address.kind)
   const names = channelNamesNow()
   const wants = await wantsOf(input.sources, device.consoleId, names)
   const recording = [...activeRecordings.values()].find(
@@ -61,9 +60,9 @@ export async function captureSources(
         'input',
         input.audioDevice,
       )
-  const count = card?.channels ?? (kind === 'xair' ? 18 : 32)
+  const count = card?.channels ?? USB_CHANNELS[kind]
   const consoleId = activeConsoleId()
-  const extra = kind === 'xair' ? [] : x32TapAddresses()
+  const extra = listenAddresses(kind)
   const planOn = (snapshot: RoutingSnapshot, asRouted: boolean) => {
     const sends = usbSends(snapshot, count, names)
     const kept = asRouted
@@ -75,9 +74,7 @@ export async function captureSources(
           names,
           serviceLiveNow(),
         )
-    return kind === 'xair'
-      ? planXairListen(snapshot, sends, wants, kept, names)
-      : planX32Listen(snapshot, wants, kept)
+    return planListen(snapshot, { sends, wants, kept, names })
   }
 
   const now = await readConsoleRouting((k) => [
@@ -133,7 +130,7 @@ async function wantsOf(
   names: Record<string, string>,
 ): Promise<ListenWant[]> {
   const { session } = currentConsole()
-  const family = session.address.kind === 'xair' ? 'xair' : 'x32'
+  const family = mixerFamily(session.address.kind)
   const context = {
     family,
     consoleId: consoleId ?? undefined,

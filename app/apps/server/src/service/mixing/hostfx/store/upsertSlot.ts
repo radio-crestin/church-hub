@@ -3,7 +3,7 @@ import { mixingHostFxSlots } from '../../../../db/schema/mixing'
 import { emitMixingEvent } from '../../mixingEvents'
 import type { HostFxSlot } from '../types'
 
-/** Stores the slot as given, and tells the Mixing pages unless `notify` is false (a plug-in's own state, saved as it changes). */
+/** Stores the slot as given, and tells the Mixer page unless `notify` is false (a plug-in's own state, saved as it changes). */
 export function upsertSlot(
   slot: HostFxSlot,
   { notify = true }: { notify?: boolean } = {},

@@ -1,15 +1,13 @@
 import { pad2 } from '@church-hub/mixer-osc'
 
-import { blockOf } from './blockOf'
 import type { RoutingKind } from './types'
-import { xairAddress } from './xairAddresses'
+import { usbSendAddresses } from './usbSendAddresses'
 import { holderText } from '../hostfx/plan/holderText'
 import type { SlotClaim } from '../hostfx/types'
 import type { PlanText } from '../planText/planText'
 
 /**
- * Every address another holder keeps, and who in words: what it requires, and the USB sends its engine reads (on an
- * X Air the send's source and tap, on an X32 its card block). A routing plan leaves them as they are.
+ * Every address another holder keeps, and who in words: what it requires, and the USB sends its engine reads (usbSendAddresses). A routing plan leaves them as they are.
  */
 export function claimedAddresses(
   claims: SlotClaim[],
@@ -28,12 +26,7 @@ export function claimedAddresses(
       }
     }
     for (const usb of sends) {
-      if (kind === 'xair') {
-        held.set(xairAddress.sendSource(usb), who)
-        held.set(xairAddress.sendTap(usb), who)
-      } else {
-        held.set(`/config/routing/CARD/${blockOf(usb)}`, who)
-      }
+      for (const address of usbSendAddresses(kind, usb)) held.set(address, who)
     }
   }
   return held

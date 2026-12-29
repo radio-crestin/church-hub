@@ -142,7 +142,7 @@ export const mixingScenes = sqliteTable(
   (table) => [index('idx_mixing_scenes_kind').on(table.kind, table.consoleId)],
 )
 
-/** Moments in a service marked in the Changes view ("Sermon", "Worship"). */
+/** Moments in a service marked in Changes ("Sermon", "Worship"). */
 export const mixingLocators = sqliteTable(
   'mixing_locators',
   {

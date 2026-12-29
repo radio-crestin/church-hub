@@ -16,7 +16,7 @@ import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Monitor audio in a browser on another device (CH-425): at the computer's
+ * Listen in a browser on another device (CH-425): at the computer's
  * plain http address, where browsers give a page no AudioWorklet, the mix is
  * really heard (what reaches the speakers is measured), left and joined
  * again. When nothing is heard, the page says why: the browser holds the
@@ -35,10 +35,10 @@ const tool = (
 
 async function listenToMain(page: Page) {
   await page.getByTestId('monitor-listen-main').click()
-  await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
+  await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
 }
 
-test.describe('Mixing: Monitor audio in a browser', () => {
+test.describe('Mixing: Listen in a browser', () => {
   let userId = 0
 
   test.beforeAll(async ({ request }) => {

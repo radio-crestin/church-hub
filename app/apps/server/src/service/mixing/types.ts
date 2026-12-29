@@ -1,7 +1,9 @@
+import type { NamedSetting } from './console/namedSetting'
+import type { MixerTraits } from './family/mixerTraits'
 import type { MixerKind } from './mixers/types'
 
-/** The consoles Mixing drives: Behringer/Midas X32 or M32, X Air (XR12/16/18, MR18), or the built-in practice mixer (an offline X32). */
-export type ConsoleKind = 'x32' | 'xair' | 'practice'
+/** The consoles Mixing drives: Behringer/Midas X32 or M32, X Air (XR12/16/18, MR18), Behringer WING (full-size, Compact, Rack), or the built-in practice mixer (an offline X32). */
+export type ConsoleKind = 'x32' | 'xair' | 'wing' | 'practice'
 
 /** Where a console answers OSC. The practice mixer has no address (`host` "practice", `port` 0). */
 export interface ConsoleAddress {
@@ -30,7 +32,11 @@ export type ConnectionError = 'no_answer' | 'connect_failed'
 export interface MixingStatus {
   state: ConnectionState
   console: (ConsoleAddress & Partial<ConsoleIdentity>) | null
+  /** What the chosen console has, so a page shows only that; null with none chosen. */
+  traits: MixerTraits | null
   error: ConnectionError | null
+  /** Only when true: it refuses the connection its levels come over (a WING's remote lock), so its meters stay empty and its changes may not show while another app is connected to it. */
+  noLevels?: true
 }
 
 /**
@@ -44,6 +50,8 @@ export type StripKind =
   | 'bus'
   | 'fxsend'
   | 'matrix'
+  /** Main 2-4 of a WING; the first is `main`, as on every mixer. */
+  | 'extramain'
   | 'dca'
   | 'main'
 
@@ -73,8 +81,10 @@ export interface MixState {
   buses: MixStrip[]
   /** X Air's FX sends; none on an X32 (its effects take buses). */
   fxSends: MixStrip[]
-  /** X32's matrices; none on an X Air. */
+  /** An X32's and a WING's matrices; none on an X Air. */
   matrices: MixStrip[]
+  /** A WING's Main 2-4; none on the others. */
+  extraMains: MixStrip[]
   dcas: MixStrip[]
   main: MixStrip
 }
@@ -167,6 +177,8 @@ export interface MixValue {
   target: MixTarget
   param: MixParam
   value: MixParamValue
+  /** An automation's numbered setting of a WING: the model it was chosen for, so it is never written onto another's knob. */
+  setting?: NamedSetting
 }
 
 /** A value written by applyMix, with what the console had before: what an undo writes back. */
@@ -175,11 +187,14 @@ export interface AppliedMixValue {
   /** Which of the values asked for this is; null for one the console reset as it took the one asked for before it (a new effect's defaults). */
   asked: number | null
   before: MixParamValue
-  after: MixParamValue
+  /** Null: a setting that went with the model loaded before (a WING). */
+  after: MixParamValue | null
 }
 
 export type MixingEvent =
   | { type: 'status'; status: MixingStatus }
+  /** The connected console began or stopped refusing its levels (`noLevels`): the rest of its status is as it was. */
+  | { type: 'levels' }
   /** Strips whose name, colour, mute, level, pan or DCAs changed: from the console (another app, the desk) or from applyMix. */
   | { type: 'strips'; strips: MixStrip[] }
   /** Other parameters changed (EQ, dynamics, sends, effects): the targets they belong to, as mixTargetKey names them. */
@@ -213,7 +228,7 @@ export type MixingEvent =
         | 'ringout'
         | 'agent_pane'
     }
-  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
+  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixer › Room). */
   | { type: 'rooms' }
   /** The safety settings changed: the preacher's protected channel (Settings › Mixing › AI agents). */
   | { type: 'safety' }

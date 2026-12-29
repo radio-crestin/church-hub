@@ -1,10 +1,11 @@
 import { getSceneSchema, parseScene } from '@church-hub/mixer-osc'
 
-import { sceneFamily } from './sceneFamily'
 import type { SceneFamily } from './types'
+import { nextTurn } from '../../../utils/nextTurn'
 import { connectedSession } from '../console/consoleConnection'
 import { seedValues } from '../console/seedValues'
 import { sameAddress } from '../consoles/sameAddress'
+import { mixerFamily } from '../family/mixerFamily'
 import { mixingLogger } from '../logger'
 import { getSavedConsole } from '../savedConsole'
 
@@ -31,8 +32,10 @@ function missingNodes(lines: string[], family: SceneFamily): string[] {
  */
 export async function readConsoleScene(): Promise<ConsoleScene> {
   const session = connectedSession()
-  const family = sceneFamily(session.address.kind)
+  const family = mixerFamily(session.address.kind)
   let lines = await session.driver.getSnapshotScn()
+  // A whole scene is thousands of lines: each pass over them in a turn of its own.
+  await nextTurn()
   let missing = missingNodes(lines, family)
   if (missing.length > 0 && session.driver.getSnapshotScnNodes) {
     lines = [...lines, ...(await session.driver.getSnapshotScnNodes(missing))]
@@ -44,7 +47,9 @@ export async function readConsoleScene(): Promise<ConsoleScene> {
       first: missing.slice(0, 5),
     })
   }
+  await nextTurn()
   seedValues(session, lines, family)
+  await nextTurn()
   const saved = getSavedConsole()
   return {
     lines,

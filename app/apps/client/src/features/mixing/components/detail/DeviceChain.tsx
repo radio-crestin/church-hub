@@ -28,15 +28,15 @@ const DEVICES = {
 
 /**
  * The block's devices left to right in signal order, scrolling sideways when
- * they don't fit; on a phone one device fills the width and the next is a
- * swipe away. The live analyser closes the chain.
+ * they don't fit; on a phone one under the other. The live analyser closes the
+ * chain.
  */
 export function DeviceChain({ devices, disabled, onWrite }: DeviceChainProps) {
   const stripId = useMeterStrip()
   return (
     <div
       data-testid="mixing-device-chain"
-      className="flex h-full min-h-0 snap-x snap-mandatory items-stretch gap-2 overflow-x-auto pb-1 scrollbar-thin sm:snap-none"
+      className="flex items-stretch gap-2 pb-1 max-sm:flex-col sm:h-full sm:min-h-0 sm:overflow-x-auto sm:scrollbar-thin"
     >
       {devices.map((device) => {
         const DeviceView = DEVICES[device.kind]

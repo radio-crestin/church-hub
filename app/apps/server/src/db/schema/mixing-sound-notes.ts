@@ -2,7 +2,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
  * Sound notes: what people and agents heard, wanted and changed, on a strip,
- * a song or a moment (Mixing › Changes). Local to this computer. Created by
+ * a song or a moment (Mixer › Changes). Local to this computer. Created by
  * the add-mixing-sound-notes migration.
  */
 export const mixingSoundNotes = sqliteTable(

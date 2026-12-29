@@ -5,7 +5,7 @@ import {
 } from '../middleware/auth'
 import type { AuthResult } from '../middleware/types'
 
-/** A Monitor audio listener's socket: the one API route whose sign-in may come in its address. */
+/** A socket of Listen's: the one API route whose sign-in may come in its address. */
 export const MONITOR_STREAM_PATH = '/api/mixing/monitor/stream'
 
 /**

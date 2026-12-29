@@ -9,13 +9,15 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingTab } from './helpers/mixing-tabs'
 
 /**
- * Routing & FX › Meters (CH-323) against an XR18 emulator on UDP: the
- * console's other meters (sockets, USB, effects, outputs, DCAs, automix)
- * draw while the section is on screen, and the console is asked for them
- * only then (CH-259): leaving the section stops the subscription.
+ * All meters (CH-323), opened from Mixer's More, against an XR18 emulator on
+ * UDP: the console's other meters (sockets, USB, effects, outputs, DCAs,
+ * automix) draw while their window is open, and the console is asked for them
+ * only then (CH-259): closing it stops the subscription.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -37,7 +39,9 @@ async function streaming(request: APIRequestContext) {
 
 /** How many pixels of a meter's canvas are clearly the `meter` green. */
 async function greenInk(page: Page, testId: string): Promise<number> {
-  return page.getByTestId(testId).evaluate((node) => {
+  // The faders behind the window have some of the same meters.
+  const all = page.getByTestId('mixing-meters-dialog')
+  return all.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
     const { data } = canvas
       .getContext('2d')!
@@ -51,7 +55,7 @@ async function greenInk(page: Page, testId: string): Promise<number> {
   })
 }
 
-test.describe('Mixing: Routing & FX › Meters on an X Air', () => {
+test.describe('Mixing: all meters on an X Air', () => {
   test.beforeAll(async ({ request }) => {
     emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
     // A named channel that is on reads about -30 dBFS: socket 1, USB send 1 and DCA 1 follow it.
@@ -72,18 +76,17 @@ test.describe('Mixing: Routing & FX › Meters on an X Air', () => {
     await emulator.close()
   })
 
-  test('the console streams its other meters only while the section is open', async ({
+  test('the console streams its other meters only while they are on screen', async ({
     page,
     request,
   }) => {
     expect((await streaming(request)).console).toBe(false)
     expect(emulator.meterBanks()).not.toContain('/meters/2')
 
-    await page.goto('/mixing?view=console&part=meters')
-    await expect(page.getByTestId('mixing-console-meters')).toBeVisible()
-    await expect(
-      page.getByTestId('mixing-routing-fx').getByTestId('mixer-tag'),
-    ).toBeVisible()
+    await page.goto('/mixing')
+    await selectAction(page, 'mixing-actions-menu', 'mixing-open-meters')
+    const meterWindow = page.getByTestId('mixing-meters-dialog')
+    await expect(meterWindow.getByTestId('mixing-console-meters')).toBeVisible()
     await expect.poll(async () => (await streaming(request)).console).toBe(true)
     await expect
       .poll(() => emulator.meterBanks())
@@ -110,9 +113,11 @@ test.describe('Mixing: Routing & FX › Meters on an X Air', () => {
     // A socket nothing comes into stays at the floor.
     expect(await greenInk(page, 'mixing-meter-in/16')).toBe(0)
 
-    // Another section: nobody watches, the console's subscription runs out (10 s) and isn't renewed.
-    await page.getByTestId('mixing-routing-fx-section-routing').click()
+    // Closed, the faders behind it still show the DCAs' levels. Another tab: nobody
+    // watches, the console's subscription runs out (10 s) and isn't renewed.
+    await page.keyboard.press('Escape')
     await expect(page.getByTestId('mixing-console-meters')).toHaveCount(0)
+    await openMixingTab(page, 'recordings')
     await expect
       .poll(async () => (await streaming(request)).console)
       .toBe(false)
@@ -126,7 +131,7 @@ test.describe('Mixing: Routing & FX › Meters on an X Air', () => {
 
   test('on a phone the meters wrap inside the screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/mixing?view=console&part=meters')
+    await page.goto('/mixing?dialog=meters')
     const inputs = page.getByTestId('mixing-console-meters-inputs')
     await expect(inputs).toBeVisible()
     const box = await inputs.boundingBox()

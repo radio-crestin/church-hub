@@ -2,6 +2,7 @@ import { FileSliders } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfigurationList } from './ConfigurationList'
+import { ConsoleSnapshotsRow } from './ConsoleSnapshotsRow'
 import { Picker } from './Picker'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import { configurationName } from '../utils/configurationName'
@@ -26,13 +27,17 @@ export function ConfigurationPicker() {
       })}
       testId="mixer-configuration"
       listTestId="mixer-configurations"
-      list={(close) => <ConfigurationList mixer={mixer} onSwitched={close} />}
+      list={(close) => (
+        <>
+          <ConfigurationList mixer={mixer} onSwitched={close} />
+          <ConsoleSnapshotsRow onOpened={close} />
+        </>
+      )}
     >
       <FileSliders
         aria-hidden="true"
         strokeWidth={1.5}
-        // On the narrowest tablet Undo and Redo need its room.
-        className="h-4 w-4 shrink-0 md:max-[50rem]:hidden"
+        className="h-4 w-4 shrink-0"
       />
       {/* Its room goes to the bar's buttons first. */}
       <span className="shrink-0 text-fg-hint max-[90rem]:hidden">

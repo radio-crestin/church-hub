@@ -6,7 +6,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
- * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
+ * Listen (service/mixing/monitor/stream/): a mix on the console's USB
  * streamed live to listeners over its own socket, encoded once as Opus by
  * the audio process (church-hub-audio monitor.*) and only while someone
  * listens. On the practice mixer, heard through its own sound card.
@@ -59,7 +59,7 @@ const tool = (
   input: Record<string, unknown>,
 ) => request.post(`/api/mixing/tools/${name}`, { data: input })
 
-test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () => {
+test.describe('Mixing: Listen (practice mixer and its sound card)', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)

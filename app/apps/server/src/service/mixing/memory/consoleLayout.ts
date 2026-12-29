@@ -34,6 +34,7 @@ export function consoleLayout(consoleId: string): string {
     row('Buses', state.buses),
     row('FX sends', state.fxSends),
     row('Matrices', state.matrices),
+    row('Main 2-4', state.extraMains),
     row('DCAs', state.dcas),
   ]
     .filter((line) => typeof line === 'string')

@@ -1,4 +1,5 @@
 import type { ChangeSource } from '../../changes/types'
+import type { MixerFamily } from '../../family/mixerFamily'
 
 /**
  * Who changed it: someone at the desk or in another app (`console`: the console, X32-Edit, X Air Edit, a phone), or
@@ -8,7 +9,7 @@ import type { ChangeSource } from '../../changes/types'
 export type TimelineSource = ChangeSource | 'church-hub'
 
 /** The console family a scene is in: the practice mixer is an X32. */
-export type SceneFamily = 'x32' | 'xair'
+export type SceneFamily = MixerFamily
 
 /** The whole console when a recording started (kind 'state', at 0 ms): its .scn lines. */
 export interface TimelineState {

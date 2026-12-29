@@ -8,6 +8,7 @@ export function allStrips(mix: MixState): MixStrip[] {
     ...mix.buses,
     ...mix.fxSends,
     ...mix.matrices,
+    ...mix.extraMains,
     ...mix.dcas,
     mix.main,
   ]

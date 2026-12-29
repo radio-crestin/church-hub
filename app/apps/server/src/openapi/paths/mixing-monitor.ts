@@ -21,7 +21,7 @@ const monitorStatus = {
     routings: {
       type: 'array',
       description:
-        'Mixes put on USB for Monitor audio (monitor_routing_apply), and whether the console still has each.',
+        'Mixes put on USB for Listen (monitor_routing_apply), and whether the console still has each.',
       items: {
         type: 'object',
         properties: {
@@ -112,7 +112,7 @@ export const mixingMonitorPaths = {
   '/api/mixing/monitor': {
     get: {
       tags: ['Mixing'],
-      summary: 'Monitor audio: the mixes',
+      summary: 'Listen: the mixes',
       description:
         'The virtual mixer that plays, with or without a console; and every mix the chosen console has and where it is on USB now, the solo loop as a mix, the monitor routings saved for it, and the streams running. Route a mix with the monitor_routing_apply tool. Needs `mixing.view`.',
       security,
@@ -124,7 +124,7 @@ export const mixingMonitorPaths = {
   '/api/mixing/monitor/stream': {
     get: {
       tags: ['Mixing'],
-      summary: 'Monitor audio: listen to a mix (WebSocket)',
+      summary: 'Listen: listen to a mix (WebSocket)',
       description:
         'Upgrades to a WebSocket that streams one mix live, from the console\'s USB or Church Hub\'s own virtual mixer, whole or one part of it (a group, an effect, or one input before its fader and mute): first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, consoleChanged (the console was changed or disconnected while it played), noSoloLoop, soloNotOnUsb, noMix, notOnUsb, mixOff (the virtual mixer isn\'t running), noPart (it has no such group, effect or input), noAudioDevice, channelNotOnCard (the mix is on a USB channel the sound card does not have), cardNotOpened (the sound card is there and will not open, often held by another program), audioProcess, usbLost, released (Release took the mix off USB), lost (the console lost the routing) or refused (the listener was signed out or lost the permission while listening: checked every 3 s). It never streams from another sound card than the console\'s: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`; one input alone, `mixing.control`.',
       security,

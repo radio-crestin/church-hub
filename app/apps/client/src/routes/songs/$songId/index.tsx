@@ -84,7 +84,6 @@ import {
   SongControlPanel,
   SongEditor,
   SongLoadError,
-  SongPanelSheet,
   SongSlidesPanel,
   SongStageBoard,
   SongVersionsPanel,
@@ -134,6 +133,7 @@ import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
+import { PanelSheet } from '~/ui/modal/PanelSheet'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -1573,22 +1573,22 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       />
 
       {isPhone && (
-        <SongPanelSheet
+        <PanelSheet
           isOpen={phonePanel === 'versions'}
           onClose={() => setPhonePanel(null)}
           testId="song-versions-sheet"
         >
           {renderVersionsPanel(() => setPhonePanel(null))}
-        </SongPanelSheet>
+        </PanelSheet>
       )}
       {isPhone && (
-        <SongPanelSheet
+        <PanelSheet
           isOpen={phonePanel === 'music'}
           onClose={() => setPhonePanel(null)}
           testId="song-music-sheet"
         >
           {renderMusicPanel(() => setPhonePanel(null))}
-        </SongPanelSheet>
+        </PanelSheet>
       )}
 
       <SameThemeModal

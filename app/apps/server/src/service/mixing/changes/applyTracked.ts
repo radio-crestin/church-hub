@@ -14,6 +14,7 @@ import { getDatabase } from '../../../db'
 import { saveInBackground } from '../../../db/writeTurns'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
+import { namedSettingNow } from '../console/namedSetting'
 import { normalizeMixValues } from '../console/normalizeMixValues'
 import { phonesWriteAsksFirst } from '../listen/phonesWriteAsksFirst'
 import { mixingLogger } from '../logger'
@@ -44,7 +45,8 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * group keeps only its real changes, and one with none logs nothing.
  * Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
- * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
+ * nothing logged. `undoOf` (an undo's own) names the change each one undoes; `gone` the
+ * changes undone by a setting going with its model, by the setting's key.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
  * change, from the value before the drag to its last one; a drag back to
  * where it began removes its change. Each change is
@@ -54,6 +56,7 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
 export async function applyTracked(
   request: TrackedApply,
   undoOf: (number | null)[] = [],
+  gone: ReadonlyMap<string, number> = new Map(),
 ): Promise<TrackedResult> {
   const input = {
     ...request,
@@ -108,6 +111,8 @@ export async function applyTracked(
   const log = () => {
     // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
     let askedId: number | null = null
+    // The model it took the place of, which the settings reset after it were of.
+    let oldModel = ''
     for (const { change, asked, before, after } of applied) {
       const key = mixValueKey(change.target, change.param)
       const row = gesture ? gestureRow(gesture.id, key) : undefined
@@ -128,12 +133,21 @@ export async function applyTracked(
           after,
           status: 'applied',
           skipReason: null,
+          setting: namedSettingNow(
+            change,
+            asked === null ? oldModel : undefined,
+          ),
           resetOf: asked === null ? askedId : null,
+          ...(asked === null &&
+            gone.has(key) && { undoOf: gone.get(key) as number }),
         })
         loggedApplied.push(logged)
         id = logged.id
       }
-      if (asked !== null) askedId = id
+      if (asked !== null) {
+        askedId = id
+        oldModel = String(before)
+      }
       if (gesture) {
         const kept = { id, groupId: row?.groupId ?? groupId, before: from }
         keepGestureRow(gesture.id, key, kept, gesture.end)
@@ -147,6 +161,7 @@ export async function applyTracked(
           before: current,
           after: null,
           status: 'skipped',
+          setting: namedSettingNow(change),
           skipReason: skip,
         }),
       )

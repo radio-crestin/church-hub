@@ -16,7 +16,7 @@ const TAB_GROUPS: Record<
 > = {
   channels: ['channels', 'auxins'],
   groups: ['dcas'],
-  outputs: ['buses', 'matrices'],
+  outputs: ['buses', 'matrices', 'extramains'],
   effects: ['fxreturns', 'fxsends'],
 }
 
@@ -29,15 +29,26 @@ export function tabGroups(
   return groups.filter((group) => TAB_GROUPS[tab].includes(group.key))
 }
 
-/** The tabs this console has strips for. */
-export function stripTabsOf(groups: StripGroupDef[]): StripTab[] {
-  return STRIP_TABS.filter((tab) => tabGroups(groups, tab).length > 0)
+/**
+ * The tabs this console has something for: strips, or on Effects its effect
+ * slots, which a WING has with no strips of their own.
+ */
+export function stripTabsOf(
+  groups: StripGroupDef[],
+  effectSlots: number,
+): StripTab[] {
+  return STRIP_TABS.filter(
+    (tab) =>
+      tabGroups(groups, tab).length > 0 ||
+      (tab === 'effects' && effectSlots > 0),
+  )
 }
 
 /** The tab open on this console: the chosen one, or the whole desk where it has no such strips. */
 export function openStripTab(
   groups: StripGroupDef[],
   chosen: StripTab,
+  effectSlots: number,
 ): StripTab {
-  return stripTabsOf(groups).includes(chosen) ? chosen : 'all'
+  return stripTabsOf(groups, effectSlots).includes(chosen) ? chosen : 'all'
 }

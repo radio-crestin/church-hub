@@ -9,6 +9,7 @@ import type { SoloRoute } from './soloRoute'
 import { withSolo } from './withSolo'
 import type { Permission } from '../../../../users'
 import { MixingConflictError } from '../../../console/mixingErrors'
+import { mixerFamily } from '../../../family/mixerFamily'
 import { activeConsoleId } from '../../../hostfx/slots/activeConsoleId'
 import { listenModeAddress } from '../../../listen/listenModeAddress'
 import { soloSwitchOfStrip } from '../../../listen/soloSwitchOfStrip'
@@ -81,7 +82,8 @@ export async function captureSolo(
     'input',
     audioDevice,
   )
-  const heardAs = mode ?? modeOf(state, listenModeAddress(sw))
+  const heardAs =
+    mode ?? modeOf(state, listenModeAddress(sw, session.address.kind))
   const label = soloLabel(sw, channelNamesNow())
   const channel = sw.strip.kind === 'channel' ? sw.strip.number : undefined
   const asStrip = ({ plan }: SoloRoute): PlannedListen => {
@@ -112,7 +114,7 @@ export async function captureSolo(
     consoleId: activeConsoleId(),
     card,
     seconds,
-    extra: soloRouteAddresses(session.address.kind === 'xair' ? 'xair' : 'x32'),
+    extra: soloRouteAddresses(mixerFamily(session.address.kind)),
     first: asStrip(first),
     planOn: (snapshot) => asStrip(soloRouteOn(snapshot, card.channels)),
     writer,

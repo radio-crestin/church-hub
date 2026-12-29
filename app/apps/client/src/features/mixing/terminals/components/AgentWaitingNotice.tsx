@@ -13,10 +13,11 @@ import { openTerminal } from '../openTerminal'
  * An agent waits on the person (a question it asked, a permission it
  * needs): a notice in the corner on any page, with Answer to open its chat,
  * until it is answered. Later hides it until the agent asks something else;
- * the chat showing it already needs no notice. Mixing's texts load only once
+ * the chat showing it already needs no notice, but in a sheet that lies over
+ * it (`isOverChat`), which is above every page. Mixing's texts load only once
  * there is a notice to show: this stands on every page, from the app's start.
  */
-export function AgentWaitingNotice() {
+export function AgentWaitingNotice({ isOverChat = false }) {
   const { hasAnyPermission } = usePermissions()
   const canWatch = hasAnyPermission(TERMINAL_VIEW_PERMISSIONS)
   const list = useTerminals(canWatch)
@@ -29,12 +30,12 @@ export function AgentWaitingNotice() {
         candidate.running &&
         candidate.waiting &&
         !later.includes(candidate.waiting.requestId) &&
-        candidate.id !== onScreen,
+        (candidate.id === onScreen) === isOverChat,
     )
     .at(-1)
   const waiting = terminal?.waiting
   if (!terminal || !waiting) return null
-  return createPagePortal(
+  const card = (
     <Suspense fallback={null}>
       <AgentWaitingCard
         agent={terminal.label}
@@ -45,7 +46,7 @@ export function AgentWaitingNotice() {
         }}
         onLater={() => setLater((now) => [...now, waiting.requestId])}
       />
-    </Suspense>,
-    document.body,
+    </Suspense>
   )
+  return isOverChat ? card : createPagePortal(card, document.body)
 }

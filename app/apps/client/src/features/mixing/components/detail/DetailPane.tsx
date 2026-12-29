@@ -8,6 +8,7 @@ import { MIX_PARAMS_QUERY_KEY } from '../../constants'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useTargetParams } from '../../hooks/useTargetParams'
+import { StripHostFx } from '../../hostfx/components/StripHostFx'
 import { MeterStripContext } from '../../meters/context/MeterStripContext'
 import { FxReturnRack } from '../../routing-fx/effects/FxReturnRack'
 import type { MixParamInfo, StripTarget } from '../../types'
@@ -89,7 +90,7 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
     <div
       data-testid="mixing-detail"
       data-target={blockKey}
-      className="flex h-full min-h-0 flex-col gap-2 p-3"
+      className="flex flex-col gap-2 p-3 sm:h-full sm:min-h-0"
     >
       {params.isLoading ? (
         <Message testId="mixing-detail-loading">{t('detail.loading')}</Message>
@@ -112,6 +113,7 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
       )}
       {/* An FX return brings an effect back: that effect, every setting. */}
       <FxReturnRack strip={target} disabled={disabled} />
+      <StripHostFx strip={target} />
     </div>
   )
 }

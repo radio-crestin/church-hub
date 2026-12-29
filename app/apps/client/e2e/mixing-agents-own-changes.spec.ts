@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { waitForAgentWriteWindow } from './helpers/agent-write-window'
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
@@ -81,6 +82,9 @@ test.describe('Mixing › Agents: what the agent changed', () => {
   }) => {
     await moveFaders(request, [-7])
     await openClaude(page)
+    // Beside the chat, in the guides' place.
+    await openAgentSection(page, 'changes')
+    await page.getByTestId('mixing-agent-all-changes').click()
     await expect(scope(page, 'everyone')).toHaveAttribute(
       'aria-selected',
       'true',

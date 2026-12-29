@@ -1,6 +1,6 @@
 /**
  * Sound notes: what people and agents heard, wanted and changed, on a strip,
- * a song or a moment (shown on the strip and in the Changes view), and the
+ * a song or a moment (shown on the strip and in Changes), and the
  * vocal-blend context built on them.
  */
 export { addSoundNote } from './addSoundNote'

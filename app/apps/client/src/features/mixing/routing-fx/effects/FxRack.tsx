@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FxSettings } from './FxSettings'
 import { FxTypeSelect } from './FxTypeSelect'
-import { GRAPHIC_EQ_TYPES } from './fxTypes'
+import { GRAPHIC_EQ_TYPES, NO_EFFECT } from './fxTypes'
 import { TapTempo } from './TapTempo'
 import type { ParamWrite } from '../../components/detail/paramWrite'
 import { useMixWriter } from '../../hooks/useMixWriter'
@@ -40,7 +40,7 @@ export function FxRack({ number, disabled }: FxRackProps) {
   // Named and scaled by the effect it holds (an X Air's); the X32's come unnamed, so they stay on the console.
   const settings = params.data.filter(
     (info) =>
-      /^par\/\d+$/.test(info.param) &&
+      /^(?:par\/\d+|mix)$/.test(info.param) &&
       !(info.type.kind === 'linf' && info.type.min <= -100000),
   )
   // A delay's Time (ms) can be tapped in, as X AIR Edit's Tap does.
@@ -62,14 +62,16 @@ export function FxRack({ number, disabled }: FxRackProps) {
           )}
         </div>
       )}
-      <FxSettings
-        params={settings}
-        graphicEq={
-          typeof type?.value === 'string' && GRAPHIC_EQ_TYPES.has(type.value)
-        }
-        disabled={disabled}
-        onWrite={onWrite}
-      />
+      {type?.value !== NO_EFFECT && (
+        <FxSettings
+          params={settings}
+          graphicEq={
+            typeof type?.value === 'string' && GRAPHIC_EQ_TYPES.has(type.value)
+          }
+          disabled={disabled}
+          onWrite={onWrite}
+        />
+      )}
     </div>
   )
 }

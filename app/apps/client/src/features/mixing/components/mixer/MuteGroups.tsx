@@ -29,9 +29,9 @@ export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
       data-testid="mixing-mute-groups"
       className="flex max-h-full w-52 shrink-0 max-md:w-40 flex-col gap-1.5 self-start overflow-y-auto rounded-lg border border-line bg-panel p-2 scrollbar-thin"
     >
-      <h3 className="px-1 text-xs font-semibold text-fg">
+      <h2 className="px-1 text-xs font-semibold text-fg">
         {t('mixer.muteGroups.label')}
-      </h3>
+      </h2>
       <p className="px-1 pb-0.5 text-xs text-fg-hint">
         {t('mixer.muteGroups.info')}
       </p>

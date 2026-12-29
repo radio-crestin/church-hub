@@ -1,6 +1,6 @@
 import type { MixParamInfo } from '../types'
 
-/** The Detail pane's devices, in signal order. */
+/** The channel panel's devices, in signal order, its setup last. */
 export type DeviceKind =
   | 'setup'
   | 'input'
@@ -18,13 +18,13 @@ export interface Device {
 }
 
 const ORDER: DeviceKind[] = [
-  'setup',
   'input',
   'gate',
   'eq',
   'dyn',
   'insert',
   'sends',
+  'setup',
 ]
 
 /** What the strip is and where it goes: its name, colour, source, USB return, main and group assignments. */
@@ -34,6 +34,7 @@ const SETUP_PARAMS = new Set([
   'preamp/rtnsw',
   'preamp/rtntrim',
   'mix/lr',
+  'mix/width',
   'mix/st',
   'mix/mono',
   'mix/mlevel',
@@ -46,20 +47,22 @@ function deviceOf({ target, param }: MixParamInfo): DeviceKind | null {
   if (target.kind === 'send') return 'sends'
   const section = param.split('/')[0] ?? ''
   if (SETUP_PARAMS.has(param) || SETUP_SECTIONS.has(section)) return 'setup'
-  if (section === 'preamp' || section === 'delay') return 'input'
+  // `tool`: a WING's tone filter, beside its low and high cut.
+  if (section === 'preamp' || section === 'delay' || section === 'tool')
+    return 'input'
   if (section === 'gate') return 'gate'
   if (section === 'eq' || section === 'geq') return 'eq'
   if (section === 'dyn') return 'dyn'
   if (section === 'insert') return 'insert'
-  // A bus's or the main mix's sends to the matrices.
-  if (/^mix\/\d{2}\//.test(param)) return 'sends'
+  // A strip's sends to buses, matrices (`mx1`) and mains (`m2`), and the EQ a WING puts before them.
+  if (/^mix\/(?:\d{2}|mx?\d)\//.test(param) || section === 'peq') return 'sends'
   return null
 }
 
 /**
- * A block's parameters as the chain of devices the Detail pane shows, left to
- * right: its setup, then in signal order input, gate, EQ, compressor, insert,
- * sends. Only the devices this block has: a DCA has only its setup.
+ * A block's parameters as the chain of devices its panel shows, left to right
+ * in signal order: input, gate, EQ, compressor, insert, sends, then its setup.
+ * Only the devices this block has: a DCA has only its setup.
  */
 export function deviceChain(params: MixParamInfo[]): Device[] {
   const byKind = new Map<DeviceKind, MixParamInfo[]>()
@@ -71,13 +74,20 @@ export function deviceChain(params: MixParamInfo[]): Device[] {
   return ORDER.flatMap((kind) => {
     const own = byKind.get(kind)
     if (!own) return []
-    const activator =
-      own.find(
-        (info) => info.param === `${kind}/on` && info.target.kind !== 'send',
-      ) ?? null
+    // A WING's two inserts, before and after the fader, have a switch each in the panel: neither is the whole device's.
+    const isTwo = findParam(own, 'insert/post/on') !== undefined
+    const activator = isTwo
+      ? null
+      : (own.find(
+          (info) => info.param === `${kind}/on` && info.target.kind !== 'send',
+        ) ?? null)
     return [{ kind, params: own, activator }]
   })
 }
+
+/** The controls of the model a gate, an EQ or a compressor holds, where the mixer swaps them (`dyn/par/01`); none for its usual one. */
+export const modelParams = (params: MixParamInfo[]): MixParamInfo[] =>
+  params.filter((info) => /^(?:gate|eq|dyn)\/par\/\d+$/.test(info.param))
 
 /** A device's parameter by name (`gate/thr`), for the block's own target. */
 export function findParam(

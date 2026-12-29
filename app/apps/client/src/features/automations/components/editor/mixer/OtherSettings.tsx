@@ -40,7 +40,7 @@ export function OtherSettings({
               <SettingLabel setting={value} context={context} />
             </span>
             <span className="shrink-0 tabular-nums text-fg">
-              {settingValue(value.param, value.value, t)}
+              {settingValue(value, value.value, t)}
             </span>
             <HeaderIconButton
               label={t('editor.do.removeSetting', {

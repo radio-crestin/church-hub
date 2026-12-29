@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,8 +18,8 @@ interface EngineBarProps {
 
 /**
  * The audio engine in one row: whether it runs (only while a slot has
- * effects), the interface, CPU and dropouts; then the way to the audio interface's settings and
- * "Add slot"; and, when the audio process died, its effects coming back.
+ * effects), the interface, CPU and dropouts; then "Add slot"; and, when the
+ * audio process died, its effects coming back.
  */
 export function EngineBar({
   engine,
@@ -29,7 +28,6 @@ export function EngineBar({
   onAdd,
 }: EngineBarProps) {
   const { t } = useTranslation('mixing')
-  const navigate = useNavigate()
   const state = engine?.state ?? 'stopped'
   const running = state === 'running'
   return (
@@ -71,30 +69,19 @@ export function EngineBar({
           label={t('hostFx.engine.dropouts')}
         />
       )}
-      <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+      {canSetup && (
         <Button
-          variant="outline"
           size="sm"
-          onClick={() => void navigate({ to: '/settings/mixing/effects' })}
-          data-testid="hostfx-interface"
-          className="max-sm:h-11 max-sm:flex-1"
+          disabled={addBlocked !== null}
+          data-tooltip={addBlocked ?? undefined}
+          onClick={onAdd}
+          data-testid="hostfx-add-slot"
+          className="ml-auto max-sm:h-11 max-sm:w-full"
         >
-          {t('hostFx.engine.audioInterface')}
+          <Plus aria-hidden="true" size={14} strokeWidth={1.75} />
+          {t('hostFx.engine.addSlot')}
         </Button>
-        {canSetup && (
-          <Button
-            size="sm"
-            disabled={addBlocked !== null}
-            data-tooltip={addBlocked ?? undefined}
-            onClick={onAdd}
-            data-testid="hostfx-add-slot"
-            className="max-sm:h-11 max-sm:flex-1"
-          >
-            <Plus aria-hidden="true" size={14} strokeWidth={1.75} />
-            {t('hostFx.engine.addSlot')}
-          </Button>
-        )}
-      </div>
+      )}
       {state === 'error' && engine?.message && (
         <p
           className="basis-full text-xs text-fg-label"

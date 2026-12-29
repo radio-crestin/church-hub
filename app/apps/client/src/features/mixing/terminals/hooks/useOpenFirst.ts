@@ -9,12 +9,15 @@ import type { TerminalAgent } from '../types'
 /**
  * Opens a terminal by itself, for who may run them, when the Agents view
  * opens and none runs: the agent used last, else the one installed, else a
- * shell. Once per visit, so closing the last one leaves none (coming back to
+ * shell (`agentsOnly`: nothing). Once per visit, so closing the last one leaves none (coming back to
  * the page, kept while hidden, is a new visit); a start
  * already under way (the view left and opened again) is waited for.
  * Returns whether it is still finding out or starting.
  */
-export function useOpenFirst(start: (agent: TerminalAgent) => void): boolean {
+export function useOpenFirst(
+  start: (agent: TerminalAgent) => void,
+  agentsOnly: boolean,
+): boolean {
   const { list, canRun, preferred, checked, unknown } = useStartableAgents()
   const settled = useRef(false)
   const [visit, setVisit] = useState(0)
@@ -38,8 +41,8 @@ export function useOpenFirst(start: (agent: TerminalAgent) => void): boolean {
     if (known) settled.current = true
     if (!ready) return
     settled.current = true
-    start(preferred ?? 'shell')
-  }, [visit, known, ready, preferred, start])
+    if (preferred || !agentsOnly) start(preferred ?? 'shell')
+  }, [visit, known, ready, preferred, agentsOnly, start])
 
   return starting || (none && !settled.current)
 }
