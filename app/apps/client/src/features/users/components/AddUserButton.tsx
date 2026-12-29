@@ -10,7 +10,8 @@ import type { UserWithPermissions } from '../types'
 /**
  * "Add user", beside a list of users to pick from: the Settings › Users
  * form, and the user it makes goes to `onCreated`. Only the super admin
- * (or the computer itself) may add users: no one else sees it.
+ * (or the computer itself) may add users, on a device that came by a new
+ * code: no one else sees it.
  */
 export function AddUserButton({
   onCreated,
@@ -20,10 +21,10 @@ export function AddUserButton({
   testId: string
 }) {
   const { t } = useTranslation('settings')
-  const { isApp: mayAddUsers } = usePermissions()
+  const { isApp, needsNewCode } = usePermissions()
   const [open, setOpen] = useState(false)
 
-  if (!mayAddUsers) return null
+  if (!isApp || needsNewCode) return null
 
   return (
     <>

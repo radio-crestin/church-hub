@@ -87,7 +87,10 @@ test('a program’s page works in the Mixer on another device, through the encry
 }) => {
   const port = await freePort()
   const program = await startProgram(port)
-  const userId = await createUser(request, ['mixing.view', 'mixing.control'])
+  const userId = await createUser(request, [
+    'mixing.view',
+    'mixing.terminals_watch',
+  ])
   const token = await loginToken(baseURL as string, userId)
   const started = await request.post('/api/mixing/tools/page_live_start', {
     data: { title: 'Other device meters', port, pid: process.pid },

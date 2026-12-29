@@ -98,6 +98,12 @@ test('the code signs the phone in through the encrypted link; with no internet i
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
     expect(page.url()).toMatch(/\/pc\/[a-z0-9]{12}\//)
     expect(page.url()).not.toContain('#t=')
+    // The menu says who is signed in, not that nobody is.
+    await page.getByTestId('phone-menu-button').click()
+    await expect(
+      page.getByRole('button', { name: /^(Account|Cont)$/ }),
+    ).toContainText('E2E Agents')
+    await page.keyboard.press('Escape')
     // Its page is the hub's own: a terminal may open on it.
     const terminals = await pageApi(page, 'GET', '/api/mixing/terminals')
     expect(terminals.status).toBe(200)

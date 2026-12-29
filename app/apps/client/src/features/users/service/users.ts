@@ -166,8 +166,11 @@ export async function getAllRoles(): Promise<RoleWithPermissions[]> {
  * Returns null when no session is active (server reachable but signed out).
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const response =
-    await fetcher<ApiResponse<CurrentUser | null>>('/api/auth/me')
+  const response = await fetcher<
+    ApiResponse<CurrentUser | null> & { token?: string }
+  >('/api/auth/me')
+  // The desktop window's sign-in from before the network was encrypted.
+  if (response.token && isDesktopTauri()) setStoredUserToken(response.token)
   return response.data ?? null
 }
 

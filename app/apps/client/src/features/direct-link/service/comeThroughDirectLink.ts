@@ -1,4 +1,5 @@
 import { type Tunnel, waitBeforeRetry } from '~/features/remote-access'
+import { takeServerChangedFlag } from '~/features/server-identity/utils/trackServerDatabase'
 import { setLoadingError } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { getStoredUserToken, setStoredUserToken } from '~/service/api-url'
@@ -88,7 +89,14 @@ export async function comeThroughDirectLink(): Promise<boolean> {
   if (!mayBeOpen()) return true
   const { needed, link } = await askDoor()
   if (!needed || !link) return true
+  // Open since before the network was encrypted, it loaded again as if
+  // another Church Hub had answered it (the server's OPEN_NETWORK_ID): it
+  // is the same one, so nothing is said.
+  takeServerChangedFlag()
   if (await isOpenStreamScreen()) {
+    // A screen link's sign-in in OBS's saved address: not needed, never sent.
+    const { pathname, search } = window.location
+    window.history.replaceState(null, '', pathname + search)
     void dropCookie(link).catch((error) =>
       logger.info('No sign-in let go of on this screen', error),
     )

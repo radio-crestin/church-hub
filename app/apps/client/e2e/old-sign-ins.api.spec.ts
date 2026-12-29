@@ -1,0 +1,100 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { ExtraServer } from './helpers/extra-server'
+import { freePort } from './helpers/free-port'
+import { LAN_HOST } from './helpers/lan-address'
+import { withDatabase } from './helpers/plain-secrets'
+import { rawRequest } from './helpers/raw-request'
+
+/**
+ * The update that encrypts the church network (CH-443), on a computer other
+ * devices already reached: each account gets a new sign-in, since the one it
+ * had crossed the network readable. That one keeps every phone and bookmark
+ * working, opens no terminal and shows no other sign-in; the church computer
+ * itself goes on as before, making codes; and "Stop old codes" ends what is
+ * from before, never the computer's own window.
+ */
+
+const server = new ExtraServer()
+let api: APIRequestContext
+let lan = ''
+
+/** Another device's request, over https, with a sign-in. */
+const elsewhere = (token: string, path: string, method = 'GET') =>
+  rawRequest(lan, path, { method, headers: { 'X-User-Auth': token } })
+
+/** The church computer's own window, with a sign-in. */
+const here = (token: string, path: string) =>
+  rawRequest(server.baseURL, path, {
+    headers: { Cookie: `user_auth=${token}` },
+  })
+
+const tokensIn = (body: string): string[] =>
+  (JSON.parse(body).data as { token: string }[]).map(({ token }) => token)
+
+test.afterAll(async () => {
+  await api?.dispose()
+  await server.dispose()
+})
+
+test('after the update old sign-ins work as before but for terminals and codes, the church computer makes codes, and stopping the old ones leaves it signed in', async () => {
+  const env = { CHURCH_HUB_TEST_LAN_PORT: String(await freePort()) }
+  await server.start(env)
+  api = await server.adminRequest()
+  const { cookies } = await api.storageState()
+  const old = cookies.find(({ name }) => name === 'user_auth')?.value as string
+
+  await test.step('the update', async () => {
+    await api.dispose()
+    await server.stop()
+    withDatabase(server.databasePath, (db) =>
+      db
+        .prepare("DELETE FROM app_settings WHERE key = 'open_sign_ins_renewed'")
+        .run(),
+    )
+    await server.start(env)
+    api = await server.adminRequest()
+    const door = await (
+      await fetch(
+        `http://127.0.0.1:${env.CHURCH_HUB_TEST_LAN_PORT}/api/direct-link`,
+      )
+    ).json()
+    lan = `https://${LAN_HOST}:${door.data.httpsPort}`
+  })
+
+  await test.step('another device goes on with it, but opens no terminal and sees no code', async () => {
+    const me = await elsewhere(old, '/api/auth/me')
+    expect(JSON.parse(me.body).data.needsNewCode).toBe(true)
+    expect((await elsewhere(old, '/api/songs?limit=1')).status).toBe(200)
+    expect((await elsewhere(old, '/api/mixing/terminals')).status).toBe(403)
+    const people = tokensIn((await elsewhere(old, '/api/users')).body)
+    expect(people.filter((token) => token !== '')).toEqual([])
+  })
+
+  let renewed = ''
+  await test.step('the church computer, signed in with it too, makes codes and gets the new sign-in', async () => {
+    const people = tokensIn((await here(old, '/api/users')).body)
+    expect(people.length).toBeGreaterThan(0)
+    for (const token of people) expect(token).toMatch(/^usr_/)
+    expect(people).not.toContain(old)
+
+    const me = await here(old, '/api/auth/me')
+    expect(JSON.parse(me.body).data.needsNewCode).toBeUndefined()
+    renewed =
+      [me.headers['set-cookie'] ?? []]
+        .flat()
+        .join()
+        .match(/user_auth=([^;]+)/)?.[1] ?? ''
+    expect(people).toContain(renewed)
+    expect((await elsewhere(renewed, '/api/mixing/terminals')).status).toBe(200)
+  })
+
+  await test.step('the old ones stopped: other devices are out, the computer is not', async () => {
+    const before = await (await api.get('/api/old-sign-ins')).json()
+    expect(before.data.count).toBeGreaterThan(0)
+    const after = await (await api.delete('/api/old-sign-ins')).json()
+    expect(after.data.count).toBe(0)
+    expect((await elsewhere(old, '/api/songs?limit=1')).status).toBe(401)
+    expect((await here(renewed, '/api/users')).status).toBe(200)
+  })
+})

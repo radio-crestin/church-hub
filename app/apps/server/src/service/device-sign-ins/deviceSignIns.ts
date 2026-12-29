@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { count, eq, inArray, max } from 'drizzle-orm'
+import { and, count, eq, inArray, max, sql } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { deviceSignIns, users } from '../../db/schema'
@@ -13,10 +13,13 @@ const PREFIX = 'pag_'
 const LAST_USED_EVERY_MS = 60 * 60_000
 const lastUseSaved = new Map<string, number>()
 
+/** A device not seen for this long is signed out, as its cookie would be. */
+const KEPT_MS = 365 * 24 * 60 * 60_000
+
 /**
- * A sign-in for a device on the direct link's page: it does all its user may,
- * but never opens a terminal, since someone posing as this computer could
- * change that page and take it. It ends with what it came from: a code from
+ * A sign-in for a device that came by what others may have: a page anyone on
+ * the network could change, or a password that crossed it readable once. It
+ * does all its user may, but never opens a terminal. It ends with what it came from: a code from
  * before the network was encrypted (`moved`), or an access link (`linkId`).
  */
 export function createDeviceSignIn(
@@ -25,11 +28,25 @@ export function createDeviceSignIn(
 ): string {
   const { kind = 'device', linkId } = from
   const token = `${PREFIX}${randomBytes(32).toString('base64url')}`
+  removeUnseen()
   getDatabase()
     .insert(deviceSignIns)
     .values({ tokenHash: hashToken(token), userId, kind, linkId })
     .run()
   return token
+}
+
+function removeUnseen(): void {
+  const longAgo = Math.floor((Date.now() - KEPT_MS) / 1000)
+  getDatabase()
+    .delete(deviceSignIns)
+    .where(
+      and(
+        eq(deviceSignIns.kind, 'device'),
+        sql`coalesce(${deviceSignIns.lastUsedAt}, ${deviceSignIns.createdAt}) < ${longAgo}`,
+      ),
+    )
+    .run()
 }
 
 /** The user such a token, or one from before the encryption, signs in. */

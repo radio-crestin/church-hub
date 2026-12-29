@@ -21,6 +21,10 @@ export function openStreamSocket(
   ws: ServerWebSocket<WebSocketData>,
   currentScene: string | null,
 ) {
+  if (listStreamScreens().length === 0) {
+    ws.close(4403, 'encrypted_only')
+    return
+  }
   streamSockets.add(ws)
   sendToClient(ws, JSON.stringify(presentationMessage()))
   if (!currentScene) return

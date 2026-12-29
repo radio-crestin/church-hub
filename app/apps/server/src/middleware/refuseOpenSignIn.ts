@@ -1,4 +1,3 @@
-import { isLocalhost } from './auth'
 import type { RequestContext } from './types'
 
 /** What makes a sign-in, or shows one: codes, links, devices, passwords. */
@@ -21,7 +20,7 @@ export const withoutTokens = <T extends { token: string }>(people: T[]): T[] =>
 
 /**
  * A sign-in that may have been copied (RequestContext.openSignIn) makes no
- * other and sees none, from another device: whoever copied it would trade it
+ * other and sees none: whoever copied it would trade it
  * for one that opens terminals. Its owner opens Church Hub with a new code.
  */
 export function refuseOpenSignIn(
@@ -29,7 +28,7 @@ export function refuseOpenSignIn(
   pathname: string,
   context: RequestContext | null,
 ): Response | null {
-  if (!context?.openSignIn || isLocalhost(req)) return null
+  if (!context?.openSignIn) return null
   if (!SIGN_INS.some((path) => path.test(pathname))) return null
   if (onlyReads(req, pathname)) return null
   return Response.json(

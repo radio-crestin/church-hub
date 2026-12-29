@@ -69,12 +69,14 @@ export async function streamScreenDoor(
     )
   if (!isAsked) return null
   const screens = listStreamScreens()
-  if (screens.length === 0) return null
-
   if (pathname === '/ws') {
+    // With no livestream screen it is closed as it opens (openStreamSocket):
+    // enough for a page left open from before to ask again, and load again.
     const data = { clientId: '', streamScreen: true as const }
     return server.upgrade(req, { data }) ? 'upgraded' : null
   }
+  if (screens.length === 0) return null
+
   const screenId = pathname.match(SCREEN)?.[1]
   if (screenId) {
     return answer(screens.find(({ id }) => id === Number(screenId)))

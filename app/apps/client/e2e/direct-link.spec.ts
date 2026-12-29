@@ -176,7 +176,20 @@ test('OBS on another computer still shows a livestream screen at its old address
   const first = `On the stream ${Date.now()}`
   const songId = await presentSong(request, first)
   const { device, page } = await otherDevice(browser)
+  const link = await request.post('/api/screen-links', {
+    data: { screenId: streamId },
+  })
+  expect(link.ok(), await link.text()).toBe(true)
+  const { token } = (await link.json()).data as { token: string }
   try {
+    // As it was typed into OBS, with a screen link's sign-in or without.
+    const sent: string[] = []
+    page.on('request', (asked) =>
+      sent.push(asked.url(), asked.postData() ?? ''),
+    )
+    await page.goto(`${lanBaseUrl()}/screen/${streamId}#g=${token}`)
+    await expect(shown(page, first)).toBeVisible()
+    expect(sent.join()).not.toContain(token)
     await page.goto(`${lanBaseUrl()}/screen/${streamId}`)
     await expect(shown(page, first)).toBeVisible()
     await request.post('/api/presentation/clear-temporary')

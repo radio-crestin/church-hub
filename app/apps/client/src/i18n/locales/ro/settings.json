@@ -832,12 +832,12 @@
       },
       "oldCodes": {
         "title": "Coduri dinainte de criptare",
-        "description": "Codurile, linkurile și conectările făcute înainte ca Church Hub să cripteze Wi-Fi-ul bisericii încă merg, dar cineva din rețea le poate fi copiat. Oprește-le după ce fiecare telefon și ecran a fost deschis o dată de la actualizare.",
+        "description": "Codurile, linkurile și conectările făcute înainte ca Church Hub să cripteze Wi-Fi-ul bisericii încă merg, dar cineva din rețea le poate fi copiat. Dă fiecărui telefon și ecran un cod nou, apoi oprește-le pe cele vechi.",
         "lastUsed": "Ultima folosire: {{date}}.",
         "notUsed": "Niciunul nu a fost folosit de la actualizare.",
         "stop": "Oprește codurile vechi",
         "confirmTitle": "Oprești codurile vechi?",
-        "confirm": "Telefoanele și ecranele care nu au fost deschise de la actualizare vor avea nevoie de un cod nou. Celelalte rămân conectate.",
+        "confirm": "Telefoanele, calculatoarele și ecranele conectate dinainte de actualizare se deconectează și au nevoie de un cod nou. Cele conectate de atunci rămân conectate.",
         "stopped": "Codurile vechi au fost oprite",
         "failed": "Codurile vechi nu au putut fi oprite. Încearcă din nou."
       },

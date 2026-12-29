@@ -46,17 +46,18 @@ A new field of what is shown stays out until it is added to `SHOWN` in `streamVi
 
 What crossed the network before the update may have been copied, so a sign-in is one of two kinds:
 
-- **Whole**: from a new code, the phone app or the church computer. It does all its account may.
-- **Open** (`openSignIn`): from an old QR code, a network link, a network code, or a password typed on the computer's own address. It does the same, except that it never opens a terminal, and never makes or shows another sign-in.
+- **Whole**: from a new code, or on the church computer itself. It does all its account may.
+- **Open** (`openSignIn`): from an old QR code, a network link, a network code, or a password on another device (passwords crossed the network readable before). It does the same, except that it never opens a terminal, and never makes or shows another sign-in.
 
 | Token | What | Kept |
 | --- | --- | --- |
 | `usr_` | An account's own | The account; a new one is made once, at the update |
-| `pag_` | A device's own, open | `device_sign_ins`, only its hash |
+| `pag_` | A device's own, open | `device_sign_ins`, only its hash; gone after a year unused |
 | `cod_` | A network code, 10 minutes | Memory |
 | `acc_` | A network access link | `access_links`; what it signed in ends with it |
 
 - **At the update**, every account gets a new token if the network had been let in. The old one goes on as an open sign-in, so no phone, bookmark or printed code stops working.
+- **On the church computer itself** nothing crossed the network: its windows get the new token by themselves (`signInRenewedHere.ts`).
 - **An account's token seen unencrypted** later (an old phone app) is turned into an open one the same way.
 - **Settings › Phones** says how many old codes still work and stops them all with one button.
 

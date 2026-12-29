@@ -16,7 +16,10 @@ import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
 import { appPathAsked } from './features/public-app/service/churchAddress'
-import { bindingOfSlug } from './features/public-app/service/churchBinding'
+import {
+  bindingOfSlug,
+  getChurchBinding,
+} from './features/public-app/service/churchBinding'
 import { takeSignInParam } from './features/public-app/service/churchMenuRequest'
 import {
   churchSlugOfPath,
@@ -25,8 +28,10 @@ import {
 import { openChurchPage } from './features/public-app/service/openChurchPage'
 import { openSharedSong } from './features/public-app/service/openSharedSong'
 import {
+  computerBase,
   isComputerPage,
   isPairPage,
+  listPairedComputers,
 } from './features/public-app/service/pairedComputer'
 import { registerServiceWorkerWhenIdle } from './features/public-app/service/registerServiceWorkerWhenIdle'
 import { sharedSongLink } from './features/public-app/service/sharedSong'
@@ -217,9 +222,24 @@ async function showPairedComputer(): Promise<void> {
   return startPairedComputer()
 }
 
+/**
+ * The hub's first page (an app on the home screen opens it) with no church
+ * joined here, but a church computer this browser was paired with: its
+ * address. Asked before any more code loads: with no internet, only what
+ * the computer's own pages used is kept.
+ */
+function computerAtFirstPage(): string | null {
+  const { pathname, search, hash } = window.location
+  if (pathname !== BASE || search || hash || getChurchBinding()) return null
+  const [computer] = listPairedComputers()
+  return computer ? computerBase(computer.id) : null
+}
+
 void (async () => {
   if (isDemoPage()) return startDemoPage()
   if (isPairPage() || isComputerPage()) return showPairedComputer()
+  const computer = computerAtFirstPage()
+  if (computer) return window.location.replace(computer)
   const video = videoPageAddress(new URL(window.location.href))
   if (video) return showVideoPage(video)
   // A shared screen's link (T-3028): that screen live, nothing else.

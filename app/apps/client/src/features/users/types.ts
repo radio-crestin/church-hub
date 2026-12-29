@@ -195,4 +195,10 @@ export interface CurrentUser {
   email?: string | null
   permissions: Permission[]
   isApp: boolean
+  /**
+   * This device signed in by what others may have copied (an older code, a
+   * password): it opens no terminal and manages no people or codes until it
+   * comes by a new code (docs/direct-link.md).
+   */
+  needsNewCode?: boolean
 }

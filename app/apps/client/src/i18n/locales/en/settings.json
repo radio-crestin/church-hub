@@ -826,12 +826,12 @@
       },
       "oldCodes": {
         "title": "Codes from before encryption",
-        "description": "Codes, links, and sign-ins made before Church Hub encrypted the church Wi-Fi still work, but someone on it may have copied them. Stop them once every phone and screen has been opened since the update.",
+        "description": "Codes, links, and sign-ins made before Church Hub encrypted the church Wi-Fi still work, but someone on it may have copied them. Give every phone and screen a new code, then stop the old ones.",
         "lastUsed": "Last used on {{date}}.",
         "notUsed": "None has been used since the update.",
         "stop": "Stop old codes",
         "confirmTitle": "Stop old codes?",
-        "confirm": "Phones and screens that haven’t been opened since the update will need a new code. The others stay signed in.",
+        "confirm": "Phones, computers, and screens connected before the update are signed out and need a new code. The ones connected since stay signed in.",
         "stopped": "Old codes stopped",
         "failed": "The old codes couldn’t be stopped. Try again."
       },

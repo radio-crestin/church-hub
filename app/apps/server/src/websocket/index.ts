@@ -72,7 +72,7 @@ import {
 } from '../service/screen-share/sockets'
 import type { MovingBackgroundState } from '../service/slide-templates/theme-backgrounds/types'
 import type { SongShowState } from '../service/song-show/types'
-import { readStreamView } from '../service/stream-screens'
+import { isStreamTemplate, readStreamView } from '../service/stream-screens'
 import {
   getLibraryLoading,
   type LibraryLoading,
@@ -572,7 +572,7 @@ function runCommand(
       payload: { templateId, screenId, design, updatedAt: Date.now() },
     }
     const previewMessage = JSON.stringify(preview)
-    sendToStreamScreens(() => preview)
+    sendToStreamScreens(() => (isStreamTemplate(templateId) ? preview : null))
 
     wsLogger.debug(
       `Broadcasting slide template preview for template ${templateId}`,

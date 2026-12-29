@@ -240,14 +240,24 @@ export async function contextForUserToken(
 }
 
 /**
- * Authentication middleware — identity always comes from credentials, never
- * from the network location:
+ * Authentication middleware: who sends a request (authenticate). On this
+ * computer itself a sign-in crossed no network, so where it is from doesn't
+ * hold it back (openSignIn), as it does from another device.
+ */
+export async function authMiddleware(req: Request): Promise<AuthResult> {
+  const result = await authenticate(req)
+  if (!result.context?.openSignIn || !isLocalhost(req)) return result
+  return { ...result, context: { ...result.context, openSignIn: undefined } }
+}
+
+/**
+ * Identity always comes from credentials, never from the network location:
  * - System token via Authorization Bearer header → full app access (headless).
  * - `user_auth` cookie → the matching user. Super admins map to `authType:'app'`
  *   (full access); everyone else gets their own permission set.
  * - No valid credentials → 401.
  */
-export async function authMiddleware(req: Request): Promise<AuthResult> {
+async function authenticate(req: Request): Promise<AuthResult> {
   // 1. System token in Authorization Bearer header (headless / internal use)
   const bearerToken = extractBearerToken(req)
   if (bearerToken) {

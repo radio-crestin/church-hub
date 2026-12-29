@@ -20,7 +20,6 @@ import { connectToPc } from './connectToPc'
 import { moveToChurchPc } from './moveToChurchPc'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { setPageChurch } from './pageChurch'
-import { computerBase, listPairedComputers } from './pairedComputer'
 import { placeApp } from './placeApp'
 import { reloadIfRemoved } from './reloadIfRemoved'
 import { loadApp, runApp } from './runApp'
@@ -142,16 +141,9 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
   const session = await openChurchSession()
   markStep('session-opened')
   if (session.kind === 'joined') await startChurch(session.binding)
-  else if (session.kind === 'notJoined') await startNotJoined()
+  else if (session.kind === 'notJoined') await startGuest()
   else return session
   return null
-}
-
-/** No church of its own: the church computer it was paired with, else a guest. */
-async function startNotJoined(): Promise<void> {
-  const [computer] = listPairedComputers()
-  if (computer) window.location.replace(computerBase(computer.id))
-  else await startGuest()
 }
 
 /** No church: a guest on the library a new PC starts with. */

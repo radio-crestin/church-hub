@@ -36,7 +36,7 @@ import { handleLocalUsers } from '../routes/auth-local-users'
 import {
   authenticateLogin,
   type LoginBody,
-  tokenToKeep,
+  signInElsewhere,
 } from '../routes/auth-login'
 import { handleAuthMoveRoutes } from '../routes/auth-moves'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
@@ -202,6 +202,7 @@ import {
   selectiveImportDatabase,
 } from '../service/database'
 import { removeDeviceSignIn } from '../service/device-sign-ins'
+import { signInRenewedHere } from '../service/device-sign-ins/signInRenewedHere'
 import { HeavyJobStoppedError } from '../service/heavy-work/errors'
 import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
@@ -399,14 +400,18 @@ import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
-import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
+import {
+  DATABASE_ID_HEADER,
+  getDatabaseId,
+  OPEN_NETWORK_ID,
+} from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
 import { createLogger } from '../utils/logger'
 import { getLogsDir } from '../utils/paths'
 import { peerAddress } from '../utils/peerAddress'
 // PostHog client (errors + events) — initialised on import.
 import { logRequest, logResponse } from '../utils/request-logger'
-import { setRequestPeer } from '../utils/request-peer'
+import { isRequestUnencrypted, setRequestPeer } from '../utils/request-peer'
 import { t } from '../utils/signInText'
 import { proxyToVite, serveStaticFile } from '../utils/static-server'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -501,7 +506,10 @@ export function createFetchHandler(): (
       res.headers.set('Access-Control-Max-Age', '86400')
       res.headers.set('Access-Control-Expose-Headers', DATABASE_ID_HEADER)
     }
-    res.headers.set(DATABASE_ID_HEADER, getDatabaseId())
+    res.headers.set(
+      DATABASE_ID_HEADER,
+      isRequestUnencrypted(req) ? OPEN_NETWORK_ID : getDatabaseId(),
+    )
 
     // Persist every failed response (4xx/5xx) to the on-disk log so the Logs
     // viewer and bug reports surface what went wrong (permission denials,
@@ -767,9 +775,11 @@ export function createFetchHandler(): (
         // in the body; the desktop client persists it and sends it back as an
         // `X-User-Auth` header. A device whose requests carry no cookie (over
         // an encrypted link) asks for one to keep; any other never gets it.
-        const token = isLocalhost(req)
+        const isHere = isLocalhost(req)
+        const signIn = isHere
           ? outcome.token
-          : tokenToKeep(body.keep, outcome.token, body.userId)
+          : signInElsewhere(body.keep, outcome, body.userId)
+        const token = isHere || body.keep ? signIn : undefined
 
         return handleCors(
           req,
@@ -784,7 +794,7 @@ export function createFetchHandler(): (
                 'Content-Type': 'application/json',
                 ...(!body.keep && {
                   'Set-Cookie': buildAuthCookie(
-                    outcome.token,
+                    signIn,
                     SESSION_COOKIE_MAX_AGE_SECONDS,
                   ),
                 }),
@@ -858,8 +868,10 @@ export function createFetchHandler(): (
       if (authResult.context?.userId) {
         const user = getUserById(authResult.context.userId)
         if (user) {
+          const renewed = signInRenewedHere(req, user)
           const response = new Response(
             JSON.stringify({
+              token: renewed,
               data: {
                 id: user.id,
                 name: user.name,
@@ -868,14 +880,18 @@ export function createFetchHandler(): (
                 permissions: user.isSuperAdmin
                   ? ALL_PERMISSIONS
                   : user.permissions,
+                // Its page says so, where such a sign-in is refused.
+                needsNewCode: authResult.context.openSignIn,
               },
             }),
             { headers: { 'Content-Type': 'application/json' } },
           )
           // A session cookie an older version stored as SameSite=None
           // becomes Lax on the app's next start.
-          const reissued = reissueSessionCookie(req)
-          if (reissued) response.headers.set('Set-Cookie', reissued)
+          const cookie = renewed
+            ? buildAuthCookie(renewed, SESSION_COOKIE_MAX_AGE_SECONDS)
+            : reissueSessionCookie(req)
+          if (cookie) response.headers.set('Set-Cookie', cookie)
           return handleCors(req, response)
         }
       }

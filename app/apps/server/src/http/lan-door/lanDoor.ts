@@ -6,6 +6,7 @@ import { burnReadSignIn } from '../../service/device-sign-ins/burnReadSignIn'
 import { bringToMove } from '../../service/device-sign-ins/movedSignIns'
 import { describeDirectLink } from '../../service/direct-link'
 import { getLanHttpsPort } from '../../service/lan-access'
+import { setRequestUnencrypted } from '../../utils/request-peer'
 import type { FetchServer } from '../fetchServer'
 
 const USER_LINK = /^\/api\/auth\/user\/([^/]+)$/
@@ -73,6 +74,7 @@ export async function lanDoor(
   server: FetchServer,
 ): Promise<DoorAnswer> {
   if (!isPlainRequest(req, server)) return 'in'
+  setRequestUnencrypted(req)
   const untrusted = refuseUntrustedRequest(req)
   if (untrusted) return untrusted
 

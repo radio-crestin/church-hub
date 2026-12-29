@@ -5,7 +5,7 @@ import {
   type WebSocket,
 } from '@playwright/test'
 
-import { watchLinkSocket } from './in-link'
+import { watchLink } from './in-link'
 
 /**
  * A page whose system notifications are recorded and which can be put out
@@ -82,7 +82,7 @@ export async function listening(
     )
   }
   page.on('websocket', onSocket)
-  await watchLinkSocket(page)
+  await watchLink(page)
   await load()
   await page.waitForLoadState('networkidle')
   await expect

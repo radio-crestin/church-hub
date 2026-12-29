@@ -24,7 +24,7 @@ import { Select } from '~/ui/select'
  */
 export function ConnectPhone() {
   const { t } = useTranslation('settings')
-  const { userId } = usePermissions()
+  const { userId, needsNewCode } = usePermissions()
   const { data: users = [], isLoading } = useUsers()
   const { remoteAccess } = useRemoteAccess()
   const accounts = users.filter((user) => user.isActive)
@@ -35,6 +35,7 @@ export function ConnectPhone() {
     accounts.find((user) => user.id === userId) ??
     accounts[0]
 
+  if (needsNewCode) return <NewCodeNote />
   if (isLoading) return null
 
   const choose = (id: number) => {
@@ -49,7 +50,6 @@ export function ConnectPhone() {
 
   return (
     <div className="flex flex-col gap-5">
-      <NewCodeNote />
       <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-body">
         {remoteAccess?.enabled === false && (
           <li>{t('sections.phones.steps.wifi')}</li>

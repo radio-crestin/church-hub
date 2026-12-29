@@ -163,7 +163,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/server\/src\/(service\/(direct-link|device-sign-ins|stream-screens|access-links)\/|http\/lan-door\/|routes\/(direct-link|auth-moves|auth-login)\.ts|utils\/peerAddress\.ts|websocket\/streamSockets\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\//,
     specs:
-      /^(lan-door|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
+      /^(lan-door|old-sign-ins|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
     addsToNames: true,
   },
   // What a crash leaves behind: kept at boot, forgotten on a normal quit.

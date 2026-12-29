@@ -60,9 +60,13 @@ function streamTemplateIds(): Set<number> {
   return new Set(ids)
 }
 
+/** Whether the livestream is drawn with this template now. */
+export const isStreamTemplate = (id: number): boolean =>
+  streamTemplateIds().has(id)
+
 /** A template the livestream is drawn with, without its name; null for any other. */
 export function getStreamTemplate(id: number): SlideTemplate | null {
-  if (!streamTemplateIds().has(id)) return null
+  if (!isStreamTemplate(id)) return null
   const template = getSlideTemplate(id)
   return template && { ...template, name: '', scheduleId: null }
 }

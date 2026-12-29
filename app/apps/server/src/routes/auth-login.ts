@@ -29,18 +29,22 @@ export interface LoginBody {
   keep?: 'page' | 'app'
 }
 
-/** The sign-in a device keeps after a password; undefined: it asked for none. */
-export function tokenToKeep(
+/**
+ * The sign-in a device elsewhere gets. A whole one only for a code shown on
+ * this computer now, on a page known to be Church Hub's own: a password may
+ * have been read when it crossed the network before that was encrypted, so
+ * whoever has it still never opens a terminal with it (docs/direct-link.md).
+ */
+export function signInElsewhere(
   keep: unknown,
-  userToken: string,
+  { token, byPassword }: Extract<LoginOutcome, { kind: 'ok' }>,
   userId: number,
-): string | undefined {
-  if (keep === 'page') return createDeviceSignIn(userId)
-  return keep === 'app' ? userToken : undefined
+): string {
+  return byPassword || keep === 'page' ? createDeviceSignIn(userId) : token
 }
 
 export type LoginOutcome =
-  | { kind: 'ok'; token: string }
+  | { kind: 'ok'; token: string; byPassword: boolean }
   | { kind: 'pairing_required'; pairingId: string; expiresAt: number }
   | { kind: 'refused' }
   /** Too many wrong passwords or codes from elsewhere: wait this long. */
@@ -78,9 +82,12 @@ export async function authenticateLogin(
   }
 
   const result = await verifyLogin(body.userId, body.password, local || paired)
-  if (result) return { kind: 'ok', token: result.token }
-
   const user = getUserById(body.userId)
+  if (result) {
+    const byPassword = user?.hasPassword === true
+    return { kind: 'ok', token: result.token, byPassword }
+  }
+
   if (local || body.pairingId || !user?.isActive || user.hasPassword) {
     if (!local) recordLoginFailure(body.userId)
     return { kind: 'refused' }

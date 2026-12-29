@@ -7,6 +7,7 @@ import {
 
 import { lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
+import { openSocket } from './helpers/open-socket'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -225,7 +226,10 @@ test.describe('the livestream screen for OBS', () => {
 
   test('its live updates carry the stream alone, and take no command', async ({
     request,
+    baseURL,
   }) => {
+    const { cookies } = await request.storageState()
+    const adminToken = cookies.find(({ name }) => name === 'user_auth')?.value
     const socket = new WebSocket(
       `${lanBaseUrl().replace('http', 'ws').replace('church-hub-lan.test', '127.0.0.1')}/ws?token=${await strongToken(request)}`,
     )
@@ -251,10 +255,81 @@ test.describe('the livestream screen for OBS', () => {
       const now = await (await request.get('/api/presentation/state')).json()
       expect(now.data.temporaryContent.data.currentSlideIndex).toBe(0)
       expect(now.data.isHidden).toBe(false)
+
+      // A look being drawn for another screen stays off it.
+      const { data: templates } = await (
+        await request.get('/api/slide-templates')
+      ).json()
+      const { data: screen } = JSON.parse(
+        (await open(`/api/screens/${screenId}`)).body,
+      )
+      const other = (templates as { id: number }[]).find(
+        ({ id }) =>
+          id !== screen.templateId &&
+          !Object.values(screen.sceneTemplates ?? {}).includes(id),
+      ) as { id: number }
+      const editor = await openSocket(baseURL as string, adminToken)
+      const draft = (templateId: number, mark: string) =>
+        editor.send({
+          type: 'slide_template_preview',
+          payload: { templateId, screenId, design: { mark } },
+        })
+      draft(other.id, 'not on the stream')
+      draft(screen.templateId, 'on the stream')
+      await expect.poll(() => heard.join()).toContain('on the stream')
+      expect(heard.join()).not.toContain('not on the stream')
+      editor.close()
     } finally {
       socket.close()
     }
   })
+})
+
+test('a password sent from another device opens no terminal: it may have been read before the network was encrypted', async ({
+  request,
+}) => {
+  const userId = await createUser(request, ['mixing.terminals_watch'])
+  const terminalsWith = async (token: string) =>
+    (
+      await rawRequest(lanBaseUrl(), '/api/mixing/terminals', {
+        headers: { 'X-User-Auth': token },
+      })
+    ).status
+  expect(await terminalsWith(await loginToken(lanBaseUrl(), userId))).toBe(403)
+  for (const keep of ['app', 'page']) {
+    const login = await rawRequest(lanBaseUrl(), '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, password: 'e2e-agents-123', keep }),
+    })
+    expect(login.status).toBe(200)
+    expect(await terminalsWith(JSON.parse(login.body).token), keep).toBe(403)
+  }
+  // The account's own sign-in, which a new code carries, does open them.
+  const { data } = await (await request.get('/api/users')).json()
+  const { token } = (data as { id: number; token: string }[]).find(
+    ({ id }) => id === userId,
+  ) as { token: string }
+  expect(await terminalsWith(token)).toBe(200)
+})
+
+test('a page left open there from before is told to load again: every answer in the open names another database, always the same', async ({
+  request,
+}) => {
+  const databaseOf = (headers: Record<string, unknown>) =>
+    headers['x-church-hub-database']
+  const own = databaseOf((await request.get('/api/auth/me')).headers())
+  const named = await Promise.all(
+    ['/api/songs', '/api/screens/1', '/api/presentation/state', '/health'].map(
+      async (path) => databaseOf((await open(path)).headers),
+    ),
+  )
+  expect(new Set(named).size).toBe(1)
+  expect(named[0]).toBeTruthy()
+  expect(named[0]).not.toBe(own)
+  // Inside the link, or over https, it is the computer's own.
+  const encrypted = await rawRequest(lanBaseUrl(), '/api/auth/me')
+  expect(databaseOf(encrypted.headers)).toBe(own)
 })
 
 test('a sign-in seen in the open goes on working, but never opens a terminal nor makes another sign-in', async ({

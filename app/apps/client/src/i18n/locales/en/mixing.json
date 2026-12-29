@@ -2750,7 +2750,7 @@
       "hint": "Phones and other computers that opened Church Hub with a new code can watch the terminals in Mixer › Agents, over an encrypted connection, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents.",
-      "needsNewCode": "This device was signed in with an older code or on the church Wi-Fi address. To open terminals here, scan a new code from the church computer: Settings › Phones."
+      "needsNewCode": "This device was signed in with an older code, with a password, or on the church Wi-Fi address. To open terminals here, scan a new code from the church computer: Settings › Phones."
     },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}. {{zoom}} changes the text size.",
