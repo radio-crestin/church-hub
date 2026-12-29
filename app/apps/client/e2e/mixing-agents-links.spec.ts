@@ -150,13 +150,17 @@ test.describe('Mixing › Agents: addresses in the desktop app', () => {
       'true',
       { timeout: 20_000 },
     )
+    // The pointer rests where the address will come: xterm looked there before
+    // it came, as it does wherever a shell is slow to answer.
+    const first = { x: 60, y: 8 }
+    await screen.hover({ position: first })
     await page.locator('.xterm-helper-textarea').focus()
     await page.keyboard.type(`clear; echo ${WINDOW}${AGENTS}`)
     await page.keyboard.press('Enter')
     const app = `http://localhost:${new URL(baseURL as string).port}${AGENTS}`
     // The address is the screen's first line once the shell has cleared it.
     await expect(async () => {
-      await screen.click({ position: { x: 60, y: 8 } })
+      await screen.click({ position: first })
       const opened = (await shellCalls(page)).filter((call) =>
         /^plugin:(shell\|open|opener\|open_url)$/.test(call.command),
       )

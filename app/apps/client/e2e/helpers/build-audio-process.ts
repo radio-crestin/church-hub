@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 const BUILD_AUDIO = fileURLToPath(
   new URL('../../../server/scripts/build-audio.ts', import.meta.url),
 )
-/** A first build compiles cpal and its host bindings: minutes at most. */
-const BUILD_TIMEOUT_MS = 20 * 60_000
+/** Longer than build-audio.ts gives the build itself, so it is the one to say that it took too long. */
+const BUILD_TIMEOUT_MS = 50 * 60_000
 
 /**
  * Builds the audio process (app/tauri/crates/church-hub-audio) the test
