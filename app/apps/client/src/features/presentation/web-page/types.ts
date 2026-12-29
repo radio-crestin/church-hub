@@ -13,9 +13,13 @@ export type {
 
 /** An open page, as GET /api/web-pages lists it. */
 export interface OpenWebPage extends WebPage {
-  isOnScreens: boolean
   /** Asked for while it loads: it goes on the screens once it is ready. */
   isWaiting: boolean
+}
+
+/** The page the control room's preview is for. */
+export interface WorkedWebPage extends OpenWebPage {
+  isOnScreens: boolean
 }
 
 export interface WebPages {

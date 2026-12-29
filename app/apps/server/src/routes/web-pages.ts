@@ -71,7 +71,6 @@ const isOnScreens = (id: string) => {
 
 const toClient = (page: WebPage) => ({
   ...page,
-  isOnScreens: isOnScreens(page.id),
   isWaiting: isWaitingToShow(page.id),
 })
 

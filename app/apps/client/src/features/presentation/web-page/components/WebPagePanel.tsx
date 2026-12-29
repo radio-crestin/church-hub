@@ -13,10 +13,10 @@ import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
 import { useWebPageInput } from '../hooks/useWebPageInput'
-import type { OpenWebPage } from '../types'
+import type { WorkedWebPage } from '../types'
 
 interface WebPagePanelProps {
-  page: OpenWebPage
+  page: WorkedWebPage
   controls: OnScreensControls
   /** The queue's column; hidden, the page takes its room. */
   isQueueShown: boolean

@@ -15,6 +15,7 @@ import { rememberWebPage } from './usedWebPages'
 import { createLogger } from '../../utils/logger'
 import {
   broadcastPresentationState,
+  broadcastWebPagesChanged,
   onPresentationStateBroadcast,
 } from '../../websocket'
 import {
@@ -32,6 +33,13 @@ const logger = createLogger('web-pages')
  * ready, unless something else went on them, or came off them, in between.
  */
 let waiting: { page: string; step: WebPageStep; since: number } | null = null
+/** Everyone who presents sees which page is on its way. */
+function waitFor(next: typeof waiting) {
+  if (next === waiting) return
+  waiting = next
+  broadcastWebPagesChanged()
+}
+
 /** The page on the screens, as the last state said. */
 let shown: string | null = null
 
@@ -47,7 +55,7 @@ function pageOnScreens(state: PresentationState): string | null {
 }
 
 function present(page: WebPage, step: WebPageStep): PresentationState {
-  waiting = null
+  waitFor(null)
   endScreenShareSession()
   const openedWith = findOpenWebPage(page.id)?.openedWith ?? page.url
   rememberWebPage({ url: openedWith, title: page.title })
@@ -77,7 +85,7 @@ export function showWebPage(id: string, step: WebPageStep): PresentationState {
   if (page?.status === 'ready') return present(page, step)
   const state = getPresentationState()
   if (page?.status === 'loading') {
-    waiting = { page: id, step, since: state.updatedAt }
+    waitFor({ page: id, step, since: state.updatedAt })
   }
   return state
 }
@@ -114,7 +122,7 @@ export function muteWebPage(id: string, muted: boolean) {
 }
 
 function followScreens(state: PresentationState) {
-  if (waiting && state.updatedAt !== waiting.since) waiting = null
+  if (waiting && state.updatedAt !== waiting.since) waitFor(null)
   if (isShellLinked()) openNextWebPage(state)
   const now = pageOnScreens(state)
   if (now === shown) return
@@ -139,7 +147,7 @@ export function startWebPages() {
     }
     if (waiting?.page !== page.id) return
     const { step } = waiting
-    waiting = null
+    waitFor(null)
     if (page.status !== 'ready') return
     broadcastPresentationState(present(page, step))
   })

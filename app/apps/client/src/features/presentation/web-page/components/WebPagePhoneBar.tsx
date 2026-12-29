@@ -7,10 +7,10 @@ import { ContentTypeButton } from '../../components/ContentTypeButton'
 import { LiveThumbnailButton } from '../../components/LiveThumbnailButton'
 import { usePresentationState } from '../../hooks/usePresentationState'
 import { hasScreenContent } from '../../utils/hasScreenContent'
-import type { OpenWebPage } from '../types'
+import type { WorkedWebPage } from '../types'
 
 interface WebPagePhoneBarProps {
-  page: OpenWebPage
+  page: WorkedWebPage
   onHide: () => void
   isHiding: boolean
 }

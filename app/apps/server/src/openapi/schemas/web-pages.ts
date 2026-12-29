@@ -31,7 +31,6 @@ export const webPageSchemas = {
         description:
           'The operator turned its sound off (off the screens it is always silent)',
       },
-      isOnScreens: { type: 'boolean' },
       isWaiting: {
         type: 'boolean',
         description:

@@ -27,14 +27,14 @@ import { useScreenSize } from '../../hooks/useScreenSize'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import { workOnWebPage } from '../store/workedWebPage'
-import type { OpenWebPage } from '../types'
+import type { WorkedWebPage } from '../types'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
   'flex h-12 w-13 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 interface WebPagePhoneProps {
-  page: OpenWebPage
+  page: WorkedWebPage
   onHide: () => void
   isHiding: boolean
 }
