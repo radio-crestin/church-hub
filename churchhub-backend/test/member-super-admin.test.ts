@@ -350,12 +350,13 @@ test('the sweep revokes admins’ devices past their expiry or the list, audited
   expect(await live(delisted, second.deviceId)).toBe(false)
   expect(await live(expiring, first.deviceId)).toBe(true)
 
-  expect(await sweepAdminDevices(env, store, audit, first.expiresAt)).toBe(2)
+  // The last one opened: the clock may have reached the next second between them.
+  expect(await sweepAdminDevices(env, store, audit, third.expiresAt)).toBe(2)
   expect(await live(expiring, first.deviceId)).toBe(false)
   expect(await live(kept, third.deviceId)).toBe(false)
   // Revoking moved the read path the device knew.
   expect((await readChurch(store, expiring))?.state.pathSecret).not.toBe(pathBefore)
-  expect(await sweepAdminDevices(env, store, audit, first.expiresAt)).toBe(0)
+  expect(await sweepAdminDevices(env, store, audit, third.expiresAt)).toBe(0)
 
   const revocations = (await readAudit(auditBucket(), 20)).filter((e) => e.action === 'revoke_admin_device')
   expect(revocations.map((e) => (e.after as { reason: string }).reason).sort()).toEqual(['expired', 'expired', 'not_admin'])

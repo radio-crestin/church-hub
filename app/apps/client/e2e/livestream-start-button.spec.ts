@@ -557,6 +557,8 @@ test('a message being edited stays open when a livestream starts elsewhere', asy
   await hls('live', { watchUrl: 'https://churchhub.example.org/live/a' })
   await expect(page.getByTestId('hls-live-status')).toBeAttached()
   await expect(text).toHaveValue('Încă scriu…')
+  // An answer still on its way as the test ends has nobody left to go to.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('OBS sending past Church Hub has no web video: the HLS player says what to do, live too', async ({

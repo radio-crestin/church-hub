@@ -49,6 +49,8 @@ async function openSongs(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/songs')
   await expect(page.getByTestId('sidebar-feedback')).toBeVisible()
+  // What a screenshot shows from here on is the page alone.
+  await expect(page.locator('#loading-screen')).toHaveCount(0)
 }
 
 async function openPhoneMenu(page: Page) {
@@ -158,6 +160,39 @@ test.describe('Feedback', () => {
     expect(sent[0].email).toBeUndefined()
     await dialog.getByTestId('feedback-done').click()
     await expect(dialog).toHaveCount(0)
+  })
+
+  test('pressed while the start-up screen still fades out, the picture shows the page in its place', async ({
+    page,
+  }) => {
+    await catchFeedback(page)
+    await openSongs(page)
+    await page.mouse.move(640, 5)
+    const screen = await screenOf(page)
+    // It fades out over the page again, and is gone once the picture reaches
+    // the app behind it.
+    await page.evaluate(async () => {
+      const html = await (await fetch('/')).text()
+      const start = new DOMParser()
+        .parseFromString(html, 'text/html')
+        .querySelector<HTMLElement>('#loading-screen')
+      const app = document.querySelector<HTMLElement>('#app')
+      if (!start || !app) throw new Error('No start-up screen, or no app')
+      start.style.opacity = '0'
+      start.style.pointerEvents = 'none'
+      document.body.prepend(start)
+      const measure = app.getBoundingClientRect.bind(app)
+      app.getBoundingClientRect = () => {
+        start.remove()
+        return measure()
+      }
+    })
+
+    const dialog = await openFeedback(page)
+    await expect(page.locator('#loading-screen')).toHaveCount(0)
+    expect(
+      await difference(page, await pictureOf(dialog), screen),
+    ).toBeLessThan(4)
   })
 
   test('the button is there with the sidebar collapsed, and never on a projector window', async ({

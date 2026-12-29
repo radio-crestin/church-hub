@@ -286,7 +286,7 @@ export function SchedulePresenter({
   }, [])
 
   // Focus title input when editing starts
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isEditingTitle && titleInputRef.current) {
       titleInputRef.current.focus()
       titleInputRef.current.select()

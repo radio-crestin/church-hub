@@ -2,6 +2,7 @@ import { createLogger } from '~/utils/logger'
 import { followScroll } from './followScroll'
 import { leftPages } from './leftPages'
 import { putPortal } from './placePortal'
+import { shownPage } from './shownPage'
 import type { KeptPage } from '../types'
 
 const logger = createLogger('app:kept-pages')
@@ -9,6 +10,7 @@ const logger = createLogger('app:kept-pages')
 /** Puts a page back in the document, as it was left. */
 export function showPage(page: KeptPage, slot: HTMLElement): void {
   page.isShown = true
+  shownPage.current = page
   leftPages.delete(page)
   // One with a website in it stayed there (hidePage).
   page.box.style.removeProperty('display')

@@ -387,4 +387,27 @@ test.describe('Settings › Mixing', () => {
     await expect(page.getByTestId('mixing-terminals-row')).toBeVisible()
     await expect(row).toHaveCount(0)
   })
+
+  test('AI agents: an administrator turns terminals from other devices on and off', async ({
+    page,
+    request,
+  }) => {
+    const save = (otherDevices: boolean) =>
+      request.put('/api/mixing/terminals/settings', { data: { otherDevices } })
+    const saved = async () =>
+      (await (await request.get('/api/mixing/terminals')).json()).data
+        .otherDevices
+    await save(false)
+    try {
+      await page.goto('/settings/mixing/agents')
+      const allow = page.getByTestId('mixing-terminals-other-devices')
+      for (const on of [true, false]) {
+        await allow.click()
+        await expect.poll(saved).toBe(on)
+        await expect(allow).toHaveAttribute('aria-checked', String(on))
+      }
+    } finally {
+      await save(false)
+    }
+  })
 })
