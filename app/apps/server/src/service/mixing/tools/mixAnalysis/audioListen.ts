@@ -36,18 +36,18 @@ const sourceArg = z.object({
     .number()
     .int()
     .min(1)
-    .max(32)
+    .max(40)
     .optional()
     .describe('A channel on its own'),
   point: z
     .enum(['socket', 'input', 'pre-eq', 'post-eq', 'pre-fader', 'post-fader'])
     .optional()
     .describe(
-      "Where on the channel: socket = as it comes in. Left out: after its processing, before the fader, or the nearest to it the console can give (the answer's words say which)",
+      "Where on the channel: socket = as it comes in. Left out: after its processing, before the fader, or the nearest to it the console can give (the answer's words say which). A WING gives socket, pre-fader and post-fader",
     ),
   main: z.literal(true).optional().describe('The main mix: Main L and Main R'),
   bus: z.number().int().min(1).max(16).optional(),
-  matrix: z.number().int().min(1).max(6).optional().describe('X32'),
+  matrix: z.number().int().min(1).max(8).optional().describe('X32, WING'),
   output: z
     .object({
       port: z.enum(['local', 'aux', 'p16', 'main']),

@@ -14,7 +14,7 @@ export const performerSaveSettingsTool = defineTool({
       .number()
       .int()
       .min(1)
-      .max(32)
+      .max(40)
       .optional()
       .describe('Default: the channel of their mic on the stage'),
     roomId: roomIdField,

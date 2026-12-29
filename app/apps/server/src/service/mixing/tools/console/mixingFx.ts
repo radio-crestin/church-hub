@@ -39,7 +39,7 @@ export const mixingFxTool = defineTool({
           .string()
           .optional()
           .describe(
-            'Before or after the EQ: PRE or POST; a WING strip has both inserts, and this says which',
+            'Before or after the EQ: PRE or POST; a WING strip has two inserts, before (PRE) and after (POST) the fader, and this says which',
           ),
       })
       .optional()

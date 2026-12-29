@@ -18,7 +18,9 @@ export const mixingSendsTool = defineTool({
             .number()
             .int()
             .min(1)
-            .describe('The bus it feeds (X Air: 7-10 are its FX sends)'),
+            .describe(
+              'The bus it feeds (X Air: 7-10 are its FX sends; a WING feeds an effect through a bus)',
+            ),
           on: z.boolean().optional(),
           level: z.number().optional().describe('dB, -90 is off'),
           pan: z.number().optional(),
@@ -26,7 +28,7 @@ export const mixingSendsTool = defineTool({
             .string()
             .optional()
             .describe(
-              'X32: where it taps (IN/LC, PreEQ, PostEQ, PRE, POST, GRP)',
+              'X32: where it taps (IN/LC, PreEQ, PostEQ, PRE, POST, GRP); WING: PRE, POST or GRP',
             ),
           tap: z.string().optional().describe('X Air: where it taps'),
         }),

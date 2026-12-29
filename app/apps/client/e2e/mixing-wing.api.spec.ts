@@ -405,6 +405,66 @@ test.describe('Mixing: a Behringer WING', () => {
     await request.delete(`/api/mixing/scenes/${scene.id}`)
   })
 
+  test('the scenes of its open show are listed and loaded, and one undo puts the mix back', async ({
+    request,
+  }) => {
+    wing.openShow({
+      name: 'Sunday',
+      scenes: [
+        { name: 'Prayer', values: [['ch/12/fdr', -40]] },
+        {
+          name: 'Worship',
+          values: [
+            ['ch/12/fdr', -6],
+            ['ch/13/mute', 1],
+          ],
+        },
+      ],
+    })
+    wing.move('ch/12/fdr', -20)
+    wing.move('ch/13/mute', 0)
+    const own = await data(request, '/api/mixing/console-snapshots')
+    expect(own.show).toBe('Sunday')
+    expect(own.slots.map(({ name }: { name: string }) => name)).toEqual([
+      'Prayer',
+      'Worship',
+    ])
+    const res = await request.post('/api/mixing/console-snapshots/2/load')
+    expect(res.status(), await res.text()).toBe(200)
+    const loaded = (await res.json()).data
+    expect(loaded).toMatchObject({ slot: 2, name: 'Worship', changed: 2 })
+    expect(Number(wing.value('ch/12/fdr'))).toBeCloseTo(-6, 1)
+    const undone = await undoGroup(request, loaded.groupId)
+    expect(undone.status(), await undone.text()).toBe(200)
+    expect(Number(wing.value('ch/12/fdr'))).toBeCloseTo(-20, 1)
+    expect(wing.value('ch/13/mute')).toBe(0)
+    // Its scenes are kept on the WING: nothing here saves over them, nor resets it.
+    for (const path of ['console-snapshots/1/save', 'console-initialise']) {
+      const refused = await request.post(`/api/mixing/${path}`, {
+        data: { name: 'Mine', confirmed: true, confirmName: 'Main hall' },
+      })
+      expect(refused.status(), path).toBe(400)
+    }
+  })
+
+  test('what would rewire it is refused until a real WING was tried, and writes nothing', async ({
+    request,
+  }) => {
+    const from = wing.writes.length
+    for (const [tool, input] of [
+      [
+        'host_fx_routing_plan',
+        { name: 'Plate', kind: 'send', bus: 3, returnChannel: 40 },
+      ],
+      ['console_setup_plan', {}],
+    ] as const) {
+      const { status, body } = await tryTool(request, tool, input)
+      expect(status, `${tool}: ${body}`).toBe(400)
+      expect(body).toContain('WING yet')
+    }
+    expect(wing.writes).toHaveLength(from)
+  })
+
   test("automations set it, skip what it hasn't, and never its patching or +48V", async ({
     request,
   }) => {
@@ -429,8 +489,8 @@ test.describe('Mixing: a Behringer WING', () => {
     })
     expect(shown.ok()).toBe(true)
     await expect.poll(() => Number(wing.value('ch/10/fdr'))).toBeCloseTo(-14, 1)
-    expect(wing.value('ch/11/mute')).toBe(1)
     await expect.poll(() => Number(wing.value('main/3/fdr'))).toBeCloseTo(-7, 1)
+    expect(wing.value('ch/11/mute')).toBe(1)
     expect(wing.writes.slice(from).map(({ path }) => path)).toEqual([
       'ch/10/fdr',
       'ch/11/mute',
@@ -439,7 +499,7 @@ test.describe('Mixing: a Behringer WING', () => {
     // The song is over: what it set goes back.
     await request.post('/api/presentation/stop')
     await expect.poll(() => Number(wing.value('ch/10/fdr'))).toBeCloseTo(0, 1)
-    expect(wing.value('ch/11/mute')).toBe(0)
+    await expect.poll(() => wing.value('ch/11/mute')).toBe(0)
 
     for (const setup of [
       {
@@ -463,7 +523,7 @@ test.describe('Mixing: a Behringer WING', () => {
           values: [setup],
         },
       })
-      if (res.ok()) await clearMixerAutomations(request)
+      expect(res.status(), await res.text()).toBe(400)
     }
     expect(wing.value('io/in/LCL/10/vph')).toBe(phantom)
     expect(wing.value('ch/10/in/conn/grp')).toBe('LCL')
@@ -487,7 +547,8 @@ test.describe('Mixing: a Behringer WING', () => {
         timeout: 20_000,
       })
       .toBe('connected')
-    expect((await channel(request, 1)).level).toBe(-33)
+    // The nearest of its fader's 1024 steps.
+    expect((await channel(request, 1)).level).toBeCloseTo(-33, 0)
     // Its own connection is back too: a move shows.
     wing.move('ch/2/fdr', -17)
     await expect
