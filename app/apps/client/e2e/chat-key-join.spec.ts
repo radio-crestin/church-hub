@@ -11,6 +11,7 @@ import {
   refusedChatKeys,
 } from './helpers/chat-keys'
 import { fakeDesktopShell } from './helpers/fake-desktop-shell'
+import { answerInLink } from './helpers/in-link'
 import { openAccessLink } from './helpers/lan-device'
 import { openPhoneApp } from './helpers/paired-phone'
 import { setRemoteAccess } from './helpers/set-remote-access'
@@ -48,10 +49,14 @@ async function pairingLink(page: Page, name: string) {
 }
 
 /** Only the code may hand the device its key: the PC's route answers 404. */
-const refuseChatKeys = (device: Page) =>
-  device.route('**/api/chat/keys', (route) =>
-    route.fulfill({ status: 404, json: { error: 'refused by the test' } }),
+async function refuseChatKeys(device: Page) {
+  const path = '/api/chat/keys'
+  const json = { error: 'refused by the test' }
+  await device.route(`**${path}`, (route) =>
+    route.fulfill({ status: 404, json }),
   )
+  await answerInLink(device, path, json, 404)
+}
 
 // The usual code is the hub's page, which the computer makes while it reaches
 // the relay; the church network's own carries no keys (its page keeps none).

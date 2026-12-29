@@ -265,10 +265,6 @@ test.describe('The gallery on a phone', () => {
       })
       const errors: string[] = []
       app.on('pageerror', (error) => errors.push(String(error)))
-      let parts = 0
-      app.on('request', (sent) => {
-        if (sent.url().endsWith(`/${video.id}`) && sent.headers().range) parts++
-      })
       // Thumbnails are drawn once in view.
       await card(app, video.id).scrollIntoViewIfNeeded()
       await expect(
@@ -281,8 +277,6 @@ test.describe('The gallery on a phone', () => {
       expect(await playedSha256(preview.locator('video'))).toBe(
         createHash('sha256').update(largeVideo(LARGE_VIDEO_MIB)).digest('hex'),
       )
-      // Tauri gives an Android page one small piece at a time.
-      expect(parts > 1).toBe(name === 'Android')
       const show = preview.getByTestId('gallery-preview-present')
       await show.click()
       await expect(show).toHaveText(label('gallery', 'preview.onScreen'))

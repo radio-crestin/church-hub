@@ -1,6 +1,7 @@
 import { createServer, type Server, type ServerResponse } from 'node:http'
 import { expect, test } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { freePort } from './helpers/free-port'
 import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
@@ -103,7 +104,8 @@ test('a program’s page works in the Mixer on another device, through the encry
   await setAppLanguage(page, 'en')
   const crossed = openTraffic(page)
   try {
-    await page.goto(`${lanBaseUrl()}/mixing?view=pages`)
+    await page.goto(`${lanBaseUrl()}/mixing`)
+    await openAgentSection(page, 'pages')
     await page.getByTestId(`mixing-page-row-${id}`).click()
     const frame = page.frameLocator('[data-testid="mixing-page-local-frame"]')
     await expect(frame.locator('#read')).toHaveText('kick at -12')

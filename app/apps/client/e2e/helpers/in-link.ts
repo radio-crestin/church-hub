@@ -6,14 +6,18 @@ import type { Page } from '@playwright/test'
  * the browser itself sees nothing of those.
  */
 
-/** Answers the page's requests for `path` with `json`, whatever the computer says. */
+/**
+ * From its next load on, answers the page's requests for `path` with `json`,
+ * whatever the computer says.
+ */
 export async function answerInLink(
   page: Page,
   path: string,
   json: unknown,
+  status = 200,
 ): Promise<void> {
   await page.addInitScript(
-    ({ path, body }) => {
+    ({ path, body, status }) => {
       if (typeof RTCPeerConnection === 'undefined') return
       const { prototype } = RTCPeerConnection
       const create = prototype.createDataChannel
@@ -29,7 +33,7 @@ export async function answerInLink(
           const data = JSON.stringify({
             type: 'http',
             id: asked.id,
-            status: 200,
+            status,
             headers: [['content-type', 'application/json']],
             body: btoa(bytes),
           })
@@ -40,7 +44,7 @@ export async function answerInLink(
         return channel
       }
     },
-    { path, body: JSON.stringify(json) },
+    { path, body: JSON.stringify(json), status },
   )
 }
 

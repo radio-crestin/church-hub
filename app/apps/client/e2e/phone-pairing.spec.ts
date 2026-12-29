@@ -70,9 +70,7 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
       await phonePage.goto(`${lanBaseUrl()}${new URL(link).pathname}`)
       // Over plain http on the network a browser can't say who opened the
       // link, so the phone confirms with one tap.
-      await expect(
-        phonePage.getByText(`Sign in on this device as ${name}?`),
-      ).toBeVisible()
+      await expect(phonePage.getByText(`Sign in as ${name}?`)).toBeVisible()
       await phonePage.getByRole('button', { name: /Sign in/ }).click()
       await expect.poll(() => signedInAs(phonePage)).toBe(name)
       await phone.close()

@@ -35,6 +35,8 @@ let userId = 0
 test.describe.configure({ mode: 'serial', timeout: 150_000 })
 
 test.beforeAll(async ({ request }) => {
+  // The hub's page is built here when its sources changed.
+  test.setTimeout(300_000)
   await hub.start()
   stopRelay = await startSignalingRelay(undefined, PUBLIC_APP_URL)
   userId = await createUser(request, [

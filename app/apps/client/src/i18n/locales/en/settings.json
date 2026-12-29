@@ -2189,7 +2189,7 @@
     "unknown": {
       "macos": "Church Hub can't tell yet whether this Mac lets phones in. If it asks, choose Allow. If a phone can't open the link, turn Church Hub on in System Settings › Privacy & Security › Local Network.",
       "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too.",
-      "linux": "This computer's firewall is on, and Church Hub can't tell whether it lets phones in. If a phone can't open the link, allow port {{port}} (TCP) in the firewall's settings."
+      "linux": "This computer's firewall is on, and Church Hub can't tell whether it lets phones in. If a phone can't open the link, allow port {{port}} (TCP and UDP) in the firewall's settings."
     }
   }
 }
