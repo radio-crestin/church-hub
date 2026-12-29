@@ -11,8 +11,11 @@ import type { OscClient } from '../../osc/osc-client.js'
 const SUBSCRIBE_MS = 4000
 const RETRY_MS = 2000
 const RETRY_MAX_MS = 30_000
-/** A connection opened after one was lost may be refused late too: open this long, it is taken as accepted. */
-const ACCEPTED_MS = 5000
+/**
+ * A WING that ended one connection late may end each one so. The subscription is kept until one has stayed open this
+ * long: let go sooner, each end would have every strip read again.
+ */
+const ACCEPTED_MS = 60_000
 /** Nodes asked for at once: the WING answers each in one packet. */
 const ASKED_AT_ONCE = 8
 const NAMELESS = 'it does not say its parameters'

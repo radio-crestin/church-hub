@@ -310,22 +310,30 @@ test.describe('The driver and a simulated WING', () => {
   test('its connection let in and ended late, each time: changes are missed once, until they come over OSC', async () => {
     ;({ wing, driver, changes } = await connected({
       locked: true,
-      refusesAfter: 300,
+      refusesAfter: 60_000,
     }))
     let missed = 0
     driver.startMonitoring(
       ({ address, value }) => changes.set(address, value),
       () => missed++,
     )
-    // Read as the server does it: again when the read wasn't whole.
-    await driver.listen(false)
-    wing.onRead = () => expect.poll(() => missed).toBe(1)
-    await driver.readNodes(['/ch/03/mix'])
-    await driver.listen(true)
-    expect((await driver.readNodes(['/ch/03/mix'])).isWhole).toBe(true)
+    // Its parameters' numbers are said: nothing more is asked. Only then would the subscription be let go.
+    let asked = -1
+    await expect
+      .poll(
+        () => wing.asked.length === asked || void (asked = wing.asked.length),
+        {
+          intervals: [300],
+          timeout: 30_000,
+        },
+      )
+      .toBe(true)
+    wing.dropConnections()
+    await expect.poll(() => missed).toBe(1)
     await expect.poll(() => wing.hasSubscriber).toBe(true)
-    // The third try comes only after the second was ended.
-    await expect.poll(() => wing.accepted, { timeout: 30_000 }).toBe(3)
+    await expect.poll(() => wing.accepted).toBe(2)
+    wing.dropConnections()
+    await expect.poll(() => wing.accepted).toBe(3)
     wing.move('ch/3/fdr', -4)
     await expect.poll(() => changes.get('/ch/03/mix/fader')).toBe(-4)
     expect(missed).toBe(1)

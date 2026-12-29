@@ -23,7 +23,7 @@ export interface WingEmulatorOptions {
   firmware?: string
   /** Refuses its own connection, as a WING with its remote lock on. */
   locked?: boolean
-  /** Locked, it lets an app in and ends the connection only this many ms later, having told it nothing. */
+  /** Locked, it lets an app in and ends the connection only this many ms later (or at `dropConnections`), having told it nothing. */
   refusesAfter?: number
   /** It never says what its parameters are (`,b dd` stays unanswered). */
   nameless?: boolean
@@ -61,6 +61,8 @@ export class WingEmulator {
   private readonly clients = new Set<net.Socket>()
   /** Connections it forgot while its network was down: the app still thinks they are open. */
   private readonly forgotten = new Set<net.Socket>()
+  /** Connections it is about to end (`refusesAfter`). */
+  private readonly refusing = new Set<net.Socket>()
   private network: 'up' | 'down' | 'coming' = 'up'
   private subscriber: {
     ip: string
@@ -152,7 +154,8 @@ export class WingEmulator {
 
   async close(): Promise<void> {
     for (const timer of this.meterTimers) clearInterval(timer)
-    for (const client of [...this.clients, ...this.forgotten]) client.destroy()
+    this.dropConnections()
+    for (const client of this.forgotten) client.destroy()
     this.osc.close()
     this.finder.close()
     await new Promise((resolve) => this.server.close(resolve))
@@ -170,7 +173,7 @@ export class WingEmulator {
 
   /** Ends its own connections, as a WING that restarts its network does. */
   dropConnections(): void {
-    for (const client of this.clients) client.destroy()
+    for (const client of [...this.clients, ...this.refusing]) client.destroy()
   }
 
   /** Its network goes down: it hears and says nothing, and no app is told that its connection is gone. */
@@ -341,7 +344,7 @@ export class WingEmulator {
     this.accepted++
     const { locked, refusesAfter } = this.options
     if (locked && refusesAfter && this.network === 'up') {
-      this.forgotten.add(socket)
+      this.refusing.add(socket)
       socket.on('error', () => socket.destroy())
       setTimeout(() => socket.destroy(), refusesAfter)
       return

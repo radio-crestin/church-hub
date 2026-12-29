@@ -204,14 +204,18 @@ for (const { name, kind, start } of MIXERS) {
 test('WING that ends its own connection once it was read: a fader moved just before shows', async ({
   request,
 }) => {
-  const wing = await startWingEmulator({ locked: true, refusesAfter: 2000 })
+  const wing = await startWingEmulator({ locked: true, refusesAfter: 60_000 })
   try {
     const connected = await request.post('/api/mixing/connect', {
       data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
     })
     expect((await connected.json()).data.state).toBe('connected')
     wing.move('ch/5/fdr', -5)
-    await expect.poll(() => levels(request, [5])).toEqual([-5])
+    wing.dropConnections()
+    // Not connected for the moment it is read again.
+    await expect(async () =>
+      expect(await levels(request, [5])).toEqual([-5]),
+    ).toPass({ timeout: 15_000 })
   } finally {
     await request.post('/api/mixing/disconnect')
     await wing.close()
