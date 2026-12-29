@@ -25,7 +25,7 @@
         "Undo two changes or more, and Redo now brings all of them back, one by one.",
         "Undo works while a line check waits for the phone."
       ],
-      "videoSeconds": 29
+      "videoSeconds": 31
     },
     "ro": {
       "highlights": [
@@ -52,7 +52,7 @@
         "Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.",
         "Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon."
       ],
-      "videoSeconds": 31
+      "videoSeconds": 33
     }
   },
   "0.1.122": {

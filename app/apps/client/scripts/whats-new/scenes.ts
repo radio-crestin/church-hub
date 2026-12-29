@@ -6,17 +6,28 @@ import { json } from '../screenshot-demo'
 const LEAD_VOX = 'ch/13'
 const KICK = 'ch/01'
 
-/** The demo mixer, with its band, just added; nothing real is touched. */
+const connect = async (api: APIRequestContext) =>
+  json(await api.post('/api/mixing/connect', { data: { kind: 'practice' } }))
+
+/**
+ * The demo mixer, with its band, just added; nothing real is touched. It keeps
+ * its mutes when it is removed, so those of the scene before go first.
+ */
 async function openDemoMixer(page: Page, api: APIRequestContext) {
+  await connect(api)
+  const changes = [1, 13].map((number) => ({
+    target: { kind: 'channel', number },
+    param: 'on',
+    value: true,
+  }))
+  await json(await api.post('/api/mixing/apply', { data: { changes } }))
   await json(await api.post('/api/mixing/disconnect'))
   const { consoles } = await json<{ consoles: { id: string }[] }>(
     await api.get('/api/mixing/consoles'),
   )
   for (const { id } of consoles)
     await json(await api.delete(`/api/mixing/consoles/${id}`))
-  await json(
-    await api.post('/api/mixing/connect', { data: { kind: 'practice' } }),
-  )
+  await connect(api)
   await page.goto('/mixing')
   await mute(page, LEAD_VOX).waitFor()
 }
