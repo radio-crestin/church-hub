@@ -190,3 +190,39 @@ for (const { name, kind, start } of MIXERS) {
     }
   })
 }
+
+/** Strips read among the very first: with nothing following the WING by then, their moves are lost. */
+const FIRST_READ = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+for (const { name, options } of [
+  { name: 'refuses its own connection', options: { locked: true } },
+  { name: 'never says what its controls are', options: { nameless: true } },
+]) {
+  test(`WING that ${name}: once it is back, each fader moved right after its strip was read shows, the first ones too`, async ({
+    request,
+  }) => {
+    const wing = await startWingEmulator(options)
+    try {
+      await request.post('/api/mixing/connect', {
+        data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
+      })
+      await isNow(request, 'connected')
+      wing.leave()
+      await isNow(request, 'reconnecting')
+
+      const unmoved = new Set(FIRST_READ.map((n) => `ch/${n}`))
+      wing.onRead = (node) => {
+        if (unmoved.delete(node)) wing.move(`${node}/fdr`, -5)
+      }
+      wing.comeBack()
+      await isNow(request, 'connected')
+      expect([...unmoved], 'every one of them was read').toEqual([])
+      await expect
+        .poll(() => levels(request, FIRST_READ))
+        .toEqual(FIRST_READ.map(() => -5))
+    } finally {
+      await request.post('/api/mixing/disconnect')
+      await wing.close()
+    }
+  })
+}
