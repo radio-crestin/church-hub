@@ -235,7 +235,9 @@ jobs:
             libssl-dev libxdo-dev \
             libasound2-dev libpulse-dev libjack-jackd2-dev \
             libpipewire-0.3-dev libspa-0.2-dev clang libclang-dev \
-            libxcb1-dev libxcb-randr0-dev libgbm-dev libegl-dev libwayland-dev
+            libxcb1-dev libxcb-randr0-dev libgbm-dev libegl-dev libwayland-dev \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav gstreamer1.0-gl
 
       # pipewire-rs (through xcap) doesn't compile against 22.04's PipeWire
       # 0.3.48 headers: compile against 1.0.5's, link the system's library
