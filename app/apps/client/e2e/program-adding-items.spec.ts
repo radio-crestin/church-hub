@@ -5,6 +5,10 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
  * with nothing in it says what to add rather than "try again"; Bible verses
  * open titled for what they add, with a reading ready to type in; and a slide
  * added from the menu closes it instead of opening the menu again.
+ *
+ * The add window's search (CH-436): whatever is typed is found and added with
+ * the keyboard alone, and Enter never adds anything but the match for what was
+ * typed last, or the one the arrows chose.
  */
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -113,5 +117,217 @@ test('adding to an empty presentation: Start asks first, verses come ready, an a
     } finally {
       await request.delete(`/api/schedules/${id}`)
     }
+  })
+})
+
+/** Letters only: the song search is fuzzy, a number matches numbered titles. */
+const uniqueWord = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) =>
+    String.fromCharCode(97 + (byte % 26)),
+  ).join('')
+
+test.describe('The add window, by keyboard alone', () => {
+  let id: number
+  let songs: { id: number; title: string }[]
+  let otherId: number
+  const word = uniqueWord()
+
+  test.beforeEach(async ({ page, request }) => {
+    id = await createProgram(request)
+    songs = await Promise.all(
+      ['alb', 'negru'].map(async (colour) => {
+        const title = `${word} ${colour}`
+        const res = await request.post('/api/songs', {
+          data: {
+            title,
+            slides: [{ content: `<p>Strofa ${colour}</p>`, sortOrder: 0 }],
+          },
+        })
+        return { id: (await res.json()).data.id as number, title }
+      }),
+    )
+    const other = await request.post('/api/schedules', {
+      data: { title: `Seara ${word}` },
+    })
+    otherId = (await other.json()).data.id
+    await page.goto(`/schedules/${id}`)
+    await expect(page.getByTestId('schedule-add-item')).toBeVisible()
+  })
+
+  test.afterEach(async ({ request }) => {
+    for (const song of songs) await request.delete(`/api/songs/${song.id}`)
+    await request.delete(`/api/schedules/${id}`)
+    await request.delete(`/api/schedules/${otherId}`)
+  })
+
+  /** What the program holds, in its order. */
+  async function items(request: APIRequestContext) {
+    const res = await request.get(`/api/schedules/${id}`)
+    const found = (await res.json()).data.items as {
+      songId: number | null
+      childScheduleId: number | null
+      itemType: string
+      verseteTineriEntries: { reference: string }[]
+    }[]
+    return found.map(
+      (item) =>
+        item.songId ??
+        item.childScheduleId ??
+        item.verseteTineriEntries[0]?.reference ??
+        item.itemType,
+    )
+  }
+
+  test('a song, verses and another presentation go in one after the other', async ({
+    page,
+    request,
+  }) => {
+    const window = page.getByTestId('add-schedule-item-modal')
+    const search = page.getByTestId('add-item-search')
+    const chosen = window.getByRole('option', { selected: true })
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(search).toBeFocused()
+    await page.keyboard.type(songs[1].title)
+    await expect(chosen).toContainText(songs[1].title)
+    // Read before it is added.
+    await expect(
+      window.getByTestId('add-schedule-item-preview-slide'),
+    ).toContainText('Strofa negru')
+    await page.keyboard.press('Enter')
+    await expect(window).toBeHidden()
+    await expect.poll(() => items(request)).toEqual([songs[1].id])
+
+    // From the Add button, which has the keyboard again after each one.
+    const add = page.getByTestId('schedule-add-item')
+    await add.focus()
+    await page.keyboard.press('Enter')
+    await expect(search).toBeFocused()
+    await page.keyboard.type('Ioan 3 16-17')
+    await expect(chosen).toContainText('Ioan 3:16-17')
+    await expect(window.getByTestId('add-item-verse')).toHaveCount(2)
+    await page.keyboard.press('Enter')
+    await expect(window).toBeHidden()
+
+    await expect(add).toBeFocused()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type(`seara ${word}`)
+    await expect(window.getByRole('option')).not.toHaveCount(0)
+    const program = window
+      .getByRole('option')
+      .filter({ hasText: `Seara ${word}` })
+    await expect(async () => {
+      if ((await program.getAttribute('aria-selected')) !== 'true')
+        await page.keyboard.press('ArrowDown')
+      await expect(program).toHaveAttribute('aria-selected', 'true', {
+        timeout: 100,
+      })
+    }).toPass()
+    await page.keyboard.press('Enter')
+    await expect(window).toBeHidden()
+    await expect
+      .poll(() => items(request))
+      .toEqual([songs[1].id, 'Ioan 3:16-17', otherId])
+  })
+
+  test('Enter pressed right after the last letter adds what was typed, never what was listed before', async ({
+    page,
+    request,
+  }) => {
+    await page.keyboard.press('ControlOrMeta+k')
+    const chosen = page.getByRole('option', { selected: true })
+    await page.keyboard.type(songs[0].title)
+    await expect(chosen).toContainText(songs[0].title)
+
+    // The other song is asked for, and the search takes its time.
+    let answer = () => {}
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(/\/api\/songs\/search.*negru/, async (route) => {
+      await isAnswered
+      await route.continue()
+    })
+    const search = page.getByTestId('add-item-search')
+    await search.fill(songs[1].title)
+    await page.keyboard.press('Enter')
+    // The list still shows the first one. Time is what is tested here:
+    // nothing may be added while the search has not answered.
+    await page.waitForTimeout(500)
+    expect(await items(request)).toEqual([])
+
+    answer()
+    await expect(page.getByTestId('add-schedule-item-modal')).toBeHidden()
+    await expect.poll(() => items(request)).toEqual([songs[1].id])
+  })
+
+  test('what is found first is not put aside under Enter by what is found later', async ({
+    page,
+    request,
+  }) => {
+    let answer = () => {}
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(/\/api\/songs\/search/, async (route) => {
+      await isAnswered
+      await route.continue()
+    })
+    // The presentation is known at once; songs by that word come late.
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(word)
+    const program = page
+      .getByRole('option')
+      .filter({ hasText: `Seara ${word}` })
+    // Time is what is tested here: it isn't offered as the first one while
+    // something may still come in above it.
+    await page.waitForTimeout(500)
+    await expect(program).toHaveCount(0)
+
+    answer()
+    await expect(program).toBeVisible()
+    const chosen = page.getByRole('option', { selected: true })
+    const title = (await chosen.innerText()).split('\n')[0]
+    await page.keyboard.press('Enter')
+    const added = songs.filter((song) => song.title === title)
+    expect(added).toHaveLength(1)
+    await expect.poll(() => items(request)).toEqual([added[0].id])
+  })
+
+  test('a kind is found by its name, and Escape leads back out', async ({
+    page,
+    request,
+  }) => {
+    const window = page.getByTestId('add-schedule-item-modal')
+    await page.keyboard.press('ControlOrMeta+k')
+    // With or without its diacritics, in either language.
+    await page.keyboard.type('an')
+    const kind = window.getByTestId('add-schedule-item-announcement')
+    await expect(kind).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('insert-slide-modal')).toBeVisible()
+
+    // The song library, and back to the search as it was left.
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('add-item-search')).toBeFocused()
+    await page.keyboard.press('Enter')
+    const library = window.getByTestId('song-picker-search')
+    await expect(library).toBeFocused()
+    await page.keyboard.type(word)
+    const rows = window.getByTestId('song-picker-row')
+    await expect(rows.filter({ hasText: word })).toHaveCount(2)
+    await page.keyboard.press('ArrowDown')
+    const second = await rows.nth(1).innerText()
+    await page.keyboard.press('Enter')
+    await expect(window.getByRole('heading')).toContainText(
+      second.split('\n')[0],
+    )
+    await page.keyboard.press('Escape')
+    await expect(library).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('add-item-search')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(window).toBeHidden()
+    expect(await items(request)).toEqual([])
   })
 })

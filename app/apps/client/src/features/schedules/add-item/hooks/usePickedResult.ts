@@ -64,5 +64,5 @@ export function usePickedResult({
     pick(results[(at + step + results.length) % results.length].key)
   }
 
-  return { picked, pick, onKeyDown }
+  return { picked, pick, onKeyDown, isEnterWaiting }
 }

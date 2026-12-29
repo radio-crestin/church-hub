@@ -18,7 +18,7 @@ export function AddItemPreview({
   onAdd,
   addRef,
 }: AddItemPreviewProps) {
-  const { t } = useTranslation('schedules')
+  const { t } = useTranslation('common')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -53,7 +53,7 @@ export function AddItemPreview({
           ) : (
             <Check size={16} strokeWidth={1.5} />
           )}
-          {t('modal.addToProgram')}
+          {t('addMenu.button')}
         </button>
       </div>
     </div>

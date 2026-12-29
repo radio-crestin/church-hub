@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { BackButton } from '~/ui/button'
+import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AddItemPreview } from './AddItemPreview'
 import { AddItemSearch } from './AddItemSearch'
 import type { AddToScheduleInput } from '../../types'
@@ -62,6 +63,8 @@ export function AddItemDialog({
   useLayoutEffect(() => {
     const dialog = dialogRef.current
     dialog?.showModal()
+    // A phone's keyboard would hide the kinds before anyone wants to type.
+    if (isTouchScreen()) (document.activeElement as HTMLElement | null)?.blur()
     return () => dialog?.close()
   }, [])
 
@@ -77,7 +80,7 @@ export function AddItemDialog({
     else setIsAdding(false)
   }
 
-  const { groups, isSettled } = useAddItemResults(
+  const { groups, foundFor, isSettled } = useAddItemResults(
     query.trim(),
     scheduleId,
     windows,
@@ -86,7 +89,7 @@ export function AddItemDialog({
       setStep('library')
     },
   )
-  const { picked, pick, onKeyDown } = usePickedResult({
+  const { picked, pick, onKeyDown, isEnterWaiting } = usePickedResult({
     groups,
     isSettled,
     onChoose: choose,
@@ -105,7 +108,7 @@ export function AddItemDialog({
   // Enter adds the song once it is there to see.
   const shownKey = shown?.key
   useEffect(() => {
-    if (shownKey) addRef.current?.focus()
+    if (shownKey && !isTouchScreen()) addRef.current?.focus()
   }, [shownKey])
 
   const back = BACK[step]
@@ -116,10 +119,18 @@ export function AddItemDialog({
       ref={dialogRef}
       aria-label={t('addMenu.title')}
       data-testid="add-schedule-item-modal"
+      // Escape, before the browser takes it: at the second one in a row Chrome
+      // closes a dialog whatever `cancel` answers.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        goBack()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         goBack()
       }}
+      onClose={onClose}
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose()
       }}
@@ -171,12 +182,13 @@ export function AddItemDialog({
           }}
           onKeyDown={onKeyDown}
           groups={groups}
+          foundFor={foundFor}
           isSettled={isSettled}
           picked={picked}
           onPick={pick}
           onChoose={choose}
           onOpenMatch={() => setStep('match')}
-          isAdding={isAdding}
+          isAdding={isAdding || isEnterWaiting}
           placement={placement}
           onClose={onClose}
         />

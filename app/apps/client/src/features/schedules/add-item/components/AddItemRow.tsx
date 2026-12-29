@@ -7,6 +7,8 @@ export const rowIdOf = ({ key }: AddItemResult) => `add-item-${key}`
 interface AddItemRowProps {
   result: AddItemResult
   isPicked: boolean
+  /** The whole window's width is its own: what it is stands beside its name. */
+  isWide: boolean
   onClick: () => void
   onDoubleClick: () => void
 }
@@ -15,6 +17,7 @@ interface AddItemRowProps {
 export function AddItemRow({
   result,
   isPicked,
+  isWide,
   onClick,
   onDoubleClick,
 }: AddItemRowProps) {
@@ -40,12 +43,20 @@ export function AddItemRow({
       }`}
     >
       <Icon size={18} strokeWidth={1.5} className="shrink-0 text-fg-label" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-fg">
+      <span
+        className={`min-w-0 flex-1 ${isWide ? 'md:flex md:items-baseline' : ''}`}
+      >
+        <span
+          className={`block truncate text-sm font-medium text-fg ${isWide ? 'md:w-56 md:shrink-0' : ''}`}
+        >
           {title}
         </span>
         {detail && (
-          <span className="block truncate text-xs text-fg-hint">{detail}</span>
+          <span
+            className={`text-xs text-fg-hint ${isWide ? 'line-clamp-2 md:line-clamp-1' : 'block truncate'}`}
+          >
+            {detail}
+          </span>
         )}
       </span>
       {isKind && (

@@ -49,7 +49,7 @@
     "importPptxDescription": "Import slides from a PowerPoint file (.pptx), including images, videos, and animations.",
     "program": "Presentation",
     "programDescription": "Add another presentation to this one.",
-    "search": "Song, Bible verse, web address, video…",
+    "search": "Song, verse, web address…",
     "searchHint": "Try a song title, a Bible reference such as John 3:16, or a web address.",
     "nothingFound": "Nothing found for “{{query}}”.",
     "kinds": "New item",
@@ -63,7 +63,8 @@
     "scenePreview": "OBS switches to this scene when the presentation gets here.",
     "emptyPresentation": "There is nothing in it yet.",
     "keyChoose": "Choose",
-    "keyOpen": "Open"
+    "keyOpen": "Open",
+    "usedPagePreview": "This page was shown before."
   },
   "fontSize": {
     "increase": "Increase text size",

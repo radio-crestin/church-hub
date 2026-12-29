@@ -1,11 +1,11 @@
 import { Globe } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import {
   useTriedWebPage,
   useWebPages,
   type WebPageConfig,
 } from '~/features/presentation/web-page'
-import { UsedWebPagePreview } from '../components/UsedWebPagePreview'
 import { WebPagePreview } from '../components/WebPagePreview'
 import type { AddItemMatch } from '../types'
 import { isWebAddress } from '../utils/isWebAddress'
@@ -31,6 +31,7 @@ export function useWebPageMatches(
   typed: string,
   isOffered: boolean,
 ): { typedPage: AddItemMatch | null; usedPages: AddItemMatch[] } {
+  const { t } = useTranslation('common')
   const { data } = useWebPages()
   const used = isOffered
     ? (data?.used ?? []).filter(({ url, title }) =>
@@ -62,7 +63,11 @@ export function useWebPageMatches(
       title: page.title,
       detail: withoutScheme(page.url),
       adds: adds(page),
-      preview: <UsedWebPagePreview address={page.url} />,
+      // Not opened to look at: only so many are open at once, and one more
+      // would close the page the operator has ready.
+      preview: (
+        <p className="text-sm text-fg-label">{t('addMenu.usedPagePreview')}</p>
+      ),
     })),
   }
 }

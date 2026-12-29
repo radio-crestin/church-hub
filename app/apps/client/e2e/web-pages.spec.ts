@@ -134,6 +134,63 @@ test('a page is added by its address, tried first, and never shown by that', asy
   await app.waitFor(tried, { type: 'close' })
 })
 
+/** The web pages the program holds, in its order. */
+async function addresses(request: APIRequestContext) {
+  const { items } = await answerOf<{
+    items: { itemType: string; itemConfig: { url: string } }[]
+  }>(await request.get(`/api/schedules/${programId}`))
+  return items
+    .filter(({ itemType }) => itemType === 'web_page')
+    .map(({ itemConfig }) => itemConfig.url)
+}
+
+test('an address typed in Add goes in with Enter, by its own name', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto(`/schedules/${programId}`)
+  await expect(rowOf(page, { url: '', title: 'Welcome' })).toBeVisible()
+  const window = page.getByTestId('add-schedule-item-modal')
+  const problem = window.getByTestId('add-item-problem')
+
+  // One of Church Hub's own is refused, however often Enter is pressed.
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('http://localhost:3000')
+  await page.keyboard.press('Enter')
+  await expect(problem).toContainText('Church Hub’s own pages')
+  await page.keyboard.press('Enter')
+  await expect(
+    window.getByTestId('add-schedule-item-preview-add'),
+  ).toBeDisabled()
+
+  // One that doesn't answer is said first; a second Enter adds it all the same.
+  const search = window.getByTestId('add-item-search')
+  await search.fill('dead.test')
+  await page.keyboard.press('Enter')
+  await expect(problem).toContainText('doesn’t answer')
+  await expect(window).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(window).toBeHidden()
+  await expect.poll(() => addresses(request)).toEqual(['https://dead.test/'])
+
+  // Enter at once: it waits for the page's name, no more.
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('camp.test/2027')
+  await page.keyboard.press('Enter')
+  await expect(window).toBeHidden()
+  await expect
+    .poll(() => addresses(request))
+    .toEqual(['https://dead.test/', CAMP.url])
+  await expect(page.getByTestId('schedule-item').last()).toContainText(
+    CAMP.title,
+  )
+  expect(await onScreens(request)).toBe('announcement')
+
+  // What was only tried is closed again.
+  await app.waitFor(openedPage(), { type: 'close' })
+})
+
 test('the operator gets a page ready alone, then shows it and takes it off', async ({
   page,
   request,

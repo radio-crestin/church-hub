@@ -259,6 +259,23 @@ test.describe('The control room queue', () => {
     await page.getByTestId('control-room-prev').click()
     await expectLive('announcement', 4)
 
+    // The keys that choose in the add window never move what is live.
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(addMenu(page).getByTestId('add-item-search')).toBeFocused()
+    await page.keyboard.type(`${programTitle} `)
+    await expect(addMenu(page).getByText(programTitle).first()).toBeVisible()
+    for (const key of [
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowUp',
+      'PageDown',
+      'Space',
+    ])
+      await page.keyboard.press(key)
+    await page.keyboard.press('Escape')
+    await expect(addMenu(page)).toBeHidden()
+    await expectLive('announcement', 4)
+
     // Clearing empties it.
     await request.post('/api/presentation/clear-temporary')
     await column.getByTestId('queue-clear').click()

@@ -49,7 +49,7 @@
     "importPptxDescription": "Importă slide-uri dintr-un fișier PowerPoint (.pptx), cu imagini, videoclipuri și animații.",
     "program": "Prezentare",
     "programDescription": "Adaugă o altă prezentare la cea deschisă.",
-    "search": "Cântare, verset, adresă web, videoclip…",
+    "search": "Cântare, verset, adresă web…",
     "searchHint": "Încearcă titlul unei cântări, o referință biblică precum Ioan 3:16 sau o adresă web.",
     "nothingFound": "Nu s-a găsit nimic pentru „{{query}}”.",
     "kinds": "Element nou",
@@ -64,7 +64,8 @@
     "scenePreview": "OBS trece la această scenă când prezentarea ajunge aici.",
     "emptyPresentation": "Încă nu conține nimic.",
     "keyChoose": "Alege",
-    "keyOpen": "Deschide"
+    "keyOpen": "Deschide",
+    "usedPagePreview": "Pagina a mai fost arătată."
   },
   "fontSize": {
     "increase": "Mărește textul",

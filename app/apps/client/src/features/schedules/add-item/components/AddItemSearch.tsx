@@ -25,6 +25,8 @@ interface AddItemSearchProps {
   onQueryChange: (query: string) => void
   onKeyDown: (event: KeyboardEvent) => void
   groups: AddItemGroup[]
+  /** What the results are for: what is typed, or was a moment ago. */
+  foundFor: string
   isSettled: boolean
   picked: AddItemResult | undefined
   onPick: (key: string) => void
@@ -49,6 +51,7 @@ export function AddItemSearch({
   onQueryChange,
   onKeyDown,
   groups,
+  foundFor,
   isSettled,
   picked,
   onPick,
@@ -61,10 +64,11 @@ export function AddItemSearch({
   const { t } = useTranslation('common')
   const isPhone = useIsPhone()
   const inputRef = useRef<HTMLInputElement>(null)
-  const typed = query.trim()
   const pickedId = picked && rowIdOf(picked)
   // Nobody presses Enter on a touch screen before typing something.
-  const showsPicked = !!typed || !isTouchScreen()
+  const showsPicked = !!foundFor || !isTouchScreen()
+  const foundNothing = groups.length === 0
+  const hasPreview = !!foundFor && !isPhone && !foundNothing
 
   useEffect(() => {
     if (isShown && !isTouchScreen()) inputRef.current?.focus()
@@ -135,7 +139,7 @@ export function AddItemSearch({
           id={LIST_ID}
           role="listbox"
           aria-label={t('addMenu.title')}
-          className={`min-h-0 overflow-y-auto scrollbar-thin p-2 ${typed ? 'w-full md:w-88 md:shrink-0' : 'w-full'}`}
+          className={`min-h-0 overflow-y-auto scrollbar-thin p-2 ${hasPreview ? 'w-88 shrink-0' : 'w-full'}`}
         >
           {groups.map(({ id, label, results }) => (
             <Fragment key={id}>
@@ -148,6 +152,7 @@ export function AddItemSearch({
                 <AddItemRow
                   key={result.key}
                   result={result}
+                  isWide={!foundFor}
                   isPicked={showsPicked && result.key === picked?.key}
                   onClick={() => {
                     if ('opens' in result) return onChoose(result)
@@ -161,19 +166,19 @@ export function AddItemSearch({
               ))}
             </Fragment>
           ))}
-          {typed && isSettled && groups.length === 0 && (
+          {foundNothing && (
             <div
               className="space-y-1 px-3 py-8 text-center"
               data-testid="add-item-nothing"
             >
               <p className="text-sm text-fg [overflow-wrap:anywhere]">
-                {t('addMenu.nothingFound', { query: typed })}
+                {t('addMenu.nothingFound', { query: foundFor })}
               </p>
               <p className="text-sm text-fg-hint">{t('addMenu.searchHint')}</p>
             </div>
           )}
         </div>
-        {typed && !isPhone && (
+        {hasPreview && (
           <div className="flex min-w-0 flex-1 flex-col border-l border-line">
             {picked && 'adds' in picked && (
               <AddItemPreview

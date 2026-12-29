@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
@@ -18,21 +19,37 @@ const MOST_OTHERS = 5
 
 interface AddItemResults {
   groups: AddItemGroup[]
-  /** The first result is for what is typed now, and stays the first. */
-  isSettled: boolean
+  /** What they were found for. */
+  foundFor: string
 }
 
 /**
- * What one can add: every kind of item while nothing is typed; else what is
- * typed read as a passage or a web address, then the kinds that start with
- * it, then everything the church has by that name.
+ * What one can add for what is typed. While some of it is still looked for,
+ * the results stay the ones before: nothing comes in above the first, which
+ * Enter takes.
  */
 export function useAddItemResults(
+  ...args: Parameters<typeof useResultsSoFar>
+): AddItemResults & { isSettled: boolean } {
+  const { isSettled, ...results } = useResultsSoFar(...args)
+  const settled = useRef(results)
+  useEffect(() => {
+    if (isSettled) settled.current = results
+  })
+  return { ...(isSettled ? results : settled.current), isSettled }
+}
+
+/**
+ * Every kind of item while nothing is typed; else what is typed read as a
+ * passage or a web address, then the kinds that start with it, then
+ * everything the church has by that name.
+ */
+function useResultsSoFar(
   typed: string,
   scheduleId: number,
   windows: AddItemWindows,
   onOpenLibrary: (typed: string) => void,
-): AddItemResults {
+): AddItemResults & { isSettled: boolean } {
   const { t } = useTranslation('common')
   const kinds = useAddItemKinds(windows, () => onOpenLibrary(''))
   const { songs, isSettled: areSongsSettled } = useSongMatches(typed)
@@ -46,7 +63,11 @@ export function useAddItemResults(
   const scenes = useSceneMatches(typed, !!windows.onAddScene)
 
   if (!typed) {
-    return { groups: [{ id: 'kinds', results: kinds }], isSettled: true }
+    return {
+      groups: [{ id: 'kinds', results: kinds }],
+      foundFor: typed,
+      isSettled: true,
+    }
   }
 
   const start = normalizeForSearch(typed)
@@ -108,6 +129,8 @@ export function useAddItemResults(
   ]
   return {
     groups: groups.filter(({ results }) => results.length > 0),
+    foundFor: typed,
+    // A passage, an address or a kind is first whatever songs come after it.
     isSettled:
       isPassageSettled &&
       (!!passage || !!typedPage || named.length > 0 || areSongsSettled),
