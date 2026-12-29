@@ -41,7 +41,7 @@ export function WebPagePanel({
   const [canControl, setCanControl] = useState(true)
   const send = useWebPageInput(page.id, canControl && page.status === 'ready')
   const { previewScreen } = usePreviewScreen()
-  const size = useScreenSize(previewScreen) ?? { width: 16, height: 9 }
+  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
   const ratio = size.width / size.height
   const { isOnScreens } = page
   const { onHide, isHiding } = controls
@@ -104,6 +104,7 @@ export function WebPagePanel({
         >
           <WebPageStage
             page={page}
+            pageWidth={size.width}
             canControl={canControl}
             send={send}
             // Escape is the way off the screens, whatever has the keyboard.

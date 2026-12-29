@@ -63,7 +63,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
     [sendToPage],
   )
   const { previewScreen } = usePreviewScreen()
-  const size = useScreenSize(previewScreen) ?? { width: 16, height: 9 }
+  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
   const { id, zoom, muted } = page
   const address = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
@@ -116,7 +116,12 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         className="relative w-full shrink-0"
         style={{ aspectRatio: size.width / size.height }}
       >
-        <WebPageStage page={page} canControl={canControl} send={send} />
+        <WebPageStage
+          page={page}
+          pageWidth={size.width}
+          canControl={canControl}
+          send={send}
+        />
         {controls && (
           <MousePointer2
             size={18}

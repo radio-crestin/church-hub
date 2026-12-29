@@ -13,6 +13,8 @@ const AGAIN_PX = 5
 
 interface WebPageStageProps {
   page: OpenWebPage
+  /** As wide as the page is on the screens, whatever its picture's size here. */
+  pageWidth: number
   /** Off, the page is only watched: nothing done here reaches it. */
   canControl: boolean
   send: (input: WebPageInput) => void
@@ -27,6 +29,7 @@ interface WebPageStageProps {
  */
 export function WebPageStage({
   page,
+  pageWidth,
   canControl,
   send,
   onEscape,
@@ -98,8 +101,8 @@ export function WebPageStage({
     if (!drag.moved && Math.hypot(dx, dy) < DRAG_PX) return
     dragRef.current = { x: event.clientX, y: event.clientY, moved: true }
     // The page follows the finger, at the size it is shown here.
-    const shown = viewRef.current?.getBoundingClientRect().width ?? 1
-    const scale = window.screen.width / shown
+    const shown = viewRef.current?.getBoundingClientRect().width
+    const scale = shown ? pageWidth / shown : 1
     send({ kind: 'wheel', ...part, dx: dx * scale, dy: dy * scale })
   }
   const release = (event: PointerEvent) => {

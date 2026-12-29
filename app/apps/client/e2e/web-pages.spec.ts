@@ -373,7 +373,8 @@ test('"View only" keeps clicks and keys from the page', async ({
 })
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  const size = { width: 390, height: 844 }
+  test.use({ viewport: size, screen: size, hasTouch: true })
 
   test('the touchpad and the keyboard work the page, and Stop has its own place', async ({
     page,
@@ -400,6 +401,39 @@ test.describe('on a phone', () => {
     }).toPass()
     const [down] = app.inputsOf(openedOn(app))
     expect(down?.kind === 'down' && down.x).toBeGreaterThan(0.55)
+
+    // A finger on the picture takes the page along: a third of the way down
+    // the picture is a third of the screens' height.
+    app.commands.length = 0
+    const picture = await phone.getByTestId('web-page-stage').boundingBox()
+    if (!picture) throw new Error('the page is not on the phone')
+    const finger = await page.context().newCDPSession(page)
+    const x = picture.x + picture.width / 2
+    const from = picture.y + picture.height * 0.8
+    for (const [type, y] of [
+      ['touchStart', from],
+      ['touchMove', from - picture.height / 6],
+      ['touchMove', from - picture.height / 3],
+      ['touchEnd', null],
+    ] as const) {
+      const touchPoints = y === null ? [] : [{ x, y }]
+      await finger.send('Input.dispatchTouchEvent', { type, touchPoints })
+    }
+    const screens = await answerOf<{ type: string; height: number }[]>(
+      await request.get('/api/screens'),
+    )
+    const height =
+      screens.find(({ type }) => type === 'primary')?.height ?? 1080
+    await expect
+      .poll(() =>
+        app
+          .inputsOf(openedOn(app))
+          .reduce(
+            (sum, input) => sum + (input.kind === 'wheel' ? input.dy : 0),
+            0,
+          ),
+      )
+      .toBeCloseTo(height / 3, -1)
 
     await phone.getByRole('button', { name: 'Keyboard' }).click()
     await phone.getByTestId('web-page-typing').pressSequentially('hi')

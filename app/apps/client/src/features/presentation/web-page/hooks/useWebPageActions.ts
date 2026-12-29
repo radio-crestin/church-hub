@@ -10,6 +10,7 @@ import {
   WebPageRefusedError,
 } from '../service/webPagesApi'
 import { workOnWebPage } from '../store/workedWebPage'
+import type { WebPages } from '../types'
 
 /** Opens pages and acts on them; what goes wrong is said in a toast. */
 export function useWebPageActions() {
@@ -29,6 +30,12 @@ export function useWebPageActions() {
   const open = useMutation({
     mutationFn: openWebPage,
     onSuccess: (page) => {
+      // Known at once: until the list comes, the preview would show the screens.
+      client.setQueryData<WebPages>(WEB_PAGES_QUERY_KEY, (now) =>
+        now?.pages.some(({ id }) => id === page.id)
+          ? now
+          : now && { ...now, pages: [...now.pages, page] },
+      )
       workOnWebPage(page.id)
       return refresh()
     },
