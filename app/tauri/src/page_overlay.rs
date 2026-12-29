@@ -95,6 +95,11 @@ pub async fn add_page_under(
 /// Puts a page under every other one of its window.
 pub fn lower(page: &gtk::Widget) {
     reorder(page, 0);
+    // GTK puts the pages' places in this order at the next layout: until then the
+    // operator's own click would go to this page.
+    if let Some(place) = page.parent_window() {
+        place.lower();
+    }
 }
 
 /// Puts a page over every other one of its window.
