@@ -12,6 +12,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
 import { holdSockets } from './helpers/hold-sockets'
 import { lanBaseUrl } from './helpers/lan-address'
+import { openAccessLink } from './helpers/lan-device'
 import { PublicAppServer } from './helpers/public-app'
 import { rawRequest } from './helpers/raw-request'
 import { setRemoteAccess } from './helpers/set-remote-access'
@@ -106,17 +107,22 @@ test.describe
     const inviteeName = `E2E Invitee ${Date.now()}`
     let inviteeId = 0
     let adminLink = ''
+    let adminToken = ''
 
-    /** The church's administrator on a phone, on the church network. */
+    /**
+     * The church's administrator on a phone, on the church network, with the
+     * sign-in a new code gives (the hub's page and the app keep the same).
+     */
     async function adminsPhone(browser: Browser) {
       const phone = await browser.newContext({
         viewport: PHONE,
         storageState: { cookies: [], origins: [] },
       })
       const page = await phone.newPage()
-      await page.goto(`${lanBaseUrl()}${new URL(adminLink).pathname}`)
-      await page.getByRole('button', { name: /Sign in/ }).click()
-      await page.waitForURL(/\/$/)
+      await page.addInitScript(
+        (token) => localStorage.setItem('church-hub-user-auth', token),
+        adminToken,
+      )
       return page
     }
 
@@ -145,6 +151,10 @@ test.describe
       })
       expect(link.status()).toBe(201)
       adminLink = (await link.json()).data.url
+      const { data: users } = await (await request.get('/api/users')).json()
+      adminToken = (users as { id: number; token: string }[]).find(
+        ({ id }) => id === me.id,
+      )?.token as string
     })
 
     test.beforeEach(({ request }) => signOut(request))
@@ -189,6 +199,29 @@ test.describe
         FIRST_LINK,
       )
       await phone.context().close()
+    })
+
+    test('a phone that came by the network’s own link makes no invitation: it says to scan a new code', async ({
+      browser,
+    }) => {
+      const phone = await browser.newContext({
+        viewport: PHONE,
+        storageState: { cookies: [], origins: [] },
+      })
+      const page = await phone.newPage()
+      try {
+        await openAccessLink(page, adminLink)
+        await setAppLanguage(page, 'en')
+        await page.goto(
+          `${lanBaseUrl()}/share-screen?standalone=true&kind=access`,
+        )
+        await expect(page.getByTestId('new-code-note')).toContainText(
+          'with a new code from the church computer',
+        )
+        await expect(page.getByTestId('access-link-create')).toHaveCount(0)
+      } finally {
+        await phone.close()
+      }
     })
 
     test('a window signed in to before its live connection opens knows of it once it does', async ({

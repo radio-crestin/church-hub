@@ -6,7 +6,7 @@ How a phone takes part in Mixing: it mixes through Church Hub's own phone access
 
 A phone mixes through the Church Hub computer the way it does everything else:
 - **Pairing**: Settings › Phones gives a QR code that signs the phone in to an account ([mobile-apps.md](mobile-apps.md)). Its rights are that account's: `mixing.view` to watch, `mixing.control` to move faders and mute, `mixing.setup` for the console and the preacher's channel.
-- **On the church Wi-Fi**: the phone's browser (or the phone app) opens the computer's LAN address, `http://<computer>:<port>/mixing`.
+- **On the church Wi-Fi**: the phone's browser (or the phone app) reaches the computer straight on the network, encrypted ([direct-link.md](direct-link.md)).
 - **From anywhere**: Settings › Phones › remote access, over WebRTC ([mobile-apps.md](mobile-apps.md)).
 
 On a phone the workspace shows compact strips, the views as a row of tabs and panes as sheets; every control is at least 44 px (`pointer-coarse:` sizes in the strip, the control bar and the follow bar).

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { RECORDING_WAVEFORM_QUERY_KEY } from '../../constants'
 import type { RecordingWaveform } from '../types'
 
@@ -17,7 +17,7 @@ export function useRecordingWaveform(recordingId: string, finished: boolean) {
   return useQuery({
     queryKey: [...RECORDING_WAVEFORM_QUERY_KEY, recordingId],
     queryFn: () =>
-      callMixingTool<RecordingWaveform>('recording_waveform', { recordingId }),
+      readMixingTool<RecordingWaveform>('recording_waveform', { recordingId }),
     enabled: finished,
     staleTime: ({ state: { data } }) =>
       data &&

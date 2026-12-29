@@ -197,6 +197,20 @@
     "noGroups": "Niciunul",
     "undoAnyway": "Anulează oricum",
     "changedSince": "Nu s-a anulat: între timp a fost modificată din nou.",
+    "lastStillGoing": "Nu s-a anulat nimic: ultima ta modificare încă nu a ajuns la mixer. Încearcă din nou imediat.",
+    "lastFailed": "Nu s-a anulat nimic: ultima ta modificare nu a ajuns la mixer.",
+    "lastUnanswered": "Nu s-a anulat nimic: nu a venit niciun răspuns pentru ultima ta modificare. Vezi ce scrie acum pe Anulează, apoi apasă din nou.",
+    "stillUndoing": "Ultima anulare sau refacere încă nu s-a terminat. Apasă din nou imediat.",
+    "undoOvertaken": "Nu s-a anulat nimic: între timp s-a schimbat altceva. Acum Anulează se referă la: {{what}}.",
+    "redoOvertaken": "Nu s-a refăcut nimic: între timp s-a schimbat altceva. Acum Refă se referă la: {{what}}.",
+    "nothingToRedoNow": "Nu s-a refăcut nimic: s-a schimbat ceva după acea anulare.",
+    "mixerBack": "{{name}} e din nou printre mixerele tale, dar încă neconectat.",
+    "removesMixer": {
+      "title": "Elimini {{name}}?",
+      "message": "Anulezi adăugarea lui. Mixerul dispare din Church Hub, cu tot ce ai configurat pe el de atunci. Refă îl pune la loc printre mixerele tale.",
+      "confirm": "Elimină",
+      "keep": "Păstrează-l"
+    },
     "notUndoable": "Această modificare nu se poate anula.",
     "partlyUndone_one": "Anulat, în afară de {{count}} modificare făcută din nou între timp.",
     "partlyUndone_few": "Anulat, în afară de {{count}} modificări făcute din nou între timp.",
@@ -282,6 +296,8 @@
     "agentMixing": "Agentul mixează",
     "undo": "Anulează {{what}}",
     "redo": "Refă {{what}}",
+    "undoLast": "Anulează ultima modificare",
+    "redoLast": "Refă ultima anulare",
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
@@ -2636,6 +2652,7 @@
       "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
       "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
       "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}.",
+      "newCodeNeeded": "Dispozitivul s-a conectat cu un cod mai vechi, cu parolă sau de la adresa din Wi-Fi-ul bisericii. Ca să faci asta aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane.",
       "pluginFile": "„{{name}}” nu e un plugin: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
       "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plugin.",
       "pluginZipEmpty": "„{{name}}” nu conține niciun plugin .vst3 sau .clap.",
@@ -2812,9 +2829,10 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Oprit până îl pornește cineva aici. Apoi telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Pornește-l doar dacă ai încredere în toți cei din rețeaua bisericii.",
+      "hint": "Telefoanele și alte calculatoare care au deschis Church Hub cu un cod nou pot urmări terminalele din Mixer › Agenți, printr-o conexiune criptată, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI.",
+      "needsNewCode": "Dispozitivul s-a conectat cu un cod mai vechi, cu parolă sau de la adresa din Wi-Fi-ul bisericii. Ca să deschizi terminale aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}. {{zoom}} schimbă mărimea textului.",

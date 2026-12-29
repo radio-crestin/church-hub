@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { PluginParam } from '../types'
 
@@ -14,7 +14,7 @@ export function usePluginParams(
   return useQuery({
     queryKey: hostFxKey('params', slotId, effectId, filter),
     queryFn: () =>
-      callMixingTool<{ params: PluginParam[] }>('host_fx_params', {
+      readMixingTool<{ params: PluginParam[] }>('host_fx_params', {
         slotId,
         effectId,
         ...(filter && { filter }),

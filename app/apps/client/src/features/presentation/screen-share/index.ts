@@ -9,8 +9,8 @@ export {
   ShareStreamSourceContext,
   useShareStreamSource,
 } from './context/ShareStreamSourceContext'
-export { supportsShareVideo } from './utils/playShareStream'
 export type {
   OpenShareStream,
   ShareStreamHandlers,
 } from './utils/shareStreamConnection'
+export { supportsShareVideo } from './utils/supportsShareVideo'

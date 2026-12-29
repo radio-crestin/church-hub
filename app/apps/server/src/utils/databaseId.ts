@@ -22,3 +22,12 @@ export function getDatabaseId(): string {
     .slice(0, 16)
   return databaseId
 }
+
+/**
+ * What every answer to an unencrypted request from the church network names
+ * instead. To a page left open there since before the network was encrypted,
+ * this is another app's server: it loads again, and comes back through the
+ * encrypted link with nobody touching it (a TV in another room). A
+ * livestream screen's page, open all along, hears only this one.
+ */
+export const OPEN_NETWORK_ID = 'open-network'

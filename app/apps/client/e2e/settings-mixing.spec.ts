@@ -357,31 +357,35 @@ test.describe('Settings › Mixing', () => {
       )
       .toBe('off')
   })
-  test('who reaches the terminals from other devices is set here, off until allowed, and no longer in Mixing › Agents', async ({
+  test('who reaches the terminals from other devices is set here, on until turned off, and no longer in Mixing › Agents', async ({
     page,
     request,
   }) => {
     const otherDevices = async () =>
       (await (await request.get('/api/mixing/terminals')).json()).data
         .otherDevices
+    // As a new church has it (mixing-terminals.api.spec), whatever ran before.
+    await request.put('/api/mixing/terminals/settings', {
+      data: { otherDevices: true },
+    })
     await page.goto('/settings/mixing/agents')
     const row = page.getByTestId('mixing-terminals-other-devices')
     await expect(row).toBeVisible()
-    await expect(row).toHaveAttribute('aria-checked', 'false')
+    await expect(row).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByTestId('mixing-settings-terminals')).toContainText(
-      'Off until someone turns it on here',
+      'over an encrypted connection',
     )
     try {
       await row.click()
-      await expect(row).toHaveAttribute('aria-checked', 'true')
-      await expect.poll(otherDevices).toBe(true)
-      await page.reload()
-      await expect(row).toHaveAttribute('aria-checked', 'true')
-      await row.click()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
       await expect.poll(otherDevices).toBe(false)
+      await page.reload()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
+      await row.click()
+      await expect.poll(otherDevices).toBe(true)
     } finally {
       await request.put('/api/mixing/terminals/settings', {
-        data: { otherDevices: false },
+        data: { otherDevices: true },
       })
     }
 
@@ -409,7 +413,7 @@ test.describe('Settings › Mixing', () => {
         await expect(allow).toHaveAttribute('aria-checked', String(on))
       }
     } finally {
-      await save(false)
+      await save(true)
     }
   })
 })

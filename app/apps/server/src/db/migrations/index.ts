@@ -13,6 +13,7 @@ import { addChatSenderDevice } from './add-chat-sender-device'
 import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addDeviceSignIns } from './add-device-sign-ins'
 import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addHeavyJobSteps } from './add-heavy-job-steps'
 import { addJoinedEdits } from './add-joined-edits'
@@ -998,6 +999,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_virtual_config_mixer',
     'Adding the mixer to the virtual mixer configurations',
     () => addVirtualConfigMixer(rawDb),
+  )
+
+  // Sign-ins that may have been read on the church network (CH-443).
+  runStep('add_device_sign_ins', "Adding the devices' sign-ins", () =>
+    addDeviceSignIns(rawDb),
   )
 
   // Whether Church Hub connects to OBS at start is obeyed now (CH-451).

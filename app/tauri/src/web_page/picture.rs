@@ -61,6 +61,10 @@ fn take_pictures(webview: &Webview, hub: &FrameHub, stop: &AtomicBool) {
     let every = Duration::from_secs_f64(1.0 / FPS as f64);
     while !stop.load(Ordering::SeqCst) {
         let Some(width) = hub.wanted_width() else {
+            // Nobody watches: whoever does next never gets a picture from before.
+            if hub.latest().is_some() {
+                hub.clear();
+            }
             std::thread::sleep(IDLE_WAIT);
             continue;
         };

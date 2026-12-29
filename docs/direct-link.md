@@ -1,0 +1,86 @@
+# The church network, encrypted
+
+Everything another device sends to the church computer or gets from it is encrypted: over the internet through the hub, and on the church's own network too (CH-443). The one exception is a livestream screen for OBS. No certificate to buy, no web address per church, no browser warning to click away.
+
+## The ways in
+
+| Who | Opens | How it is encrypted | Terminals |
+| --- | --- | --- | --- |
+| A phone or computer with a new code | `https://hub.radiocrestin.ro/pair#…`, then `/pc/<id>/` | The hub's page (https), then WebRTC to the computer, straight on the church network or through the relay | yes |
+| The phone app | itself | WebRTC to the computer | yes |
+| A browser at the computer's own address, an old QR code, an old bookmark | `http://<computer>:3000` | The app's own files come unencrypted; everything after goes inside WebRTC | no |
+| A program with an API key | `https://<computer>:3443` | https, with the computer's own certificate | no |
+| OBS on another computer | `http://<computer>:3000/screen/<id>` | Not: read only, and only what is on the livestream | no |
+
+Pages on the church computer itself are not on the network, and work as before.
+
+## The direct link
+
+The computer makes one certificate, once, and keeps it as a server secret (`direct_link_identity`, `docs/secrets-at-rest.md`). A browser can't be told to trust such a certificate for a page, but it can for a WebRTC connection: the page names the fingerprint, and the browser refuses any other computer.
+
+- `GET /api/direct-link` answers how to call: the computer's network addresses, the UDP port (the server's own number), an ICE name and password, and the certificate's fingerprint.
+- The page writes the computer's WebRTC answer itself (`openDirectTunnel.ts`), so nobody has to introduce the two: no relay, no internet.
+- The computer listens on that one UDP port (`service/direct-link/openFront.ts`), and hands each device to a WebRTC connection of its own.
+- Inside runs the same tunnel phones use from anywhere (`features/remote-access/tunnel/`): `fetch` and `WebSocket` go through it. What a page would load by an address (an `<iframe>`, `EventSource`) can't, and is read with `fetch` instead.
+
+At most 80 devices at once this way, and 6 opening from one address.
+
+## The door
+
+`http/lan-door/` looks at every request from another device that came unencrypted, before anything else does. It answers:
+
+- the app's own files, the same for every church;
+- `/health` and `/api/direct-link`;
+- a sign-in link's page, and the one move of a cookie kept from before;
+- a livestream screen's reads.
+
+Everything else gets 403 `encrypted_only`. `e2e/lan-door.api.spec.ts` tries every address in the OpenAPI spec, so a new route is closed until someone opens it on purpose.
+
+### Live pictures
+
+A page behind the link never lets the browser itself ask the computer for something (an `<img>`, an XMLHttpRequest, an iframe): that would go outside, with the sign-in in its address. `reachedDirectly()` is false there, also while the link reconnects. A shared screen's or a web page's picture comes in its one stream (`inBandQuery.ts`, the server's `inBandViewer.ts`): H.264, or JPEG frames one at a time, each asked for once the last is drawn (`next`).
+
+### The livestream screen
+
+OBS can't open the link, so a screen of type *livestream* is read as it is (`streamScreenDoor.ts`, `service/stream-screens/`). It gets the slide on the stream (and the next one, if the screen shows it), its look, the media on it, and the picture of a shared screen or a web page while it is on the screens. Hidden, both close for it at once, and shown again they begin with a new picture, never one from before. The page has no sign-in, whoever is signed in in the same browser (`withholdUserToken`). Never the notes, the rest of the program, another screen, or a name. Its live updates carry the same and take no command. With no livestream screen, none of it is open.
+
+A new field of what is shown stays out until it is added to `SHOWN` in `streamView.ts`.
+
+## Sign-ins
+
+What crossed the network before the update may have been copied, so a sign-in is one of two kinds:
+
+- **Whole**: from a new code, or on the church computer itself. It does all its account may.
+- **Open** (`openSignIn`): from an old QR code, a network link, a network code, or a password on another device (passwords crossed the network readable before). It does the same, except that it never opens a terminal, never runs other code on the computer or reads its files (plug-ins, Python packages: to the mixing tools it is no administrator, `callerOf`, and hears why, `refuseCopiedSignIn`), and never makes or shows another sign-in. The log masks every sign-in (`maskSignIns.ts`): a refused address may hold one, and this sign-in may read the log.
+
+| Token | What | Kept |
+| --- | --- | --- |
+| `usr_` | An account's own | The account; a new one is made once, at the update |
+| `pag_` | A device's own, open | `device_sign_ins`, only its hash; gone after a year unused |
+| `cod_` | A network code, 10 minutes | Memory |
+| `acc_` | A network access link | `access_links`; what it signed in ends with it |
+
+- **At the update**, every account gets a new token if the network had been let in. The old one goes on as an open sign-in, so no phone, bookmark or printed code stops working.
+- **On the church computer itself** nothing crossed the network: its windows get the new token by themselves (`signInRenewedHere.ts`).
+- **An account's token seen unencrypted** later (an old phone app) is turned into an open one the same way.
+- **Settings › Phones** says how many old codes still work and stops them all with one button.
+
+## Codes
+
+Settings › Phones shows one code. It opens the hub's `/pair` page, with everything after the `#`, which no browser sends: the sign-in, the relay's room, the computer's addresses and its fingerprint. A computer this browser never connected to, or another person's code there, is asked about first (`askToPair`): anyone can send such a link. The browser then keeps them for `/pc/<id>/`, and the code of every page (`keepEveryPage`), so the day the church has no internet it opens by itself, on any page.
+
+With no internet at the computer, or "Access from anywhere" off, the code is the network's own (`http://<computer>:3000/open-link#t=cod_…`).
+
+## Programs
+
+A script that called `http://<computer>:3000/api/…` from another computer now gets 403, which says where to go: the same path on `https://<computer>:3443` (the server's port + 443). The certificate is the computer's own, so the program is told which one to trust: the SHA-256 in `link.fingerprint`, read on the church computer at `http://localhost:3000/api/direct-link` while signed in. This prints the one a computer shows:
+
+```bash
+openssl s_client -connect <computer>:3443 </dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+On the church computer itself, `http://localhost:3000` stays.
+
+## Firewall
+
+Let in TCP 3000 (the page), UDP 3000 (the link) and TCP 3443 (programs).

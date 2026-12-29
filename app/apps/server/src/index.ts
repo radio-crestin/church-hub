@@ -58,6 +58,8 @@ import { startVideoPublisher } from './service/church-videos'
 import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { followCountdown } from './service/countdown'
+import { renewOpenSignIns } from './service/device-sign-ins'
+import { closeDirectLink } from './service/direct-link'
 import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
 import { serviceLately } from './service/heavy-work/serviceLately'
 import {
@@ -121,6 +123,7 @@ import {
   stepBackground,
   stepCountdown,
 } from './service/schedule-automation'
+import { startShareOnScreens } from './service/screen-share/followShareOnScreens'
 import { startSharedScreens } from './service/shared-screens'
 import {
   startFeaturedSourcesRefresh,
@@ -314,6 +317,7 @@ async function main() {
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
   startWebPages()
+  startShareOnScreens()
   // Each livestream with video there gets its watch address on the hub.
   // First, so it reads where a crash left them before the uploads resume.
   startVideoPublisher()
@@ -393,6 +397,9 @@ async function runFinalizeBoot(): Promise<void> {
   t = performance.now()
   await seedDefaultBackgroundMedia()
   logTiming('seed_default_background_media', t)
+
+  // Sign-ins that crossed the church network before it was encrypted
+  renewOpenSignIns()
 
   // Initialize system API token
   t = performance.now()
@@ -511,8 +518,13 @@ async function startRealServer(): Promise<void> {
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
     hostname: serveOptions.hostname ?? '0.0.0.0',
-    serveOn: (hostname, port) =>
-      Bun.serve<WebSocketData>({ ...serveOptions, hostname, port }),
+    serveOn: (hostname, port, tls) =>
+      Bun.serve<WebSocketData>({
+        ...serveOptions,
+        hostname,
+        port,
+        ...(tls && { tls }),
+      }).port as number,
   })
   if (isLanAccessOn()) openLanListeners()
   // The phones' WebRTC tunnel reaches the server here (service/remote-access).
@@ -666,6 +678,7 @@ async function shutdown(reason: ShutdownReason) {
     endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
     stopLiveSync(),
     closeRemoteAccess(),
+    closeDirectLink(),
     killAllTerminals(),
   ])
   try {

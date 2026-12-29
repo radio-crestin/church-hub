@@ -282,6 +282,8 @@ export interface ChangePage {
   changes: MixChange[]
   /** Pass as `before` for the older page; null on the last one. */
   nextBefore: number | null
+  /** When it was asked for, on this page's count of its own writes (own-writes/). */
+  readAt: number
 }
 
 export interface UndoRefusal {
@@ -292,6 +294,8 @@ export interface UndoRefusal {
     | 'not_undoable'
     | 'other_mixer'
     | 'mixer_removed'
+    /** It would remove a mixer (`current`: its name): asked first. */
+    | 'removes_mixer'
   current?: MixParamValue
 }
 

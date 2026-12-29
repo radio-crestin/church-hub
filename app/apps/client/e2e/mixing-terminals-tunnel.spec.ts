@@ -6,9 +6,9 @@ import { startSignalingRelay } from './helpers/signaling-relay'
 /**
  * Terminals from another device (CH-282): a phone away from the church
  * reaches the computer over the remote-access tunnel, where a terminal's
- * output is binary frames. With "Terminals from other devices" off (the
- * default) it gets neither the list nor a ticket; turned on, it watches the
- * output through the tunnel; turned off again, it is let go at once.
+ * output is binary frames. With "Terminals from other devices" off it gets
+ * neither the list nor a ticket; turned on, it watches the output through
+ * the tunnel; turned off again, it is let go at once.
  */
 
 test.use({
@@ -159,7 +159,7 @@ test('a phone over the tunnel watches a terminal only while other devices are al
     expect(await closed).toBe(true)
     await phone.close()
   } finally {
-    await otherDevices(page, false)
+    await otherDevices(page, true)
     await page.request.delete(`/api/mixing/terminals/${id}`)
     await page.request.put('/api/remote-access', { data: { enabled: false } })
     await page.request.delete(`/api/users/${data.user.id}`)

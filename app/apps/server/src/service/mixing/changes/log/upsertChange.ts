@@ -1,3 +1,4 @@
+import { noteLoggedGroup } from './loggedGroups'
 import { pruneChanges } from './pruneChanges'
 import { toMixChange } from './toMixChange'
 import { getDatabase } from '../../../../db'
@@ -60,5 +61,6 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     .get()
   if (entry.id === undefined) pruneChanges(saved.id)
   notePassing(saved.id)
+  noteLoggedGroup(entry.groupId, entry.source)
   return toMixChange(saved, null, mixerNamer())
 }

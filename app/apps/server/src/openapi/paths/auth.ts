@@ -161,7 +161,7 @@ export const authPaths = {
       tags: ['Authentication'],
       summary: 'Log in as a local user',
       description:
-        'Verifies credentials and sets the `user_auth` session cookie. An account with a password needs it. A passwordless account signs in freely from this machine (judged by the TCP peer address, never the Host header); from another device the first attempt answers 401 `pairing_required` with a `pairingId` and shows a 6-digit code in the desktop app, and the next attempt sends `pairingId` and `code` (valid 2 minutes, 5 tries).',
+        'Verifies credentials and sets the `user_auth` session cookie. An account with a password needs it. A passwordless account signs in freely from this machine (judged by the TCP peer address, never the Host header); from another device the first attempt answers 401 `pairing_required` with a `pairingId` and shows a 6-digit code in the desktop app, and the next attempt sends `pairingId` and `code` (valid 2 minutes, 5 tries). A password sent from another device gives a sign-in that never opens a terminal (docs/direct-link.md).',
       requestBody: {
         required: true,
         content: {
@@ -180,6 +180,12 @@ export const authPaths = {
                 code: {
                   type: 'string',
                   description: 'The 6-digit code shown in the desktop app.',
+                },
+                keep: {
+                  type: 'string',
+                  enum: ['page', 'app'],
+                  description:
+                    "For a device no cookie reaches this computer from, which keeps the answered `token` itself: `page` on the page opened at the computer's own address (a sign-in of its own, which never opens a terminal), `app` on the hub's page or in the app.",
                 },
               },
             },

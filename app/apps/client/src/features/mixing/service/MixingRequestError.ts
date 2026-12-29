@@ -4,6 +4,8 @@ export interface MixingRefusal {
   code?: string
   /** `audio` when the audio process refused it, its message worded for people (in English). */
   source?: string
+  /** The change groups it logged all the same: a write the console took in part. */
+  changeGroups?: string[]
 }
 
 /**
@@ -16,6 +18,7 @@ export interface MixingRefusal {
 export class MixingRequestError extends Error {
   readonly code?: string
   readonly source?: string
+  readonly changeGroups: string[]
 
   constructor(
     readonly status: number,
@@ -27,5 +30,6 @@ export class MixingRequestError extends Error {
     this.name = 'MixingRequestError'
     this.code = refusal.code
     this.source = refusal.source
+    this.changeGroups = refusal.changeGroups ?? []
   }
 }

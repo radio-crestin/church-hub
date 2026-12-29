@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto'
 import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
 import { generateUserToken } from './generateUserToken'
+import { hashToken } from './hashToken'
+import { replaceUserToken } from './replaceUserToken'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -19,6 +20,7 @@ import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { writeSoon } from '../../db/writeSoon'
 import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
+import { removeUserSignIns } from '../device-sign-ins/deviceSignIns'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 const logger = createLogger('users')
@@ -44,13 +46,6 @@ export async function verifyPassword(
     logger.error(`Password verification failed: ${error}`)
     return false
   }
-}
-
-/**
- * Hashes a token using SHA-256
- */
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
 }
 
 /**
@@ -544,19 +539,9 @@ export async function regenerateUserToken(
   try {
     logger.debug(`Regenerating token for user: ${id}`)
 
-    const db = getDatabase()
-    const token = generateUserToken()
-    const tokenHash = hashToken(token)
-
-    // Update both token and token_hash so QR code can be displayed
-    db.update(users)
-      .set({
-        token: sealSecret(token, secretPlaces.userToken(tokenHash)),
-        tokenHash,
-        updatedAt: sql`(unixepoch())` as unknown as Date,
-      })
-      .where(eq(users.id, id))
-      .run()
+    const token = replaceUserToken(id)
+    // Its devices signed in with the last one are out, however they did.
+    removeUserSignIns(id)
 
     logger.info(`Token regenerated for user: ${id}`)
     return { token }

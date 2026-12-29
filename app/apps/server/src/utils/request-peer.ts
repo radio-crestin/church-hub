@@ -19,3 +19,13 @@ export function isLoopbackAddress(address: string): boolean {
   const normalized = address.toLowerCase().replace(/^::ffff:/, '')
   return normalized === '::1' || normalized.startsWith('127.')
 }
+
+const unencrypted = new WeakSet<Request>()
+
+/** Notes that a request crossed the church network with no encryption. */
+export function setRequestUnencrypted(req: Request) {
+  unencrypted.add(req)
+}
+
+export const isRequestUnencrypted = (req: Request): boolean =>
+  unencrypted.has(req)
