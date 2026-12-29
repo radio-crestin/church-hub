@@ -75,6 +75,7 @@ export const scheduleItems = sqliteTable(
         'video',
         'verses',
         'countdown',
+        'web_page',
         'slides',
         'schedule',
       ],

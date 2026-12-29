@@ -20,8 +20,11 @@ function slideOf(row: PresentationRow | null): InterruptedState | null {
   if (!row || Date.now() - row.updatedAt > LIVE_STATE_MAX_AGE_MS) return null
   const state = toPresentationState(row)
   const content = state.temporaryContent
-  // A shared screen ended with the app that shared it.
-  if (!content || content.type === 'screen_share') return null
+  // A shared screen ended with the app that shared it, a web page with the app
+  // that held it open.
+  if (!content || ['screen_share', 'web_page'].includes(content.type)) {
+    return null
+  }
   return { ...state, temporaryContent: content }
 }
 

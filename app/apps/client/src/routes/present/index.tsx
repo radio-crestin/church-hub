@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ControlRoom, usePresentationState } from '~/features/presentation'
 import {
   ControlRoomQueue,
+  QueueAdding,
   useLiveProgramNavigation,
   useQueueSchedule,
   useScheduleFlatNavigation,
@@ -34,12 +35,14 @@ function PresentPage() {
   return (
     <PagePermissionGuard permission="control_room.view">
       <div className="h-full">
-        <ControlRoom
-          liveProgram={steps}
-          queueWaits={queueWaits}
-          playlist={<ControlRoomQueue />}
-          playlistTitle={t('queue.title')}
-        />
+        <QueueAdding>
+          <ControlRoom
+            liveProgram={steps}
+            queueWaits={queueWaits}
+            playlist={<ControlRoomQueue />}
+            playlistTitle={t('queue.title')}
+          />
+        </QueueAdding>
       </div>
     </PagePermissionGuard>
   )

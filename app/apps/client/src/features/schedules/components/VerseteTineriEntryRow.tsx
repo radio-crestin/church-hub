@@ -13,6 +13,7 @@ import {
   type ParsedPassageRange,
   parsePassageRange,
 } from '~/features/bible/utils/parsePassageRange'
+import { separateVerse } from '~/features/bible/utils/separateVerse'
 
 export interface LocalVerseteTineriEntry {
   id: string | number
@@ -88,13 +89,9 @@ export function VerseteTineriEntryRow({
 
       if (books.length === 0) return
 
-      // Normalize input: allow "Ioan 3 16" to be parsed as "Ioan 3:16"
-      // Replace space between consecutive numbers with a colon
-      const normalizedInput = localReference.replace(/(\d+)\s+(\d+)/g, '$1:$2')
-
       // Parse with chapters for full validation (including verse numbers)
       const result = parsePassageRange({
-        input: normalizedInput,
+        input: separateVerse(localReference),
         books,
         chapters: chapters && chapters.length > 0 ? chapters : undefined,
       })

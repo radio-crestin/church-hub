@@ -39,6 +39,7 @@ import { applyLibraryLoading } from '../utils/applyLibraryLoading'
 import { applyLibraryProgress } from '../utils/applyLibraryProgress'
 import { readSongsAgain } from '../utils/readSongsAgain'
 import { reloadQueries } from '../utils/reloadQueries'
+import { WEB_PAGES_QUERY_KEY } from '../web-page/hooks/useWebPages'
 
 const logger = createLogger('WebSocket')
 
@@ -214,6 +215,10 @@ export function handleServerMessage(
       // Automations page reads itself again, from /api/automations.
       void queryClient.invalidateQueries({ queryKey: AUTOMATIONS_QUERY_KEY })
       break
+    case 'web_pages_changed':
+      queryClient.invalidateQueries({ queryKey: WEB_PAGES_QUERY_KEY })
+      break
+
     case 'schedule_automation':
       // The presentation runner moved on, started or stopped
       // (useScheduleAutomation).

@@ -159,11 +159,12 @@ function countdownHolds(step: ScheduleStep | undefined): boolean {
 
 /**
  * The next step to show from `stepIndex`: a countdown that only makes way for
- * the next slide has nothing to show once its time of day has passed.
+ * the next slide has nothing to show once its time of day has passed, and a
+ * web page never goes on the screens by itself.
  */
 function nextToShow(steps: ScheduleStep[], stepIndex: number): number {
   const next = steps.findIndex((step, index) => {
-    if (index < stepIndex) return false
+    if (index < stepIndex || step.type === 'web_page') return false
     const config = step.item.itemConfig as CountdownConfig | null
     return !(
       step.type === 'countdown' &&
@@ -226,10 +227,12 @@ async function stepTiming(
  * it over), or it ends. A countdown over its slides keeps them going round
  * until its zero. With autoplay off this only puts its first step up,
  * unless that is a MIDI item: its slides then follow its music, and the run
- * ends after it.
+ * ends after it. A web page never goes up by itself: a run starts at the first
+ * step that is none, unless a person started it and moves it on themselves.
  */
 export async function startScheduleAutomation(
   scheduleId: number,
+  { byPerson = false }: { byPerson?: boolean } = {},
 ): Promise<ScheduleAutomationState> {
   // A new run: new random verses and videos, its music from the start.
   const picked = repickSchedule(scheduleId)
@@ -237,7 +240,11 @@ export async function startScheduleAutomation(
   const schedule = withAutoplayHere(picked)
   forgetPresentationMusic()
   const steps = buildScheduleSteps(schedule.items)
-  const [firstStep] = steps
+  const movedByPerson = byPerson && !schedule.automation.autoplaySeconds
+  const firstIndex = steps.findIndex(
+    ({ type }) => movedByPerson || type !== 'web_page',
+  )
+  const firstStep = steps[firstIndex]
   if (!firstStep) {
     await setMusicVolume(schedule.automation.musicVolume)
     if (await playMusicOnly(flattenScheduleItems(schedule.items))) return state
@@ -251,14 +258,14 @@ export async function startScheduleAutomation(
   await setMusicVolume(schedule.automation.musicVolume)
   const items = flattenScheduleItems(schedule.items)
   prepareScheduleMidi(items)
-  await presentStep(scheduleId, items, steps, 0)
+  await presentStep(scheduleId, items, steps, firstIndex)
 
   const { autoplaySeconds, loop } = schedule.automation
   if (!autoplaySeconds && !firstStep.item.midi) return state
 
   const timing = await stepTiming(
     steps,
-    0,
+    firstIndex,
     schedule.automation,
     autoplaySeconds ?? 0,
   )
@@ -269,7 +276,7 @@ export async function startScheduleAutomation(
     running: true,
     scheduleId,
     title: schedule.title,
-    stepIndex: 0,
+    stepIndex: firstIndex,
     stepCount: steps.length,
     loop,
     ...timing,
@@ -320,7 +327,7 @@ async function tick() {
       return
     }
 
-    let stepIndex = midiNext ?? nextToShow(steps, run.stepIndex + 1)
+    let stepIndex = nextToShow(steps, midiNext ?? run.stepIndex + 1)
     if (stepIndex >= steps.length) {
       const counting = countsOverSlides()
       if (!schedule.automation.loop && !counting) {
@@ -331,10 +338,22 @@ async function tick() {
       schedule = repickSchedule(run.scheduleId) ?? schedule
       steps = buildScheduleSteps(schedule.items)
       stepIndex = counting
-        ? firstStepUnderCountdown(flattenScheduleItems(schedule.items), steps)
+        ? nextToShow(
+            steps,
+            firstStepUnderCountdown(
+              flattenScheduleItems(schedule.items),
+              steps,
+            ),
+          )
         : nextToShow(steps, 0)
       // Nothing but countdowns to a time that passed.
-      if (stepIndex >= steps.length) stepIndex = 0
+      if (stepIndex >= steps.length) {
+        stepIndex = steps.findIndex(({ type }) => type !== 'web_page')
+      }
+      if (stepIndex === -1) {
+        stopScheduleAutomation('only web pages are left in it', { clear: true })
+        return
+      }
     }
     const step = steps[stepIndex] as ScheduleStep
 

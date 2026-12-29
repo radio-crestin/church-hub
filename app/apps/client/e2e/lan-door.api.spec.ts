@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import {
   type APIRequestContext,
   expect,
@@ -5,6 +6,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { JPEG_FIXTURE } from './helpers/background-media'
+import { FakeWebPageApp } from './helpers/fake-web-page-app'
 import { lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { openSocket } from './helpers/open-socket'
@@ -222,6 +225,58 @@ test.describe('the livestream screen for OBS', () => {
       headers: { 'X-User-Auth': await strongToken(request) },
     })
     expect(JSON.parse(me.body).data).toBeNull()
+  })
+
+  test('draws a web page while it is on the screens: its picture alone, never the page', async ({
+    request,
+    baseURL,
+  }) => {
+    const app = new FakeWebPageApp()
+    app.title = 'Camp sign-ups'
+    app.picture = readFileSync(JPEG_FIXTURE)
+    await app.link(baseURL as string)
+    const post = async (path: string, data: object = {}) =>
+      (await (await request.post(path, { data })).json()).data
+    try {
+      const { id } = await post('/api/web-pages/open', {
+        address: 'camp.test/2027',
+      })
+      const picture = `/api/web-pages/${id}/stream.mjpg`
+      await expect
+        .poll(async () => {
+          const { data } = await (await request.get('/api/web-pages')).json()
+          return (data.pages as { id: string; status: string }[]).find(
+            (page) => page.id === id,
+          )?.status
+        })
+        .toBe('ready')
+      // The operator may be signing in on it: not on the stream yet.
+      expect((await open(picture)).status).toBe(403)
+
+      await post(`/api/web-pages/${id}/show`)
+      const state = await open('/api/presentation/state')
+      expect(state.body).toContain(id)
+      expect(state.body).not.toContain('Camp sign-ups')
+      const shown = await fetch(
+        `${lanBaseUrl().replace('church-hub-lan.test', '127.0.0.1')}${picture}`,
+      )
+      expect(shown.status).toBe(200)
+      const reader = shown.body?.getReader()
+      expect((await reader?.read())?.value?.length).toBeGreaterThan(0)
+      await reader?.cancel()
+      for (const [method, path] of [
+        ['GET', '/api/web-pages'],
+        ['GET', `/api/web-pages/${id}/input`],
+        ['POST', `/api/web-pages/${id}/close`],
+      ]) {
+        expect((await open(path as string, { method })).status, path).toBe(403)
+      }
+
+      await post('/api/presentation/temporary-song', { songId, slideIndex: 0 })
+      expect((await open(picture)).status).toBe(403)
+    } finally {
+      app.unlink()
+    }
   })
 
   test('its live updates carry the stream alone, and take no command', async ({

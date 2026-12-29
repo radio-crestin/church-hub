@@ -98,6 +98,7 @@ import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
+import { handleWebPageRoutes } from '../routes/web-pages'
 import { handleWebhookRoutes } from '../routes/webhooks'
 import { handleWhatsNewRoutes } from '../routes/whats-new'
 import {
@@ -422,11 +423,8 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
-import {
-  listenerSignIn,
-  MONITOR_STREAM_PATH,
-} from '../websocket/listenerSignIn'
 import { socketHolds, socketTokens } from '../websocket/socketAuth'
+import { mayCarryToken, socketSignIn } from '../websocket/socketSignIn'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -1021,10 +1019,9 @@ export function createFetchHandler(): (
     if (door === 'stream') {
       _context = STREAM_SCREEN_CONTEXT
     } else if (url.pathname.startsWith('/api/')) {
-      const authResult =
-        url.pathname === MONITOR_STREAM_PATH
-          ? await listenerSignIn(req, url)
-          : await combinedAuthMiddleware(req)
+      const authResult = mayCarryToken(req, url)
+        ? await socketSignIn(req, url)
+        : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
@@ -3093,7 +3090,7 @@ export function createFetchHandler(): (
         )
       }
       try {
-        const state = await startScheduleAutomation(id)
+        const state = await startScheduleAutomation(id, { byPerson: true })
         return handleCors(
           req,
           new Response(JSON.stringify({ data: state }), {
@@ -7842,6 +7839,19 @@ export function createFetchHandler(): (
       return undefined as unknown as Response
     }
     if (screenShareResponse) return screenShareResponse
+
+    // Web pages on the screens, held by the desktop app
+    const webPageResponse = await handleWebPageRoutes(
+      req,
+      url,
+      server,
+      handleCors,
+      checkPermission,
+    )
+    if (webPageResponse === SOCKET_UPGRADED) {
+      return undefined as unknown as Response
+    }
+    if (webPageResponse) return webPageResponse
 
     // Screen links: another device shows a screen over WebRTC (T-214)
     if (url.pathname.startsWith('/api/screen-links')) {

@@ -3,7 +3,7 @@
   "identifier": "notifications",
   "description": "New messages as the system's notifications: the main window only, never the projector, page or remote windows",
   "platforms": ["linux", "macOS", "windows"],
-  "windows": ["main"],
+  "webviews": ["main"],
   "permissions": [
     "allow-notification-permission",
     "allow-request-notification-permission",

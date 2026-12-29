@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useBibleTopics } from '~/features/bible/topics'
 import { useCountdownText } from '~/features/countdown/hooks/useCountdownText'
 import type { CountdownConfig } from '~/features/countdown/types'
+import type { WebPageConfig } from '~/features/presentation/web-page'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { deckFirstText } from '~/features/slides-deck/utils/deckFirstText'
 import type { ScheduleItem } from '../../types'
@@ -71,6 +72,11 @@ export function useMediaItemText(item: ScheduleItem): MediaItemText | null {
 
   if (item.itemType === 'countdown') {
     return countdownText(item.itemConfig as CountdownConfig, item.skipped)
+  }
+
+  if (item.itemType === 'web_page') {
+    const { url, title } = item.itemConfig as WebPageConfig
+    return { title, detail: url.replace(/^https?:\/\//, '').replace(/\/$/, '') }
   }
 
   if (item.itemType === 'slides') {

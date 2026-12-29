@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Eraser, EyeOff, Loader2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Eraser, Loader2 } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { hasPcTools } from '~/features/app-runtime'
@@ -13,11 +13,12 @@ import { LastSongButton } from '~/features/songs/components/LastSongButton'
 import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
 import { ContentTypeButton } from './ContentTypeButton'
 import { ControlRoomClock } from './ControlRoomClock'
 import { ControlRoomPhoneMenu } from './ControlRoomPhoneMenu'
+import { HideButton } from './HideButton'
+import { LiveLamp } from './LiveLamp'
 import { LivePreview } from './LivePreview'
 import { OpenScreenMenu } from './OpenScreenMenu'
 import { PhoneSlideControls } from './PhoneSlideControls'
@@ -37,9 +38,8 @@ import {
 } from '../hooks/useSlideHighlights'
 import { ScreenShareButton } from '../screen-share'
 import { hasScreenContent } from '../utils/hasScreenContent'
+import { useWorkedWebPage, WebPagePanel, WebPagePhone } from '../web-page'
 
-const HEADER_BUTTON_CLASS =
-  'flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-fg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] rounded-lg hover:bg-hover disabled:opacity-50 transition-colors'
 const ICON_BUTTON_CLASS =
   'flex items-center justify-center h-8 w-8 rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50 transition-colors'
 
@@ -77,6 +77,9 @@ export function ControlRoom({
   const canPresent = useCanPresent()
 
   const { data: state } = usePresentationState()
+  // The web page being got ready, or on the screens: it takes the preview.
+  const workedPage = useWorkedWebPage()
+  const [isQueueShown, setIsQueueShown] = useState(false)
   const clearSlide = useClearSlide()
   const canShowCountdown = useCanShowCountdown()
   const countdown = state?.temporaryContent?.countdown
@@ -125,6 +128,16 @@ export function ControlRoom({
     )
   }
 
+  if (workedPage && isPhone) {
+    return (
+      <WebPagePhone
+        page={workedPage}
+        onHide={handleHide}
+        isHiding={clearSlide.isPending}
+      />
+    )
+  }
+
   return (
     <div className="flex flex-col h-full gap-4">
       <PageHeader
@@ -149,116 +162,97 @@ export function ControlRoom({
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-1 lg:min-h-0">
-        {/* Preview Section */}
-        <div
-          data-testid="control-room-panel"
-          className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
-        >
+        {workedPage ? (
+          <WebPagePanel
+            page={workedPage}
+            controls={{
+              onHide: handleHide,
+              isHiding: clearSlide.isPending,
+              onPrev: goPrev,
+              onNext: goNext,
+              canMove,
+            }}
+            isQueueShown={isQueueShown}
+            onToggleQueue={() => setIsQueueShown(!isQueueShown)}
+          />
+        ) : (
           <div
-            className={`flex items-center justify-between mb-3 shrink-0 gap-x-4 gap-y-2 ${lastSong ? 'flex-wrap' : ''}`}
+            data-testid="control-room-panel"
+            className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
           >
-            {/* LEFT: Content Button; the last song's takes a line of its own
-                where the clock would leave no room for its name */}
             <div
-              className={`flex items-center gap-2 min-w-0 flex-1 ${lastSong ? 'basis-72' : ''}`}
+              className={`flex items-center justify-between mb-3 shrink-0 gap-x-4 gap-y-2 ${lastSong ? 'flex-wrap' : ''}`}
             >
-              {renderContentButton()}
-            </div>
-
-            {/* RIGHT: LIVE + Controls: on two lines rather than out of view */}
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              <ControlRoomClock />
-              {/* LIVE Indicator */}
+              {/* LEFT: Content Button; the last song's takes a line of its own
+                where the clock would leave no room for its name */}
               <div
-                data-testid="control-room-live"
-                data-live={isLive ? 'true' : 'false'}
-                className="flex items-center gap-1.5 h-8 px-2"
+                className={`flex items-center gap-2 min-w-0 flex-1 ${lastSong ? 'basis-72' : ''}`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    isLive ? 'bg-live' : 'bg-fg-hint'
-                  }`}
-                />
-                <span
-                  className={`text-xs font-medium ${
-                    isLive ? 'text-live' : 'text-fg-hint'
-                  }`}
-                >
-                  {t('common:indicators.live')}
-                </span>
+                {renderContentButton()}
               </div>
-              {/* Clear Highlights Button */}
-              {hasHighlights && canPresent && (
-                <button
-                  type="button"
-                  onClick={() => clearHighlights.mutate()}
-                  disabled={clearHighlights.isPending}
-                  className={ICON_BUTTON_CLASS}
-                  aria-label={t('presentation:controls.clearHighlights')}
-                >
-                  {clearHighlights.isPending ? (
-                    <Loader2
-                      size={16}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Eraser size={16} strokeWidth={1.5} />
-                  )}
-                </button>
-              )}
-              {/* On a desktop the screen picker sits in the Previous / Next row */}
-              {isPhone && <PreviewScreenPicker placement="down" />}
-              {/* Hide Button (on a phone, in the bottom bar) */}
-              {isLive && canPresent && !isPhone && (
-                <button
-                  type="button"
-                  onClick={handleHide}
-                  disabled={clearSlide.isPending}
-                  className={HEADER_BUTTON_CLASS}
-                  data-tooltip={`${t('presentation:controls.hide')} (Esc)`}
-                >
-                  {clearSlide.isPending ? (
-                    <Loader2
-                      size={16}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <EyeOff size={16} strokeWidth={1.5} />
-                  )}
-                  <span>{t('presentation:controls.hide')}</span>
-                  <KeyboardShortcutBadge shortcut="Escape" />
-                </button>
-              )}
+
+              {/* RIGHT: LIVE + Controls: on two lines rather than out of view */}
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <ControlRoomClock />
+                <LiveLamp isLive={isLive} />
+                {/* Clear Highlights Button */}
+                {hasHighlights && canPresent && (
+                  <button
+                    type="button"
+                    onClick={() => clearHighlights.mutate()}
+                    disabled={clearHighlights.isPending}
+                    className={ICON_BUTTON_CLASS}
+                    aria-label={t('presentation:controls.clearHighlights')}
+                  >
+                    {clearHighlights.isPending ? (
+                      <Loader2
+                        size={16}
+                        strokeWidth={1.5}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <Eraser size={16} strokeWidth={1.5} />
+                    )}
+                  </button>
+                )}
+                {/* On a desktop the screen picker sits in the Previous / Next row */}
+                {isPhone && <PreviewScreenPicker placement="down" />}
+                {/* Hide Button (on a phone, in the bottom bar) */}
+                {isLive && canPresent && !isPhone && (
+                  <HideButton
+                    onHide={handleHide}
+                    isHiding={clearSlide.isPending}
+                  />
+                )}
+              </div>
             </div>
+
+            {isLive && canPresent && isCountdownShown(countdown) && (
+              <CountdownBar countdown={countdown} />
+            )}
+
+            {/* Previous / Next walk the live presentation (on a phone, in the bottom bar) */}
+            <PreviewStage
+              controls={
+                !isPhone && (
+                  <PreviewNavControls
+                    onPrev={goPrev}
+                    onNext={goNext}
+                    canPrev={isLive ? canMove : !!liveProgram?.canNavigatePrev}
+                    canNext={canMove}
+                    isBusy={isMoving}
+                    showSteps={isLive || queueWaits}
+                    testIdPrefix="control-room"
+                  />
+                )
+              }
+            >
+              <LivePreview />
+            </PreviewStage>
           </div>
+        )}
 
-          {isLive && canPresent && isCountdownShown(countdown) && (
-            <CountdownBar countdown={countdown} />
-          )}
-
-          {/* Previous / Next walk the live presentation (on a phone, in the bottom bar) */}
-          <PreviewStage
-            controls={
-              !isPhone && (
-                <PreviewNavControls
-                  onPrev={goPrev}
-                  onNext={goNext}
-                  canPrev={isLive ? canMove : !!liveProgram?.canNavigatePrev}
-                  canNext={canMove}
-                  isBusy={isMoving}
-                  showSteps={isLive || queueWaits}
-                  testIdPrefix="control-room"
-                />
-              )
-            }
-          >
-            <LivePreview />
-          </PreviewStage>
-        </div>
-
-        {playlist && (
+        {playlist && (!workedPage || isQueueShown) && (
           <aside
             aria-label={playlistTitle}
             data-testid="control-room-playlist"

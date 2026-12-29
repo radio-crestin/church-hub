@@ -12,6 +12,7 @@ import { humanToScnToken, parseScene, sceneToLines, scnTokenToHuman } from '../.
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
 import { SOLO_SWITCH_NODE, buildDemoScene } from './mock-scene.js';
 import type { SceneStore, SceneStores } from './scene-store.js';
+import type { NodesRead } from '../../osc/osc-client.js';
 
 /** How often the shared scene is read for changes. */
 const SCENE_INTERVAL_MS = 100;
@@ -106,6 +107,13 @@ export class MockDriver extends X32Driver {
     if (!section) return lines;
     const prefix = '/' + section.replace(/^\//, '');
     return lines.filter((line) => line.startsWith(prefix));
+  }
+
+  /** Never on a network: its changes are always heard. */
+  override async listen(): Promise<void> {}
+
+  override async readNodes(nodes: string[]): Promise<NodesRead> {
+    return { lines: await this.getSnapshotScnNodes(nodes), isWhole: true };
   }
 
   override async getSnapshotScnNodes(nodes: string[]): Promise<string[]> {

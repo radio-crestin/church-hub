@@ -9,6 +9,7 @@ export function isMediaItem(
     item.itemType === 'music' ||
     item.itemType === 'video' ||
     item.itemType === 'verses' ||
-    item.itemType === 'countdown'
+    item.itemType === 'countdown' ||
+    item.itemType === 'web_page'
   )
 }

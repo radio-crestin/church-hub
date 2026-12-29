@@ -110,7 +110,9 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
           <p role="status" className={NOTICE}>
             {status?.state === 'connecting'
               ? t('empty.connecting')
-              : `${t('empty.notAnsweringTitle')}. ${t('empty.notAnsweringHint')}`}
+              : status?.state === 'reading'
+                ? t('empty.loading')
+                : `${t('empty.notAnsweringTitle')}. ${t('empty.notAnsweringHint')}`}
           </p>
         )}
 

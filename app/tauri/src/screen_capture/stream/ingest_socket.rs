@@ -1,7 +1,8 @@
-//! The websocket to the sidecar's ingest (/api/screen-share/ingest): frames
+//! The websocket to the sidecar's ingest (a share's, a web page's): frames
 //! go out as binary messages, the sidecar's control messages come back.
 
 use super::messages::Control;
+use super::Ingest;
 use crate::screen_capture::log::{log, Level};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, TcpStream};
@@ -19,15 +20,15 @@ pub struct IngestSocket {
 }
 
 impl IngestSocket {
-    pub fn connect(port: u16, token: &str) -> Result<IngestSocket, String> {
+    pub fn connect(port: u16, ingest: &Ingest) -> Result<IngestSocket, String> {
         let address = SocketAddr::from(([127, 0, 0, 1], port));
         let stream =
             TcpStream::connect_timeout(&address, CONNECT_TIMEOUT).map_err(|e| e.to_string())?;
         stream.set_nodelay(true).map_err(|e| e.to_string())?;
         // video=0: no H.264 here, so the screens show the MJPEG stream.
         let video = u8::from(super::h264::AVAILABLE);
-        let url =
-            format!("ws://127.0.0.1:{port}/api/screen-share/ingest?token={token}&video={video}");
+        let Ingest { path, token } = ingest;
+        let url = format!("ws://127.0.0.1:{port}{path}?token={token}&video={video}");
         let (socket, _) = tungstenite::client::client(url, stream)
             .map_err(|e| format!("ingest handshake: {e}"))?;
         socket

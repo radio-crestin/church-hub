@@ -258,7 +258,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/src\/service\/mixing\/(family\/|console\/|routing\/(wing\/|readRouting|usbSend))/,
-    specs: /^mixing-(wing|families-unchanged)/,
+    specs:
+      /^mixing-(wing|families-unchanged|moved-while-read|network-drop|reading)/,
   },
   // How agents hear and measure the mixer: on the server and in the audio process.
   {
@@ -282,6 +283,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|^mixing-tabs\.|custom-page|whatsapp-opens/,
+  },
+  // A web page on the screens: the server holds it, the control room works it.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/presentation\/web-page|server\/src\/(service|routes)\/web-pages)/,
+    specs: /^web-pages\./,
   },
   // The countdown before the service, in presentations that run by themselves.
   {

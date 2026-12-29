@@ -4,14 +4,14 @@ import type { DirectVideoControl, DirectVideoHello } from './types'
 import { log } from '../../utils/fileLogger'
 import { onPresentationStateBroadcast } from '../../websocket'
 import { getPresentationState } from '../presentation'
-import {
-  closeViewer,
-  openViewer,
-  remoteViewerCount,
-  type StreamSink,
-  viewerMessage,
-} from '../screen-share/relay'
+import { type StreamSink, shareRelay } from '../screen-share/relay'
 import { isScreenShareActive } from '../screen-share/session'
+import { findOpenWebPage } from '../web-pages'
+
+type Relay = Pick<
+  typeof shareRelay,
+  'closeViewer' | 'openViewer' | 'remoteViewerCount' | 'viewerMessage'
+>
 
 const logger = {
   info: (msg: string, data?: unknown) =>
@@ -20,7 +20,7 @@ const logger = {
     log('shared-screens', 'warn', msg, data),
 }
 
-/** The data channel a direct viewer opens for the share's video. */
+/** The data channel a direct viewer opens for the share's, or a web page's, video. */
 export const VIDEO_CHANNEL = 'share-video'
 /**
  * Viewers this PC sends the share's video to at once, each a copy of the
@@ -40,8 +40,8 @@ const HELLO_WITHIN_MS = 10_000
 const CLOSE_GRACE_MS = 500
 
 interface VideoChannel {
-  /** Its place among the relay's viewers, once it streams. */
-  sink: StreamSink | null
+  /** What it streams, and its place among that relay's viewers, once it does. */
+  watching: { relay: Relay; sink: StreamSink } | null
   /** Its owner lets it go (a viewer may open another later). */
   onEnd: () => void
 }
@@ -49,14 +49,15 @@ interface VideoChannel {
 /** Every video channel open now, streaming or not. */
 const channels = new Map<RTCDataChannel, VideoChannel>()
 
-/** The screens show the share now: hidden, or replaced, they don't. */
-function screensShowShare(): boolean {
-  const state = getPresentationState()
-  return (
-    isScreenShareActive() &&
-    !state.isHidden &&
-    state.temporaryContent?.type === 'screen_share'
-  )
+/** What sends the live picture on the screens now: the share, or a web page. */
+function relayOnScreens(): Relay | null {
+  const { isHidden, temporaryContent } = getPresentationState()
+  if (isHidden) return null
+  if (temporaryContent?.type === 'web_page') {
+    return findOpenWebPage(temporaryContent.data.pageId)?.stream ?? null
+  }
+  const showsShare = temporaryContent?.type === 'screen_share'
+  return showsShare && isScreenShareActive() ? shareRelay : null
 }
 
 function control(channel: RTCDataChannel, message: DirectVideoControl) {
@@ -71,7 +72,7 @@ function release(channel: RTCDataChannel) {
   const video = channels.get(channel)
   if (!video) return
   channels.delete(channel)
-  if (video.sink) closeViewer(video.sink)
+  video.watching?.relay.closeViewer(video.watching.sink)
   video.onEnd()
 }
 
@@ -115,23 +116,24 @@ function channelSink(channel: RTCDataChannel): StreamSink {
 function start(channel: RTCDataChannel, hello: DirectVideoHello) {
   const video = channels.get(channel)
   if (!video) return
-  if (!screensShowShare()) return refuse(channel, { type: 'off' })
-  if (remoteViewerCount() >= MAX_VIDEO_VIEWERS) {
+  const relay = relayOnScreens()
+  if (!relay) return refuse(channel, { type: 'off' })
+  if (relay.remoteViewerCount() >= MAX_VIDEO_VIEWERS) {
     return refuse(channel, { type: 'full' })
   }
   const sink = channelSink(channel)
-  video.sink = sink
-  openViewer(sink, {
+  video.watching = { relay, sink }
+  relay.openViewer(sink, {
     remote: true,
     h264: hello.h264 === true,
     jpegInBand: true,
   })
-  logger.info('Direct viewer watching the share', {
-    viewers: remoteViewerCount(),
+  logger.info('Direct viewer watching the live picture', {
+    viewers: relay.remoteViewerCount(),
   })
   channel.onMessage.subscribe((data) => {
     try {
-      viewerMessage(sink, String(data))
+      relay.viewerMessage(sink, String(data))
     } catch (error) {
       // Our viewers never send one: whoever did is cut off.
       logger.warn('Unreadable video message', { error: String(error) })
@@ -148,7 +150,7 @@ function start(channel: RTCDataChannel, hello: DirectVideoHello) {
  * whoever ends it.
  */
 export function attachDirectVideo(channel: RTCDataChannel, onEnd: () => void) {
-  channels.set(channel, { sink: null, onEnd })
+  channels.set(channel, { watching: null, onEnd })
   channel.stateChange.subscribe((state) => {
     if (state === 'closed') release(channel)
   })
@@ -167,9 +169,14 @@ export function attachDirectVideo(channel: RTCDataChannel, onEnd: () => void) {
 /** Ends a viewer's video at once: its link ended, or the viewer left. */
 export const closeDirectVideo = end
 
-// The screens stopped showing the share (hidden, or another slide): so do
-// the viewers, which keep its last frame.
+// The screens stopped showing it (hidden, or another slide): so do the
+// viewers, which keep its last frame.
 onPresentationStateBroadcast(() => {
-  if (channels.size === 0 || screensShowShare()) return
-  for (const channel of [...channels.keys()]) refuse(channel, { type: 'off' })
+  if (channels.size === 0) return
+  const now = relayOnScreens()
+  for (const [channel, { watching }] of [...channels]) {
+    if (!now || (watching && watching.relay !== now)) {
+      refuse(channel, { type: 'off' })
+    }
+  }
 })

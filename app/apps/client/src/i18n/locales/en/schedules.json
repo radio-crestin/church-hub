@@ -129,7 +129,9 @@
     "slideUpdated": "Slide updated",
     "biblePassageInserted": "Bible passage added",
     "biblePassageUpdated": "Bible passage updated",
-    "songReplaced": "Song replaced"
+    "songReplaced": "Song replaced",
+    "nameAdded": "Added: {{name}}",
+    "notAdded": "“{{name}}” was not added. Try again."
   },
   "slideTemplates": {
     "announcement": "Announcement",

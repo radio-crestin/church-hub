@@ -84,6 +84,8 @@ const SHOWN: Record<Kind, { fields: string[]; steps?: Steps[] }> = {
   announcement: { fields: ['content', 'templateId'] },
   scene: { fields: ['obsSceneName', 'templateId'] },
   screen_share: { fields: ['startedAt', 'templateId'] },
+  // Its picture alone: whose program it is of, and its name, never leave.
+  web_page: { fields: ['pageId', 'startedAt', 'templateId'] },
   video: { fields: ['mediaId', 'url', 'loop', 'startedAt'] },
   image: { fields: ['mediaId', 'url'] },
   deck_slide: {

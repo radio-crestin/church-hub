@@ -9,6 +9,7 @@ import {
   readStreamView,
   streamShowsNext,
 } from '../../service/stream-screens'
+import { isWebPageOnScreens } from '../../service/web-pages'
 import type { FetchServer } from '../fetchServer'
 
 /** Who a livestream screen is, to the routes that serve it a file. */
@@ -23,6 +24,7 @@ const NEXT_VERSE = /^\/api\/bible\/next-verse\/\d+$/
 const MEDIA = /^\/api\/media\/backgrounds\/([^/]+)$/
 const THEME_MEDIA = /^\/api\/media\/theme-backgrounds\/[^/]+$/
 const SHARE = /^\/api\/screen-share\/stream(\.mjpg)?$/
+const WEB_PAGE = /^\/api\/web-pages\/([0-9a-f-]{36})\/stream(\.mjpg)?$/
 
 const answer = (data: unknown) =>
   data
@@ -64,8 +66,8 @@ export async function streamScreenDoor(
     pathname === '/api/presentation/highlights' ||
     pathname === '/api/livestream/obs/scenes' ||
     pathname === '/api/auth/me' ||
-    [SCREEN, TEMPLATE, NEXT_VERSE, MEDIA, THEME_MEDIA, SHARE].some((path) =>
-      path.test(pathname),
+    [SCREEN, TEMPLATE, NEXT_VERSE, MEDIA, THEME_MEDIA, SHARE, WEB_PAGE].some(
+      (path) => path.test(pathname),
     )
   if (!isAsked) return null
   const screens = listStreamScreens()
@@ -97,5 +99,7 @@ export async function streamScreenDoor(
   const mediaId = pathname.match(MEDIA)?.[1]
   if (mediaId) return isOnStream(decodeURIComponent(mediaId)) ? 'serve' : null
   if (SHARE.test(pathname)) return isScreenShareActive() ? 'serve' : null
+  const pageId = pathname.match(WEB_PAGE)?.[1]
+  if (pageId) return isWebPageOnScreens(pageId) ? 'serve' : null
   return 'serve'
 }
