@@ -53,7 +53,8 @@
         "What you were typing on a page is still there when you come back to it.",
         "A web address shown in an agent's terminal opens on the first click.",
         "The What's new window no longer blames your internet when a video isn't available yet."
-      ]
+      ],
+      "videoSeconds": 70
     },
     "ro": {
       "highlights": [
@@ -108,7 +109,8 @@
         "Ce scriai pe o pagină rămâne acolo când revii.",
         "O adresă web din terminalul unui agent se deschide de la primul clic.",
         "Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil."
-      ]
+      ],
+      "videoSeconds": 75
     }
   },
   "0.1.120": {
