@@ -16,7 +16,7 @@ const MIX_KEY =
   /^(main|solo|bus-\d{1,2}|broadcast(:(group|fx|channel):.{1,200})?)$/
 
 /**
- * /api/mixing/monitor: the mixes Monitor audio can stream (where each is on
+ * /api/mixing/monitor: the mixes Listen can stream (where each is on
  * USB, the solo loop) and who listens; /api/mixing/monitor/stream: a
  * listener's socket for one mix, or for the virtual mixer or one part of it (JSON `start`, then binary Opus packets).
  */

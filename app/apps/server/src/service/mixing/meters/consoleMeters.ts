@@ -1,4 +1,4 @@
-import type { X32Driver } from '@church-hub/mixer-osc'
+import type { ConsoleDriver } from '@church-hub/mixer-osc'
 
 import { endOfTurn } from './endOfTurn'
 import { foldMeterBank, type HeldLevel } from './foldMeterBank'
@@ -20,14 +20,14 @@ type FrameListener = (
 ) => void
 
 interface Attached {
-  driver: X32Driver
+  driver: ConsoleDriver
   stopLevels: (() => void) | null
   stopRta: (() => void) | null
   stopConsole: (() => void) | null
   rtaSource: string | null
 }
 
-/** The console's other meters (/meters/2, 3, 5, 7, 8 on an X Air): what Routing & FX › Meters draws. */
+/** The console's other meters (/meters/2, 3, 5, 7, 8 on an X Air): what Mixer › More › All meters draws. */
 const CONSOLE_CATEGORIES: ReadonlySet<string> = new Set([
   'console_in',
   'console_fx',
@@ -62,7 +62,7 @@ const toLevel = ({ left, right }: HeldLevel): StripLevel =>
  * came together as one frame. A frame is partial by design (the banks that came since the last one): the page merges
  * each into its strips (meterStore).
  */
-function followLevels(driver: X32Driver): () => void {
+function followLevels(driver: ConsoleDriver): () => void {
   const others = new Set(driver.consoleMeterAddresses)
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
@@ -91,7 +91,7 @@ function followLevels(driver: X32Driver): () => void {
  * automixer's gains as `automix` reductions), the banks that came together
  * as one frame.
  */
-function followConsole(driver: X32Driver): () => void {
+function followConsole(driver: ConsoleDriver): () => void {
   const banks = new Set(driver.consoleMeterAddresses)
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
@@ -115,7 +115,10 @@ function followConsole(driver: X32Driver): () => void {
 }
 
 /** Sends the analyser's frames as they arrive. */
-function followRta(driver: X32Driver, source: () => string | null): () => void {
+function followRta(
+  driver: ConsoleDriver,
+  source: () => string | null,
+): () => void {
   let latest: number[] | null = null
   const frames = endOfTurn(() => {
     if (!latest) return
@@ -166,7 +169,10 @@ function detach(): void {
 }
 
 /** Points the analyser at a strip; false when the console can't, or refused (the analyser then measures what the console has chosen). */
-async function pointRta(driver: X32Driver, source: string): Promise<boolean> {
+async function pointRta(
+  driver: ConsoleDriver,
+  source: string,
+): Promise<boolean> {
   try {
     return await driver.setRtaSource(source)
   } catch (error) {

@@ -11,7 +11,7 @@ import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import type { MixingView } from '../../types'
 import { openMixerSetting } from '../../utils/mixingSettings'
-import type { Mixer } from '../types'
+import { type Mixer, VIRTUAL_MIXER } from '../types'
 
 interface OpenMixer {
   /** The mixer Mixing shows now: a virtual one, or else the chosen console; null with none. */
@@ -43,7 +43,7 @@ export function OpenMixerProvider({
   children,
 }: OpenMixerProviderProps) {
   const { data: mixers } = useMixers()
-  const { setTab } = useMixingPanes()
+  const { closeSheet } = useMixingPanes()
   const [last, setLast] = usePersistedStore(openMixerSetting)
 
   useEffect(() => {
@@ -53,6 +53,10 @@ export function OpenMixerProvider({
   const virtualId = view === 'mixer' ? (addressed ?? last) : null
   const mixer =
     mixers?.find((m) => m.kind === 'virtual' && m.id === virtualId) ??
+    // The app's own links name the ready-made one, which may have been removed.
+    (virtualId === VIRTUAL_MIXER.id
+      ? mixers?.find((m) => m.virtual?.playing)
+      : null) ??
     mixers?.find((m) => m.active) ??
     // No console: the virtual mixer that is on, also on a device that never opened it.
     (view === 'mixer' ? mixers?.find((m) => m.virtual?.enabled) : null) ??
@@ -63,12 +67,12 @@ export function OpenMixerProvider({
       open: ({ kind, id }) => {
         const next = kind === 'virtual' ? id : null
         setLast(next)
-        // On a phone the desk comes in front of the pane tab open before.
-        setTab('view')
+        // On a phone the desk comes in front of the pane open before.
+        closeSheet()
         onShow(next)
       },
     }),
-    [mixer, onShow, setLast, setTab],
+    [mixer, onShow, setLast, closeSheet],
   )
 
   return (

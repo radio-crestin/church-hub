@@ -1,9 +1,9 @@
 import { soloMix } from './soloMix'
 import { currentSession } from '../../console/consoleConnection'
+import { mixerFamily } from '../../family/mixerFamily'
 import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
-import { routingKindOf } from '../../routing/routingKindOf'
 import { activeSoloLoop } from '../../soloLoop/activeSoloLoop'
 import { alreadyOnUsb } from '../plan/alreadyOnUsb'
 import { BUS_COUNT } from '../plan/busCount'
@@ -28,7 +28,7 @@ export async function monitorStatus(): Promise<MonitorStatus> {
   const consoleId = activeConsoleId()
   const saved = readMonitorRoutings(consoleId)
   const session = currentSession()
-  const kind = session ? routingKindOf(session.address.kind) : null
+  const kind = session ? mixerFamily(session.address.kind) : null
   const buses = kind
     ? Array.from({ length: BUS_COUNT[kind] }, (_, i) => i + 1)
     : []
@@ -73,7 +73,7 @@ export async function monitorStatus(): Promise<MonitorStatus> {
       mix,
       mixKey,
       label: mixLabel(mix, name ? String(name) : undefined),
-      channels: mix.kind === 'main' ? 2 : 1,
+      channels: snapshot.kind === 'wing' || mix.kind === 'main' ? 2 : 1,
       usbChannels:
         alreadyOnUsb(snapshot, mixSources(snapshot.kind, mix))?.usbChannels ??
         [],

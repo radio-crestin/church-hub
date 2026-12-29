@@ -221,7 +221,7 @@
     },
     "mixer": {
       "title": "Configurează sunetul în pagina Mixer",
-      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul în pagina Mixer, apoi adaugă ce trebuie să facă în Automatizări.",
+      "description": "Cu un mixer digital precum Behringer X32, XR18 sau WING, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul în pagina Mixer, apoi adaugă ce trebuie să facă în Automatizări.",
       "openSetup": "Deschide pagina Mixer"
     },
     "youtube": {
@@ -267,14 +267,16 @@
       "youtube": "YouTube",
       "obs": "OBS",
       "scenes": "Scene",
-      "hls": "HLS și S3"
+      "hls": "HLS și S3",
+      "cameras": "Camere"
     },
     "overview": {
       "source": "Alege cum transmiți din OBS, direct pe YouTube sau prin Church Hub. Poți folosi și o cameră.",
       "youtube": "Alege canalul, șablonul și detaliile fiecărei transmisiuni noi.",
       "obs": "Configurează legătura cu OBS Studio și parola.",
       "scenes": "Schimbă ordinea scenelor OBS și ce face fiecare.",
-      "hls": "Încarcă fiecare transmisiune în bucketul tău S3, cu subtitrări și jurnal."
+      "hls": "Încarcă fiecare transmisiune în bucketul tău S3, cu subtitrări și jurnal.",
+      "cameras": "Potrivește imaginea fiecărei camere cu sunetul de la mixer."
     }
   },
   "youtubeSettings": {
@@ -434,8 +436,8 @@
     },
     "cameraSync": {
       "title": "Sincronizarea camerelor",
-      "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip din pagina Mixer măsoară fiecare cameră și setează OBS în locul tău.",
-      "open": "Deschide sincronizarea camerelor în pagina Mixer"
+      "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip măsoară fiecare cameră și setează OBS în locul tău.",
+      "open": "Deschide Camere"
     }
   },
   "sourceSettings": {

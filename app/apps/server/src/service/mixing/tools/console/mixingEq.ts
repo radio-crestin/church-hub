@@ -1,7 +1,7 @@
 import { XAIR_EQ_MODES, XAIR_GEQ_BANDS } from '@church-hub/mixer-osc'
 import { z } from 'zod'
 
-import { mixerArg, reasonArg, stripKeyArg } from './schemas'
+import { mixerArg, modelParamsArg, reasonArg, stripKeyArg } from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -18,8 +18,11 @@ export const mixingEqTool = defineTool({
       .string()
       .optional()
       .describe(
-        `The EQ's mode as the console names it; an X Air bus or the main: ${XAIR_EQ_MODES.join(', ')} (parametric, graphic, TrueEQ graphic)`,
+        `The EQ's mode as the console names it; an X Air bus or the main: ${XAIR_EQ_MODES.join(', ')} (parametric, graphic, TrueEQ graphic); a WING: an EQ model (STD, SOUL, PULSAR…)`,
       ),
+    params: modelParamsArg.describe(
+      'WING: the parameters of an EQ model other than STD, by number (1-based) as osc_list_parameters names them (section "ch/01/eq/par"); load the model first, or in the same call with `mode`',
+    ),
     geq: z
       .partialRecord(
         z.enum(XAIR_GEQ_BANDS as [string, ...string[]]),
@@ -36,8 +39,10 @@ export const mixingEqTool = defineTool({
             .number()
             .int()
             .min(1)
-            .max(6)
-            .describe('1-based: 4 bands on a channel, 6 on a bus or the main'),
+            .max(8)
+            .describe(
+              '1-based: 4 bands on a channel, 6 on a bus or the main; a WING: 6 on a channel (1 low, 6 high), 8 on a bus, main or matrix',
+            ),
           type: z
             .string()
             .optional()

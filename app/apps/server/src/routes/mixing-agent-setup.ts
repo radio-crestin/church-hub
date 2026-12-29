@@ -1,22 +1,23 @@
 import { z } from 'zod'
 
+import { callerOf } from './mixingCaller'
 import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { AGENT_IDS, CLI_AGENTS } from '../service/mixing/agents/cli/agentIds'
 import { connectAgent } from '../service/mixing/agents/connect/connectAgent'
-import {
-  CLAUDE_CODE_MODES,
-  CODEX_MODES,
-} from '../service/mixing/agents/permissions/agentPermissionModes'
+import { COMMAND_MODES } from '../service/mixing/agents/permissions/agentPermissionModes'
+import { codexSetsApproval } from '../service/mixing/agents/permissions/codexSetsApproval'
 import { readAgentPermissionModes } from '../service/mixing/agents/permissions/readAgentPermissionModes'
 import { upsertAgentPermissionModes } from '../service/mixing/agents/permissions/upsertAgentPermissionModes'
 import { agentStatus } from '../service/mixing/agents/status/agentStatus'
 import { MixingInputError } from '../service/mixing/console/mixingErrors'
+import { canRunShell } from '../service/mixing/terminals/access/canRunShell'
+import { requireShellRunner } from '../service/mixing/terminals/access/requireShellRunner'
 
 const modesInput = z.strictObject({
-  claudeCode: z.enum(CLAUDE_CODE_MODES).optional(),
-  codex: z.enum(CODEX_MODES).optional(),
+  claudeCode: z.enum(COMMAND_MODES).optional(),
+  codex: z.enum(COMMAND_MODES).optional(),
 })
 
 const connectInput = z.strictObject({ agent: z.enum(CLI_AGENTS) })
@@ -42,15 +43,25 @@ function statusAnswer(req: Request, context: RequestContext | null) {
   })
 }
 
-function modesAnswer(context: RequestContext | null) {
+/** Who asks, as the terminals judge it: what an agent may run is theirs to choose who could run it themselves. */
+const terminalCaller = (req: Request, context: RequestContext | null) => ({
+  ...callerOf(req, context, false),
+  local: isLocalhost(req),
+})
+
+function modesAnswer(req: Request, context: RequestContext | null) {
   return Response.json({
-    data: { ...readAgentPermissionModes(), canChange: isAdmin(context) },
+    data: {
+      ...readAgentPermissionModes(),
+      codexSetsApproval: codexSetsApproval(),
+      canChange: canRunShell(terminalCaller(req, context)),
+    },
   })
 }
 
 /**
- * Settings › Mixing › AI agents: each agent's state, its permission mode
- * (read with Mixing setup, changed by an administrator) and Connect (an
+ * Settings › Mixing › AI agents: each agent's state, whether it runs
+ * commands (read with Mixing setup, changed by who may run a terminal here) and Connect (an
  * administrator, from this computer only: it writes their agent's config).
  */
 export async function answerAgentSetup(
@@ -64,15 +75,16 @@ export async function answerAgentSetup(
     case 'GET /api/mixing/agents/status':
       return checkPermission('mixing.setup') ?? statusAnswer(req, context)
     case 'GET /api/mixing/agents/permissions':
-      return checkPermission('mixing.setup') ?? modesAnswer(context)
+      return checkPermission('mixing.setup') ?? modesAnswer(req, context)
     case 'PUT /api/mixing/agents/permissions': {
       const denied = checkPermission('mixing.setup')
       if (denied) return denied
-      if (!isAdmin(context)) {
-        return refused('Only an administrator can change what agents may do')
-      }
+      requireShellRunner(
+        terminalCaller(req, context),
+        'Choosing which agents run commands',
+      )
       upsertAgentPermissionModes(await parse(req, modesInput))
-      return modesAnswer(context)
+      return modesAnswer(req, context)
     }
     case 'POST /api/mixing/agents/connect': {
       const denied = checkPermission('mixing.setup')

@@ -1,8 +1,8 @@
 import { endTimeline } from './endTimeline'
 import { runningTimelines } from './runningTimelines'
-import { sceneFamily } from './sceneFamily'
 import { type PositionMs, TimelineCapture } from './TimelineCapture'
 import { connectedSession } from '../../console/consoleConnection'
+import { mixerFamily } from '../../family/mixerFamily'
 import { mixingLogger } from '../../logger'
 
 /**
@@ -19,7 +19,7 @@ export async function beginTimeline(
   const capture = new TimelineCapture(
     recordingId,
     positionMs,
-    sceneFamily(session.address.kind),
+    mixerFamily(session.address.kind),
   )
   runningTimelines.set(recordingId, capture)
   try {

@@ -6,6 +6,7 @@ import type { ChannelSettings } from './types'
 import { upsertPerformerSettings } from './upsertPerformerSettings'
 import { connectedSession, readMixState } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
+import { mixerFamily } from '../family/mixerFamily'
 import { requireRoom } from '../memory'
 import { emitMixingEvent } from '../mixingEvents'
 import { micsOf, readStage } from '../stage'
@@ -60,7 +61,7 @@ export async function savePerformerSettings(
       `Channel ${channel} is not in the console's scene`,
     )
   const buses = readMixState().buses
-  const kind = session.address.kind === 'xair' ? 'xair' : 'x32'
+  const kind = mixerFamily(session.address.kind)
   // X Air: sends 7-10 go to its four FX sends.
   const busName = (bus: number) =>
     kind === 'xair' && bus > 6

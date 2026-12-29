@@ -7,6 +7,7 @@ const KINDS: StripKind[] = [
   'bus',
   'fxsend',
   'matrix',
+  'extramain',
   'dca',
 ]
 

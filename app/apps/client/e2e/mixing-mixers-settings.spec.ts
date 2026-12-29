@@ -415,7 +415,7 @@ test('a virtual mixer renamed and left at once: back on its page, everything wor
   answer()
   await expect(desk).toContainText('Youth hall')
 
-  await selectAction(page, 'mixing-actions-menu', 'virtual-mixer-open-settings')
+  await selectAction(page, 'mixing-actions-menu', 'mixer-open-settings')
   await expect(name).toHaveValue('Youth hall')
   await expect(name).toBeEnabled()
   await expect(page.getByTestId('virtual-mixer-remove')).toBeEnabled()

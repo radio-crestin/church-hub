@@ -27,14 +27,14 @@ const refused = {
   '409': notConnected,
 }
 
-/** The X Air's own 64 snapshot slots (Mixing › Routing & FX › Console snapshots). */
+/** The X Air's own 64 snapshot slots (Mixer › Configuration › Console snapshots). */
 export const mixingConsoleSnapshotsPaths = {
   '/api/mixing/console-snapshots': {
     get: {
       tags: ['Mixing'],
       summary: "The console's own snapshots",
       description:
-        "The X Air's 64 snapshot slots as it reports them now: each slot's name (empty: nothing saved there) and recall scope (one `+` recalled or `-` kept safe per section), and the slot loaded last. Read when asked. Needs `mixing.view`.",
+        "The X Air's 64 snapshot slots as it reports them now: each slot's name (empty: nothing saved there) and recall scope (one `+` recalled or `-` kept safe per section), and the slot loaded last. On a WING, the scenes of the show open on it (`show`), numbered in the show's order. Read when asked. Needs `mixing.view`.",
       security,
       responses: {
         '200': {
@@ -52,6 +52,12 @@ export const mixingConsoleSnapshotsPaths = {
                     scope: { type: 'string' },
                   },
                 },
+              },
+              show: {
+                type: 'string',
+                nullable: true,
+                description:
+                  "A WING's open show, whose scenes these are (empty: none is open); null for a console with numbered slots",
               },
               lastLoaded: {
                 type: 'object',
@@ -74,7 +80,7 @@ export const mixingConsoleSnapshotsPaths = {
       tags: ['Mixing'],
       summary: 'Load a console snapshot',
       description:
-        'Keeps a backup of the live mix (Scenes › Backups), has the console load the slot, and logs what it changed as one change group of the person who asked (reason `console-snapshot:<slot>:<name>`): undoing the group puts the mix back. Needs `mixing.setup`: a snapshot holds the console’s routing and settings too.',
+        'Keeps a backup of the live mix (Scenes › Backups), has the console load the slot (a WING: the scene at that place of its open show), and logs what it changed as one change group of the person who asked (reason `console-snapshot:<slot>:<name>`): undoing the group puts the mix back. Needs `mixing.setup`: a snapshot holds the console’s routing and settings too.',
       security,
       parameters: [slotParameter],
       responses: {

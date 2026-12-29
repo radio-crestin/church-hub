@@ -7,7 +7,7 @@ import { useObsStatus } from '~/features/mixing/obs/hooks/useObsStatus'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { usePermissions } from '~/provider/permissions-provider'
 
-/** Where the cameras are lined up with the sound: Mixing › Stream › Cameras, on this same OBS connection. */
+/** Where the cameras are lined up with the sound: Settings › Livestream › Cameras, on this same OBS connection. */
 export function OBSCameraSyncSection() {
   const { t } = useTranslation('livestream')
   const { hasPermission } = usePermissions()
@@ -23,8 +23,7 @@ export function OBSCameraSyncSection() {
     >
       {data?.soundSync && <SoundSyncLine sync={data.soundSync} />}
       <Link
-        to="/mixing"
-        search={{ view: 'stream' }}
+        to="/settings/livestream/cameras"
         className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-field px-3 py-2 text-sm font-medium text-fg hover:bg-hover"
         data-testid="obs-settings-open-camera-sync"
       >

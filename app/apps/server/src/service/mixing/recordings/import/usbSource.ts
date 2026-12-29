@@ -8,6 +8,8 @@ import type {
   RoutingKind,
   RoutingSnapshot,
 } from '../../routing/types'
+import { wingSendCarries } from '../../routing/wing/wingSendCarries'
+import { isWingMix } from '../../routing/wing/wingSource'
 import { xairSendOf } from '../../routing/xairSendOf'
 
 /**
@@ -23,6 +25,17 @@ export function usbSource(
 ): UsbSource {
   if (kind === 'x32')
     return { usb, channels: [usb], what: rawText(namedChannel(usb, names)) }
+  if (snapshot?.kind === 'wing') {
+    const { source, input, channels } = wingSendCarries(snapshot, usb)
+    if (!source) return { usb, channels: [], what: text('import.sendNotSaid') }
+    const strips = channels.map((c) => namedChannel(c, names)).join(', ')
+    return {
+      usb,
+      channels,
+      ...(isWingMix(source) && { mix: input }),
+      what: rawText(strips ? `${input} → ${strips}` : input),
+    }
+  }
   if (!snapshot || snapshot.kind !== 'xair') {
     return { usb, channels: [], what: text('import.routingNotRead') }
   }

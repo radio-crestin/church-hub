@@ -8,7 +8,7 @@ import type { PlanText } from '../types'
 
 export type HostFxKind = 'send' | 'insert'
 
-/** Which console family a slot is planned for: the practice mixer is an X32. */
+/** Which console family a slot is planned for: the practice mixer is an X32; a WING has none yet. */
 export type MixerFamily = 'x32' | 'xair'
 
 /** X Air FX return N (1-4). */

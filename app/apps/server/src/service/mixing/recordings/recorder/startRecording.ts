@@ -6,6 +6,7 @@ import type {
 } from './startRecordingTypes'
 import type { ToolCaller } from '../../mcp/types'
 import { putBackLeftoverRouting } from '../../measure/routing/putBackLeftoverRouting'
+import { endListening } from '../../mixAnalysis/listen/endListening'
 import { claimRouting } from '../../routing/claimRouting'
 import { releaseRouting } from '../../routing/releaseRouting'
 import { currentConsole } from '../currentConsole'
@@ -25,6 +26,8 @@ export async function startRecording(
   const name = input.name?.trim() || defaultRecordingName(now)
   const id = newRecordingId(device.name, now)
   const owner = { kind: 'recording', id } as const
+  // An agent's listen gives way: a person never waits for one.
+  await endListening()
   claimRouting(key, { ...owner, name })
   const starting = putBackLeftoverRouting().then(() =>
     planAndRecord(input, caller, { id, name, now }),

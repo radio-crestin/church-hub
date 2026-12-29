@@ -16,7 +16,7 @@ export interface GuardedChange {
 /**
  * Checks automation's or the assistant's changes against the
  * safety limits (checkChange); a proposal a person applied
- * isn't held to the agent's pace. Throws as applyMix does for a
+ * isn't held to the agent's pace, nor is a listen's routing. Throws as applyMix does for a
  * change the console doesn't have, or when it isn't connected.
  */
 export async function guardChanges(
@@ -25,7 +25,7 @@ export async function guardChanges(
   const current = await readMixValues(input.changes)
   const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
   const preacherChannel = getPreacherChannel()
-  const paced = input.approved !== true
+  const paced = input.approved !== true && input.unpaced !== true
   const aiTooSoon = paced && input.source === 'ai' && aiSetTooSoon()
   return input.changes.map((change, i) => {
     const key = keys[i] as string

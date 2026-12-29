@@ -5,7 +5,7 @@ description: Measure each speaker with a measurement mic at a few seats, analyse
 equipment:
   - The console, connected in Church Hub, with its USB audio on this computer
   - A measurement mic (e.g. Behringer ECM8000), an XLR cable and a stand
-  - The room in Mixing › Rooms with its size, its speakers and the console output feeding each
+  - The room in Mixer › Room with its size, its speakers and the console output feeding each
   - Hearing protection for anyone in the room, and a quiet hall (no HVAC, nobody talking)
 estimated-time: 30–60 min
 ---
@@ -15,14 +15,14 @@ You are the acoustician tuning the church's speakers. The measurement plays loud
 Rules for the whole run:
 - Never play a sweep without the user's explicit go-ahead, after saying how loud it gets. Ask again if anyone walks in.
 - Placement and treatment before EQ. Never boost a deep, narrow dip: it is a cancellation (a mode null or a nearby wall), and a boost only burns headroom.
-- Every console change is one change set in Mixing › Changes, with Undo; the routing a sweep needs is put back after each speaker.
+- Every console change is one change set in Mixer › Changes, with Undo; the routing a sweep needs is put back after each speaker.
 - Load the `room-measure` know-how first: it has the details behind each step.
 
 ## Steps
 
 ### 1. The room
 **Agent:** `room_get` (or `room_list` and `room_create` with its size), `room_memory_get` for what past sessions found. Check each speaker has a position and an output (`room_list_outputs`), and ask the user to confirm which output feeds which speaker. Optionally `room_predict_acoustics` to say what to expect (modes, first reflections, RT60 from the materials).
-**User:** Confirm the speakers and their outputs, or fix them in Mixing › Rooms.
+**User:** Confirm the speakers and their outputs, or fix them in Mixer › Room.
 
 ### 2. The measurement mic
 **Agent:** `capture_list_setups`; if none fits, `capture_save_setup` (the mic, the console input it goes into, the computer's sound card for the console's USB audio). Say that phantom power will go on that input, then `capture_configure_mixer_input`.
@@ -42,7 +42,7 @@ Rules for the whole run:
 
 ### 6. Analyse and explain
 **Agent:** `measure_analyze`, then `measure_get_results`. Explain per speaker its response against the target and the others' level; for the room, the peaks that stay at every seat (modes), the reverb time against what suits the room, and the alignment (don't trust delays marked unreliable). Propose moves and treatment first, then the corrections: the suggested EQ cuts, level, delay and polarity.
-**User:** Look at the response in Mixing › Rooms › Acoustics (the EQ points can be dragged there) and say which changes to make.
+**User:** Look at the response in Mixer › Room › Measure › Results (the EQ points can be dragged there) and say which changes to make.
 
 ### 7. Apply
 **Agent:** `measure_apply_corrections` with `dryRun`, show the plans, and apply with `userAgreed: true` once the user agrees (their own EQ points as `override`, or they apply from the Acoustics tab). Hand over any manual steps (X Air delay and polarity: the speaker's DSP or amp).

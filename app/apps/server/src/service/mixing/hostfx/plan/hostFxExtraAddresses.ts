@@ -9,7 +9,7 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
 /**
  * What the planner reads beyond the routing reader's snapshot. X32: the
  * channel names and the output sources a bus reaches the card through. X Air,
- * a send to an FX return: what says whether FX N's return is in use.
+ * a send to an FX return: what says whether FX N's return is in use. WING: nothing, Host FX isn't for it.
  */
 export function hostFxExtraAddresses(
   kind: RoutingKind,
@@ -27,6 +27,7 @@ export function hostFxExtraAddresses(
       ...range(16).map((i) => `/ch/${pad2(i)}/mix/${pad2(6 + n)}/level`),
     ]
   }
+  if (kind === 'wing') return []
   return [
     ...range(32).map((i) => `/ch/${pad2(i)}/config/name`),
     ...range(16).map((i) => `/outputs/p16/${pad2(i)}/src`),

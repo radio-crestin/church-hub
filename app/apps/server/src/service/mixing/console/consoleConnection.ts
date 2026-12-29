@@ -7,6 +7,7 @@ import {
 import { MixingNotConnectedError } from './mixingErrors'
 import { readStripValues } from './readStripValues'
 import { reportValue } from './reportValue'
+import { mixerTraits } from '../family/mixerTraits'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 import type {
@@ -23,12 +24,29 @@ const HEARTBEAT_MS = 3000
 const MISSES_BEFORE_LOST = 2
 
 let session: ConsoleSession | null = null
-let status: MixingStatus = { state: 'disconnected', console: null, error: null }
+let status: MixingStatus = {
+  state: 'disconnected',
+  console: null,
+  traits: null,
+  error: null,
+}
 
-function setStatus(next: MixingStatus): void {
-  status = next
+function setStatus(next: Omit<MixingStatus, 'traits'>): void {
+  status = {
+    ...next,
+    traits: next.console ? mixerTraits(next.console.kind) : null,
+  }
   mixingLogger.info('Mixer status', next)
-  emitMixingEvent({ type: 'status', status: next })
+  emitMixingEvent({ type: 'status', status })
+}
+
+/** Not a new status: nothing that acts on a console connecting has to act again. */
+function noteLevels(current: ConsoleSession): void {
+  const noLevels = current.driver.noLevels === true
+  if (noLevels === (status.noLevels === true)) return
+  const { noLevels: _was, ...rest } = status
+  status = noLevels ? { ...rest, noLevels } : rest
+  emitMixingEvent({ type: 'levels' })
 }
 
 export function getMixingStatus(): MixingStatus {
@@ -61,6 +79,7 @@ export function readMixState(): MixState {
     buses: of('bus'),
     fxSends: of('fxsend'),
     matrices: of('matrix'),
+    extraMains: of('extramain'),
     dcas: of('dca'),
     main,
   }
@@ -122,6 +141,7 @@ async function heartbeat(current: ConsoleSession): Promise<void> {
     }
     current.missedBeats = 0
     if (status.state !== 'connected') await bringOnline(current, info)
+    if (current === session) noteLevels(current)
   } catch (error) {
     mixingLogger.warn('Mixer heartbeat failed', { error: String(error) })
   } finally {

@@ -38,6 +38,9 @@ export function sceneToLines(scene: Map<string, string[]>): string[] {
   return [...scene].map(([node, values]) => formatScnLine({ node, values }));
 }
 
+/** A field that doesn't exist now, in a scene line that has a place for it: a WING's `gate/thr` while the gate holds another model. */
+export const ABSENT_TOKEN = '~';
+
 export function unquote(token: string): string {
   return token.startsWith('"') && token.endsWith('"') && token.length >= 2 ? token.slice(1, -1) : token;
 }

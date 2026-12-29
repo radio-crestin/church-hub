@@ -6,7 +6,7 @@ import {
 import { upsertSetting } from '../../../settings'
 import { mixingLogger } from '../../logger'
 
-/** Saves the modes changed (an administrator's call: the route checks). */
+/** Saves the modes changed (whoever may run a terminal here: the route checks). */
 export function upsertAgentPermissionModes(
   change: Partial<AgentPermissionModes>,
 ): AgentPermissionModes {

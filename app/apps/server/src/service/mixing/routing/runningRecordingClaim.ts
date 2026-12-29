@@ -1,7 +1,7 @@
 import { routingHolders } from './routingHolders'
 import type { RoutingSnapshot } from './types'
+import { usbSendAddresses } from './usbSendAddresses'
 import { x32RecordedAddresses } from './x32RecordedAddresses'
-import { xairAddress } from './xairAddresses'
 import type { SlotClaim } from '../hostfx/types'
 import { text } from '../planText/planText'
 import { rawText } from '../planText/rawText'
@@ -22,12 +22,9 @@ export function runningRecordingClaim(
     running.sends ??
     (listRecordings(running.id)[0]?.tracks ?? []).map((t) => t.index)
   const addresses =
-    snapshot.kind === 'xair'
-      ? sends.flatMap((usb) => [
-          xairAddress.sendSource(usb),
-          xairAddress.sendTap(usb),
-        ])
-      : x32RecordedAddresses(sends, snapshot)
+    snapshot.kind === 'x32'
+      ? x32RecordedAddresses(sends, snapshot)
+      : sends.flatMap((usb) => usbSendAddresses(snapshot.kind, usb))
   return {
     slotId: `recording:${running.id}:sends`,
     name: running.name,

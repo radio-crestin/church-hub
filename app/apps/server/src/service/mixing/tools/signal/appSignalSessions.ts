@@ -8,7 +8,7 @@ import { liveSignalSessions } from '../../signal/sessions/signalSessionStore'
 export const appSignalSessionsTool = defineTool({
   name: 'app_signal_sessions',
   description:
-    "For Church Hub's Mixing page (Rooms › Phone line check): the phone test-signal pages of the last three hours, newest first, each with its links, steps, current message and the table of the mics checked.",
+    "For Church Hub's Mixer page (Room › Check cables): the phone test-signal pages of the last three hours, newest first, each with its links, steps, current message and the table of the mics checked.",
   input: z.object({}),
   permission: 'mixing.view',
   readOnly: true,

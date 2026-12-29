@@ -10,6 +10,7 @@ import { createSession, type RunningSession } from './createSession'
 import { openSessionIdentity } from './identity/openSessionIdentity'
 import { sessionIdentities } from './identity/sessionIdentities'
 import { sessionFiles } from './launch/sessionFiles'
+import { listTerminals } from './listTerminals'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalError } from './TerminalError'
 import { terminalLabel } from './terminalLabel'
@@ -30,13 +31,15 @@ const newTerminalId = () =>
  * that folder. Claude Code gets its session id now,
  * so its terminal and its conversation are one session. Each session gets
  * its own token (its MCP identity); a proposals-only one's is refused every write
- * to a mixer.
+ * to a mixer. `onlyIfNone` starts nothing while one is open.
  */
 export function spawnTerminal(
   request: TerminalRequest,
   caller: TerminalCaller,
 ): TerminalInfo {
   requireShellRunner(caller, 'Starting a terminal')
+  const open = request.onlyIfNone && listTerminals(caller).at(-1)
+  if (open) return open
   if (terminalRegistry.size >= MAX_TERMINALS) {
     throw new TerminalError(
       `At most ${MAX_TERMINALS} terminals run at once: close one first`,

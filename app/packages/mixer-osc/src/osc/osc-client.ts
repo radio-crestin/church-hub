@@ -121,7 +121,7 @@ export class OscClient {
   private targetPort: number;
   private localPort: number;
   private pendingRequests = new Map<string, PendingRequest[]>();
-  private messageHandlers: Array<(msg: OscMessage) => void> = [];
+  private messageHandlers: Array<(msg: OscMessage, answered: boolean) => void> = [];
   private closed = false;
 
   constructor(targetIp: string, targetPort: number, localPort = 0) {
@@ -135,6 +135,7 @@ export class OscClient {
       if (!msg) return;
 
       const pending = this.pendingRequests.get(msg.address);
+      const answered = pending !== undefined && pending.length > 0;
       if (pending && pending.length > 0) {
         const req = pending.shift()!;
         clearTimeout(req.timer);
@@ -145,7 +146,7 @@ export class OscClient {
       }
 
       for (const handler of this.messageHandlers) {
-        handler(msg);
+        handler(msg, answered);
       }
     });
 
@@ -180,7 +181,8 @@ export class OscClient {
     this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
   }
 
-  request(address: string, timeoutMs = 2000): Promise<OscMessage> {
+  /** Sends `address` (with `args`: a WING answers `/ch/1 ,s *` with that node's whole contents) and waits for its answer. */
+  request(address: string, timeoutMs = 2000, ...args: OscArg[]): Promise<OscMessage> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         const pending = this.pendingRequests.get(address);
@@ -199,7 +201,7 @@ export class OscClient {
       }
       this.pendingRequests.get(address)!.push(req);
 
-      this.send(address);
+      this.send(address, ...args);
     });
   }
 
@@ -256,7 +258,8 @@ export class OscClient {
     }
   }
 
-  onMessage(handler: (msg: OscMessage) => void): () => void {
+  /** Every message as it comes; `answered`: it answered one of our requests, so it isn't news. */
+  onMessage(handler: (msg: OscMessage, answered: boolean) => void): () => void {
     this.messageHandlers.push(handler);
     return () => {
       const idx = this.messageHandlers.indexOf(handler);

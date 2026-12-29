@@ -1,3 +1,4 @@
+import type { ConsoleKind } from '../types'
 /**
  * Church Hub mixes on two kinds of mixer: the console in the room, changed
  * over OSC (`console`), and its own virtual mixers, which mix this computer's
@@ -56,7 +57,7 @@ export interface VirtualMixerState {
 /** A mixer with its configurations (GET /api/mixing/mixers, list_mixers). */
 export interface MixerSummary extends MixerTag {
   /** Consoles: its address. */
-  console?: { kind: 'x32' | 'xair' | 'practice'; host: string; port: number }
+  console?: { kind: ConsoleKind; host: string; port: number }
   /** It can be changed now: the connected console; always for a virtual mixer, which is on this computer. */
   connected: boolean
   virtual?: VirtualMixerState

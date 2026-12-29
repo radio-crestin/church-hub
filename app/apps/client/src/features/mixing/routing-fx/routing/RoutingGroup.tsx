@@ -5,6 +5,8 @@ interface RoutingGroupProps {
   /** One line on what these outs are. */
   description: string
   testId: string
+  /** On the title's row, at its end. */
+  action?: ReactNode
   children: ReactNode
 }
 
@@ -13,6 +15,7 @@ export function RoutingGroup({
   title,
   description,
   testId,
+  action,
   children,
 }: RoutingGroupProps) {
   return (
@@ -20,8 +23,13 @@ export function RoutingGroup({
       data-testid={testId}
       className="rounded-xl border border-line bg-panel px-4 py-3"
     >
-      <h3 className="text-base font-semibold text-fg">{title}</h3>
-      <p className="text-xs text-fg-hint">{description}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-fg">{title}</h3>
+          <p className="text-xs text-fg-hint">{description}</p>
+        </div>
+        {action}
+      </div>
       <ul className="mt-1 divide-y divide-line">{children}</ul>
     </section>
   )

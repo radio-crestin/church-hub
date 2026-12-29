@@ -1,6 +1,25 @@
 /** The client's view of /api/mixing (server: service/mixing/types.ts and its README). */
 
-export type ConsoleKind = 'x32' | 'xair' | 'practice'
+export type ConsoleKind = 'x32' | 'xair' | 'wing' | 'practice'
+
+/** The mixers that speak one protocol: the practice mixer is an X32. */
+export type MixerFamily = 'x32' | 'xair' | 'wing'
+
+/** What a mixer has that another may not (server: service/mixing/family/mixerTraits.ts): a page shows only that, and never asks which mixer it is. */
+export interface MixerTraits {
+  family: MixerFamily
+  effects: number
+  muteGroups: number
+  sends: number
+  extraMains: number
+  outputs: boolean
+  consoleMeters: boolean
+  preferences: boolean
+  ownScenes: 'slots' | 'show' | null
+  hostFx: boolean
+  roomMeasurement: boolean
+  consoleSetup: boolean
+}
 
 export type ConnectionState =
   | 'disconnected'
@@ -24,7 +43,11 @@ export interface MixingConsole extends ConsoleAddress {
 export interface MixingStatus {
   state: ConnectionState
   console: MixingConsole | null
+  /** What the chosen console has; null with none chosen. */
+  traits: MixerTraits | null
   error: 'no_answer' | 'connect_failed' | null
+  /** It refuses the connection its levels come over: the meters stay empty. */
+  noLevels?: true
 }
 
 /** A console's strips, the same on every console (server: service/mixing/types.ts). */
@@ -35,6 +58,8 @@ export type StripKind =
   | 'bus'
   | 'fxsend'
   | 'matrix'
+  /** Main 2-4 of a WING; the first is `main`. */
+  | 'extramain'
   | 'dca'
   | 'main'
 
@@ -62,6 +87,8 @@ export interface MixState {
   buses: MixStrip[]
   fxSends: MixStrip[]
   matrices: MixStrip[]
+  /** A WING's Main 2-4. */
+  extraMains: MixStrip[]
   dcas: MixStrip[]
   main: MixStrip
 }
@@ -128,6 +155,8 @@ export interface MixValue {
   target: MixTarget
   param: string
   value: MixParamValue
+  /** An automation's numbered setting of a WING: the model it was chosen for. */
+  setting?: NamedSetting
 }
 
 /** A parameter's type and range, as the console has it (server: @church-hub/mixer-osc ParameterType). */
@@ -178,16 +207,13 @@ export interface DiscoveredConsole {
 }
 
 /** The workspace's views (docs/design/mixing.md). */
-export type MixingView =
-  | 'mixer'
-  | 'console'
-  | 'recordings'
-  | 'rooms'
-  | 'stream'
-  | 'agents'
+export type MixingView = 'mixer' | 'agents' | 'recordings' | 'rooms'
 
-/** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
-export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
+/** The panes around Mixer's pages: a channel's own under the faders, and at the right the changes, the agent's conversation, or, on Agents, what waits for an OK and the guides. */
+export type MixingPane = 'detail' | 'changes' | 'agent' | 'guides'
+
+/** What opens over the faders now and then (useMixerDialog). */
+export type MixerDialog = 'meters' | 'snapshots' | 'configuration'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
@@ -209,6 +235,13 @@ export interface MixerTag {
   name: string | null
 }
 
+/** One of a WING model's numbered settings (`dyn/par/02`): the model it is of, what that model calls it, and its unit ("" for none). */
+export interface NamedSetting {
+  model: string
+  name: string
+  unit: string
+}
+
 /** One logged change (server: service/mixing/changes/types.ts). */
 export interface MixChange {
   id: number
@@ -220,6 +253,7 @@ export interface MixChange {
   /** Null when the console's value wasn't known: it can't be undone. */
   before: MixParamValue | null
   after: MixParamValue | null
+  setting?: NamedSetting
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   undoOf: number | null
@@ -236,6 +270,11 @@ export interface MixChange {
   mixer: MixerTag | null
   at: number
 }
+
+/** Which changes of the log: by who made them, an agent by its name in it, or one session of an agent (a terminal's id). */
+export type ChangeLogFilter = Partial<
+  Record<'agent' | 'session', string> & { source: ChangeSource }
+>
 
 export interface ChangePage {
   changes: MixChange[]
@@ -317,7 +356,7 @@ export interface MixScene {
   origin: 'manual' | 'capture' | 'connect' | 'import'
   /** The saved console it was read from. */
   consoleId: string | null
-  family: 'x32' | 'xair'
+  family: MixerFamily
   /** Empty: named by when and how it was made. */
   name: string
   nodeCount: number
@@ -333,6 +372,7 @@ export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
   before: MixParamValue | null
   after: MixParamValue | null
   count: number
+  setting?: NamedSetting
   /** Scene diffs: setup rather than sound, which a restore leaves unless asked. */
   setup?: SceneSetup
 }

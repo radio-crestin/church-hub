@@ -4,8 +4,10 @@ import { DevicePanel } from './DevicePanel'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import type { MixParamInfo, MixState, MixStrip } from '../../types'
+import type { MixerFamily, MixParamInfo, MixState, MixStrip } from '../../types'
+import { choiceLabel } from '../../utils/choiceLabel'
 import type { Device } from '../../utils/deviceChain'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
 
@@ -16,8 +18,8 @@ interface SendsDeviceProps {
 }
 
 interface Send {
-  /** Where it goes: a bus, an effect send (X Air) or a matrix. */
-  kind: 'bus' | 'fxsend' | 'matrix'
+  /** Where it goes: a bus, an effect send (X Air), a matrix or an extra main (WING). */
+  kind: 'bus' | 'fxsend' | 'matrix' | 'extramain'
   number: number
   level: MixParamInfo | undefined
   on: MixParamInfo | undefined
@@ -26,26 +28,38 @@ interface Send {
   pan: MixParamInfo | undefined
 }
 
-/** The send a parameter belongs to: a channel's to a bus, or a bus's or the main mix's to a matrix. */
+/** The send a parameter belongs to: a strip's to a bus, a matrix or a main. */
 function sendOf(
   info: MixParamInfo,
-  isXair: boolean,
+  family: MixerFamily | undefined,
 ): Omit<Send, 'level' | 'on' | 'tap' | 'pan'> | null {
-  if (info.target.kind === 'send') {
-    const bus = info.target.bus
-    // On an X Air, sends 7-10 feed the four effects.
-    return isXair && bus > 6
-      ? { kind: 'fxsend', number: bus - 6 }
-      : { kind: 'bus', number: bus }
+  // A WING's by their names: `mix/mx3` is Matrix 3, `mix/m2` Main 2.
+  const named = /^mix\/(mx?)(\d)\//.exec(info.param)
+  if (named) {
+    return {
+      kind: named[1] === 'mx' ? 'matrix' : 'extramain',
+      number: Number(named[2]),
+    }
   }
-  const matrix = /^mix\/(\d{2})\//.exec(info.param)
-  return matrix ? { kind: 'matrix', number: Number(matrix[1]) } : null
+  const { target } = info
+  const sent = /^mix\/(\d{2})\//.exec(info.param)
+  const number = target.kind === 'send' ? target.bus : Number(sent?.[1])
+  if (!number) return null
+  // An X32's buses and its main mix feed the matrices.
+  if (family === 'x32' && (target.kind === 'bus' || target.kind === 'main')) {
+    return { kind: 'matrix', number }
+  }
+  // On an X Air, sends 7-10 feed the four effects.
+  return family === 'xair' && number > 6
+    ? { kind: 'fxsend', number: number - 6 }
+    : { kind: 'bus', number }
 }
 
 function stripsOf(mix: MixState | undefined, kind: Send['kind']): MixStrip[] {
   if (!mix) return []
   if (kind === 'bus') return mix.buses
   if (kind === 'fxsend') return mix.fxSends
+  if (kind === 'extramain') return [mix.main, ...mix.extraMains]
   return mix.matrices
 }
 
@@ -54,12 +68,12 @@ const lastPart = (param: string) => param.split('/').at(-1) ?? param
 /** The channel's sends, each named after the mix it feeds: its level, its pan where that mix is stereo, and where it is taken; a send that is off is greyed. */
 export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
   const { t } = useTranslation('mixing')
-  const { status, mix } = useMixingConsole()
-  const isXair = status?.console?.kind === 'xair'
+  const { mix } = useMixingConsole()
+  const family = useMixerTraits()?.family
   const sends = new Map<string, Send>()
   const keyOf = new Map<MixParamInfo, string>()
   for (const info of device.params) {
-    const send = sendOf(info, isXair)
+    const send = sendOf(info, family)
     if (!send) continue
     const key = `${send.kind}:${send.number}`
     keyOf.set(info, key)
@@ -133,6 +147,7 @@ export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
                   disabled={disabled}
                   onWrite={onWrite}
                   label={t('detail.sends.part.tap')}
+                  choiceName={(value) => choiceLabel('tap', value, t)}
                 />
               )}
             </div>

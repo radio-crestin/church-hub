@@ -73,7 +73,7 @@ export const mixingMetersPaths = {
               console: {
                 type: 'boolean',
                 description:
-                  "The console's other meters (X Air: sockets, USB, effects, outputs, automix, DCAs), for Routing & FX › Meters",
+                  "The console's other meters (X Air: sockets, USB, effects, outputs, automix, DCAs), for Mixer › More › All meters",
               },
             },
           }),
@@ -113,7 +113,7 @@ export const mixingMetersPaths = {
             default: 'all',
           },
           description:
-            "`all`: every strip's meters. `console` and `console_*`: an X Air's other banks (inputs and USB returns, effects, outputs, automix gains, DCAs), what Routing & FX › Meters shows; 400 on a console without them.",
+            "`all`: every strip's meters. `console` and `console_*`: an X Air's other banks (inputs and USB returns, effects, outputs, automix gains, DCAs), what Mixer › More › All meters shows; 400 on a console without them.",
         },
       ],
       responses: {
@@ -153,7 +153,7 @@ export const mixingMetersPaths = {
     get: {
       tags: ['Mixing'],
       summary: 'Each strip’s level and gain reduction',
-      description: `By strip path (\`ch/01\`, \`bus/01\`, \`main/st\`; X Air: \`lr\`), the loudest level of the last 50 ms in dBFS: channels before the fader, buses and the main after it. ${reading} Needs \`mixing.view\`.`,
+      description: `By strip path (\`ch/01\`, \`bus/01\`, \`main/st\`; X Air: \`lr\`, WING: \`main/1\`), the loudest level of the last 50 ms in dBFS: channels before the fader, buses and the main after it. ${reading} Needs \`mixing.view\`.`,
       security,
       responses: {
         '200': {

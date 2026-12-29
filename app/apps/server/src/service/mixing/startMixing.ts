@@ -11,6 +11,8 @@ import { mixingLogger } from './logger'
 import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConnect'
 import { onMeterFrame } from './meters/consoleMeters'
 import { followConnection } from './meters/followConnection'
+import { restoreListeningOnConnect } from './mixAnalysis/listen/restoreListeningOnConnect'
+import { endInterruptedSolo } from './mixAnalysis/listen/solo/endInterruptedSolo'
 import { onInputMeterFrame } from './mixers/inputs/meters/inputMeterFrames'
 import { watchInputEvents } from './mixers/inputs/meters/watchInputEvents'
 import { onMixingEvent } from './mixingEvents'
@@ -36,7 +38,7 @@ import { startMixerAutomations } from '../automations/mixer/startMixerAutomation
  * sound of the recordings brought from AI Mixing, ticks the
  * playbook steps the app's state shows done, follows the Host FX engine's
  * events, backs up each saved console, puts back the test routing an
- * interrupted measurement left on it and runs its effect chains and the
+ * interrupted measurement or an agent's listen left on it and runs its effect chains and the
  * broadcast mix as it connects, brings AI Mixing's virtual mixer over the
  * first time, and connects this computer's console again, if one was chosen.
  */
@@ -65,6 +67,8 @@ export async function startMixing(): Promise<void> {
   watchEngineEvents()
   runSlotsOnConnect()
   restoreRoutingOnConnect()
+  restoreListeningOnConnect()
+  endInterruptedSolo()
   watchBroadcastEvents()
   watchInputEvents()
   broadcastOnConnect()

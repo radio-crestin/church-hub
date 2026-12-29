@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { getDataDir } from '../../../utils/paths'
 import { agentConnection } from '../agents/agentConnection'
 import { readPythonState } from '../analysis/readPythonState'
+import { updatePythonEnv } from '../analysis/updatePythonEnv'
 import { MixingConflictError } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
 import type { ToolCaller } from '../mcp/types'
@@ -50,10 +51,11 @@ export function runMixcheck(
   args: MixcheckArgs,
   caller: ToolCaller,
 ): Promise<Record<string, unknown>> {
+  updatePythonEnv(caller)
   const state = readPythonState()
   if (state.status !== 'ready' || !state.python) {
     throw new MixingConflictError(
-      `mixcheck needs Python for agents, which is ${state.status}: call python_env (install: true when a person has allowed it).`,
+      `mixcheck needs Python for agents, which is ${state.status}: call python_env (install: true when it is missing or failed), then this again once it is ready.`,
     )
   }
   const session = caller.sessionId

@@ -9,7 +9,7 @@ import { deviceIdArg } from '../console/schemas'
 export const recordingStartTool = defineTool({
   name: 'recording_start',
   description:
-    'Record every console input as its own track over the console\'s USB audio interface (X Air: USB 1-18; X32: the X-USB card, up to 32), straight to disk, for as long as needed. X Air: records what the USB sends carry now, each as its track: a send at a channel tap (IN, the usual one) records that channel; a send at AIN records the input socket, named after the channels that take that socket. Sends carrying a mix (Main L/R) are kept and not recorded, never re-routed. A channel no send carries can go on a free send as a suggestion. With routing "ask" (default) the changes the user decided before for this console are made and only new ones come back as status "needs_routing" with their ids, why, and a table per USB channel (now, after, track): show the table and ask the user; "apply" makes approve (default: the suggested ones) and remembers the choice; "keep" changes nothing. X32: "apply" puts each input on its own card channel; "keep" records as it is. Every routing change goes through the change log and is put back when the recording stops. When the computer sees fewer USB channels than the console has (Windows without ASIO), what it can is recorded and "missing" says which inputs are not and why. Answers once audio comes in, with the free disk space.',
+    'Record every console input as its own track over the console\'s USB audio interface (X Air: USB 1-18; X32: the X-USB card, up to 32; WING: USB 1-48), straight to disk, for as long as needed. X Air: records what the USB sends carry now, each as its track: a send at a channel tap (IN, the usual one) records that channel; a send at AIN records the input socket, named after the channels that take that socket. Sends carrying a mix (Main L/R) are kept and not recorded, never re-routed. A channel no send carries can go on a free send as a suggestion. With routing "ask" (default) the changes the user decided before for this console are made and only new ones come back as status "needs_routing" with their ids, why, and a table per USB channel (now, after, track): show the table and ask the user; "apply" makes approve (default: the suggested ones) and remembers the choice; "keep" changes nothing. X32: "apply" puts each input on its own card channel; WING: each channel\'s input, both sides of a stereo one, on a USB send of its own, never one that carries a mix; "keep" records as it is. Every routing change goes through the change log and is put back when the recording stops. When the computer sees fewer USB channels than the console has (Windows without ASIO), what it can is recorded and "missing" says which inputs are not and why. Answers once audio comes in, with the free disk space.',
   input: z.object({
     deviceId: deviceIdArg,
     name: z
@@ -27,7 +27,7 @@ export const recordingStartTool = defineTool({
       .array(z.number().int().min(1))
       .optional()
       .describe(
-        'Only these inputs (X Air 1-16, 17-18 the aux return; X32 1-32, by blocks of 8), on the first USB channels; needs routing "apply"',
+        'Only these inputs (X Air 1-16, 17-18 the aux return; X32 1-32, by blocks of 8; WING: channels 1-40), on the first USB channels; needs routing "apply"',
       ),
     source: sourceArg,
     approve: z

@@ -146,6 +146,12 @@ export const mixingTerminalsPaths = {
                   description:
                     "Proposals-only: the person approves each change, so the agent proposes (proposal_save) and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Claude Code and Codex get only Church Hub's MCP server. Only for an agent shown as a conversation.",
                 },
+                onlyIfNone: {
+                  type: 'boolean',
+                  default: false,
+                  description:
+                    'Starts one only when no terminal is open; else answers with the newest one. Two screens that open Mixing › Agents at the same moment share one this way.',
+                },
               },
             },
           },
@@ -166,7 +172,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Allow terminals from other devices',
       description:
-        'Whether phones and other computers (the LAN, the remote-access tunnel) may watch the terminals, and an administrator start and type in them from there. Off by default; only an administrator at this computer may change it, and turning it off lets every viewer elsewhere go at once.',
+        'Whether phones and other computers (the LAN, the remote-access tunnel) may watch the terminals, and an administrator start and type in them from there. On by default; only an administrator at this computer may change it (never through the settings API), and turning it off lets every viewer elsewhere go at once.',
       security,
       requestBody: {
         required: true,

@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { PermissionModeRow } from './PermissionModeRow'
 import { useAgentPermissionModes } from '../../hooks/useAgentPermissionModes'
-import { CLAUDE_CODE_MODES, CODEX_MODES } from '../../permissionModes'
 
 /**
- * Settings › Mixing › AI agents › Permissions: how much Claude Code and
- * Codex may do without asking when Church Hub starts them; an
- * administrator's choice.
+ * Settings › Mixing › AI agents › Commands: whether Claude Code and Codex run
+ * commands on this computer, and ask first; the choice of whoever may use
+ * its terminals.
  */
 export function AgentPermissionsSection() {
   const { t } = useTranslation('mixing')
@@ -33,7 +32,6 @@ export function AgentPermissionsSection() {
       <PermissionModeRow
         agent="claudeCode"
         name={t('agents.connect.clients.claude-code')}
-        modes={CLAUDE_CODE_MODES}
         value={data?.claudeCode}
         disabled={disabled}
         onChange={(claudeCode) => change.mutate({ claudeCode })}
@@ -41,10 +39,14 @@ export function AgentPermissionsSection() {
       <PermissionModeRow
         agent="codex"
         name={t('agents.connect.clients.codex')}
-        modes={CODEX_MODES}
         value={data?.codex}
         disabled={disabled}
         onChange={(codex) => change.mutate({ codex })}
+        note={
+          data?.codex === 'ask' && data.codexSetsApproval
+            ? t('agents.permissions.codexSetsApproval')
+            : undefined
+        }
       />
       {(modes.isError || change.isError) && (
         <p className="mt-2 text-sm text-fg-hint">

@@ -1,3 +1,4 @@
+import type { NamedSetting } from '../console/namedSetting'
 import type { MixerRef, MixerTag } from '../mixers/types'
 import type { MixParamValue, MixValue } from '../types'
 
@@ -49,6 +50,11 @@ export interface TrackedApply {
    */
   approved?: boolean
   /**
+   * A listen's routing (what the computer gets, which nobody hears): neither held to the agent's pace nor counted
+   * in it, so an agent can listen, change something and listen again.
+   */
+  unpaced?: boolean
+  /**
    * One drag of a control (a fader, a knob): each of its writes rewrites the
    * same logged change, so the drag is one change and one undo. `end` when it
    * was released; one left idle 1.5 s ends by itself.
@@ -77,6 +83,8 @@ export interface MixChange {
   change: MixValue
   before: MixParamValue | null
   after: MixParamValue | null
+  /** A numbered setting (`dyn/par/02`) as the model a WING's block held then names it. */
+  setting?: NamedSetting
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   /** The change this one undid. */

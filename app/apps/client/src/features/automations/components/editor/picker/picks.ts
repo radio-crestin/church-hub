@@ -34,6 +34,7 @@ const STRIPS_WITH_A_TONE: StripKind[] = [
   'fxreturn',
   'bus',
   'matrix',
+  'extramain',
   'main',
 ]
 
@@ -49,7 +50,16 @@ export const PICKS: Pick[] = [
   {
     id: 'groups',
     icon: Layers,
-    strips: ['dca', 'fxreturn', 'auxin', 'bus', 'fxsend', 'matrix', 'main'],
+    strips: [
+      'dca',
+      'fxreturn',
+      'auxin',
+      'bus',
+      'fxsend',
+      'matrix',
+      'extramain',
+      'main',
+    ],
     offers: isMuteOrVolume,
   },
   {
@@ -67,7 +77,7 @@ export const PICKS: Pick[] = [
   {
     id: 'dynamics',
     icon: Activity,
-    strips: ['channel', 'bus', 'matrix', 'main'],
+    strips: ['channel', 'bus', 'matrix', 'extramain', 'main'],
     offers: (param) => /^(dyn|gate)\//.test(param),
   },
   {

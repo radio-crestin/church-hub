@@ -1,5 +1,7 @@
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
+import { mixerFamily } from '../family/mixerFamily'
+import { requireMixerFeature } from '../family/requireMixerFeature'
 import type { OutputFamily } from '../rooms/outputs/types'
 import { getActiveConsole } from '../tools/getActiveConsole'
 import type { ConsoleKind } from '../types'
@@ -30,9 +32,10 @@ export function requireConsole(consoleId?: string): MeasureConsole {
       `It is on console "${consoleId}", and "${chosen.id}" is connected: connect it first (osc_connect_device)`,
     )
   }
+  requireMixerFeature('roomMeasurement')
   return {
     consoleId: chosen.id,
     kind,
-    family: kind === 'xair' ? 'xair' : 'x32',
+    family: mixerFamily(kind),
   }
 }

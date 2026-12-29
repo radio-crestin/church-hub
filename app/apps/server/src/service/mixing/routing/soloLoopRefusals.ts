@@ -1,4 +1,5 @@
 import type { RoutingChange } from './types'
+import { wingChannelOf } from './wing/wingRoutingAddresses'
 import { channelsText } from '../planText/channelsText'
 import { type PlanText, text } from '../planText/planText'
 import { activeSoloLoop } from '../soloLoop/activeSoloLoop'
@@ -21,6 +22,8 @@ export function soloLoopRefusals(changes: RoutingChange[]): {
     if (rtn && String(value) === 'ON' && loop.includes(Number(rtn[1]))) {
       held.add(Number(rtn[1]))
     }
+    const source = wingChannelOf(address)
+    if (source !== null && loop.includes(source)) held.add(source)
     const block = /^\/config\/routing\/(?:IN|PLAY)\/(\d+)-(\d+)$/.exec(address)
     if (block) {
       for (const ch of loop) {

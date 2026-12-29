@@ -28,19 +28,22 @@ export function netChanges(filter: ChangeFilter): MixDiffEntry[] {
   const net = new Map<string, MixDiffEntry>()
   for (const row of rows) {
     const after = parse(row.afterValue)
+    const { target, param, setting } = JSON.parse(row.value) as MixValue &
+      Pick<MixDiffEntry, 'setting'>
     const known = net.get(row.paramKey)
     if (known) {
       known.after = after
       known.count++
+      if (setting) known.setting = setting
       continue
     }
-    const { target, param } = JSON.parse(row.value) as MixValue
     net.set(row.paramKey, {
       target,
       param,
       before: parse(row.beforeValue),
       after,
       count: 1,
+      ...(setting && { setting }),
     })
   }
   return [...net.values()]

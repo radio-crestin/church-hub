@@ -1,4 +1,4 @@
-import type { MixerTag, RestoreResult } from '../types'
+import type { ConsoleKind, MixerTag, RestoreResult } from '../types'
 
 /** The virtual mixer the app's own links open (its id on the server). */
 export const VIRTUAL_MIXER = { kind: 'virtual', id: 'virtual' } as const
@@ -16,7 +16,7 @@ export interface MixerConfiguration {
 /** A mixer as the picker lists it (GET /api/mixing/mixers). */
 export interface Mixer extends MixerTag {
   /** A console's address. */
-  console?: { kind: 'x32' | 'xair' | 'practice'; host: string; port: number }
+  console?: { kind: ConsoleKind; host: string; port: number }
   /** It can be changed now: the connected console; always for a virtual mixer. */
   connected: boolean
   /** A virtual mixer's state: many are saved, one plays at a time. */

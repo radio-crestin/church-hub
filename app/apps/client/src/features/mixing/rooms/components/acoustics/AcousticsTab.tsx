@@ -6,6 +6,8 @@ import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
 import { AcousticsResults } from './AcousticsResults'
 import { MixingNotice } from '../../../components/MixingNotice'
+import { NotOnMixer } from '../../../components/NotOnMixer'
+import { useMixerTraits } from '../../../hooks/useMixerTraits'
 import { useMeasurementResults } from '../../hooks/useMeasurementResults'
 import type { Room } from '../../types'
 
@@ -30,9 +32,12 @@ export function AcousticsTab({ room, picked, onPick }: AcousticsTabProps) {
   const measurementId =
     measurements.find((m) => m.id === picked)?.id ?? measurements[0]?.id ?? null
   const results = useMeasurementResults(room.id, measurementId)
+  const traits = useMixerTraits()
 
   if (!measurementId) {
-    return (
+    return traits?.roomMeasurement === false ? (
+      <NotOnMixer feature="roomMeasurement" />
+    ) : (
       <p className="text-sm text-fg-hint" data-testid="room-acoustics-empty">
         {t('rooms.acoustics.noMeasurement')}
       </p>

@@ -14,7 +14,7 @@ export async function writeRouting(
   writes: { address: string; value: string | number }[],
   writer: Pick<
     TrackedApply,
-    'source' | 'reason' | 'userId' | 'agent' | 'groupId'
+    'source' | 'reason' | 'userId' | 'agent' | 'groupId' | 'unpaced'
   >,
 ): Promise<RoutingWrite[]> {
   if (writes.length === 0) return []

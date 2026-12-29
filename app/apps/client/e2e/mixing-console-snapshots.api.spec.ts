@@ -5,7 +5,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 /**
- * The X Air's own 64 snapshots (Mixing › Routing & FX › Console snapshots,
+ * The X Air's own 64 snapshots (in Mixer's list of configurations,
  * CH-323), against the XR18 emulator: saving the live mix into a slot (only
  * when confirmed), listing the slots, loading one (a backup first, its
  * changes one change group whose Undo puts the mix back), renaming and

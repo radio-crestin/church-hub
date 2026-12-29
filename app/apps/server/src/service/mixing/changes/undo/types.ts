@@ -25,6 +25,8 @@ export interface UndoOptions {
   force: boolean
   userId: number | null
   agent?: string | null
+  /** The person agreed: it may change what the headphones play and the solo loop, as `confirm` on osc_set_parameter. */
+  confirmSoloLoop?: boolean
 }
 
 export interface UndoResult {
