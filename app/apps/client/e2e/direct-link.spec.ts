@@ -126,6 +126,31 @@ test('a browser signed in before the update stays signed in, and everything it d
   }
 })
 
+test('a browser that opens several tabs at once stays signed in on each', async ({
+  browser,
+  request,
+  baseURL,
+}) => {
+  const userId = await createUser(request, EVERYTHING)
+  const token = await loginToken(baseURL as string, userId)
+  const { device, page } = await otherDevice(browser)
+  await device.addCookies([
+    { name: 'user_auth', value: token, domain: LAN_HOST, path: '/' },
+  ])
+  try {
+    const tabs = [page, await device.newPage(), await device.newPage()]
+    // One sign-in kept from before the update, for all of them to bring.
+    await Promise.all(tabs.map((tab) => tab.goto(`${lanBaseUrl()}/songs`)))
+    for (const tab of tabs) {
+      await appOpened(tab)
+      await expect.poll(() => signedInAs(tab)).toBe(userId)
+    }
+  } finally {
+    await device.close()
+    await request.delete(`/api/users/${userId}`)
+  }
+})
+
 test('a password typed on another device never crosses in the open; its sign-in opens no terminal, and signing out ends it', async ({
   browser,
   request,

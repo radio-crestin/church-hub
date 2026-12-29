@@ -32,6 +32,19 @@ const here = (token: string, path: string) =>
 const tokensIn = (body: string): string[] =>
   (JSON.parse(body).data as { token: string }[]).map(({ token }) => token)
 
+/** Every address of the API that is read, but those whose answer never ends. */
+async function readAddresses(): Promise<string[]> {
+  const spec = (await (await api.get('/api/openapi.json')).json()) as {
+    paths: Record<string, Record<string, unknown>>
+  }
+  return Object.entries(spec.paths)
+    .filter(([path, methods]) => methods.get && !/stream|events/.test(path))
+    .map(([path]) => path.replace(/\{[^}]+\}/g, '1'))
+}
+
+/** An account's sign-in, a device's, a network code or an access link. */
+const SIGN_IN = /\b(usr|pag|cod|acc)_[\w-]{16,}/
+
 test.afterAll(async () => {
   await api?.dispose()
   await server.dispose()
@@ -44,7 +57,11 @@ test('after the update old sign-ins work as before but for terminals and codes, 
   const { cookies } = await api.storageState()
   const old = cookies.find(({ name }) => name === 'user_auth')?.value as string
 
-  await test.step('the update', async () => {
+  await test.step('the update, on a computer whose terminals are off for other devices', async () => {
+    const off = await api.put('/api/mixing/terminals/settings', {
+      data: { otherDevices: false },
+    })
+    expect(off.status()).toBe(200)
     await api.dispose()
     await server.stop()
     withDatabase(server.databasePath, (db) =>
@@ -71,6 +88,18 @@ test('after the update old sign-ins work as before but for terminals and codes, 
     expect(people.filter((token) => token !== '')).toEqual([])
   })
 
+  await test.step('nor does any other address show it a sign-in', async () => {
+    const addresses = await readAddresses()
+    expect(addresses.length).toBeGreaterThan(150)
+    const shown = await Promise.all(
+      addresses.map(async (path) => {
+        const { body } = await elsewhere(old, path)
+        return SIGN_IN.test(body) ? path : null
+      }),
+    )
+    expect(shown.filter(Boolean)).toEqual([])
+  })
+
   let renewed = ''
   await test.step('the church computer, signed in with it too, makes codes and gets the new sign-in', async () => {
     const people = tokensIn((await here(old, '/api/users')).body)
@@ -86,7 +115,12 @@ test('after the update old sign-ins work as before but for terminals and codes, 
         .join()
         .match(/user_auth=([^;]+)/)?.[1] ?? ''
     expect(people).toContain(renewed)
-    expect((await elsewhere(renewed, '/api/mixing/terminals')).status).toBe(200)
+    // Turned off before the update, and off still; on again when they say so.
+    const terminals = '/api/mixing/terminals'
+    expect((await elsewhere(renewed, terminals)).status).toBe(403)
+    await api.put(`${terminals}/settings`, { data: { otherDevices: true } })
+    expect((await elsewhere(renewed, terminals)).status).toBe(200)
+    expect((await elsewhere(old, terminals)).status).toBe(403)
   })
 
   await test.step('the old ones stopped: other devices are out, the computer is not', async () => {
