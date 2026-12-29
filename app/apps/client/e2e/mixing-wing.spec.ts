@@ -80,7 +80,7 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
       })
     await openMixerSettings(page)
     await expect(page.getByTestId('mixing-settings-mixer')).toContainText(
-      'WING Compact',
+      'Firmware 3.1.0',
     )
   })
 
@@ -106,6 +106,14 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
 
     await page.getByTestId('mixing-strip-tab-effects').click()
     await expect(page.getByTestId('mixing-fx-slot-16')).toHaveCount(1)
+    // An effect by its name, loaded, with its own settings.
+    const slot = page.getByTestId('mixing-fx-slot-1')
+    await slot.getByLabel('Effect', { exact: true }).selectOption({
+      label: 'Hall Reverb',
+    })
+    await expect.poll(() => wing.value('fx/1/mdl')).toBe('HALL')
+    await expect(slot).toContainText('Mix')
+    await expect(slot.getByRole('slider').nth(1)).toBeVisible()
     await expect(page.getByTestId('mixing-group-fxsends')).toHaveCount(0)
     await expect(page.getByTestId('mixing-group-fxreturns')).toHaveCount(0)
   })
@@ -152,9 +160,10 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
       .getByTestId('mixing-detail-channel:1-dyn-mode')
       .selectOption('76LA')
     await expect(chain.getByTestId('mixing-dyn-curve')).toHaveCount(0)
-    await expect(chain.getByTestId('mixing-model-settings')).toContainText(
-      'Input',
-    )
+    const model = chain.getByTestId('mixing-model-settings')
+    await expect(model).toContainText('Input')
+    await model.getByLabel('Ratio').selectOption({ label: 'ALL' })
+    await expect.poll(() => wing.value('ch/1/dyn/ratio')).toBe('ALL')
     await chain
       .getByTestId('mixing-detail-channel:1-dyn-mode')
       .selectOption('COMP')
@@ -168,7 +177,7 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
     await openMixerSettings(page)
     const outs = page.getByTestId('mixing-routing-local')
     await expect(outs.getByRole('listitem')).toHaveCount(8)
-    const kind = outs.getByLabel('Source of Output 2')
+    const kind = outs.getByLabel('Output 2 source')
     await expect(kind).toBeEnabled()
     await kind.selectOption('BUS')
     await expect.poll(() => wing.value('io/out/LCL/2/grp')).toBe('BUS')

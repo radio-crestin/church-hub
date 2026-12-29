@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FxSettings } from './FxSettings'
 import { FxTypeSelect } from './FxTypeSelect'
-import { GRAPHIC_EQ_TYPES } from './fxTypes'
+import { GRAPHIC_EQ_TYPES, NO_EFFECT } from './fxTypes'
 import { TapTempo } from './TapTempo'
 import type { ParamWrite } from '../../components/detail/paramWrite'
 import { useMixWriter } from '../../hooks/useMixWriter'
@@ -62,14 +62,16 @@ export function FxRack({ number, disabled }: FxRackProps) {
           )}
         </div>
       )}
-      <FxSettings
-        params={settings}
-        graphicEq={
-          typeof type?.value === 'string' && GRAPHIC_EQ_TYPES.has(type.value)
-        }
-        disabled={disabled}
-        onWrite={onWrite}
-      />
+      {type?.value !== NO_EFFECT && (
+        <FxSettings
+          params={settings}
+          graphicEq={
+            typeof type?.value === 'string' && GRAPHIC_EQ_TYPES.has(type.value)
+          }
+          disabled={disabled}
+          onWrite={onWrite}
+        />
+      )}
     </div>
   )
 }

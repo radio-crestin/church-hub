@@ -7,6 +7,7 @@ import type { ParamWrite } from './paramWrite'
 import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { MixerFamily, MixParamInfo, MixState, MixStrip } from '../../types'
+import { choiceLabel } from '../../utils/choiceLabel'
 import type { Device } from '../../utils/deviceChain'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
 
@@ -146,6 +147,7 @@ export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
                   disabled={disabled}
                   onWrite={onWrite}
                   label={t('detail.sends.part.tap')}
+                  choiceName={(value) => choiceLabel('tap', value, t)}
                 />
               )}
             </div>

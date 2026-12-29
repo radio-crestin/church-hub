@@ -82,7 +82,11 @@ function SnapshotSlots() {
                 slot: lastLoaded.slot,
                 name: lastLoaded.name,
               })
-            : t('routingFx.snapshots.noneLoaded')}
+            : t(
+                isShow
+                  ? 'routingFx.snapshots.noSceneLoaded'
+                  : 'routingFx.snapshots.noneLoaded',
+              )}
         </p>
         {canControl && !isShow && (
           <Button

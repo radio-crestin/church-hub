@@ -166,7 +166,11 @@ export function useMixingMenuItems(
     items.push({
       id: 'meters',
       label: t('bar.meters'),
-      description: t('bar.metersAbout'),
+      description: t(
+        status.traits.family === 'wing'
+          ? 'bar.metersAboutEffects'
+          : 'bar.metersAbout',
+      ),
       icon: <Gauge strokeWidth={1.5} />,
       onSelect: () => openDialog('meters'),
       testId: 'mixing-open-meters',

@@ -280,7 +280,8 @@
     "more": "More",
     "meters": "All meters",
     "metersAbout": "Every level the mixer measures: its inputs, USB, effects and outputs.",
-    "mixerSettings": "Settings of {{name}}"
+    "mixerSettings": "Settings of {{name}}",
+    "metersAboutEffects": "The levels of its effects and DCAs, beside those of the strips."
   },
   "panes": {
     "label": "Panels",
@@ -771,7 +772,7 @@
     },
     "sourceGroup": {
       "OFF": "Nothing",
-      "LCL": "Inputs on the mixer",
+      "LCL": "Inputs",
       "AUX": "Aux inputs",
       "A": "Stagebox A",
       "B": "Stagebox B",
@@ -3843,7 +3844,8 @@
       "routing": "What each output, Ultranet and USB channel of the console carries.",
       "snapshots": "The 64 snapshots kept on the console itself.",
       "preferences": "How the console links, solos and mutes.",
-      "show": "The scenes of the show open on the mixer. They are saved and named there."
+      "show": "The scenes of the show open on the mixer. They are saved and named there.",
+      "anyRouting": "What each of the mixer’s outputs carries. Any source can go to any output."
     },
     "routing": {
       "onlyXair": "In/Out is for X Air consoles (XR12, XR16, XR18, X18). An X32’s routing stays on the console for now.",
@@ -3960,7 +3962,8 @@
       "band": "{{band}} band",
       "bandInfo": "{{band}} band: {{value}}. Drag it, or double-click for 0 dB.",
       "tap": "Tap",
-      "tapInfo": "Tap in time with the music: from the second tap, the delay follows the beat"
+      "tapInfo": "Tap in time with the music: from the second tap, the delay follows the beat",
+      "noEffect": "No effect"
     },
     "snapshots": {
       "onlyXair": "Console snapshots are kept by an X Air console. This console keeps its own scenes on the desk.",
@@ -4034,7 +4037,8 @@
           "globalConfig": "Console setup"
         }
       },
-      "noShow": "No show with scenes is open on the mixer."
+      "noShow": "No show with scenes is open on the mixer.",
+      "noSceneLoaded": "No scene of this show is loaded."
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",

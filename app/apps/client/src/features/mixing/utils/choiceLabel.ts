@@ -2,7 +2,8 @@ import type { TFunction } from 'i18next'
 
 import { consoleColorLabel } from './consoleColorLabel'
 import { soloSourceLabel } from './soloSourceLabel'
-import { fxTypeName } from '../routing-fx/effects/fxTypes'
+import { wingModelName } from './wingModelNames'
+import { fxTypeName, NO_EFFECT } from '../routing-fx/effects/fxTypes'
 
 const WING_STRIPS: Record<string, string> = {
   CH: 'channel',
@@ -48,6 +49,8 @@ export function choiceLabel(
   value: string,
   t: TFunction,
 ): string {
+  const model = wingModelName(param, value)
+  if (model) return model
   if (param === 'dyn/ratio') return `${Number(value)}:1`
   if (param === 'color') return consoleColorLabel(value, t)
   // Which kind of source a WING's channel or output takes.
@@ -68,6 +71,9 @@ export function choiceLabel(
   }
   if (param === '/config/solo/source') return soloSourceLabel(value, t)
   // An effect slot's type (`/fx/N/type`), by the effect's name.
+  if (param === 'type' || param.endsWith('/fxslot')) {
+    if (value === NO_EFFECT) return t('mixing:routingFx.effects.noEffect')
+  }
   if (param === 'type') return fxTypeName(value)
   if (param === 'config/insrc' && (value === 'L' || value === 'R')) {
     return t(`mixing:detail.setup.auxIn${value}`)

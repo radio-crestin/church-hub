@@ -285,7 +285,8 @@
     "more": "Mai multe",
     "meters": "Toate nivelurile",
     "metersAbout": "Toate nivelurile pe care le măsoară mixerul: intrări, USB, efecte și ieșiri.",
-    "mixerSettings": "Setările pentru {{name}}"
+    "mixerSettings": "Setările pentru {{name}}",
+    "metersAboutEffects": "Nivelurile efectelor și ale grupurilor DCA, pe lângă cele ale canalelor."
   },
   "panes": {
     "label": "Panouri",
@@ -779,7 +780,7 @@
     },
     "sourceGroup": {
       "OFF": "Nimic",
-      "LCL": "Intrările de pe mixer",
+      "LCL": "Intrări",
       "AUX": "Intrări aux",
       "A": "Cutia de scenă A",
       "B": "Cutia de scenă B",
@@ -3925,7 +3926,8 @@
       "routing": "Ce duce fiecare ieșire, canal Ultranet și canal USB al consolei.",
       "snapshots": "Cele 64 de instantanee păstrate chiar pe consolă.",
       "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute.",
-      "show": "Scenele spectacolului deschis pe mixer. Se salvează și se denumesc acolo."
+      "show": "Scenele spectacolului deschis pe mixer. Se salvează și se denumesc acolo.",
+      "anyRouting": "Ce duce fiecare ieșire a mixerului. Orice sursă poate merge la orice ieșire."
     },
     "routing": {
       "onlyXair": "Intrări/ieșiri e pentru consolele X Air (XR12, XR16, XR18, X18). Rutarea unui X32 rămâne deocamdată pe consolă.",
@@ -4042,7 +4044,8 @@
       "band": "Banda {{band}}",
       "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB.",
       "tap": "Bate",
-      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul"
+      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul",
+      "noEffect": "Niciun efect"
     },
     "snapshots": {
       "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",
@@ -4119,7 +4122,8 @@
           "globalConfig": "Setările consolei"
         }
       },
-      "noShow": "Pe mixer nu e deschis niciun spectacol cu scene."
+      "noShow": "Pe mixer nu e deschis niciun spectacol cu scene.",
+      "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată."
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",

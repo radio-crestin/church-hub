@@ -15,12 +15,17 @@ export function MixerDialogs() {
   const { t } = useTranslation('mixing')
   const { dialog, closeDialog } = useMixerDialog()
   const { mixer } = useOpenMixer()
-  const isShow = useMixerTraits()?.ownScenes === 'show'
+  const traits = useMixerTraits()
+  const isShow = traits?.ownScenes === 'show'
   if (dialog === 'meters')
     return (
       <HostFxDialog
         title={t('bar.meters')}
-        description={t('bar.metersAbout')}
+        description={t(
+          traits?.family === 'wing'
+            ? 'bar.metersAboutEffects'
+            : 'bar.metersAbout',
+        )}
         onClose={closeDialog}
         testId="mixing-meters-dialog"
       >

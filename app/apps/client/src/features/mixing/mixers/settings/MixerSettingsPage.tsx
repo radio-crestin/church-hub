@@ -131,7 +131,11 @@ export function MixerSettingsPage({
       {isConnected && traits?.outputs && (
         <SettingsSection
           title={t('routingFx.sections.routing')}
-          description={t('routingFx.descriptions.routing')}
+          description={t(
+            traits.family === 'wing'
+              ? 'routingFx.descriptions.anyRouting'
+              : 'routingFx.descriptions.routing',
+          )}
           testId="mixer-routing"
         >
           <RoutingSection />
