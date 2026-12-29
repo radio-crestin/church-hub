@@ -82,13 +82,43 @@ export class WingEmulator {
     for (let tries = 0; ; tries++) {
       const port =
         this.options.port ?? 20_000 + Math.floor(Math.random() * 20_000) * 2 + 1
-      try {
-        await this.bind(port)
-        return this
-      } catch (error) {
-        if (this.options.port || tries > 20) throw error
-      }
+      // A socket that failed to bind may not bind again: a port is tried first.
+      if (!this.options.port && tries < 20 && !(await this.isFree(port)))
+        continue
+      await this.bind(port)
+      return this
     }
+  }
+
+  /** Whether nothing holds the pair, which is let go again. */
+  private async isFree(port: number): Promise<boolean> {
+    const server = net.createServer()
+    const sockets = [port, port - 1].map((at) => ({
+      at,
+      socket: dgram.createSocket('udp4'),
+    }))
+    const bound = await Promise.allSettled([
+      new Promise<void>((resolve, reject) => {
+        server.once('error', reject)
+        server.listen(port - 1, this.ip, () => resolve())
+      }),
+      ...sockets.map(
+        ({ at, socket }) =>
+          new Promise<void>((resolve, reject) => {
+            socket.once('error', reject)
+            socket.bind(at, this.ip, () => resolve())
+          }),
+      ),
+    ])
+    await Promise.all([
+      new Promise((resolve) => server.close(resolve)),
+      ...sockets.map(
+        ({ socket }, i) =>
+          bound[i + 1]?.status !== 'fulfilled' ||
+          new Promise<void>((resolve) => socket.close(() => resolve())),
+      ),
+    ])
+    return bound.every(({ status }) => status === 'fulfilled')
   }
 
   private async bind(port: number): Promise<void> {

@@ -19,6 +19,8 @@ export interface ConsoleDriver extends DeviceDriver {
   startMeters(): void
   stopMeters(): void
   readonly isMetering: boolean
+  /** The mixer refuses the connection its levels come over (a WING's remote lock): none come, and its changes only while no other app asks for them. */
+  readonly noLevels?: boolean
   /** The banks the strips' levels come in, so they can be told from the others. */
   readonly levelMeterAddresses: string[]
 

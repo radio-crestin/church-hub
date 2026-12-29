@@ -43,6 +43,7 @@ import { assertWritable } from '../../device/write-guard.js'
 import { logger } from '../../logger.js'
 import { OscClient } from '../../osc/osc-client.js'
 import type { OscArg } from '../../osc/osc-types.js'
+import { prepareWingSchema } from '../../scene/scene-schema.js'
 import {
   ABSENT_TOKEN,
   formatScnLine,
@@ -51,6 +52,7 @@ import {
   scnTokenToHuman,
 } from '../../scene/scn-format.js'
 import { formatDisplayValue, validateValue } from '../shared/conversions.js'
+import { pacer } from '../shared/pacer.js'
 
 const ANSWER_MS = 3000
 /** A node's dump or description: one packet, asked for again when it is lost. */
@@ -113,9 +115,11 @@ export class WingDriver implements ConsoleDriver {
   private address: ConnectionConfig = { ip: '', port: WING_PORT }
   /** The model each swappable block holds (`/ch/01/dyn/mode` → `76LA`), as last read, written or reported. */
   private readonly models = new Map<string, string>()
+  private groupTurn: Promise<void> = Promise.resolve()
 
   async connect({ ip, port }: ConnectionConfig): Promise<void> {
     this.address = { ip, port: port || WING_PORT }
+    await prepareWingSchema()
     this.client = new OscClient(ip, this.address.port)
     await this.client.bind()
     this.meters = new WingMeters({
@@ -286,6 +290,10 @@ export class WingDriver implements ConsoleDriver {
   readonly hasConsoleMeters = true
   readonly hasRta = true
 
+  get noLevels(): boolean {
+    return this.live?.isRefused ?? false
+  }
+
   startMeters(): void {
     this.meters?.start('levels')
   }
@@ -399,9 +407,11 @@ export class WingDriver implements ConsoleDriver {
       if (value !== null) values.set(path, value)
     })
     const lines: string[] = []
+    const pace = pacer()
     for (const { node, fields } of wanted) {
       const line = await this.lineOf(node, fields, values)
       if (line) lines.push(line)
+      await pace()
     }
     logger.info('Snapshot taken', { nodes: nodes.length, lines: lines.length })
     return lines
@@ -451,11 +461,23 @@ export class WingDriver implements ConsoleDriver {
     const field = this.field(address)
     await this.requireNamedModel(field)
     const { type } = field.meta
-    const held =
-      type.kind === 'bitmap' ? String(await this.ask(field.path)) : undefined
-    const wire = field.toWing(validateValue(value, type), type, held)
+    if (type.kind === 'bitmap') {
+      await this.writeGroups(field, validateValue(value, type))
+      return
+    }
+    const wire = field.toWing(validateValue(value, type), type)
     this.send(field.path, wire, isFloat(field))
     if (isWingModelAddress(address)) this.models.delete(address)
+  }
+
+  /** A strip's DCAs and its mute groups are one list on the WING: read and written in turn, so two writes at once keep each other's. */
+  private writeGroups(field: WingField, value: string | number): Promise<void> {
+    const turn = this.groupTurn.then(async () => {
+      const held = String(await this.ask(field.path))
+      this.send(field.path, field.toWing(value, field.meta.type, held), false)
+    })
+    this.groupTurn = turn.catch(() => {})
+    return turn
   }
 
   private async writeAll(

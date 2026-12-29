@@ -55,6 +55,11 @@ export class WingLive {
     })
   }
 
+  /** Its own connection was refused or lost: no meters, and changes over the OSC subscription, which another app can take. */
+  get isRefused(): boolean {
+    return this.connection === null && this.failures > 0
+  }
+
   start(): void {
     void this.connect()
   }

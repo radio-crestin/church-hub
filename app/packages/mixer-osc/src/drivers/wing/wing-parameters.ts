@@ -36,13 +36,14 @@ import type {
   ParameterMetadata,
   ParameterType,
 } from '../../device/device-driver.js'
+import { pacer } from '../shared/pacer.js'
 import { soloSwitches } from '../solo-switches.js'
 
 const LEVEL: ParameterType = { kind: 'level', minDb: -90, maxDb: 10 }
 const PAN = linear(-100, 100, 201)
 const WIDTH = linear(-150, 150, 61)
 /** The document's command tables print 0.44, its list of models .442. */
-const Q = logarithmic(0.442, 10, 181)
+const Q = logarithmic(0.44, 10, 181)
 const EQ_GAIN = linear(-15, 15, 301)
 const EQ_FREQUENCY = logarithmic(20, 20000, 961)
 const LOW_FREQUENCY = logarithmic(20, 2000, 641)
@@ -52,7 +53,8 @@ const PERCENT = linear(0, 100, 101)
 
 const CHANNEL_TAPS = ['IN', 'FILT', '3', '4', '5', 'PFL', 'AFL', 'POST']
 const MIX_TAPS = ['BUS', 'DYN', 'PFL', 'AFL', 'EQ', 'INS2']
-const KEY_FILTERS = ['OFF', 'LP12', 'HP12', 'BP', 'NOTCH']
+const KEY_FILTERS = ['Off', 'LP12', 'HP12', 'BP', 'NOTCH']
+const KEY_FILTER_NAMES = { Off: 'OFF' }
 const EQ_SLOPES = [
   'BW6',
   'BW12',
@@ -297,7 +299,13 @@ function dynamics(strip: Section, keys: string[], taps: string[]) {
     .number('dyn/mix', 'dyn/mix', 'compressor mix', PERCENT, '%')
     .switch('dyn/auto', 'dyn/auto', 'compressor auto gain')
   strip
-    .word('dyn/filter/type', 'dynsc/type', 'compressor key filter', KEY_FILTERS)
+    .word(
+      'dyn/filter/type',
+      'dynsc/type',
+      'compressor key filter',
+      KEY_FILTERS,
+      KEY_FILTER_NAMES,
+    )
     .number(
       'dyn/filter/f',
       'dynsc/f',
@@ -353,7 +361,7 @@ function gate(strip: Section) {
     .number('gate/thr', 'gate/thr', 'gate threshold', linear(-80, 0, 161), 'dB')
     .number('gate/range', 'gate/range', 'gate range', linear(3, 60, 115), 'dB')
     .number('gate/attack', 'gate/att', 'gate attack', linear(0, 120, 121), 'ms')
-    .number('gate/hold', 'gate/hld', 'gate hold', linear(0, 200, 201), 'ms')
+    .number('gate/hold', 'gate/hld', 'gate hold', linear(0, 200, 200), 'ms')
     .number(
       'gate/release',
       'gate/rel',
@@ -370,7 +378,13 @@ function gate(strip: Section) {
       'gate',
     ])
   strip
-    .word('gate/filter/type', 'gatesc/type', 'gate key filter', KEY_FILTERS)
+    .word(
+      'gate/filter/type',
+      'gatesc/type',
+      'gate key filter',
+      KEY_FILTERS,
+      KEY_FILTER_NAMES,
+    )
     .number(
       'gate/filter/f',
       'gatesc/f',
@@ -525,8 +539,8 @@ const mixDelay = { on: 'dly/on', mode: 'dly/mode', time: 'dly/dly' }
 /** The number of each of a kind of strip, 1 first. */
 const each = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
 
-function buildFields(): WingField[] {
-  const fields: WingField[] = []
+/** Fills `fields`, a strip at a time: a WING has some twelve thousand, too many for one go of the thread the slides share. */
+function* buildFields(fields: WingField[]): Generator<void> {
   const strip = (own: string, wing: string, label: string) =>
     new Section(fields, own, wing, label)
 
@@ -580,6 +594,7 @@ function buildFields(): WingField[] {
     )
     toMains(ch)
     channelSends(ch)
+    yield
   }
 
   for (const n of each(WING_COUNTS.auxin)) {
@@ -592,6 +607,7 @@ function buildFields(): WingField[] {
     inserts(aux)
     toMains(aux)
     channelSends(aux)
+    yield
   }
 
   const mixTypes = ['PEQ', 'SHV', 'CUT', ...EQ_SLOPES]
@@ -614,12 +630,15 @@ function buildFields(): WingField[] {
     const bus = mixStrip(`bus/${pad2(n)}`, `bus/${n}`, `Bus ${n}`)
     toMains(bus)
     mixSends(bus, WING_COUNTS.bus)
+    yield
   }
   for (const n of each(WING_COUNTS.main)) {
     mixSends(mixStrip(`main/${n}`, `main/${n}`, `Main ${n}`), 0)
+    yield
   }
   for (const n of each(WING_COUNTS.matrix)) {
     mixStrip(`mtx/${pad2(n)}`, `mtx/${n}`, `Matrix ${n}`)
+    yield
   }
   for (const n of each(WING_COUNTS.dca)) {
     strip(`dca/${n}`, `dca/${n}`, `DCA ${n}`)
@@ -627,6 +646,7 @@ function buildFields(): WingField[] {
       .color('config/color', 'col')
       .switch('on', 'mute', 'on (unmuted)', true)
       .level('fader', 'fdr', 'fader')
+    yield
   }
 
   for (const slot of each(WING_COUNTS.fx)) {
@@ -634,6 +654,7 @@ function buildFields(): WingField[] {
       .word('type', 'mdl', 'effect', wingEffects(slot))
       .number('mix', 'fxmix', 'mix', PERCENT, '%')
       .modelParams('par', '.', 'effect')
+    yield
   }
 
   for (const { group, from, count } of WING_PREAMPS) {
@@ -657,11 +678,13 @@ function buildFields(): WingField[] {
       'source',
       ['M', 'ST', 'M/S'],
     )
+    yield
   }
 
   const mutes = strip('config/mute', 'mgrp', 'Mute group')
   for (const n of each(WING_COUNTS.muteGroup)) {
     mutes.switch(String(n), `${n}/mute`, `${n} muted`)
+    yield
   }
   strip('config/solo', 'cfg/solo', 'Solo')
     .word('chmode', 'chtap', 'channel mode', ['PFL', 'AFL'])
@@ -695,13 +718,13 @@ function buildFields(): WingField[] {
       .number('in', 'in', 'strip number', { kind: 'int', min: 1, max: 40 })
       .word('tap', 'tap', 'tap', ['PRE', 'POST'])
       .word('lr', 'lr', 'side', ['L+R', 'L', 'R'])
+    yield
   }
 
   const solo = strip('-stat/solosw', '', 'Solo')
   for (const { sw, address = '', label } of soloSwitches('wing')) {
     solo.switch(pad2(sw), wingStripPath(address), label)
   }
-  return fields
 }
 
 /** The `$solo` switch of a strip, by Church Hub's path (`/bus/01` → `bus/1/$solo`). */
@@ -719,36 +742,55 @@ interface Catalogue {
   byPath: Map<string, WingField[]>
 }
 
-function groupBy(
-  fields: WingField[],
-  key: (field: WingField) => string,
-): Map<string, WingField[]> {
-  const groups = new Map<string, WingField[]>()
-  for (const field of fields) {
-    const group = groups.get(key(field))
-    if (group) group.push(field)
-    else groups.set(key(field), [field])
-  }
-  return groups
+const built: Catalogue = {
+  fields: [],
+  parameters: [],
+  byAddress: new Map(),
+  byNode: new Map(),
+  byPath: new Map(),
 }
 
-let built: Catalogue | null = null
+function addTo(
+  groups: Map<string, WingField[]>,
+  key: string,
+  field: WingField,
+) {
+  const group = groups.get(key)
+  if (group) group.push(field)
+  else groups.set(key, [field])
+}
 
-function catalogue(): Catalogue {
-  if (!built) {
-    const fields = buildFields().map((field) => ({
-      ...field,
-      path: field.path.replace(/^\/|\/\.(?=\/)/g, ''),
-    }))
-    built = {
-      fields,
-      parameters: fields.map((field) => field.meta),
-      byAddress: new Map(fields.map((field) => [field.meta.address, field])),
-      byNode: groupBy(fields, (field) => field.meta.section),
-      byPath: groupBy(fields, (field) => field.path),
+function* build(): Generator<void> {
+  const made: WingField[] = []
+  const index = () => {
+    for (const { path, ...field } of made.splice(0)) {
+      const own = { ...field, path: path.replace(/^\/|\/\.(?=\/)/g, '') }
+      built.fields.push(own)
+      built.parameters.push(own.meta)
+      built.byAddress.set(own.meta.address, own)
+      addTo(built.byNode, own.meta.section, own)
+      addTo(built.byPath, own.path, own)
     }
   }
+  for (const _strip of buildFields(made)) {
+    index()
+    yield
+  }
+  index()
+}
+
+const building = build()
+
+/** The whole of it: what isn't built yet is built now, in one go. */
+function catalogue(): Catalogue {
+  while (!building.next().done);
   return built
+}
+
+/** Builds the catalogue in pieces, before a connection first needs it. */
+export async function prepareWingParameters(): Promise<void> {
+  const pace = pacer()
+  while (!building.next().done) await pace()
 }
 
 /** Every parameter Church Hub knows of a WING, in its own names, with the WING's path of each. */

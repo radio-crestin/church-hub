@@ -3,7 +3,8 @@
 import type { ParameterMetadata } from '../device/device-driver.js';
 import { getX32Parameters } from '../drivers/x32/x32-parameters.js';
 import { getXairParameters } from '../drivers/xair/xair-parameters.js';
-import { getWingNodePaths, getWingParameters } from '../drivers/wing/wing-parameters.js';
+import { pacer } from '../drivers/shared/pacer.js';
+import { getWingNodePaths, getWingParameters, prepareWingParameters } from '../drivers/wing/wing-parameters.js';
 import { getX32NodePaths } from '../drivers/x32/x32-nodes.js';
 import { getXairNodePaths } from '../drivers/xair/xair-nodes.js';
 
@@ -38,13 +39,15 @@ export class SceneSchema {
   /** `nodePaths`: the device's .scn nodes without leading slash, e.g. `ch/01/mix`. */
   constructor(params: ParameterMetadata[], nodePaths: string[]) {
     this.nodes = new Set(nodePaths.map((p) => '/' + p));
-    for (const p of params) {
-      this.paramsByAddress.set(p.address, p);
-      const node = '/' + p.section;
-      const fields = this.fieldsByNode.get(node) ?? [];
-      fields.push(p.address.slice(node.length + 1));
-      this.fieldsByNode.set(node, fields);
-    }
+    for (const p of params) this.add(p);
+  }
+
+  add(p: ParameterMetadata): void {
+    this.paramsByAddress.set(p.address, p);
+    const node = '/' + p.section;
+    const fields = this.fieldsByNode.get(node) ?? [];
+    fields.push(p.address.slice(node.length + 1));
+    this.fieldsByNode.set(node, fields);
   }
 
   meta(address: string): ParameterMetadata | undefined {
@@ -116,6 +119,19 @@ const SCHEMAS = {
   xair: () => new SceneSchema(getXairParameters(), getXairNodePaths()),
   wing: () => new SceneSchema(getWingParameters(), getWingNodePaths()),
 };
+
+/** Builds a WING's schema and its parameters in pieces, before a connection first needs them. */
+export async function prepareWingSchema(): Promise<void> {
+  await prepareWingParameters();
+  if (schemas.has('wing')) return;
+  const schema = new SceneSchema([], getWingNodePaths());
+  const pace = pacer();
+  for (const p of getWingParameters()) {
+    schema.add(p);
+    await pace();
+  }
+  if (!schemas.has('wing')) schemas.set('wing', schema);
+}
 
 /** The scene schema for a device type (`mock` mixers use the X32 layout). */
 export function getSceneSchema(deviceType: string): SceneSchema {
