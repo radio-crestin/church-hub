@@ -24,6 +24,9 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
   field.oninput = () => say(`field ${field.value}`)
   onkeydown = (event) => say(`key ${event.key}`)
   onscroll = () => scrollY > 100 && say('scrolled')
+  let frames = 0
+  const draw = () => (++frames % 60 ? 0 : say(`drew ${frames}`), requestAnimationFrame(draw))
+  draw()
   onload = async () => {
     const shell = window.__TAURI_INTERNALS__
     await Promise.resolve(shell?.invoke('plugin:app|version'))

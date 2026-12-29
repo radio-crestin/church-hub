@@ -9,6 +9,7 @@ mod blocked_address;
 pub mod commands;
 mod harden;
 mod input;
+mod layers;
 pub mod link;
 mod messages;
 mod open_page;

@@ -115,10 +115,14 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
     let port = app.state::<AppState>().server_port;
     let picture = Picture::start(webview, port, &page, token)?;
     let pages = app.state::<WebPages>();
-    pages
-        .open
-        .lock()
-        .insert(page, OpenPage { picture, windows });
+    pages.open.lock().insert(
+        page,
+        OpenPage {
+            picture,
+            windows: windows.clone(),
+        },
+    );
+    place::join_projector(app, &windows);
     Ok(())
 }
 

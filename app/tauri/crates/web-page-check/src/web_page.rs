@@ -4,6 +4,8 @@
 pub mod blocked_address;
 #[path = "../../../src/web_page/harden.rs"]
 pub mod harden;
+#[path = "../../../src/web_page/layers.rs"]
+pub mod layers;
 #[path = "../../../src/web_page/messages.rs"]
 #[allow(dead_code)]
 pub mod messages;

@@ -1,7 +1,7 @@
 //! The commands of a projector window's own page (the app's), which decides by
 //! what the screens show when the web page in that window is seen.
 
-use super::{label, place};
+use super::{label, layers, place};
 use crate::page_area::PageArea;
 use tauri::{AppHandle, Manager, Webview};
 
@@ -29,7 +29,7 @@ pub async fn web_page_show(
 pub async fn web_page_hide(app: AppHandle, host: Webview, page: String) -> Result<(), String> {
     match app.get_webview(&label(&page)) {
         Some(webview) if webview.window().label() == host.window().label() => {
-            place::cover(&webview)
+            layers::cover(&webview)
         }
         _ => Ok(()),
     }

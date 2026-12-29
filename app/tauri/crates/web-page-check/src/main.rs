@@ -45,13 +45,19 @@ use std::time::Duration;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key};
-use web_page::{blocked_address::is_blocked, harden::NO_DIALOGS_SCRIPT, system};
+use web_page::{blocked_address::is_blocked, harden::NO_DIALOGS_SCRIPT, layers, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
     y: 0.0,
     width: 960.0,
     height: 540.0,
+};
+/// What a page is made at while no projector is open: the screen's own size.
+const SCREEN: LogicalRect = LogicalRect {
+    width: 1600.0,
+    height: 900.0,
+    ..SIZE
 };
 /// Where no screen is; a Linux desk of its own has nowhere else.
 const OFF_SCREEN: f64 = if cfg!(target_os = "linux") {
@@ -98,8 +104,11 @@ fn check(app: &AppHandle) -> Result<(), String> {
     #[cfg(windows)]
     system::guard_frames(&page, Vec::new()).map_err(text)?;
 
-    site.hears("loaded 960x540")?;
-    println!("ok: it loads at its size, under the app's page");
+    site.hears("loaded 1600x900")?;
+    println!("ok: it loads at the screen's size, under the app's page");
+    site.hears("drew 120")?;
+    println!("ok: it goes on while it is covered");
+    move_to(&page, &window)?;
     if site.has_heard("reached the app") {
         return Err("the page ran a command of the app".into());
     }
@@ -135,10 +144,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     let other = open_window(app, &site, "other", SIZE.height + 80.0)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, false)?;
-    page.reparent(&other.as_ref().window()).map_err(text)?;
-    #[cfg(target_os = "linux")]
-    page_overlay::place_page(&page, SIZE).map_err(text)?;
-    system::cover(&page).map_err(text)?;
+    move_to(&page, &other)?;
     // Drawn again there, it takes the keys.
     shows_green(&page)?;
     #[cfg(target_os = "linux")]
@@ -165,13 +171,13 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears("scrolled")?;
     println!("ok: the wheel scrolls it");
 
-    system::uncover(&page).map_err(text)?;
+    layers::uncover(&page, SIZE)?;
     system::set_sound(&page, true).map_err(text)?;
     shows_green(&page)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, true)?;
     system::set_sound(&page, false).map_err(text)?;
-    system::cover(&page).map_err(text)?;
+    layers::cover(&page)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, false)?;
     println!("ok: it comes up and goes under again");
@@ -230,19 +236,22 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
-    let window = window.as_ref().window();
-    #[cfg(target_os = "linux")]
-    {
-        tauri::async_runtime::block_on(page_overlay::add_page_under(&window, page, SIZE))
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let outside = tauri::LogicalPosition::new(-SIZE.width - 10_000.0, 0.0);
-        let page = window.add_child(page, outside, SIZE.size()).map_err(text)?;
-        system::cover(&page).map_err(text)?;
-        page.set_position(SIZE.position()).map_err(text)?;
-        Ok(page)
-    }
+    layers::add_covered(&window.as_ref().window(), page, SCREEN)
+}
+
+/// As the app does when a projector window opens or closes: on the main thread.
+fn move_to(page: &Webview, window: &WebviewWindow) -> Result<(), String> {
+    let (sender, moved) = mpsc::channel();
+    let (page, to) = (page.clone(), window.as_ref().window());
+    window
+        .run_on_main_thread(move || {
+            let _ = sender.send(layers::move_covered(&page, &to, SIZE));
+        })
+        .map_err(text)?;
+    moved
+        .recv_timeout(Duration::from_secs(10))
+        .map_err(text)?
+        .map_err(text)
 }
 
 /// Input goes one piece after the other, as it comes over the app's link.
@@ -296,7 +305,10 @@ fn shows_green(page: &Webview) -> Result<(), String> {
                 PixelFormat::Bgra => (data[at + 2], data[at]),
             };
             let green = data[at + 1];
-            if green > 150 && red < 90 && blue < 90 {
+            let is_green = green > 150 && red < 90 && blue < 90;
+            // As wide to its height as the place it was given.
+            let shape = f64::from(picture.width) / f64::from(picture.height);
+            if is_green && (shape - SIZE.width / SIZE.height).abs() < 0.02 {
                 return Ok(());
             }
             seen = format!(
@@ -306,5 +318,5 @@ fn shows_green(page: &Webview) -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(250));
     }
-    Err(format!("the page's picture is not green, but {seen}"))
+    Err(format!("the page's picture is not as it should be: {seen}"))
 }

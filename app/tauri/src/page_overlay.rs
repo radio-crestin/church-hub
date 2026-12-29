@@ -6,6 +6,7 @@
 //! first child below the rest, so that is an empty one.
 //! Open this when an embedded page sits in the wrong place on Linux.
 
+use gtk::glib;
 use gtk::prelude::*;
 
 use crate::page_area::LogicalRect;
@@ -20,6 +21,12 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
             return eprintln!("[webview] the app's page is not in its window's box");
         };
         let overlay = gtk::Overlay::new();
+        // A placed page (lay_over) gets its own size, not the one it would like:
+        // moved from a larger window it would keep that one's. GTK adds its margins.
+        overlay.connect_get_child_position(|_, page| {
+            let (width, height) = page.size_request();
+            (width > 0 && height > 0).then(|| gtk::Rectangle::new(0, 0, width, height))
+        });
         window_box.remove(&page);
         overlay.add(&gtk::DrawingArea::new());
         overlay.add_overlay(&page);
@@ -66,6 +73,7 @@ pub async fn add_page_under(
                 .and_then(|page| {
                     page.with_webview(move |webview| {
                         let widget = webview.inner().upcast();
+                        draw_only_above(&widget);
                         lay_over(&widget, rect);
                         lower(&widget);
                     })?;
@@ -96,15 +104,37 @@ fn reorder(page: &gtk::Widget, index: i32) {
     {
         Some(overlay) => {
             overlay.reorder_overlay(page, index);
-            // GTK puts them in that order at its next layout, and then draws only
-            // a part again: of the page put under, a strip would stay seen.
-            overlay.size_allocate(&overlay.allocation());
-            for child in overlay.children() {
-                child.queue_draw();
-            }
+            overlay.queue_draw();
         }
         None => eprintln!("[webview] the page is on no overlay"),
     }
+}
+
+/// A page under the app's draws nothing, and goes on: with two pages drawn in one
+/// window through OpenGL, GTK leaves a strip of the lower one on the screen. It
+/// is still asked to draw, or its web process would wait for that.
+fn draw_only_above(page: &gtk::Widget) {
+    page.connect_draw(|page, picture| {
+        if lies_under_app_page(page) {
+            picture.rectangle(0.0, 0.0, 0.0, 0.0);
+            picture.clip();
+        }
+        glib::Propagation::Proceed
+    });
+}
+
+/// The app's page is the one with no size of its own (lay_over).
+fn lies_under_app_page(page: &gtk::Widget) -> bool {
+    let overlay = page
+        .parent()
+        .and_then(|p| p.downcast::<gtk::Overlay>().ok());
+    overlay.is_some_and(|overlay| {
+        let above = overlay
+            .children()
+            .into_iter()
+            .skip_while(|child| child != page);
+        above.skip(1).any(|child| child.size_request() == (-1, -1))
+    })
 }
 
 /// Places an in-app page over the app's page.
