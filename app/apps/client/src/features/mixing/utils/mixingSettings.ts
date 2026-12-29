@@ -14,6 +14,7 @@ export const stripSizeSetting = createPersistedStore<StripSize>(
   'mixing-strip-size',
   (raw) =>
     STRIP_SIZES.includes(raw as StripSize) ? (raw as StripSize) : 'standard',
+  { isSameInWindows: true },
 )
 
 /** The virtual mixer the Mixer view last showed; null: the console. */
@@ -32,6 +33,7 @@ export const stripTabSetting = createPersistedStore<StripTab>(
 export const tabArrangementSetting = createPersistedStore<TabArrangement>(
   'mixing-tabs',
   parseTabArrangement,
+  { isSameInWindows: true },
 )
 
 /** The panes open around each of Mixer's pages on a wide screen. */

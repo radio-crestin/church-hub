@@ -10,6 +10,9 @@ import {
 
 import { InPhoneTopBarContext } from '~/ui/layout/in-phone-top-bar'
 
+/** A row of the list moved with the keys: Escape puts it back, and the list stays. */
+const PICKED_UP_ROW = '[aria-roledescription="sortable"][aria-pressed="true"]'
+
 interface PickerProps {
   /** What the button says: what is chosen now. */
   children: ReactNode
@@ -68,6 +71,9 @@ export function Picker({
       if (event instanceof KeyboardEvent) {
         if (event.key !== 'Escape' || document.querySelector('dialog[open]'))
           return
+        // Never the page's own Escape too, which hides the slide on the screens.
+        event.stopPropagation()
+        if (rootRef.current?.querySelector(PICKED_UP_ROW)) return
         triggerRef.current?.focus()
         setIsOpen(false)
       } else if (!isInside(event.target)) {

@@ -8,6 +8,11 @@ export interface PersistedStore<T> {
   subscribe: (onChange: () => void) => () => void
 }
 
+interface PersistedStoreOptions {
+  /** Changed in one window, it changes in the app's others too. Not for what each window shows of its own, such as the open mixer. */
+  isSameInWindows?: boolean
+}
+
 /**
  * A setting of this device (localStorage), shared by every component that
  * shows or changes it: Mixing's settings and the workspace stay in step.
@@ -16,6 +21,7 @@ export interface PersistedStore<T> {
 export function createPersistedStore<T>(
   key: string,
   parse: (raw: unknown) => T,
+  { isSameInWindows = false }: PersistedStoreOptions = {},
 ): PersistedStore<T> {
   const listeners = new Set<() => void>()
   let value: T | undefined
@@ -39,6 +45,17 @@ export function createPersistedStore<T>(
     }
   }
 
+  const tellListeners = () => {
+    for (const listener of listeners) listener()
+  }
+
+  if (isSameInWindows)
+    window.addEventListener('storage', (event) => {
+      if (event.key !== key) return
+      value = read()
+      tellListeners()
+    })
+
   return {
     get: () => {
       value ??= read()
@@ -55,7 +72,7 @@ export function createPersistedStore<T>(
           error: String(error),
         })
       }
-      for (const listener of listeners) listener()
+      tellListeners()
     },
     subscribe: (onChange) => {
       listeners.add(onChange)

@@ -21,6 +21,8 @@ interface MixingPanes {
   open: MixingPane[]
   /** Shows a pane (bringing its column back when it was dragged shut) or hides it; `show` forces one. One side pane is open at a time. */
   toggle: (pane: MixingPane, show?: boolean) => void
+  /** Shows a pane around another of Mixer's pages, for a link that opens that page. */
+  openIn: (view: MixingView, pane: MixingPane) => void
   /** Closes the sheet of a narrow screen; around a wide one the panes stay. */
   closeSheet: () => void
   onHiddenPanelsChange: (panelIds: string[]) => void
@@ -62,21 +64,29 @@ export function MixingPanesProvider({
   const isOpen = (pane: MixingPane) =>
     open.includes(pane) && !(isWide && hidden.includes(pane))
 
-  const toggle = (pane: MixingPane, show = !isOpen(pane)) => {
+  const openIn = (page: MixingView, pane: MixingPane) => {
     if (!isWide) {
-      setSheet(show ? { view, pane } : null)
+      setSheet({ view: page, pane })
       return
     }
-    setChosen(withPane(openPanesSetting.get(), view, pane, show))
-    if (show) setShowing(pane)
+    setChosen(withPane(openPanesSetting.get(), page, pane, true))
+    setShowing(pane)
+  }
+
+  const toggle = (pane: MixingPane, show = !isOpen(pane)) => {
+    if (show) openIn(view, pane)
+    else if (isWide)
+      setChosen(withPane(openPanesSetting.get(), view, pane, false))
+    else setSheet(null)
   }
 
   // Once the pane is in the workspace, its column opens if it was shut.
+  const isThere = showing !== null && open.includes(showing)
   useEffect(() => {
-    if (!showing) return
+    if (!isThere || !showing) return
     workspaceRef.current?.showPanel(showing)
     setShowing(null)
-  }, [showing])
+  }, [isThere, showing])
 
   return (
     <MixingPanesContext.Provider
@@ -84,6 +94,7 @@ export function MixingPanesProvider({
         isOpen,
         open,
         toggle,
+        openIn,
         closeSheet: () => setSheet(null),
         onHiddenPanelsChange: setHidden,
         workspaceRef,
