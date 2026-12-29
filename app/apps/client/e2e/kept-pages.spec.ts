@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { canBeBusy } from './helpers/busy-page'
 import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
 import { rememberAppSettings } from './helpers/keep-app-settings'
 import {
@@ -417,6 +418,52 @@ test.describe('on a computer', () => {
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
     await openPath(page, '/songs/new')
     await expect(title).toHaveValue('')
+  })
+
+  test('text not saved is found again from the menu, however busy the computer was when its page was left', async ({
+    page,
+  }) => {
+    const { makeBusy, calmDown } = await canBeBusy(page)
+    for (const { id, path, field } of [
+      { id: 'songs', path: '/songs/new', field: titleField(page) },
+      { id: 'schedules', path: '/schedules/new', field: programName(page) },
+    ]) {
+      await page.goto('/gallery')
+      await expect(link(page, id)).toBeVisible()
+      await makeBusy()
+      await openPath(page, path)
+      await field.fill('Half a title')
+      await link(page, 'bible').click()
+      await expect(page).toHaveURL(/\/bible/)
+      await calmDown()
+      await link(page, id).click()
+      await expect(field, path).toHaveValue('Half a title')
+    }
+  })
+
+  test('every letter typed as soon as a page is back stays, however busy the computer is', async ({
+    page,
+  }) => {
+    const { makeBusy, calmDown } = await canBeBusy(page)
+    await page.goto('/gallery')
+    for (const { path, field } of [
+      { path: '/songs/new', field: titleField(page) },
+      { path: '/schedules/new', field: programName(page) },
+      { path: '/chat', field: page.getByTestId('chat-input') },
+      { path: '/bible', field: page.getByTestId('bible-search') },
+    ]) {
+      await openPath(page, path)
+      await field.fill('Half')
+      await showPath(page, '/gallery')
+      await makeBusy()
+      await page.evaluate(() => history.back())
+      await field.click()
+      await page.keyboard.press('End')
+      await page.keyboard.type(' a title')
+      await calmDown()
+      await expect(field, path).toHaveValue('Half a title')
+      await showPath(page, '/gallery')
+    }
   })
 
   test('another person signing in finds no page as the one before left it; text not saved is asked about first', async ({
