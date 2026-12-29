@@ -4,10 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { FakeS3 } from './helpers/fake-s3'
 import { FakeWebPageApp, SHELL_TOKEN } from './helpers/fake-web-page-app'
 import { answerOf } from './helpers/heavy-work/answer-of'
+import { liveSnapshot } from './helpers/live-routes'
+import { mintDevice } from './helpers/mint-device'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { rawRequest } from './helpers/raw-request'
+import { SyncService } from './helpers/sync-service'
 import type { PresentationState } from '../../server/src/service/presentation/types'
 import type { WebPage } from '../../server/src/service/web-pages/types'
 
@@ -328,6 +332,57 @@ test.describe
       await api.delete(`/api/schedules/${program}`)
     })
 
+    test('a new address leaves the page on the screens until the new one is there', async () => {
+      const program = await addProgram({ autoplaySeconds: null })
+      const { items } = await answerOf<{ items: { id: number }[] }>(
+        await api.get(`/api/schedules/${program}`),
+      )
+      const itemId = items[1]?.id
+      const present = () => post(`/api/schedules/${program}/steps/1/present`)
+      await present()
+      await expect.poll(pageOnScreens).not.toBeNull()
+      const shown = (await pageOnScreens()) as string
+      /** On the screens for real: the desktop app still holds it. */
+      const expectShown = async () => {
+        expect(await pageOnScreens()).toBe(shown)
+        expect((await read(shown))?.status).toBe('ready')
+        expect(app.of(shown).map(({ type }) => type)).not.toContain('close')
+      }
+
+      const next = { url: 'https://camp.test/2028', title: 'Camp 2028' }
+      const config = `/api/schedules/${program}/items/${itemId}/config`
+      const saved = await api.put(config, { data: { itemConfig: next } })
+      expect(saved.ok()).toBe(true)
+      app.loadsAtOnce = false
+      const opened = () =>
+        app.commands.findLast(({ type }) => type === 'open')?.page as string
+
+      // Opened for the operator alone: the church goes on seeing the page.
+      await post('/api/web-pages/open', {
+        address: next.url,
+        title: next.title,
+        itemId,
+        scheduleId: program,
+      })
+      expect(opened()).not.toBe(shown)
+      await expectShown()
+
+      // Asked for on the screens, it does not load.
+      await present()
+      await expectShown()
+      app.report({ page: opened(), gone: true })
+      await expect
+        .poll(async () => (await read(opened()))?.status)
+        .toBe('failed')
+      await expectShown()
+
+      await present()
+      await expectShown()
+      app.load(opened())
+      await expect.poll(pageOnScreens).toBe(opened())
+      await api.delete(`/api/schedules/${program}`)
+    })
+
     test('a presentation that runs by itself passes its web page by', async () => {
       const program = await addProgram({ autoplaySeconds: 1, loop: true })
       await post(`/api/schedules/${program}/run`)
@@ -441,6 +496,72 @@ test('no other site can put Church Hub in a frame of its own', async ({
     readFileSync(join(TAURI_DIR, 'tauri.conf.json'), 'utf8'),
   ).app.security
   expect(csp).toContain("frame-ancestors 'self';")
+})
+
+test('the church’s other devices never show the slide before the page as live', async ({
+  request,
+}) => {
+  test.setTimeout(300_000)
+  const s3 = new FakeS3()
+  const service = new SyncService()
+  const pc = new ExtraServer()
+  const app = new FakeWebPageApp()
+  await s3.start()
+  await service.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
+  try {
+    await pc.start({
+      CHURCH_HUB_SHELL_TOKEN: SHELL_TOKEN,
+      CHURCH_HUB_TEST_WEB_PAGES: 'true',
+      CHURCH_HUB_SYNC_URL: service.url,
+      CHURCH_HUB_BACKEND_URL: service.url,
+      CHURCH_HUB_SIGNALING_URL: service.url,
+    })
+    const api = await pc.adminRequest()
+    const post = async <T>(path: string, data: object = {}) =>
+      answerOf<T>(await api.post(path, { data }))
+    await app.link(pc.baseURL)
+    await post('/api/sync/cloud', { serviceUrl: service.url })
+    const users = await answerOf<{ id: number; isSuperAdmin: boolean }[]>(
+      await api.get('/api/auth/local-users'),
+    )
+    const admin = users.find(({ isSuperAdmin }) => isSuperAdmin)?.id as number
+    const phone = await mintDevice(api, admin, 'E2E phone')
+    /** What a phone away from the church's network is told is on the screens. */
+    const seenAway = async () => {
+      const { state } = await liveSnapshot(request, service.url, phone)
+      return state?.isHidden ? null : (state?.temporaryContent?.type ?? null)
+    }
+
+    const slides = [{ content: '<p>Verse</p>', sortOrder: 0 }]
+    const song = { title: 'E2E Song Before The Page', slides }
+    const { id: songId } = await post<{ id: number }>('/api/songs', song)
+    const showSong = async () => {
+      await post('/api/presentation/temporary-song', { songId, slideIndex: 0 })
+      await expect.poll(seenAway, { timeout: 60_000 }).toBe('song')
+    }
+    const { id } = await post<ClientPage>('/api/web-pages/open', {
+      address: CAMP,
+    })
+    const isReady = async () =>
+      (
+        await answerOf<{ pages: ClientPage[] }>(await api.get('/api/web-pages'))
+      ).pages.some((page) => page.id === id && page.status === 'ready')
+    await expect.poll(isReady).toBe(true)
+
+    await showSong()
+    await post(`/api/web-pages/${id}/show`)
+    await expect.poll(seenAway).not.toBe('song')
+    // What comes after the page reaches them again, hidden or shown.
+    await showSong()
+    await post(`/api/web-pages/${id}/show`)
+    await post('/api/presentation/clear')
+    await expect.poll(seenAway).toBeNull()
+  } finally {
+    app.unlink()
+    await pc.dispose()
+    await service.dispose()
+    await s3.stop()
+  }
 })
 
 test('a server that starts again shows no page', async () => {

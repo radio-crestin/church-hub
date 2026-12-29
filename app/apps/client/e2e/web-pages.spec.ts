@@ -200,6 +200,34 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   await expect(panel.getByText('Only you see this page')).toBeVisible()
 })
 
+test('a page got ready from a presentation is its step: Next goes on after it', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await create(request, `/api/schedules/${programId}/items`, {
+    slideType: 'announcement',
+    slideContent: '<p>Goodbye</p>',
+  })
+  await showWelcome(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await page.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+
+  await page.goto(`/schedules/${programId}`)
+  await expect(rowOf(page)).toHaveAttribute('data-live', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect
+    .poll(async () => {
+      const { temporaryContent } = await answerOf<PresentationState>(
+        await request.get('/api/presentation/state'),
+      )
+      return JSON.stringify(temporaryContent?.data)
+    })
+    .toContain('Goodbye')
+})
+
 test('a screen in a browser shows the page’s live picture', async ({
   page,
   request,
