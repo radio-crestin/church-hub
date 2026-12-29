@@ -33,7 +33,11 @@ export type PresentedScheduleInfo =
       scheduleId?: number
       scheduleItemIndex: number
     }
-  | { type: 'video'; scheduleId?: number; scheduleItemIndex: number }
+  | {
+      type: 'video' | 'web_page'
+      scheduleId?: number
+      scheduleItemIndex: number
+    }
   | {
       type: 'deck_slide'
       itemId: number
@@ -90,8 +94,9 @@ export function derivePresentedScheduleInfo(
         scheduleItemIndex: temporaryContent.data.scheduleItemIndex ?? -1,
       }
     case 'video':
+    case 'web_page':
       return {
-        type: 'video',
+        type: temporaryContent.type,
         scheduleId: temporaryContent.data.scheduleId,
         scheduleItemIndex: temporaryContent.data.scheduleItemIndex ?? -1,
       }

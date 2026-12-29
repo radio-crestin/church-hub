@@ -1,3 +1,4 @@
+import { normalizeBookName } from './normalizeBookName'
 import type { BibleBook } from '../types'
 
 /**
@@ -9,7 +10,7 @@ export function findBookByName(
   query: string,
   books: BibleBook[],
 ): BibleBook | undefined {
-  const name = normalizeText(query)
+  const name = normalizeBookName(query)
   return (
     matchBook(name, books) ??
     (name.endsWith('ul') ? matchBook(name.slice(0, -2), books) : undefined)
@@ -19,16 +20,8 @@ export function findBookByName(
 function matchBook(name: string, books: BibleBook[]): BibleBook | undefined {
   if (!name) return undefined
   return (
-    books.find((book) => normalizeText(book.bookName) === name) ??
-    books.find((book) => normalizeText(book.bookName).startsWith(name)) ??
-    books.find((book) => normalizeText(book.bookCode) === name)
+    books.find((book) => normalizeBookName(book.bookName) === name) ??
+    books.find((book) => normalizeBookName(book.bookName).startsWith(name)) ??
+    books.find((book) => normalizeBookName(book.bookCode) === name)
   )
-}
-
-function normalizeText(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '') // Remove diacritics
-    .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric
 }

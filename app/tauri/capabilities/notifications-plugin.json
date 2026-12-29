@@ -3,7 +3,7 @@
   "identifier": "notifications-plugin",
   "description": "New messages through tauri-plugin-notification, on Windows and Linux (macOS sends its own): the main window only",
   "platforms": ["linux", "windows"],
-  "windows": ["main"],
+  "webviews": ["main"],
   "permissions": [
     "notification:allow-is-permission-granted",
     "notification:allow-request-permission",

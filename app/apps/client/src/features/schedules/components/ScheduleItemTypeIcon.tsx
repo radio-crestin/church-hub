@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   Film,
+  Globe,
   ListMusic,
   ListTree,
   Megaphone,
@@ -33,6 +34,9 @@ function describeKind(item: ScheduleItem) {
   }
   if (item.itemType === 'video') {
     return { Icon: Film }
+  }
+  if (item.itemType === 'web_page') {
+    return { Icon: Globe }
   }
   if (item.itemType === 'countdown') {
     return { Icon: Timer }

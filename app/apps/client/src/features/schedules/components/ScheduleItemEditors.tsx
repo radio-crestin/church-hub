@@ -7,25 +7,23 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { useAddDeckItem } from '~/features/slides-deck/hooks/useAddDeckItem'
 import { useOpenDeckEditor } from '~/features/slides-deck/hooks/useOpenDeckEditor'
 import { PptxImportDialog } from '~/features/slides-deck/pptx-import/components/PptxImportDialog'
 import { useImportPptxItem } from '~/features/slides-deck/pptx-import/hooks/useImportPptxItem'
 import { SongEditorModal } from '~/features/songs/components'
-import { useToast } from '~/ui/toast'
 import { AddProgramModal } from './AddProgramModal'
 import { AddScheduleItemModal } from './AddScheduleItemModal'
 import { BiblePassagePickerModal } from './BiblePassagePickerModal'
 import { InsertSlideModalWhenOpen } from './InsertSlideModalWhenOpen'
 import { ScenePickerModal } from './ScenePickerModal'
-import { useAddItemToSchedule } from '../hooks'
+import { useAddFoundItem } from '../add-item/hooks/useAddFoundItem'
 import {
   MediaItemEditors,
   type MediaItemEditorsHandle,
 } from '../media-items/MediaItemEditors'
-import type { ScheduleItem, SlideTemplate } from '../types'
+import type { AddToScheduleInput, ScheduleItem, SlideTemplate } from '../types'
 
 export interface ScheduleItemEditorsHandle {
   /** Opens the "add to program" menu. */
@@ -65,9 +63,12 @@ export const ScheduleItemEditors = forwardRef<
   { scheduleId, afterItemId, placement, onChanged },
   ref,
 ) {
-  const { t } = useTranslation('schedules')
-  const { showToast } = useToast()
-  const addItemMutation = useAddItemToSchedule()
+  const addFound = useAddFoundItem(scheduleId, onChanged)
+  const add = useCallback(
+    (input: AddToScheduleInput, name: string) =>
+      addFound({ ...input, afterItemId }, name),
+    [addFound, afterItemId],
+  )
 
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [showSlideModal, setShowSlideModal] = useState(false)
@@ -76,7 +77,6 @@ export const ScheduleItemEditors = forwardRef<
   const [editingSlideItem, setEditingSlideItem] = useState<ScheduleItem | null>(
     null,
   )
-  const [showBiblePassagePicker, setShowBiblePassagePicker] = useState(false)
   const [editingBiblePassageItem, setEditingBiblePassageItem] =
     useState<ScheduleItem | null>(null)
   const [showScenePicker, setShowScenePicker] = useState(false)
@@ -118,39 +118,13 @@ export const ScheduleItemEditors = forwardRef<
     [navigate, openDeckEditor],
   )
 
-  const handleAddSong = useCallback(
-    (songId: number) => {
-      addItemMutation.mutate(
-        { scheduleId, input: { songId, afterItemId } },
-        {
-          onSuccess: () => onChanged?.(),
-          onError: () => showToast(t('messages.error'), 'error'),
-        },
-      )
-    },
-    [addItemMutation, afterItemId, onChanged, scheduleId, showToast, t],
-  )
-
-  const handleSceneSelect = useCallback(
-    (obsSceneName: string) => {
-      addItemMutation.mutate(
-        {
-          scheduleId,
-          input: { slideType: 'scene', obsSceneName, afterItemId },
-        },
-        { onSuccess: () => onChanged?.() },
-      )
-    },
-    [addItemMutation, afterItemId, onChanged, scheduleId],
-  )
-
   return (
     <>
       <AddScheduleItemModal
+        scheduleId={scheduleId}
         isOpen={showAddMenu}
         onOpenChange={setShowAddMenu}
-        onAddSong={handleAddSong}
-        onAddBiblePassage={() => setShowBiblePassagePicker(true)}
+        onAdd={add}
         onAddSlide={(template) => {
           setSlideTemplate(template)
           setShowSlideModal(true)
@@ -218,14 +192,8 @@ export const ScheduleItemEditors = forwardRef<
       />
 
       <BiblePassagePickerModal
-        isOpen={showBiblePassagePicker || !!editingBiblePassageItem}
-        onClose={() => {
-          if (showBiblePassagePicker && !editingBiblePassageItem) {
-            setShowAddMenu(true)
-          }
-          setShowBiblePassagePicker(false)
-          setEditingBiblePassageItem(null)
-        }}
+        isOpen={!!editingBiblePassageItem}
+        onClose={() => setEditingBiblePassageItem(null)}
         scheduleId={scheduleId}
         editingItem={
           editingBiblePassageItem
@@ -246,7 +214,7 @@ export const ScheduleItemEditors = forwardRef<
           setShowScenePicker(false)
         }}
         onSceneSelect={(obsSceneName) => {
-          handleSceneSelect(obsSceneName)
+          void add({ slideType: 'scene', obsSceneName }, obsSceneName)
           setShowScenePicker(false)
         }}
       />

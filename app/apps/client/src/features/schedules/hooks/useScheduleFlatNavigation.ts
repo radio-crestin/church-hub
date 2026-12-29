@@ -430,11 +430,17 @@ export function useScheduleFlatNavigation({
     ],
   )
 
-  // A video or a countdown goes up through the server, which builds it as its
+  // A video, a countdown or a web page goes up through the server, which builds it as its
   // runner does.
   const presentSingleStep = useCallback(
     async (item: ScheduleItem) => {
-      if (item.itemType !== 'video' && item.itemType !== 'countdown') return
+      if (
+        item.itemType !== 'video' &&
+        item.itemType !== 'countdown' &&
+        item.itemType !== 'web_page'
+      ) {
+        return
+      }
       // One shown behind or over the steps after it has no step of its own.
       const [step] = buildScheduleFlatItems([item])
       if (!step || !scheduleId) return
@@ -473,6 +479,7 @@ export function useScheduleFlatNavigation({
           return presentScene(item)
         case 'video':
         case 'countdown':
+        case 'web_page':
           return presentSingleStep(item)
         case 'deck':
           return presentDeckStep(item, index)

@@ -38,6 +38,8 @@ const APP_COMMANDS: &[&str] = &[
     "screen_capture_stop",
     "screen_share_surface_show",
     "screen_share_surface_hide",
+    "web_page_show",
+    "web_page_hide",
     "save_file_with_dialog",
     "save_files_to_folder_with_dialog",
     "pick_path_with_dialog",

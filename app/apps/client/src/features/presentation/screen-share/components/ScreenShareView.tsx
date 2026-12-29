@@ -4,7 +4,6 @@ import type { Constraint, VideoElementConfig } from '../../types'
 import { useShareStreamSource } from '../context/ShareStreamSourceContext'
 import { useGpuShareSurface } from '../hooks/useGpuShareSurface'
 import { useShareVideo } from '../hooks/useShareVideo'
-import { screenShareStreamUrl } from '../service/screenShareApi'
 import { supportsShareVideo } from '../utils/playShareStream'
 
 function toCssEdge(constraint: Constraint): string | undefined {
@@ -58,7 +57,7 @@ export function ScreenShareView({
   const objectFit = videoElement?.objectFit ?? 'contain'
   const gpu = useGpuShareSurface(surfaceRef, nativeWindow, objectFit)
   // A stream carrying its own JPEG frames always draws on the canvas.
-  const { jpegInBand } = useShareStreamSource()
+  const { jpegInBand, mjpegUrl } = useShareStreamSource()
   const canPlayVideo = !gpu && (jpegInBand || supportsShareVideo())
   const { video, drawn } = useShareVideo(canvasRef, session, canPlayVideo)
   const showMjpeg = !gpu && !jpegInBand && (!canPlayVideo || video === false)
@@ -114,7 +113,7 @@ export function ScreenShareView({
           <img
             key={attempt}
             ref={releaseStreamOnUnmount}
-            src={`${screenShareStreamUrl(session)}&attempt=${attempt}`}
+            src={`${mjpegUrl(session)}&attempt=${attempt}`}
             alt=""
             className="absolute inset-0 w-full h-full"
             style={{ objectFit }}

@@ -30,6 +30,11 @@ export class OscMonitor {
   private unsubscribe: (() => void) | null = null;
   private protocol: 'x32' | 'xair' = 'x32';
 
+  /** Asks the mixer for its changes: it tells them for the next 10 s. */
+  follow(oscClient: OscClient): void {
+    oscClient.send(this.protocol === 'xair' ? '/xremotenfb' : '/xremote');
+  }
+
   start(
     oscClient: OscClient,
     onMessage: (msg: OscMessage) => void,
@@ -40,13 +45,10 @@ export class OscMonitor {
     }
 
     this.protocol = options?.protocol ?? 'x32';
-    const keepaliveCmd = this.protocol === 'xair' ? '/xremotenfb' : '/xremote';
 
     // Keep-alive heartbeat
-    oscClient.send(keepaliveCmd);
-    this.xremoteInterval = setInterval(() => {
-      oscClient.send(keepaliveCmd);
-    }, XREMOTE_INTERVAL_MS);
+    this.follow(oscClient);
+    this.xremoteInterval = setInterval(() => this.follow(oscClient), XREMOTE_INTERVAL_MS);
 
     // Register message handler BEFORE polling to avoid race condition
     this.unsubscribe = oscClient.onMessage(onMessage);

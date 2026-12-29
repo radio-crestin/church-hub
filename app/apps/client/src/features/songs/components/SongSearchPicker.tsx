@@ -25,7 +25,9 @@ interface PickerRow {
 
 interface SongSearchPickerProps {
   onSongSelect: (songId: number) => void | Promise<void>
-  /** Focuses the search box on mount — the picker is always search-first. */
+  /** What it searches for as it opens. */
+  initialQuery?: string
+  /** Focuses the search box as it turns true — the picker is search-first. */
   autoFocus?: boolean
   className?: string
 }
@@ -44,12 +46,15 @@ interface SongSearchPickerProps {
  */
 export function SongSearchPicker({
   onSongSelect,
+  initialQuery = '',
   autoFocus = true,
   className = '',
 }: SongSearchPickerProps) {
   const { t } = useTranslation('songs')
-  const [query, setQuery] = useState('')
-  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery)
+  /** The song the arrows chose; Enter takes it, the first one until then. */
+  const [chosenIndex, setChosenIndex] = useState(0)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [categoryIds, setCategoryIds] = useState<number[]>([])
   const [tagIds, setTagIds] = useState<number[]>([])
@@ -74,6 +79,7 @@ export function SongSearchPicker({
   // A new query or filter always restarts the reveal window and scroll position.
   useEffectOnChange(() => {
     setVisibleCount(PAGE_SIZE)
+    setChosenIndex(0)
     scrollRef.current?.scrollTo({ top: 0 })
   }, [debouncedQuery, categoryIds, tagIds])
 
@@ -189,11 +195,17 @@ export function SongSearchPicker({
             setVisibleCount(PAGE_SIZE)
           }}
           onKeyDown={(e) => {
-            // Enter takes the first song listed, once the list matches the query.
-            if (e.key === 'Enter' && isSettled && rows[0]) {
+            // Enter waits for the list to match the query.
+            if (e.key === 'Enter' && isSettled && rows[chosenIndex]) {
               e.preventDefault()
-              onSongSelect(rows[0].id)
+              onSongSelect(rows[chosenIndex].id)
             }
+            const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+            const next = chosenIndex + (step ?? 0)
+            if (!step || !rows[next]) return
+            e.preventDefault()
+            setChosenIndex(next)
+            virtualizer.scrollToIndex(next)
           }}
           placeholder={t('search.placeholder')}
           data-testid="song-picker-search"
@@ -309,7 +321,12 @@ export function SongSearchPicker({
                       type="button"
                       onClick={() => onSongSelect(row.id)}
                       data-testid="song-picker-row"
-                      className="w-full flex items-center gap-3 px-3 py-2 text-left border-b border-line hover:bg-hover transition-colors"
+                      data-chosen={virtualRow.index === chosenIndex}
+                      className={`w-full flex items-center gap-3 px-3 py-2 text-left border-b border-line transition-colors ${
+                        virtualRow.index === chosenIndex
+                          ? 'bg-selected touch:bg-transparent'
+                          : 'hover:bg-hover'
+                      }`}
                     >
                       <Music className="w-4 h-4 shrink-0 text-fg-label" />
                       <span className="flex-1 min-w-0">

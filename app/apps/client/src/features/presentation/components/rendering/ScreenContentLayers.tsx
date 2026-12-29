@@ -1,15 +1,15 @@
 import { CountdownOverlay } from '~/features/countdown/components/CountdownOverlay'
+import { OnScreenShare } from './OnScreenShare'
 import { ScreenContent, type ScreenContentProps } from './ScreenContent'
 import type { ContentData, NextSlideData } from './types'
 import type { ShownContent } from '../../hooks/useContentTypeHandoff'
 import type { ShareOnScreen } from '../../hooks/useShareOnScreen'
-import { ScreenShareView } from '../../screen-share'
 import { slideLayerKey } from '../../utils/slideKind'
 
 interface ScreenContentLayersProps extends ScreenContentProps {
   /** The previous kind of slide, fading out with its own template (useContentTypeHandoff) */
   leaving?: ShownContent<ContentData, NextSlideData | undefined> | null
-  /** The live screen share, drawn over the content once its first frame is (usePresentationContent) */
+  /** The live screen share or web page, drawn over the content once its first frame is (usePresentationContent) */
   share?: ShareOnScreen | null
 }
 
@@ -66,14 +66,7 @@ export function ScreenContentLayers({
         containerHeight={props.containerHeight}
         isVisible={props.isVisible ?? true}
       />
-      {share && (
-        <ScreenShareView
-          key={share.session}
-          session={share.session}
-          hidden={!share.shown}
-          onFirstFrame={share.onFirstFrame}
-        />
-      )}
+      {share && <OnScreenShare share={share} />}
     </div>
   )
 }

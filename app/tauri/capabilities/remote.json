@@ -1,9 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "remote-access",
-  "description": "Capability for display and monitor-badge windows loading from localhost",
+  "description": "Capability for the app's own page in display, song and monitor-badge windows, loading from localhost. By web view, never by window: a web page shown on the projector (src/web_page) lies in the same window and gets nothing",
   "platforms": ["linux", "macOS", "windows"],
-  "windows": ["display-*", "custom-page-*", "song-*", "page-*", "monitor-badge-*"],
+  "webviews": ["display-*", "custom-page-*", "song-*", "page-*", "monitor-badge-*"],
   "remote": {
     "urls": ["http://localhost:*", "http://127.0.0.1:*"]
   },

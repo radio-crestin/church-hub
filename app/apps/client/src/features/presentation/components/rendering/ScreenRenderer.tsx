@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
 import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
+import { OnScreenShare } from './OnScreenShare'
 import { ScreenContentLayers } from './ScreenContentLayers'
 import { TextMotionContext } from './TextMotionContext'
 import { backgroundTransition } from './utils/backgroundTransition'
@@ -18,7 +19,6 @@ import { useReportScreenSize } from '../../hooks/useReportScreenSize'
 import { useScreen } from '../../hooks/useScreen'
 import { useScreenContent } from '../../hooks/useScreenContent'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
-import { ScreenShareView } from '../../screen-share'
 import { useServerAway } from '../../socket/useServerAway'
 import type { ScreenShareContentConfig } from '../../types'
 import { setWindowFullscreen } from '../../utils/fullscreen'
@@ -767,11 +767,8 @@ export function ScreenRenderer({
               {share && (
                 // Loads over the content, hidden, and replaces it with its
                 // first frame (useShareOnScreen)
-                <ScreenShareView
-                  key={share.session}
-                  session={share.session}
-                  hidden={!share.shown}
-                  onFirstFrame={share.onFirstFrame}
+                <OnScreenShare
+                  share={share}
                   nativeWindow={isTauri() && isNativeDisplayWindow}
                   videoElement={
                     (

@@ -35,6 +35,8 @@ pub mod updater;
 #[cfg(desktop)]
 mod updater_plugin;
 #[cfg(desktop)]
+mod web_page;
+#[cfg(desktop)]
 pub mod webview;
 #[cfg(desktop)]
 mod notifications;
@@ -290,11 +292,20 @@ pub fn run() {
         b
     };
 
+    // Each projector window as it opens, before its page loads.
+    #[cfg(desktop)]
+    let builder = builder.plugin(web_page::projector_windows());
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(web_page::process_ended);
+
     // Window event handling is desktop-only (close child windows on main close)
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {
         // When the main window is closed, close all display windows and exit
         if let WindowEvent::CloseRequested { .. } = event {
+            if window.label().starts_with(web_page::DISPLAY_WINDOW_PREFIX) {
+                web_page::keep_pages_of_closing_window(window);
+            }
             if window.label() == "main" {
                 println!("[window-event] Main window close requested");
 
@@ -407,6 +418,11 @@ pub fn run() {
         app.manage(zoom_state);
         #[cfg(desktop)]
         app.manage(screen_capture::ScreenCapture::default());
+        #[cfg(desktop)]
+        {
+            app.manage(web_page::WebPages::default());
+            web_page::link::start(app.handle().clone());
+        }
         #[cfg(not(target_os = "linux"))]
         app.manage(screen_capture::gpu::share_surface::ShareSurfaces::<tauri::Wry>::default());
         println!("[startup] setup_app_state: {:?}", t.elapsed());
@@ -621,6 +637,8 @@ pub fn run() {
         screen_capture::commands::screen_capture_stop,
         screen_capture::surface_commands::screen_share_surface_show,
         screen_capture::surface_commands::screen_share_surface_hide,
+        web_page::commands::web_page_show,
+        web_page::commands::web_page_hide,
         file_dialogs::save_file::save_file_with_dialog,
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
         file_dialogs::pick_path::pick_path_with_dialog,

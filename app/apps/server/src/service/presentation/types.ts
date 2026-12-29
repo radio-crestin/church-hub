@@ -331,6 +331,7 @@ export type TemporaryContent = (
   | { type: 'versete_tineri'; data: TemporaryVerseteTineriContent }
   | { type: 'scene'; data: TemporarySceneContent }
   | { type: 'screen_share'; data: TemporaryScreenShareContent }
+  | { type: 'web_page'; data: TemporaryWebPageContent }
   | { type: 'video'; data: TemporaryVideoContent }
   | { type: 'image'; data: TemporaryImageContent }
   | { type: 'deck_slide'; data: TemporaryDeckSlideContent }
@@ -552,6 +553,22 @@ export type ScreenType = 'primary' | 'stage' | 'livestream' | 'kiosk'
 /**
  * Content types that can be rendered on screens
  */
+/**
+ * A web page, drawn by the desktop app in the projector window; the other
+ * screens show its live picture (GET /api/web-pages/:pageId/stream).
+ */
+export interface TemporaryWebPageContent {
+  pageId: string
+  title: string
+  /** When it went up: the screens open its picture anew. */
+  startedAt: number
+  // Schedule context (for deep-linking back to schedule)
+  scheduleId?: number
+  /** The slide template screens that follow presentations draw it with. */
+  templateId?: number | null
+  scheduleItemIndex?: number // Index in flatItems for navigation
+}
+
 export type ContentType =
   | 'song'
   | 'song_first_slide'
