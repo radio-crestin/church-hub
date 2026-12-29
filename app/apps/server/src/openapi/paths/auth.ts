@@ -181,6 +181,12 @@ export const authPaths = {
                   type: 'string',
                   description: 'The 6-digit code shown in the desktop app.',
                 },
+                keep: {
+                  type: 'string',
+                  enum: ['page', 'app'],
+                  description:
+                    "For a device no cookie reaches this computer from, which keeps the answered `token` itself: `page` on the page opened at the computer's own address (a sign-in of its own, which never opens a terminal), `app` on the hub's page or in the app.",
+                },
               },
             },
           },

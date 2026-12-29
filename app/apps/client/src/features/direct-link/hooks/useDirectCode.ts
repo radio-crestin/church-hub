@@ -6,11 +6,10 @@ import { makeDirectCode } from '../service/directSignInApi'
 const RENEW_MS = 8 * 60_000
 
 /** The church network's code for a user, kept fresh while it is on screen. */
-export function useDirectCode(userId: number, isShown: boolean) {
+export function useDirectCode(userId: number) {
   const { data } = useQuery({
     queryKey: ['direct-code', userId],
     queryFn: () => makeDirectCode(userId),
-    enabled: isShown,
     staleTime: RENEW_MS,
     gcTime: 0,
     refetchInterval: RENEW_MS,

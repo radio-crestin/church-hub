@@ -73,9 +73,9 @@ test('chat-key-rotate: a removed device doesn’t get the new generation; the ot
       const link = (await made.json()).data as { id: string; url: string }
       // Its address carries the keys, in the fragment
       expect(chatKeysOfLink(link.url)?.current).toBe(first.current)
-      const token = decodeURIComponent(
-        link.url.split('#')[0].split('/').pop() as string,
-      )
+      const token = new URLSearchParams(new URL(link.url).hash.slice(1)).get(
+        't',
+      ) as string
       expect((await chatKeysFor(base, token)).status).toBe(200)
       expect((await request.delete(`/api/access-links/${link.id}`)).ok()).toBe(
         true,

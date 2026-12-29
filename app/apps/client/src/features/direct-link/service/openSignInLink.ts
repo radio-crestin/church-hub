@@ -4,13 +4,21 @@ import { startupText } from '~/features/startup/startupText'
 import { setStoredUserToken } from '~/service/api-url'
 import { askThrough } from './askThrough'
 
-/** Where the computer's door sends a sign-in link (`/api/auth/user/<token>`). */
-const LINK_PAGE = /^\/open-link\/([^/]+)\/?$/
+/**
+ * A sign-in link's page: the token in its fragment, which no browser sends,
+ * or in its path, where the computer's door puts the one of a link from
+ * before (`/api/auth/user/<token>`), which had crossed the network anyway.
+ */
+const LINK_PAGE = /^\/open-link(?:\/([^/]+))?\/?$/
 
 /** The token of the sign-in link this page was opened with, or null. */
 export function signInLinkToken(): string | null {
-  const token = LINK_PAGE.exec(window.location.pathname)?.[1]
-  return token ? decodeURIComponent(token) : null
+  const { pathname, hash } = window.location
+  const page = LINK_PAGE.exec(pathname)
+  if (!page) return null
+  return page[1]
+    ? decodeURIComponent(page[1])
+    : new URLSearchParams(hash.slice(1)).get('t')
 }
 
 /** Waits for the one button of the loading page. */

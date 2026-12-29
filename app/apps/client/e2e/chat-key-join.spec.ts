@@ -11,8 +11,10 @@ import {
   refusedChatKeys,
 } from './helpers/chat-keys'
 import { fakeDesktopShell } from './helpers/fake-desktop-shell'
-import { lanBaseUrl } from './helpers/lan-address'
+import { openAccessLink } from './helpers/lan-device'
 import { openPhoneApp } from './helpers/paired-phone'
+import { setRemoteAccess } from './helpers/set-remote-access'
+import { startSignalingRelay } from './helpers/signaling-relay'
 
 /**
  * A new phone or browser gets the church's chat key in the pairing QR code,
@@ -51,6 +53,18 @@ const refuseChatKeys = (device: Page) =>
     route.fulfill({ status: 404, json: { error: 'refused by the test' } }),
   )
 
+// The usual code is the hub's page, which the computer makes while it reaches
+// the relay; the church network's own carries no keys (its page keeps none).
+let stopRelay = async () => {}
+test.beforeAll(async ({ request }) => {
+  stopRelay = await startSignalingRelay()
+  await setRemoteAccess(request, true)
+})
+test.afterAll(async ({ request }) => {
+  await setRemoteAccess(request, false)
+  await stopRelay()
+})
+
 test('chat-key-join: a phone or browser joined by the QR code holds the churchâ€™s chat key; public links carry none', async ({
   page,
   browser,
@@ -74,30 +88,22 @@ test('chat-key-join: a phone or browser joined by the QR code holds the churchâ€
       expect(link.split('#')[0]).not.toContain(pc.keys[0].key)
     })
 
-    await test.step('a browser on the church Wi-Fi opens the code: the key reaches the page, never the server, and leaves the address', async () => {
+    const made = await request.post('/api/access-links', {
+      data: { userId: user.id, name: 'Tablet', networkOnly: true },
+    })
+    expect(made.status()).toBe(201)
+    const access = new URL((await made.json()).data.url as string)
+    expect(chatKeysOfLink(access.href)?.current).toBe(pc.current)
+
+    await test.step('a browser on the church Wi-Fi opens a personal link: the key reaches the page, never the server, and leaves the address', async () => {
       const phone = await browser.newContext({
         storageState: { cookies: [], origins: [] },
         viewport: { width: 390, height: 844 },
       })
       const phonePage = await phone.newPage()
-      const opened: string[] = []
-      phonePage.on('framenavigated', (frame) => {
-        if (frame === phonePage.mainFrame()) opened.push(frame.url())
-      })
       const sent: string[] = []
       phonePage.on('request', (request) => sent.push(request.url()))
-      const path = link.slice(link.indexOf('/api/auth/user/'))
-      await phonePage.goto(`${lanBaseUrl()}${path}`)
-      // The sign-in page posts to its own address: the redirect keeps the
-      // fragment, so the app's first page has the key.
-      await phonePage.getByRole('button', { name: /Sign in/ }).click()
-      await expect
-        .poll(() =>
-          opened.some(
-            (url) => /\/[^/]*#(.*&)?ck=/.test(url) && !url.includes('/api/'),
-          ),
-        )
-        .toBe(true)
+      await openAccessLink(phonePage, access.href)
       await expect.poll(() => phonePage.url()).not.toContain('ck=')
       expect(sent.every((url) => !url.includes(pc.current))).toBe(true)
       // Over plain http a browser has no WebCrypto: it keeps no key, and
@@ -110,20 +116,15 @@ test('chat-key-join: a phone or browser joined by the QR code holds the churchâ€
       await phone.close()
     })
 
-    await test.step('a browser opening a personal link on a secure address keeps the key', async () => {
-      const made = await request.post('/api/access-links', {
-        data: { userId: user.id, name: 'Tablet', networkOnly: true },
-      })
-      expect(made.status()).toBe(201)
-      const access = (await made.json()).data as { url: string }
-      expect(chatKeysOfLink(access.url)?.current).toBe(pc.current)
+    await test.step('a browser opening a personal link from before on a secure address keeps the key', async () => {
+      const said = new URLSearchParams(access.hash.slice(1))
       const tablet = await browser.newContext({
         storageState: { cookies: [], origins: [] },
       })
       const tabletPage = await tablet.newPage()
       await refuseChatKeys(tabletPage)
       await tabletPage.goto(
-        `${baseURL}${access.url.slice(access.url.indexOf('/api/auth/user/'))}`,
+        `${baseURL}/api/auth/user/${said.get('t')}#ck=${encodeURIComponent(said.get('ck') ?? '')}`,
       )
       await expect
         .poll(() => deviceChatKeys(tabletPage, pc).catch(() => null))
@@ -133,8 +134,6 @@ test('chat-key-join: a phone or browser joined by the QR code holds the churchâ€
     })
 
     await test.step('the phone app scans the code and keeps the key across its reload', async () => {
-      // The code as the phone reads it, on the address the test server has
-      const scanned = `${baseURL}${link.slice(link.indexOf('/api/auth/user/'))}`
       const { phone, app } = await openPhoneApp(browser, {})
       await refuseChatKeys(app)
       await app.evaluate((scanned) => {
@@ -155,15 +154,8 @@ test('chat-key-join: a phone or browser joined by the QR code holds the churchâ€
           }
           return invoke(command, args)
         }
-      }, scanned)
+      }, link)
       await app.getByTestId('phone-start-connect').click()
-      await expect
-        .poll(() =>
-          app
-            .evaluate(() => localStorage.getItem('church-hub-api-url'))
-            .catch(() => null),
-        )
-        .toBe(baseURL)
       await expect
         .poll(() => deviceChatKeys(app, pc).catch(() => null))
         .toEqual({ current: pc.current, ids: [pc.current] })
@@ -283,7 +275,7 @@ test('chat-key-join: a code or a link for a user who may not chat carries no key
       await chooseAccount(page, viewer.name)
       await asked
       const qr = page.getByTestId('pairing-qr')
-      await expect(qr).toHaveAttribute('data-url', /\/api\/auth\/user\//)
+      await expect(qr).toHaveAttribute('data-url', /\/pair#t=/)
       expect(await qr.getAttribute('data-url')).not.toContain('ck=')
     })
 

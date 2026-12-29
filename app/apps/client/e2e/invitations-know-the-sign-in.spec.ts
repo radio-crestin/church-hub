@@ -12,6 +12,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
 import { holdSockets } from './helpers/hold-sockets'
 import { lanBaseUrl } from './helpers/lan-address'
+import { openAccessLink } from './helpers/lan-device'
 import { PublicAppServer } from './helpers/public-app'
 import { rawRequest } from './helpers/raw-request'
 import { setRemoteAccess } from './helpers/set-remote-access'
@@ -114,9 +115,7 @@ test.describe
         storageState: { cookies: [], origins: [] },
       })
       const page = await phone.newPage()
-      await page.goto(`${lanBaseUrl()}${new URL(adminLink).pathname}`)
-      await page.getByRole('button', { name: /Sign in/ }).click()
-      await page.waitForURL(/\/$/)
+      await openAccessLink(page, adminLink)
       return page
     }
 

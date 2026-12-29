@@ -1,4 +1,3 @@
-import { request as httpRequest } from 'node:http'
 import {
   request as apiRequest,
   expect,
@@ -7,7 +6,8 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { lanBaseUrl, lanLookup } from './helpers/lan-address'
+import { lanBaseUrl } from './helpers/lan-address'
+import { rawRequest } from './helpers/raw-request'
 import { SERVER_BASE_URL } from '../playwright.config'
 
 /**
@@ -40,11 +40,14 @@ async function openLoginFromLan(page: Page) {
 async function expectSignedInOnPresent(page: Page, name: string) {
   await expect(page.getByRole('heading', { name: 'Welcome' })).toBeHidden()
   await expect(page).toHaveURL(/\/present/)
-  const me = await page.evaluate(async () => {
-    const res = await fetch('/api/auth/me', { credentials: 'include' })
-    return (await res.json()) as { data: { name: string } | null }
-  })
-  expect(me.data?.name).toBe(name)
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { data } = await (await fetch('/api/auth/me')).json()
+        return (data as { name: string } | null)?.name
+      }),
+    )
+    .toBe(name)
 }
 
 test.describe('Login from the LAN', () => {
@@ -194,47 +197,19 @@ test.describe('Login from the LAN', () => {
         ).data
         const superAdmin = users.find((u) => u.isSuperAdmin) as LocalUser
 
-        // Node's http client sends any Host header (browsers and fetch refuse).
-        const lan = new URL(lanBaseUrl())
-        const res = await new Promise<{
-          status: number
-          cookie: unknown
-          body: string
-        }>((resolve, reject) => {
-          const req = httpRequest(
-            {
-              host: lan.hostname,
-              port: lan.port,
-              lookup: lanLookup,
-              path: '/api/auth/login',
-              method: 'POST',
-              headers: {
-                Host: `localhost:${lan.port}`,
-                Origin: 'http://localhost',
-                'Content-Type': 'application/json',
-              },
-            },
-            (response) => {
-              let body = ''
-              response.setEncoding('utf8')
-              response.on('data', (chunk) => {
-                body += chunk
-              })
-              response.on('end', () =>
-                resolve({
-                  status: response.statusCode ?? 0,
-                  cookie: response.headers['set-cookie'],
-                  body,
-                }),
-              )
-            },
-          )
-          req.on('error', reject)
-          req.end(JSON.stringify({ userId: superAdmin.id }))
+        // Node's client sends any Host header (browsers and fetch refuse).
+        const res = await rawRequest(lanBaseUrl(), '/api/auth/login', {
+          method: 'POST',
+          headers: {
+            Host: 'localhost',
+            Origin: 'https://localhost',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ userId: superAdmin.id }),
         })
         expect(res.status).toBe(401)
         expect(JSON.parse(res.body).error).toBe('pairing_required')
-        expect(res.cookie).toBeUndefined()
+        expect(res.headers['set-cookie']).toBeUndefined()
       })
     })
   })

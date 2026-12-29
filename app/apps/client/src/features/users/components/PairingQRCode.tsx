@@ -44,6 +44,15 @@ function useNetworks() {
 }
 
 /**
+ * The church network's own code. Made only once shown, inside LanLinkGate:
+ * making one lets the network in, which the person agrees to first.
+ */
+function NetworkCode({ userId, address }: { userId: number; address: string }) {
+  const code = useDirectCode(userId)
+  return code && <LinkQRCode url={getDirectCodeUrl(code, address)} />
+}
+
+/**
  * The code another device scans to sign in as the user with `token`, and the
  * same link to copy. The usual one opens the hub's page, encrypted, which
  * reaches this computer on the church Wi-Fi or from anywhere. With no
@@ -61,7 +70,6 @@ export function PairingQRCode({ token, userId }: PairingQRCodeProps) {
   const isOffline = Boolean(backend?.relay.unreachableSince)
   const reason = !remoteAccess?.enabled ? 'off' : isOffline ? 'offline' : null
   const isNetworkCode = wantsNetworkCode || reason !== null
-  const code = useDirectCode(userId, Boolean(remoteAccess) && isNetworkCode)
 
   const options: SelectOption<number | string>[] = useMemo(
     () =>
@@ -74,14 +82,13 @@ export function PairingQRCode({ token, userId }: PairingQRCodeProps) {
 
   if (!remoteAccess) return null
   const { publicAppUrl, relay, secret, link } = remoteAccess
-  const url = isNetworkCode
-    ? code && selected && getDirectCodeUrl(code, selected.address)
-    : link &&
-      buildPairingUrl(
-        publicAppUrl,
-        { token, link, relay: { relay, room: secret } },
-        chatKeys ? { [CHAT_KEY_PARAM]: chatKeys } : {},
-      )
+  const anywhereUrl =
+    link &&
+    buildPairingUrl(
+      publicAppUrl,
+      { token, link, relay: { relay, room: secret } },
+      chatKeys ? { [CHAT_KEY_PARAM]: chatKeys } : {},
+    )
 
   return (
     <LanLinkGate anywhere={!isNetworkCode}>
@@ -104,7 +111,10 @@ export function PairingQRCode({ token, userId }: PairingQRCodeProps) {
             />
           </div>
         )}
-        {url && <LinkQRCode url={url} />}
+        {!isNetworkCode && anywhereUrl && <LinkQRCode url={anywhereUrl} />}
+        {isNetworkCode && selected && (
+          <NetworkCode userId={userId} address={selected.address} />
+        )}
         {reason === null && (
           <button
             type="button"

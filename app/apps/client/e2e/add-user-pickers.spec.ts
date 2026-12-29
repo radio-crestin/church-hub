@@ -6,7 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 
 /**
  * Wherever a user is picked, the super admin can add one right there, with
@@ -77,11 +77,7 @@ test.describe('Add user beside the user pickers', () => {
       })
       try {
         const laptopPage = await laptop.newPage()
-        await laptopPage.goto(
-          `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(data.token)}`,
-        )
-        await laptopPage.getByRole('button', { name: /Sign in/ }).click()
-        await laptopPage.waitForURL(/\/$/)
+        await signInFromLan(laptopPage, data.token)
         await laptopPage
           .getByRole('button', { name: /^(Account|Cont)$/ })
           .click()

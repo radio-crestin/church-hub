@@ -162,7 +162,8 @@ export function createTunnelSession(
     response.headers.forEach((value, name) =>
       responseHeaders.push([name, value]),
     )
-    const length = Number(response.headers.get('Content-Length'))
+    // Unknown (NaN): it may never end (a page's live events), so in parts too.
+    const length = Number(response.headers.get('Content-Length') ?? Number.NaN)
     if (message.stream && response.body && !(length <= STREAM_FROM_BYTES)) {
       await sendInParts(message.id, response, responseHeaders, abort)
     } else if (!message.stream && length > TUNNEL_MAX_BODY_BYTES) {

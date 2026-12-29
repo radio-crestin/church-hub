@@ -11,7 +11,10 @@ const COMPUTER_PAGE = /^\/obs-sync\/[\w-]+\/$/
  */
 export async function showComputerPage(): Promise<boolean> {
   if (!COMPUTER_PAGE.test(window.location.pathname)) return false
-  const response = await fetch(window.location.href)
+  const response = await fetch(window.location.href, {
+    // The link carries what a page asks, not what its browser adds.
+    headers: { 'Accept-Language': navigator.language },
+  })
   if (!response.ok) {
     setLoadingError(
       startupText('computerPageOver'),

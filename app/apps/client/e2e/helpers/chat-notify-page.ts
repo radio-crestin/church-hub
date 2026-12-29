@@ -5,6 +5,8 @@ import {
   type WebSocket,
 } from '@playwright/test'
 
+import { watchLinkSocket } from './in-link'
+
 /**
  * A page whose system notifications are recorded and which can be put out
  * of view: the Notification API (the browser's, or the desktop app's
@@ -80,9 +82,16 @@ export async function listening(
     )
   }
   page.on('websocket', onSocket)
+  await watchLinkSocket(page)
   await load()
   await page.waitForLoadState('networkidle')
-  await expect.poll(() => greetings.length).toBeGreaterThan(0)
+  await expect
+    .poll(
+      async () =>
+        greetings.length > 0 ||
+        (await page.evaluate(() => window.listensInLink === true)),
+    )
+    .toBe(true)
   await greetings.at(-1)
   page.off('websocket', onSocket)
 }

@@ -25,6 +25,7 @@ import {
   setHidden,
 } from './helpers/chat-notify-page'
 import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 
 /**
  * Unread counts and notifications of new messages: the sidebar and each
@@ -54,9 +55,7 @@ async function memberPage(browser: Browser, token: string): Promise<Page> {
   await recordNotices(context)
   const page = await context.newPage()
   await setAppLanguage(page, 'en')
-  await page.goto(`${lanBaseUrl()}/api/auth/user/${encodeURIComponent(token)}`)
-  await page.getByRole('button', { name: /Sign in|Conectează/ }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith('/api/'))
+  await signInFromLan(page, token)
   await page.goto(`${lanBaseUrl()}/chat`)
   await expect(page.getByTestId('chat-conversation')).toBeVisible()
   await listening(page, () => markAllChatRead(page))
