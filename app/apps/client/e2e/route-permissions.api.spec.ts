@@ -257,6 +257,13 @@ const MIXING: RouteCase[] = [
   },
   // Answers 409 while no console is connected: still past the permission.
   { method: 'GET', path: '/api/mixing/state', need: 'mixing.view', safe: true },
+  // Every page's sidebar asks it; it names the recording and its files.
+  {
+    method: 'GET',
+    path: '/api/mixing/playback',
+    need: 'mixing.view',
+    safe: true,
+  },
   {
     method: 'POST',
     path: '/api/mixing/apply',
@@ -326,6 +333,19 @@ const MIXING: RouteCase[] = [
   {
     method: 'PUT',
     path: '/api/mixing/agents/permissions',
+    need: 'admin',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/mixing/agents/thinking',
+    need: 'mixing.setup',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/agents/thinking',
     need: 'admin',
     body: {},
     safe: true,

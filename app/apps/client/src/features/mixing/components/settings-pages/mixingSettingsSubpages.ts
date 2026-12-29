@@ -98,6 +98,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
         'mixing:agents.connect.clients.codex',
         'mixing:agents.connect.clients.claude-desktop',
         'mixing:agents.permissions.title',
+        'mixing:agents.thinking.title',
         'mixing:terminals.otherDevices.label',
         'mixing:setup.preacher.title',
       ],
@@ -120,9 +121,8 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
       settings: [
         'mixing:agents.hearing.allow',
         'mixing:agents.hearing.provider',
-        'mixing:agents.hearing.codex',
+        'mixing:agents.hearing.codex.signIn',
         'mixing:agents.analysis.allow',
-        'mixing:agents.analysis.autoInstall',
         'mixing:agents.analysis.rust',
       ],
     },
@@ -130,7 +130,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
   ...group('mixing:settingsPages.groups.device', [
     {
       ...page('layout', PanelsTopLeft),
-      settings: ['mixing:settings.strips.title', 'mixing:settings.panes.title'],
+      settings: ['mixing:settings.strips.title'],
     },
   ]),
 ]

@@ -10,6 +10,7 @@ import { readRustState } from '../../analysis/readRustState'
 import { removeRustEnv } from '../../analysis/removeRustEnv'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
 import { requirePermission } from '../../mcp/requirePermission'
 
 /** How to run cargo with this toolchain, in the shell of this OS. */
@@ -29,7 +30,7 @@ export const rustEnvTool = defineTool({
   description:
     "A Rust toolchain (stable cargo and rustc, minimal profile) for programs of your own: a fast pass over a whole service's audio, a DSP prototype, " +
     "a tool Python is too slow for. It lives in the app's data folder and never touches a Rust the person has; install: true sets it up " +
-    "(a few hundred MB, a few minutes; call again to see it ready) once a person allowed installs in Settings › Mixing › Listening and analysis. Returns cargo's path " +
+    "(a few hundred MB, a few minutes; call again to see it ready) unless a person turned installs off in Settings › Mixing › Listening and analysis. Returns cargo's path " +
     "and the environment to run it with (RUSTUP_HOME, CARGO_HOME, PATH). Put projects in the console's or room's workspace (workspace_get) " +
     'under scripts/<name>/ (cargo new there). Python (python_env) is usually enough: use Rust when it is not. Never touches the console.',
   input: z.object({
@@ -46,6 +47,7 @@ export const rustEnvTool = defineTool({
     if (install || update || remove) {
       requirePermission(caller, 'mixing.setup', 'Installing or removing Rust')
     }
+    if (install || update) requireAdminOrLocalAgent(caller, 'install Rust')
     const p = analysisPaths().rust
     if (remove) return { status: 'missing', removed: removeRustEnv() }
     if (update || (install && readRustState().status !== 'ready')) {
@@ -79,7 +81,7 @@ export const rustEnvTool = defineTool({
                 ? 'Installing: call rust_env again in a minute.'
                 : allowed
                   ? 'Call rust_env with install: true.'
-                  : 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Settings › Mixing › Listening and analysis.',
+                  : 'Not installed, and installing is turned off on this computer: ask the person at it to turn it on in Settings › Mixing › Listening and analysis.',
           }),
       dir: p.root,
       log: p.log,

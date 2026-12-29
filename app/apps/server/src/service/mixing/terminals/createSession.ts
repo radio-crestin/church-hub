@@ -11,7 +11,10 @@ import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalSession } from './stream/TerminalSession'
 import type { TerminalAgent } from './types'
 import { readAgentPermissionModes } from '../agents/permissions/readAgentPermissionModes'
-import { codexHearingModel } from '../hearing/codexHearingModel'
+import {
+  DEFAULT_THINKING_LEVEL,
+  type ThinkingLevel,
+} from '../agents/thinking/thinkingLevels'
 
 /** A running session, whichever way it is shown. */
 export type RunningSession = TerminalSession | ConversationSession
@@ -24,6 +27,8 @@ export interface SessionSpec {
   /** A shell is always a terminal. */
   mode: SessionMode
   agentSessionId: string | null
+  /** How long its agent thinks; null for a shell. */
+  thinking: ThinkingLevel | null
   /** The conversation so far, when this session continues another. */
   history: ConversationItem[]
   /** The one this replaces was a terminal. */
@@ -52,16 +57,15 @@ export function createSession(spec: SessionSpec): RunningSession {
     spec.agentSessionId !== null &&
     (spec.agent !== 'claude-code' ||
       claudeSessionExists(spec.sessionDir, spec.agentSessionId))
-  const codexModel = codexHearingModel(spec.agent, spec.mode)
   const plan = planFor(
     {
       agent: spec.agent,
-      codexModel,
       terminalId: spec.id,
       label: spec.label,
       sessionDir: spec.sessionDir,
       mode: spec.mode,
       agentSessionId: spec.agentSessionId,
+      thinking: spec.thinking,
       resumable,
     },
     modes,
@@ -73,6 +77,7 @@ export function createSession(spec: SessionSpec): RunningSession {
     sessionDir: spec.sessionDir,
     plan,
     agentSessionId: spec.agentSessionId,
+    thinking: spec.thinking,
     cols: spec.cols,
     rows: spec.rows,
     onChange: notifyTerminalsChanged,
@@ -100,7 +105,7 @@ export function createSession(spec: SessionSpec): RunningSession {
       cwd: spec.sessionDir,
       mode: modes.codex,
       threadId: resumable ? spec.agentSessionId : null,
-      hearsAudio: codexModel !== null,
+      thinking: spec.thinking ?? DEFAULT_THINKING_LEVEL,
     }),
   })
 }

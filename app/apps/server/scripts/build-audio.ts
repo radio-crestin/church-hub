@@ -13,7 +13,8 @@
  *   (TAURI_ENV_TARGET_TRIPLE), else this machine's.
  * - `--release` for the bundle (compile.ts); dev and e2e take the debug build.
  * - `--if-cargo` (postinstall, e2e): a machine without Rust, or whose build
- *   fails (no ALSA headers…), skips it with a warning instead of failing.
+ *   fails (no ALSA headers…), skips it with a warning instead of failing;
+ *   one that reaches the time limit fails all the same.
  * - Windows: always with the ASIO host (every USB channel of an X32 or XR18
  *   on the driver's clock), from Steinberg's SDK under GPLv3 (asioSdk.ts:
  *   CPAL_ASIO_DIR, else the pinned download). bindgen needs LLVM's libclang.
@@ -30,8 +31,8 @@ import { pluginHostFile } from '../src/service/mixing/audio/pluginHostFile'
 
 const TAURI_DIR = path.join(import.meta.dir, '..', '..', '..', 'tauri')
 const MANIFEST = path.join(TAURI_DIR, 'crates', 'Cargo.toml')
-/** First builds compile cpal and its host bindings: a few minutes at most. */
-const BUILD_TIMEOUT_MS = 20 * 60_000
+/** Only a build that is stuck takes this long: a first one took 17 to over 20 minutes on GitHub's Intel Macs. */
+const BUILD_TIMEOUT_MIN = 45
 
 function hasCargo(): boolean {
   try {
@@ -99,10 +100,16 @@ async function main() {
   try {
     execFileSync('cargo', args, {
       stdio: 'inherit',
-      timeout: BUILD_TIMEOUT_MS,
+      timeout: BUILD_TIMEOUT_MIN * 60_000,
       env,
     })
   } catch (error) {
+    // Said even where a failed build is skipped: what needs it would only report it missing, much later.
+    if ((error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
+      throw new Error(
+        `church-hub-audio: the build was stopped: it reached its limit of ${BUILD_TIMEOUT_MIN} minutes`,
+      )
+    }
     if (!optional) throw error
     console.warn(
       `church-hub-audio: the build failed, not built (${(error as Error).message}); the audio features stay off until \`bun run build:audio\` in app/apps/server succeeds`,

@@ -2,6 +2,7 @@ import { CARD_ROUTING_BLOCKS } from '@church-hub/mixer-osc'
 
 import type { RoutingKind } from './types'
 import { USB_CHANNELS } from './usbChannels'
+import { wingRoutingAddresses } from './wing/wingRoutingAddresses'
 import { xairAddress } from './xairAddresses'
 import { XAIR_USB_RETURN_STRIPS } from './xairStrips'
 
@@ -24,6 +25,7 @@ export function routingAddresses(kind: RoutingKind): string[] {
       ...XAIR_USB_RETURN_STRIPS.map(xairAddress.name),
     ]
   }
+  if (kind === 'wing') return wingRoutingAddresses()
   return [
     '/config/routing/routswitch',
     ...['CARD', 'IN', 'PLAY'].flatMap((set) =>

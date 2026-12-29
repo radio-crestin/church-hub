@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { fakeDesktopShell } from './helpers/fake-desktop-shell'
+import { clearNotifications } from './helpers/song-folder-source'
 
 /**
  * The Intel version of Church Hub on an Apple silicon Mac (CH-416): macOS 28
@@ -10,6 +11,9 @@ import { fakeDesktopShell } from './helpers/fake-desktop-shell'
  */
 
 const VERSION = '99.0.0'
+
+// Its two updates would pop up over the next spec's page on a new screen.
+test.afterAll(({ request }) => clearNotifications(request))
 
 /** What the updater plugin answers when it found `version`. */
 const updateFound = (version: string) => ({

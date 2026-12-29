@@ -1,5 +1,32 @@
 {
   "title": "Mixer",
+  "tabs": {
+    "label": "Filele paginii Mixer",
+    "names": {
+      "mixer": "Mixer",
+      "agents": "Agenți",
+      "recordings": "Înregistrări",
+      "rooms": "Sală"
+    },
+    "shortcut": "{{tab}} ({{key}})",
+    "list": "File",
+    "listHidden_one": "File · {{count}} ascunsă",
+    "listHidden_few": "File · {{count}} ascunse",
+    "listHidden_other": "File · {{count}} ascunse",
+    "arrange": "Aranjează filele",
+    "dragHint": "Trage un rând ca să schimbi ordinea.",
+    "drag": "Mută {{tab}}",
+    "show": "Arată {{tab}}",
+    "alwaysShown": "Mereu afișată",
+    "newWindow": "Fereastră nouă",
+    "openInWindow": "Deschide {{tab}} într-o fereastră nouă",
+    "reset": "Înapoi la ordinea inițială",
+    "openInNewWindow": "Deschide într-o fereastră nouă",
+    "alwaysInNewWindow": "Mereu într-o fereastră nouă",
+    "moveLeft": "Mută la stânga",
+    "moveRight": "Mută la dreapta",
+    "hide": "Ascunde fila"
+  },
   "state": {
     "disconnected": "Mixer deconectat",
     "connecting": "Se conectează…",
@@ -38,7 +65,8 @@
     },
     "listen": "Ascultă",
     "listenLabel": "Ascultă {{name}} în căști",
-    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile."
+    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile.",
+    "extramain": "Principal {{number}}"
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -60,7 +88,8 @@
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
-    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
+    "noLevels": "Mixerul nu trimite nivelurile: indicatoarele rămân goale, iar ce se modifică pe el s-ar putea să nu apară aici. Verifică pe mixer dacă e blocat accesul de la distanță."
   },
   "mixer": {
     "fold": "Restrânge {{group}}",
@@ -85,7 +114,8 @@
       "buses": "Busuri",
       "fxsends": "Trimiteri FX",
       "matrices": "Matrice",
-      "dcas": "DCA-uri"
+      "dcas": "DCA-uri",
+      "extramains": "Principale"
     },
     "muteGroups": {
       "label": "Grupuri de mute",
@@ -94,8 +124,6 @@
       "none": "Niciun canal",
       "on": "Grupuri de mute pornite: {{numbers}}"
     },
-    "clearSolo": "Oprește solo",
-    "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
     "dca": {
       "edit": "Editează {{name}}",
       "title": "{{name}} pe consolă",
@@ -179,7 +207,7 @@
       "operator": "Cineva din Church Hub",
       "automation": "Automat",
       "undo": "Anulare",
-      "ai": "Asistent",
+      "ai": "Agent",
       "console": "Din mixer"
     },
     "skipped": {
@@ -226,30 +254,49 @@
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
     "countOn_other": "{{count}} de modificări pe {{name}}",
+    "scope": {
+      "label": "Ale cui modificări",
+      "session": "Sesiunea aceasta",
+      "agent": "Tot de la {{agent}}",
+      "everyone": "Toți",
+      "empty": {
+        "session": "{{agent}} nu a schimbat nimic la mixer în sesiunea aceasta.",
+        "agent": "{{agent}} nu a schimbat încă nimic la mixer."
+      }
+    },
     "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui.",
-    "redo": "Refă"
+    "redo": "Refă",
+    "lists": {
+      "label": "Ce arată lista",
+      "all": "Toate modificările",
+      "snapshots": "Instantanee"
+    }
   },
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
+    "noLevels": "Nu trimite nivelurile",
     "practice": "demo",
-    "agentMixing": "Asistentul mixează",
+    "agentMixing": "Agentul mixează",
     "undo": "Anulează {{what}}",
     "redo": "Refă {{what}}",
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, înapoi la {{value}}",
-    "more": "Mai multe"
+    "more": "Mai multe",
+    "meters": "Toate nivelurile",
+    "metersAbout": "Toate nivelurile pe care le măsoară mixerul: intrări, USB, efecte și ieșiri.",
+    "mixerSettings": "Setările pentru {{name}}",
+    "metersAboutEffects": "Nivelurile efectelor și ale grupurilor DCA, pe lângă cele ale canalelor."
   },
   "panes": {
     "label": "Panouri",
-    "browser": "Bibliotecă",
-    "detail": "Detalii",
-    "detailOf": "Detalii · {{name}}",
+    "detail": "Canal",
     "changes": "Modificări",
-    "agent": "Asistent",
-    "close": "Închide {{pane}}"
+    "agent": "Agent",
+    "close": "Închide {{pane}}",
+    "guides": "Ghiduri"
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -281,11 +328,13 @@
     "onlySetupSince": "De atunci s-au schimbat doar {{kinds}}; rămân cum sunt."
   },
   "agent": {
-    "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
-    "empty": "Niciun asistent n-a modificat încă mixerul."
-  },
-  "browser": {
-    "search": "Caută"
+    "hint": "Ce a modificat un agent la mixer, fiecare cu Anulează.",
+    "empty": "Niciun agent n-a modificat încă mixerul.",
+    "waiting_one": "{{count}} schimbare așteaptă OK-ul tău",
+    "waiting_few": "{{count}} schimbări așteaptă OK-ul tău",
+    "waiting_other": "{{count}} de schimbări așteaptă OK-ul tău",
+    "see": "Vezi",
+    "large": "Mare"
   },
   "param": {
     "level": "Fader",
@@ -294,7 +343,8 @@
     "color": "Culoare",
     "mix": {
       "pan": "Pan",
-      "lr": "Spre principal"
+      "lr": "Spre principal",
+      "width": "Lățime"
     },
     "grp": {
       "dca": "DCA-uri",
@@ -313,7 +363,8 @@
     "type": "Tip",
     "eq": {
       "on": "EQ",
-      "mode": "Mod EQ"
+      "mode": "Mod EQ",
+      "mix": "Amestec EQ"
     },
     "gate": {
       "on": "Poartă",
@@ -327,8 +378,12 @@
       "filter": {
         "on": "Filtru de comandă",
         "type": "Tipul filtrului de comandă",
-        "f": "Frecvența filtrului de comandă"
-      }
+        "f": "Frecvența filtrului de comandă",
+        "q": "Lățimea filtrului de comandă (Q)"
+      },
+      "keytap": "Cheia se ia",
+      "accent": "Accent",
+      "ratio": "Raport"
     },
     "dyn": {
       "on": "Compresor",
@@ -349,7 +404,15 @@
       "filter": {
         "on": "Filtru de comandă",
         "type": "Tipul filtrului de comandă",
-        "f": "Frecvența filtrului de comandă"
+        "f": "Frecvența filtrului de comandă",
+        "q": "Lățimea filtrului de comandă (Q)"
+      },
+      "keytap": "Cheia se ia",
+      "xo": {
+        "type": "Lucrează pe",
+        "f": "Frecvența de separare",
+        "q": "Lățimea separării (Q)",
+        "depth": "Adâncimea separării"
       }
     },
     "preamp": {
@@ -359,21 +422,36 @@
       "hpslope": "Panta tăierii",
       "hpf": "Tăiere joase",
       "rtntrim": "Trim retur USB",
-      "rtnsw": "Retur USB"
+      "rtnsw": "Retur USB",
+      "lpon": "Tăiere înalte",
+      "lpf": "Tăiere înalte",
+      "lpslope": "Panta tăierii înaltelor"
     },
     "insert": {
       "on": "Insert",
       "pos": "Poziție",
       "sel": "Slot de efect",
-      "fxslot": "Slot de efect"
+      "fxslot": "Slot de efect",
+      "post": {
+        "on": "Insert după fader",
+        "fxslot": "Efect după fader"
+      }
     },
     "delay": {
       "on": "Întârziere",
-      "time": "Timp de întârziere"
+      "time": "Timp de întârziere",
+      "mode": "Unitatea întârzierii"
     },
     "config": {
       "insrc": "Intrare",
-      "rtnsrc": "Sursa returului USB"
+      "rtnsrc": "Sursa returului USB",
+      "srcgrp": "Intrare",
+      "srcin": "Numărul intrării",
+      "altgrp": "Intrare de rezervă",
+      "altin": "Numărul intrării de rezervă",
+      "altsrc": "Redă intrarea de rezervă",
+      "mono": "Mono",
+      "icon": "Pictogramă"
     },
     "automix": {
       "group": "Grupul automix",
@@ -386,7 +464,27 @@
     "geqBand": "EQ grafic {{band}}",
     "console": {
       "chlink": "Legătura stereo, canalele {{pair}}",
-      "buslink": "Legătura stereo, busurile {{pair}}"
+      "buslink": "Legătura stereo, busurile {{pair}}",
+      "channelSolo": "Solo pe canalul {{channel}}",
+      "solo": "Solo"
+    },
+    "eqBandBeforeSends": "EQ înainte de trimiteri, banda {{band}} {{what}}",
+    "modelPar": "{{device}}, reglajul {{number}}",
+    "peq": {
+      "on": "EQ înainte de trimiteri"
+    },
+    "tool": {
+      "on": "Filtru de ton",
+      "mode": "Tipul filtrului de ton",
+      "tilt": "Înclinare"
+    },
+    "srcmode": "Sursa este",
+    "fxMix": "Amestec",
+    "modelSetting": "{{device}}: {{name}}",
+    "model": {
+      "gate": "Modelul porții",
+      "eq": "Modelul EQ-ului",
+      "dyn": "Modelul compresorului"
     }
   },
   "detail": {
@@ -424,18 +522,45 @@
         "BL": "Albastru",
         "MG": "Magenta",
         "CY": "Turcoaz",
-        "WH": "Alb"
+        "WH": "Alb",
+        "Indigo": "Indigo",
+        "Blue": "Albastru",
+        "Violet": "Violet",
+        "Teal": "Verde-albăstrui",
+        "Green": "Verde",
+        "Lime": "Verde-gălbui",
+        "Yellow": "Galben",
+        "Brown": "Maro",
+        "Red": "Roșu",
+        "Coral": "Coral",
+        "Magenta": "Magenta",
+        "Purple": "Mov",
+        "Amber": "Chihlimbar",
+        "Sky": "Bleu",
+        "Orange": "Portocaliu",
+        "Mint": "Mentă",
+        "Grey": "Gri",
+        "White": "Alb"
       },
       "inverted": "{{color}}, inversat",
       "params": {
         "config": {
           "icon": "Pictogramă",
-          "source": "Sursă"
+          "source": "Sursă",
+          "mono": "Mono"
         },
         "mix": {
           "mono": "Mono",
-          "mlevel": "Nivel mono"
+          "mlevel": "Nivel mono",
+          "width": "Lățime"
         }
+      },
+      "which": "Care anume",
+      "spareSource": "Intrare de rezervă",
+      "playsSpare": "Intrarea de rezervă",
+      "side": {
+        "left": "{{name}} S",
+        "right": "{{name}} D"
       }
     },
     "sidechain": {
@@ -446,12 +571,20 @@
       "frequency": "Frecvență",
       "lowCut": "Tăiere joase {{slope}} dB/oct",
       "highCut": "Tăiere înalte {{slope}} dB/oct",
-      "band": "Bandă, Q {{q}}"
+      "band": "Bandă, Q {{q}}",
+      "tap": "De unde",
+      "type": {
+        "OFF": "Oprit",
+        "LP12": "Doar joasele",
+        "HP12": "Doar înaltele",
+        "BP": "Bandă",
+        "NOTCH": "Crestătură"
+      }
     },
     "geq": {
       "label": "EQ grafic"
     },
-    "noSelection": "Alege un canal ca să-i vezi procesarea aici.",
+    "noSelection": "Atinge numele unui canal ca să-i vezi sunetul aici.",
     "loading": "Citesc mixerul…",
     "unavailable": "Mixerul nu răspunde, așa că procesarea nu poate fi afișată.",
     "noProcessing": "{{name}} nu are procesare proprie: mișcă faderele care îi sunt atribuite.",
@@ -501,12 +634,23 @@
       "PRE": "Pre",
       "POST": "Post",
       "OFF": "Oprit",
-      "SELF": "Propriul canal"
+      "SELF": "Propriul canal",
+      "FILT": "După tăierea joaselor",
+      "PFL": "Înainte de fader",
+      "AFL": "După fader",
+      "TILT": "Înclinare",
+      "MAX": "Maximizor",
+      "gate": "Poartă",
+      "M": "Metri",
+      "FT": "Picioare",
+      "MS": "Milisecunde",
+      "SMP": "Eșantioane"
     },
     "eqMode": {
       "PEQ": "Parametric",
       "GEQ": "Grafic",
-      "TEQ": "Grafic exact"
+      "TEQ": "Grafic exact",
+      "STD": "Standard"
     },
     "eq": {
       "curve": "Curba EQ",
@@ -527,7 +671,9 @@
     },
     "insert": {
       "none": "Niciun efect în acest slot.",
-      "effect": "Efectul {{number}}"
+      "effect": "Efectul {{number}}",
+      "before": "Înainte de fader",
+      "after": "După fader"
     },
     "sends": {
       "paramLabel": "{{send}} · {{param}}",
@@ -538,7 +684,9 @@
         "type": "Punct de preluare",
         "tap": "Punct de preluare",
         "panFollow": "Urmează panoramarea",
-        "grpon": "Urmează grupurile"
+        "grpon": "Urmează grupurile",
+        "pre": "Înainte de fader",
+        "plink": "Urmează panoramarea"
       }
     },
     "info": {
@@ -605,7 +753,8 @@
       },
       "fx": {
         "par": "Parametru de efect: rolul lui depinde de efect."
-      }
+      },
+      "model": "Model: ce poartă, EQ sau compresor lucrează aici. Fiecare are comenzile lui, iar când încarci altul, pornește de la reglajele lui"
     },
     "preset": {
       "named": "Presetare {{name}}",
@@ -637,7 +786,29 @@
         "sends": "Trimiteri și ieșire"
       },
       "selectFirst": "Alege întâi un canal, după nume"
-    }
+    },
+    "sourceGroup": {
+      "OFF": "Nimic",
+      "LCL": "Intrări",
+      "AUX": "Intrări aux",
+      "A": "Cutia de scenă A",
+      "B": "Cutia de scenă B",
+      "C": "Cutia de scenă C",
+      "SC": "StageConnect",
+      "USB": "Calculator (USB)",
+      "CRD": "Card",
+      "MOD": "Modul",
+      "PLAY": "Player USB",
+      "AES": "Intrări AES",
+      "USR": "Semnale proprii",
+      "OSC": "Ton de test",
+      "BUS": "Busuri",
+      "MAIN": "Principale",
+      "MTX": "Matrice",
+      "SEND": "Trimiteri efecte",
+      "MON": "Monitor (solo)"
+    },
+    "model": "Model"
   },
   "scenes": {
     "title": {
@@ -706,7 +877,8 @@
     "unreadKept_few": "Mixerul n-a răspuns pentru {{count}} setări; rămân cum sunt.",
     "unreadKept_other": "Mixerul n-a răspuns pentru {{count}} de setări; rămân cum sunt.",
     "partial": "Unele setări nu s-au citit",
-    "partialHint": "Mixerul n-a răspuns pentru unele setări când s-a salvat. Restaurarea le lasă cum sunt."
+    "partialHint": "Mixerul n-a răspuns pentru unele setări când s-a salvat. Restaurarea le lasă cum sunt.",
+    "search": "Caută instantanee"
   },
   "meters": {
     "levelInfo": "Nivelul pe {{name}}: bara arată cât de tare e acum, liniuța, vârful din ultimele clipe. Canalele se măsoară înainte de fader, busurile și principalul după.",
@@ -796,12 +968,10 @@
     },
     "analysis": {
       "title": "Analiză",
-      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Nu se instalează nimic până nu permiți.",
+      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Fiecare se descarcă prima dată când un agent are nevoie de el, niciodată doar pentru că Church Hub pornește sau se actualizează.",
       "allow": "Permite agenților să instaleze Python și Rust",
-      "allowHint": "Doar pe acest calculator. Agenții nu pot activa singuri această opțiune.",
+      "allowHint": "Doar pe acest calculator; este activată până o dezactivezi. Agenții le instalează când au nevoie, fără să te întrebe. O bibliotecă în plus e ca o comandă: cere voie la fel.",
       "allowAdminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
-      "autoInstall": "Instalează Python automat",
-      "autoInstallHint": "Acum și la pornirea Church Hub, dacă lipsește sau i s-au schimbat bibliotecile.",
       "python": "Python",
       "rust": "Rust",
       "libraries_one": "{{count}} bibliotecă",
@@ -971,47 +1141,60 @@
       "empty": "Nicio notă încă. Scrie cum se aude, pentru tine și pentru agenți."
     },
     "permissions": {
-      "title": "Permisiuni",
-      "description": "Cât are voie fiecare agent să facă fără să te întrebe, când Church Hub îl pornește în Terminale.",
-      "adminOnly": "Doar un administrator le poate schimba.",
+      "title": "Comenzi pe acest calculator",
+      "description": "Claude Code și Codex pot rula orice comandă pe calculatorul pe care rulează Church Hub, nu doar uneltele Church Hub. Acestea nu întreabă niciodată. O schimbare se aplică de la următoarea pornire a agentului.",
+      "adminOnly": "Doar un administrator care poate folosi terminalele de pe acest calculator poate schimba asta.",
+      "codexSetsApproval": "Fișierul de setări al lui Codex de pe acest calculator stabilește când întreabă (approval_policy), așa că în Terminal nu rulează comenzi. În Conversație întreabă întâi, ca de obicei. Ca să întrebe și în Terminal, șterge acea linie din config.toml al lui Codex.",
       "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "loadFailed": "Nu s-a putut încărca. Reîncarcă pagina ca să încerci din nou.",
       "modes": {
-        "claudeCode": {
-          "bypass": {
-            "label": "Fără întrebări",
-            "description": "Rulează orice unealtă și orice comandă fără să te întrebe."
-          },
-          "accept-edits": {
-            "label": "Acceptă modificările",
-            "description": "Modifică fișierele din dosarul lui fără să întrebe și te întreabă înainte de comenzi și alte unelte. Implicit."
-          },
-          "ask": {
-            "label": "Întreabă de fiecare dată",
-            "description": "Te întreabă înainte de orice modificare, comandă sau unealtă care cere permisiune."
-          },
-          "plan": {
-            "label": "Doar plan",
-            "description": "Doar citește și face un plan; nu schimbă nimic până nu aprobi planul."
-          }
+        "ask": {
+          "label": "Întreabă întâi",
+          "description": "Îți arată fiecare comandă și așteaptă să alegi Permite, Permite mereu sau Refuză. Doar pentru a citi fișiere poate să nu întrebe."
         },
-        "codex": {
-          "full-access": {
-            "label": "Acces complet",
-            "description": "Rulează orice comandă fără să întrebe, în afara mediului izolat."
-          },
-          "ask": {
-            "label": "Cere aprobare",
-            "description": "Lucrează într-un mediu izolat, limitat la dosarul lui, și te întreabă înainte de orice altceva. Implicit."
-          }
+        "free": {
+          "label": "Rulează fără să întrebe",
+          "description": "Rulează imediat orice comandă. Ceva ce citește, de exemplu o pagină web sau un mesaj, l-ar putea face să ruleze una pe care nu o vrei."
+        },
+        "off": {
+          "label": "Niciodată",
+          "description": "Nu rulează comenzi: folosește doar uneltele Church Hub."
+        }
+      }
+    },
+    "thinking": {
+      "title": "Cât gândesc agenții",
+      "description": "Nivelul cu care pornește un agent nou în Mixer › Agenți. Unul deja deschis îl are pe al lui, lângă Conversație și Terminal.",
+      "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "levels": {
+        "low": {
+          "label": "Scăzut",
+          "description": "Răspunde cel mai repede. Pentru cereri mici și clare."
+        },
+        "medium": {
+          "label": "Mediu",
+          "description": "Mai rapid decât Ridicat, dar își verifică mai puțin lucrul."
+        },
+        "high": {
+          "label": "Ridicat",
+          "description": "Se gândește bine și își verifică lucrul. Cel mai potrivit pentru mixaj."
+        },
+        "xhigh": {
+          "label": "Foarte ridicat",
+          "description": "Se gândește și mai mult. Răspunde mai târziu și îți consumă mai repede abonamentul."
+        },
+        "max": {
+          "label": "Maxim",
+          "description": "Se gândește cât poate de mult, pentru cele mai grele probleme. Cel mai lent."
         }
       }
     },
     "pane": {
       "sections": {
-        "playbooks": "Duminică",
-        "changes": "Modificările agenților",
+        "playbooks": "Pas cu pas",
+        "changes": "Schimbat de agenți",
         "pages": "Pagini",
-        "proposals": "Propuneri"
+        "proposals": "Așteaptă OK-ul tău"
       },
       "menu": "Aranjează {{section}}",
       "moveUp": "Mută mai sus",
@@ -1036,7 +1219,8 @@
       "left_one": "O propunere nu s-a aplicat: e pentru alt mixer.",
       "left_few": "{{count}} propuneri nu s-au aplicat: sunt pentru alt mixer.",
       "left_other": "{{count}} de propuneri nu s-au aplicat: sunt pentru alt mixer.",
-      "decided": "Propunerea aceasta a fost deja decisă."
+      "decided": "Propunerea aceasta a fost deja decisă.",
+      "otherModel": "Poarta, EQ-ul, compresorul sau efectul pentru care e făcută are acum alt model. Renunță la propunere sau încarcă din nou modelul acela."
     },
     "review": {
       "title": "Revizie a mixului",
@@ -1049,13 +1233,14 @@
     },
     "hearing": {
       "title": "Ascultare",
-      "description": "Agenții măsoară sunetul pe acest calculator. Ca să audă un fragment cum l-ar auzi un om, îl pot trimite unui model audio, iar atunci sunetul pleacă de pe calculator.",
-      "allow": "Lasă agenții să trimită fragmente spre ascultare",
-      "allowHint": "Cel mult 30 de secunde o dată, din canalul despre care întreabă. Agenții nu pot activa singuri această opțiune.",
+      "description": "Agenții măsoară sunetul pe acest calculator. Ca să audă un fragment cum l-ar auzi un om, îl întreabă pe Codex, fără nicio cheie API.",
+      "allow": "Lasă agenții să asculte fragmente scurte",
+      "allowHint": "Pornit dacă nu îl oprești. Un agent trimite cel mult 30 de secunde o dată, din canalul despre care întreabă, și doar când are nevoie să audă.",
       "adminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
       "sendsTo": "Pornit: fragmentele pleacă de pe acest calculator la {{provider}} ({{model}}).",
       "provider": "Cine ascultă fragmentele",
       "providers": {
+        "codex": "Codex (ChatGPT)",
         "gemini": "Gemini",
         "openrouter": "Gemini prin OpenRouter",
         "openai": "OpenAI"
@@ -1074,21 +1259,49 @@
       "removeKey": "Șterge",
       "address": "Adresă",
       "addressHint": "A OpenRouter sau alta compatibilă cu OpenAI. Dacă o schimbi, cheia salvată se șterge.",
-      "codex": "Codex ascultă singur fragmentele",
-      "codexHint": "Conversațiile Codex rulează pe GPT-6.3 Astra, care acceptă sunet, și aud direct fiecare fragment. Doar conversațiile noi.",
-      "off": "Oprit"
+      "off": "Oprit",
+      "sendsToCodex": "Fragmentele scurte ajung la OpenAI, prin contul ChatGPT conectat în Codex pe acest calculator, și se scad din limita contului. Cât timp niciun agent nu întreabă, nu se trimite nimic.",
+      "codex": {
+        "checking": {
+          "title": "Verific Codex…",
+          "hint": "Îl întreb dacă poate asculta."
+        },
+        "ready": {
+          "title": "Codex poate asculta",
+          "hint": "E conectat cu ChatGPT pe acest calculator."
+        },
+        "notInstalled": {
+          "title": "Codex nu e instalat pe acest calculator",
+          "hint": "Până atunci, agenții doar măsoară sunetul: niveluri, volum perceput și spectru.",
+          "button": "Instalează Codex"
+        },
+        "signedOut": {
+          "title": "Codex nu e conectat la un cont",
+          "hint": "Până atunci, agenții doar măsoară sunetul: niveluri, volum perceput și spectru."
+        },
+        "apiKey": {
+          "title": "Codex e conectat cu o cheie API",
+          "hint": "Ascultarea nu folosește niciodată o cheie. Conectează-l cu ChatGPT; până atunci, agenții doar măsoară sunetul."
+        },
+        "tooOld": {
+          "title": "Această versiune de Codex nu poate asculta",
+          "hint": "Până o actualizezi, agenții doar măsoară sunetul: niveluri, volum perceput și spectru.",
+          "button": "Actualizează Codex"
+        },
+        "failed": {
+          "title": "Codex nu a răspuns",
+          "hint": "Agenții măsoară în continuare sunetul: niveluri, volum perceput și spectru."
+        },
+        "signIn": "Conectează-te cu ChatGPT",
+        "signInThere": "Ca să te conectezi, deschide această pagină pe calculatorul pe care rulează Church Hub."
+      }
     }
   },
   "settings": {
-    "open": "Setările mixerului",
+    "open": "Toate setările de mixaj",
     "strips": {
       "title": "Canale",
-      "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
-    },
-    "panes": {
-      "title": "Panouri",
-      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixer le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
-      "view": "Vedere"
+      "description": "Cât arată fiecare canal în Mixer, deasupra faderului. Pe telefon canalele sunt mereu compacte."
     }
   },
   "signal": {
@@ -1169,7 +1382,7 @@
     }
   },
   "lineCheck": {
-    "title": "Verificarea microfoanelor cu telefonul",
+    "title": "Verifică cablurile cu telefonul",
     "description": "Cineva trece pe la fiecare microfon cu un telefon care redă un semnal de test. Church Hub ascultă fiecare microfon și îi spune pe telefon cum se aude.",
     "new": "Verificare nouă",
     "none": "Nu rulează nicio verificare.",
@@ -1319,7 +1532,7 @@
       "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
       "playbooks": "Lucrări pas cu pas, pe care un agent le face cu tine",
       "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
-      "analysis": "Dacă un model audio poate asculta fragmente și cu ce măsoară agenții sunetul",
+      "analysis": "Codex ascultă fragmente scurte pentru agenți și cu ce măsoară ei sunetul",
       "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv"
     },
     "groups": {
@@ -1338,14 +1551,14 @@
       "none": "Neconectat"
     },
     "searchWords": {
-      "devices": "mixerul mixer consolă setări nume redenumește redenumire schimbă scoate șterge elimină conectează adresa IP adresă caută rețea căști copie virtual",
+      "devices": "mixerul mixer consolă setări nume redenumește redenumire schimbă scoate șterge elimină conectează adresa IP adresă caută rețea căști copie virtual Behringer X32 XR18 WING",
       "console-setup": "plan planifică canale",
       "recordings": "înregistrare înregistrează audio",
       "effects": "plugin pluginuri VST efect reverb",
       "stage": "intrări canale instrumente",
       "people": "cântăreț muzician predicator formație trupă echipă",
       "equipment": "microfon microfoane instrument",
-      "agents": "AI terminal asistent",
+      "agents": "AI terminal asistent gândire gândesc efort nivel gândește",
       "playbooks": "ghid pași duminică",
       "memory": "notițe amintește",
       "analysis": "AI Python Rust auz ascultă",
@@ -1640,7 +1853,7 @@
     }
   },
   "hostFx": {
-    "title": "Efecte pe calculator",
+    "title": "Efecte pe acest calculator",
     "close": "Închide",
     "cancel": "Anulează",
     "back": "Înapoi",
@@ -1648,8 +1861,7 @@
     "reading": "Se citește mixerul…",
     "connectFirst": "Conectează mixerul ca să adaugi un slot sau să-i schimbi rutarea.",
     "empty": {
-      "title": "Încă nu sunt efecte pe acest calculator",
-      "text": "Adaugă un slot: un bus trimite sunetul pe USB la acest calculator, iar efectele se întorc pe un canal, sau un canal trece prin ele. Apoi adaugă efecte din listă."
+      "text": "Încă niciunul. Deschide în Mixer un canal sau un bus, după nume, și apasă Adaugă efecte: sunetul lui vine pe USB la acest calculator și se întoarce cu efectele."
     },
     "kind": {
       "send": "Trimitere",
@@ -1690,7 +1902,6 @@
       "device": "{{id}} · {{rate}} kHz · {{n}} eșantioane",
       "cpu": "Procesor",
       "dropouts": "Întreruperi",
-      "audioInterface": "Interfață audio",
       "addSlot": "Adaugă slot",
       "recovery": {
         "restarting": "Procesul audio s-a oprit: efectele pornesc din nou (încercarea {{attempt}} din {{max}}).",
@@ -1705,9 +1916,9 @@
       "chainDelay": "Efectele adaugă {{ms}}"
     },
     "chain": {
-      "drop": "Trage efectele aici",
       "addTo": "Adaugă un efect la {{name}}",
-      "empty": "Încă nu are efecte"
+      "empty": "Încă nu are efecte",
+      "add": "Adaugă un efect"
     },
     "effect": {
       "on": "{{name}} pornit",
@@ -1843,10 +2054,6 @@
     },
     "browser": {
       "search": "Caută efecte",
-      "addsTo": "Apasă ca să adaugi la {{name}} sau trage pe un slot.",
-      "addsToBroadcast": "Apasă ca să adaugi la {{name}} în mixajul transmisiunii.",
-      "noSlot": "Adaugă întâi un slot: efectele intră într-un slot.",
-      "viewOnly": "Poți vedea efectele; ca să le schimbi îți trebuie control asupra mixajului.",
       "builtIn": "Incluse",
       "plugins": "Pluginuri pe acest calculator",
       "noPlugins": "Încă nu s-a găsit niciunul.",
@@ -1862,10 +2069,11 @@
       "download": "Descarcă fișierele (233 MB)",
       "askAdmin": "Un administrator le descarcă o singură dată.",
       "unavailable": "Izolatorul de voce nu poate rula pe acest calculator (ONNX Runtime nu are o versiune pentru el).",
-      "failed": "Descărcarea nu a reușit: {{error}}"
+      "failed": "Descărcarea nu a reușit: {{error}}",
+      "title": "Izolatorul de voce"
     },
     "engineSays": {
-      "noDeviceChosen": "Nu e aleasă nicio interfață audio pentru Host FX.",
+      "noDeviceChosen": "Nu e aleasă nicio placă de sunet pentru efectele de pe acest calculator.",
       "noDevice": "Interfața audio {{device}} nu e conectată.",
       "deviceStopped": "Interfața audio s-a oprit; se așteaptă să revină.",
       "tooFewChannels": "Slotul folosește USB {{usb}}, dar interfața audio are {{ins}} intrări și {{outs}} ieșiri.",
@@ -1919,7 +2127,9 @@
       "noEffects": "Fără efecte",
       "on": "Pornit",
       "bypassed": "Ocolit"
-    }
+    },
+    "running": "Efectele",
+    "addHere": "Adaugă efecte"
   },
   "plan": {
     "raw": "{{value}}",
@@ -1937,6 +2147,7 @@
       "mainMono": "Main M/C",
       "bus": "Bus {{n}}",
       "matrix": "Matrix {{n}}",
+      "extraMain": "Main {{n}}",
       "aux": "Aux {{n}}",
       "fxSide": "FX {{n}}{{side}}",
       "monitor": "Monitor {{side}}",
@@ -1957,7 +2168,7 @@
         "plugged": "ce e conectat la ea"
       },
       "theBus": "busul",
-      "slot": "slotul de efecte „{{name}}”",
+      "slot": "efectele „{{name}}”",
       "usbCarried": "USB {{usb}} ducea {{carries}}",
       "usbCarriedWhy": "USB {{usb}} ducea {{carries}} ({{why}})",
       "linked": "{{strip}} ({{links}})",
@@ -1981,7 +2192,8 @@
       "soloLoop": "bucla de solo",
       "recordingHolder": "înregistrarea „{{name}}”",
       "playbackHolder": "redarea",
-      "listeningHolder": "captura pentru analiza mixului"
+      "listeningHolder": "captura pentru analiza mixului",
+      "virtualMixer": "mixerul virtual"
     },
     "value": {
       "tap": {
@@ -2084,6 +2296,11 @@
       "outputTapMoved": "{{output}} ducea {{what}} din punctul {{before}}; pentru captură îl preia din {{tap}}, așa că cine o ascultă aude asta ({{undoBy}} o pune înapoi)."
     },
     "conflict": {
+      "notOnMixer": {
+        "hostFx": "Efectele pe calculator nu sunt încă disponibile pe un {{mixer}}.",
+        "roomMeasurement": "Măsurarea sălii și căutarea microfoniei nu sunt încă disponibile pe un {{mixer}}.",
+        "consoleSetup": "Configurarea întregului mixer nu este încă disponibilă pe un {{mixer}}."
+      },
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
       "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
       "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
@@ -2186,8 +2403,8 @@
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixer › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
-      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină.",
-      "pluginPlaying": "{{name}} rulează acum într-un lanț Host FX: scoate-l întâi din lanț.",
+      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Efectele de pe acest calculator le lasă cum sunt până se termină.",
+      "pluginPlaying": "{{name}} rulează acum într-un lanț de efecte de pe acest calculator: scoate-l întâi din lanț.",
       "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
       "listening": "O captură pentru analiza mixului schimbă rutarea câteva secunde. Încearcă din nou după ce se termină.",
       "recordingTaps": "„{{name}}” se înregistrează: o captură dintr-un punct al canalului ar schimba ce se înregistrează. Capturează canalele așa cum sunt rutate acum sau după înregistrare."
@@ -2339,7 +2556,7 @@
       "heldLeft_other": "{{count}} de setări rămân cum sunt: are nevoie de ele {{holder}}.",
       "hostFxChannels": "Can. {{first}}–{{second}}",
       "hostFxOn": "{{name}}, cu returul pe {{back}}",
-      "hostFxAdds": "Pe calculator (Host FX): {{effects}}. Când aplici configurarea, se adaugă; când o anulezi, se scot. Calculatorul trebuie să rămână legat la USB-ul mixerului toată slujba.",
+      "hostFxAdds": "Pe calculator: {{effects}}. Când aplici configurarea, se adaugă; când o anulezi, se scot. Calculatorul trebuie să rămână legat la USB-ul mixerului toată slujba.",
       "hostFxNoReturn": "Nu e nicio pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
       "hostFxNoReturnXair": "Nu e niciun retur FX, retur aux sau pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
       "hostFxExists": "Calculatorul rulează deja {{slot}} acolo unde configurarea ar pune {{name}}: rămâne cum e.",
@@ -2445,7 +2662,7 @@
     },
     "aiMixing": {
       "left": {
-        "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixajul transmisiunii folosește doar efectele Church Hub.",
+        "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixul transmisiunii folosește doar efectele Church Hub.",
         "effect": "Efectul „{{effect}}” de pe {{at}}. Church Hub nu îl are.",
         "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui s-au copiat.",
         "params": "Aceste valori ale efectului {{effect}} de pe {{at}}: {{params}}.",
@@ -2455,10 +2672,10 @@
         "profileDelay": "În profilul „{{profile}}”, o valoare de pe {{at}} care ar decala sunetul.",
         "card": "Placa de sunet „{{card}}” nu e pe acest calculator. Se folosește placa USB a consolei.",
         "noCardFile": "Setările plăcii de sunet. AI Mixing nu salvase niciuna, așa că se folosește placa USB a consolei.",
-        "hostFx_one": "{{count}} lanț Host FX pentru consolă. Nu face parte din mixerul virtual.",
-        "hostFx_few": "{{count}} lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
-        "hostFx_other": "{{count}} de lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
-        "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
+        "hostFx_one": "{{count}} lanț de efecte de pe acest calculator, pentru consolă. Nu face parte din mixerul virtual.",
+        "hostFx_few": "{{count}} lanțuri de efecte de pe acest calculator, pentru consolă. Nu fac parte din mixerul virtual.",
+        "hostFx_other": "{{count}} de lanțuri de efecte de pe acest calculator, pentru consolă. Nu fac parte din mixerul virtual.",
+        "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Setări › Mixer › Efecte pe acest calculator; până atunci sunetul trece prin el neschimbat.",
         "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
       },
@@ -2525,7 +2742,7 @@
   "terminals": {
     "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
     "empty": "Niciun terminal nu rulează.",
-    "emptyHint": "Apăsați + de sus ca să porniți unul.",
+    "opening": "Se deschide un terminal…",
     "sessions": "Terminale",
     "watching_one": "{{count}} urmărește",
     "watching_few": "{{count}} urmăresc",
@@ -2555,11 +2772,14 @@
       "shell": "Shell"
     },
     "new": {
-      "start": "{{agent}} nou ({{shortcut}})",
-      "choose": "Alegeți ce porniți",
-      "withPlus": "Pornește cu +",
-      "notInstalled": "Nu este instalat",
-      "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
+      "open": "Terminal nou ({{shortcut}})",
+      "title": "Terminal nou",
+      "about": {
+        "claude-code": "Vorbiți cu Claude Code. Poate citi mixerul și lucra la el.",
+        "codex": "Vorbiți cu Codex. Poate citi mixerul și lucra la el.",
+        "shell": "O linie de comandă simplă pe acest calculator."
+      },
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
       "dismiss": "Închide mesajul"
     },
@@ -2589,7 +2809,7 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "hint": "Oprit până îl pornește cineva aici. Apoi telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Pornește-l doar dacă ai încredere în toți cei din rețeaua bisericii.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
       "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
     },
@@ -2611,6 +2831,20 @@
       "conversation": "Conversație",
       "terminal": "Terminal",
       "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "thinking": {
+      "label": "Cât gândește: {{level}}",
+      "failed": "Nivelul de gândire nu s-a schimbat: {{reason}}",
+      "confirm": {
+        "title": "Reporniți {{label}} cu nivelul de gândire {{level}}?",
+        "resumes": "În Terminal, nivelul se aplică doar la o pornire nouă. Agentul continuă aceeași conversație, dar ce face chiar acum se oprește.",
+        "forgets": "În Terminal, nivelul se aplică doar la o pornire nouă, iar Codex ar uita ce ați discutat aici. Ca să păstrați discuția, anulați și scrieți /model în terminal; meniul acesta va arăta tot nivelul vechi.",
+        "start": "Repornește"
+      },
+      "others": {
+        "label": "Pentru agenți noi: Setări",
+        "description": "Ce alegeți mai sus e doar pentru agentul pe care îl vedeți."
+      }
     },
     "conversation": {
       "label": "Conversația cu {{agent}}",
@@ -2649,7 +2883,16 @@
         "codexRefused": "Codex a refuzat mesajul.",
         "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
         "codexFailed": "Codex a întâmpinat o eroare.",
-        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator."
+        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator.",
+        "listening": "Ascultă {{what}}, {{seconds}} s. În sală și pe stream nu se aude nicio diferență.",
+        "listeningSolo": "Ascultă {{what}} prin solo-ul mixerului, {{seconds}} s. Se aude doar în căști; apoi solo-urile revin cum erau."
+      },
+      "starts": {
+        "label": "Începeți cu",
+        "next": "Ce urmează de făcut?",
+        "fullMix": "Mixează totul împreună",
+        "voices": "Fă vocile clare",
+        "review": "Verifică cum sună acum"
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la pagina Mixer. Trageți sau lipiți fișiere ca să i le dați.",
@@ -2678,7 +2921,12 @@
       "answer": "Răspunde",
       "later": "Mai târziu"
     },
-    "review": "Doar propune"
+    "review": "Doar propune",
+    "noAgent": {
+      "title": "Încă nu e niciun agent pe acest calculator",
+      "about": "Un agent răspunde pe înțelesul tău și poate mixa în locul tău. Merg Claude Code și Codex.",
+      "install": "Cum se instalează"
+    }
   },
   "stage": {
     "description": "Ce e conectat și cine stă acolo. Nimic de aici nu schimbă mixerul.",
@@ -2774,7 +3022,8 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "mixerul demo"
+      "practice": "mixerul demo",
+      "wing": "WING"
     }
   },
   "people": {
@@ -3204,11 +3453,11 @@
     "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci."
   },
   "monitor": {
-    "title": "Monitor în căști",
-    "intro": "Ascultă în căști, pe acest telefon sau calculator, sunetul de la consolă sau de la mixerul virtual.",
-    "idle": "Alege mai jos un mix ca să-l asculți aici.",
-    "idleRouteFirst": "Niciun mix nu e încă pe USB-ul mixerului. Trimite unul pe USB mai jos, apoi ascultă-l.",
-    "idleAskToRoute": "Încă nu poți asculta niciun mix: niciunul nu e pe USB-ul mixerului. Roagă echipa de sunet să trimită unul pe USB.",
+    "title": "Ascultă",
+    "intro": "Ascultă în căști sala, transmisiunea sau un monitor, pe acest telefon sau calculator.",
+    "idle": "Alege ce vrei să asculți.",
+    "idleRouteFirst": "Încă nu se poate asculta nimic aici. Apasă Pregătește lângă ce vrei să auzi: mixerul îl trimite apoi pe USB la calculator.",
+    "idleAskToRoute": "Încă nu se poate asculta nimic aici. Roagă echipa de sunet să pregătească asta din această fereastră.",
     "connecting": "Se conectează…",
     "listening": "Asculți",
     "listen": "Ascultă",
@@ -3225,13 +3474,13 @@
     "dropouts_other": "{{count}} de întreruperi",
     "mixes": "Mixuri",
     "usb": "USB {{channels}}",
-    "notOnUsb": "Nu e pe USB",
+    "notOnUsb": "Încă nepregătit",
     "listeners_one": "{{count}} ascultă",
     "listeners_few": "{{count}} ascultă",
     "listeners_other": "{{count}} ascultă",
-    "soloHint": "Ce e pus pe solo la mixer",
-    "route": "Trimite pe USB",
-    "routeLabel": "Trimite {{name}} pe USB-ul mixerului",
+    "soloHint": "Ce e pus pe Ascultă la mixer",
+    "route": "Pregătește",
+    "routeLabel": "Pregătește {{name}} ca să se audă aici",
     "routeTitle": "Ce se schimbă la mixer",
     "routeNothing": "Nu se schimbă nimic: e deja pe USB.",
     "routeChange": "{{from}} → {{to}}",
@@ -3289,13 +3538,24 @@
     "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi.",
     "virtualMixer": "Mixerul virtual Church Hub",
     "virtual": {
-      "whole": "Tot mixul",
       "group": "Grup",
       "fx": "Efect",
       "channel": "Intrare, ascultată singură",
-      "off": "Nu redă sunet acum, deci nu se aude nimic încă.",
-      "open": "Deschide-l"
-    }
+      "off": "Nu merge acum",
+      "open": "Deschide-l",
+      "notOnStream": "Tot mixul, nu se transmite acum",
+      "partsOf": "Părți din {{name}}"
+    },
+    "soloIsOn": "Căștile mixerului aud doar ce e pus pe Ascultă",
+    "onMixer": "Căștile mixerului aud {{name}}",
+    "onMixerSome": "Căștile mixerului aud doar câteva canale",
+    "hall": "Sala",
+    "hallHint": "Ce se aude în boxe",
+    "stream": "Transmisiunea",
+    "streamHint": "Ce aud oamenii acasă",
+    "streamParts": "Părți din mixul transmisiunii",
+    "soloRow": "Căștile mixerului",
+    "hallAndStreamHint": "Ce se aude în boxe și acasă, pe transmisiune"
   },
   "rooms": {
     "list": {
@@ -3340,15 +3600,6 @@
       "title": "Ștergi această sală?",
       "message": "Sala {{room}} se șterge cu pozele, măsurătorile și memoria ei.",
       "confirm": "Șterge"
-    },
-    "tabs": {
-      "label": "Sală",
-      "plan": "Plan",
-      "view3d": "3D",
-      "pictures": "Poze",
-      "acoustics": "Acustică",
-      "measurement": "Măsurare",
-      "ringout": "Microfonie"
     },
     "plan": {
       "label": "Planul sălii {{room}}",
@@ -3492,7 +3743,7 @@
         "delay": "întârziere {{ms}} ms",
         "polarity": "polaritate inversată"
       },
-      "noMeasurement": "Încă nu există nicio măsurătoare. Măsoară sala în fila Măsurare și rezultatele apar aici.",
+      "noMeasurement": "Încă nu există nicio măsurătoare. Fă una în Măsurare nouă și rezultatele apar aici.",
       "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
       "noBands": "Nicio egalizare sugerată pentru această boxă.",
       "moreModes_one": "Încă unul pe grafic.",
@@ -3566,9 +3817,9 @@
       },
       "history": {
         "title": "Măsurători",
-        "hint": "Fiecare se deschide în Acustică, cu corecțiile ei.",
+        "hint": "Fiecare se deschide în Rezultate, cu corecțiile ei.",
         "empty": "Încă nu există măsurători în această sală.",
-        "open": "Deschide în Acustică"
+        "open": "Deschide rezultatele"
       },
       "kinds": {
         "sweep": "Baleiaj",
@@ -3701,24 +3952,35 @@
         "undone": "Anulată",
         "interrupted": "Întreruptă"
       }
+    },
+    "tabs": {
+      "label": "Ce faci în sală",
+      "plan": "Plan",
+      "measure": "Măsoară",
+      "ringout": "Oprește microfonia",
+      "cables": "Verifică cablurile"
+    },
+    "parts": {
+      "floor": "De sus",
+      "view3d": "3D",
+      "pictures": "Poze",
+      "measurement": "Măsurare nouă",
+      "acoustics": "Rezultate"
     }
   },
   "routingFx": {
-    "label": "Secțiunile de rutare și efecte",
-    "offline": "Conectează o consolă ca să-i vezi rutarea, efectele și instantaneele.",
     "sections": {
       "routing": "Intrări/ieșiri",
-      "effects": "Efecte",
       "snapshots": "Instantanee pe consolă",
-      "meters": "Indicatoare de nivel",
-      "preferences": "Preferințe"
+      "preferences": "Preferințe",
+      "show": "Scenele mixerului"
     },
     "descriptions": {
       "routing": "Ce duce fiecare ieșire, canal Ultranet și canal USB al consolei.",
-      "effects": "Cele patru efecte ale consolei: tipul lor și fiecare reglaj.",
       "snapshots": "Cele 64 de instantanee păstrate chiar pe consolă.",
-      "meters": "Fiecare nivel pe care îl măsoară consola.",
-      "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute."
+      "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute.",
+      "show": "Scenele spectacolului deschis pe mixer. Se salvează și se denumesc acolo.",
+      "anyRouting": "Ce duce fiecare ieșire a mixerului. Orice sursă poate merge la orice ieșire."
     },
     "routing": {
       "onlyXair": "Intrări/ieșiri e pentru consolele X Air (XR12, XR16, XR18, X18). Rutarea unui X32 rămâne deocamdată pe consolă.",
@@ -3775,6 +4037,42 @@
         "PRE": "Înainte de fader",
         "POST": "După fader",
         "muted": "{{tap}}, urmează mute-ul"
+      },
+      "whichOf": "Ce sursă anume pentru {{name}}",
+      "wing": {
+        "local": "Ieșirile de pe mixer",
+        "localHelp": "Ce trimite fiecare ieșire XLR din spate.",
+        "localOut": "Ieșirea {{n}}",
+        "aux": "Ieșiri aux",
+        "auxHelp": "Ce trimite fiecare ieșire aux.",
+        "auxOut": "Aux {{n}}",
+        "aes": "Ieșirea AES",
+        "aesHelp": "Ieșirea digitală, stânga și dreapta.",
+        "aesOut": "AES {{n}}",
+        "usb": "USB spre calculator",
+        "usbHelp": "Cele 48 de canale pe care le trimite pe USB spre acest calculator, pentru înregistrare sau transmisiune.",
+        "usbOut": "USB {{n}}",
+        "rec": "Înregistrarea pe stickul lui USB",
+        "recHelp": "Ce înregistrează mixerul singur.",
+        "recOut": "Pista {{n}}",
+        "stage-a": "Cutia de scenă A",
+        "stage-aHelp": "Ieșirile de pe AES50 A.",
+        "stage-aOut": "A {{n}}",
+        "stage-b": "Cutia de scenă B",
+        "stage-bHelp": "Ieșirile de pe AES50 B.",
+        "stage-bOut": "B {{n}}",
+        "stage-c": "Cutia de scenă C",
+        "stage-cHelp": "Ieșirile de pe AES50 C.",
+        "stage-cOut": "C {{n}}",
+        "stage-connect": "StageConnect",
+        "stage-connectHelp": "Canalele trimise prin StageConnect.",
+        "stage-connectOut": "Canalul {{n}}",
+        "card": "Card",
+        "cardHelp": "Canalele unui card montat în mixer.",
+        "cardOut": "Card {{n}}",
+        "module": "Modul",
+        "moduleHelp": "Canalele unui modul audio montat în mixer.",
+        "moduleOut": "Modul {{n}}"
       }
     },
     "effects": {
@@ -3799,7 +4097,8 @@
       "band": "Banda {{band}}",
       "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB.",
       "tap": "Bate",
-      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul"
+      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul",
+      "noEffect": "Niciun efect"
     },
     "snapshots": {
       "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",
@@ -3875,7 +4174,11 @@
           "inOut": "Intrări/Ieșiri",
           "globalConfig": "Setările consolei"
         }
-      }
+      },
+      "noShow": "Pe mixer nu e deschis niciun spectacol cu scene.",
+      "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată.",
+      "loadSceneMessage": "Mixerul înlocuiește mixajul de acum cu această scenă. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi.",
+      "openShow": "Spectacolul deschis pe mixer: {{name}}"
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",
@@ -4027,12 +4330,9 @@
     "onConsole": "Pe consolă",
     "onConsoleNamed": "Pe consola {{name}}",
     "inVirtual": "În mixerul virtual Church Hub",
-    "roomHears": "Se aude în sală",
-    "streamOnly": "Doar pe transmisiune",
     "noConsole": "Nicio consolă aleasă. Conectează una mai întâi.",
     "notConnected": "Consola aceea nu e conectată. Alege-o mai întâi.",
     "pickerLabel": "Mixere",
-    "consoles": "Console",
     "connected": "Conectat",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
@@ -4062,7 +4362,7 @@
     "applyVirtual": "Aplică în mixerul virtual",
     "sections": {
       "hostFx": "Efecte pe acest calculator",
-      "broadcast": "Mixul pentru transmisiune"
+      "broadcast": "Mixul transmisiunii"
     },
     "switched_one": "Trecut pe {{name}}: {{count}} schimbare.",
     "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
@@ -4098,23 +4398,26 @@
     "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "onComputer": "Se mixează pe acest calculator",
     "asleep": "Se mixează pe acest calculator · doarme până îl folosești",
-    "on": "Pornit"
+    "on": "Pornit",
+    "heard": {
+      "hall": "Se aude în sală",
+      "both": "În sală și pe transmisiune",
+      "stream": "Se aude pe transmisiune",
+      "notOnStream": "Pornit, nu se transmite",
+      "off": "Oprit, nu se transmite",
+      "practice": "De exersat, nu se aude"
+    },
+    "streamMix": "Mixul transmisiunii"
   },
   "broadcast": {
-    "title": "Mixajul transmisiunii",
-    "desk": "Pupitrul transmisiunii",
-    "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
-    "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
     "place": {
-      "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
-      "enable": "Mixajul transmisiunii",
-      "open": "Deschide pupitrul",
-      "running_one": "Pornit · {{count}} canal · {{latency}} ms",
-      "running_few": "Pornit · {{count}} canale · {{latency}} ms",
-      "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
       "starting": "Pornește…",
       "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
+    "title": "Mixul transmisiunii",
+    "desk": "Pupitrul transmisiunii",
+    "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
+    "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
     "onAir": {
       "title": "În emisie",
       "mix": "Mixaj",
@@ -4204,7 +4507,7 @@
     },
     "output": {
       "title": "Ieșire",
-      "description": "Unde merge mixajul transmisiunii, trimis doar pe acest calculator.",
+      "description": "Unde merge mixul transmisiunii, trimis doar pe acest calculator.",
       "targetField": "Trimite la",
       "target": {
         "obs": "OBS (Media Source)",
@@ -4357,8 +4660,7 @@
     "controls": {
       "inputs": "Adaugă canale din intrările de sunet ale acestui calculator sau din mixer",
       "output": "Unde merge sunetul acestui mixer",
-      "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei",
-      "settings": "Numele acestui mixer și eliminarea lui, în Setări"
+      "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei"
     },
     "new": {
       "title": "Mixer virtual nou",
@@ -4474,6 +4776,7 @@
     "gone": "Mixerul nu mai e în listă.",
     "removeDemoHint": "Poți adăuga oricând din nou un mixer demo.",
     "demoInUse": "{{demo}} e folosit acum în locul lui {{real}}.",
-    "backToReal": "Înapoi la {{real}}"
+    "backToReal": "Înapoi la {{real}}",
+    "wing": "WING (WING, Compact, Rack)"
   }
 }

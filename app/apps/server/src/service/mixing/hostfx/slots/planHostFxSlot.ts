@@ -1,6 +1,7 @@
 import { activeConsoleId } from './activeConsoleId'
 import { readConsoleRouting } from './readConsoleRouting'
 import { slotContext } from './slotContext'
+import { requireMixerFeature } from '../../family/requireMixerFeature'
 import { monitorClaims } from '../../monitor/routing/monitorClaims'
 import { soloLoopClaim } from '../../monitor/routing/soloLoopClaim'
 import { soloLoopConflicts } from '../../monitor/routing/soloLoopConflicts'
@@ -21,6 +22,7 @@ export async function planHostFxSlot(
   request: HostFxRequest,
   slotId: string = slotIdFor(request.name),
 ): Promise<HostFxPlan & { consoleId: string }> {
+  requireMixerFeature('hostFx')
   const consoleId = activeConsoleId()
   const snapshot = await readConsoleRouting((kind) =>
     hostFxExtraAddresses(kind, request),

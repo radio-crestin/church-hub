@@ -26,7 +26,7 @@ Rules for the whole run:
 **User:** Make sure the console is on and on the same network as this computer (only asked when no console is connected).
 
 ### 2. Know how to undo
-**Agent:** Tell the user that every change you make shows in Mixing › Changes, where it can be undone one by one (or by you, with `osc_undo_change`). If they want the whole console saved as it is now, ask them to store a scene on the console itself before you start; Church Hub has no console backup of its own yet.
+**Agent:** Tell the user that every change you make shows in Mixer › Changes, where it can be undone one by one (or by you, with `osc_undo_change`). If they want the whole console saved as it is now, ask them to store a scene on the console itself before you start; Church Hub has no console backup of its own yet.
 **User:** Store a scene on the console if you want one.
 
 ### 3. Agree on the inputs to check

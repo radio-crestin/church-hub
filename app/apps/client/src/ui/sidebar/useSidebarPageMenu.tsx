@@ -43,8 +43,8 @@ export interface SidebarMenuPage extends SidebarPageTarget {
  * A sidebar row's right-click menu: open it in a new window (now, or on
  * every click), its settings, and what Settings > Sidebar does to it
  * (section, order, hide). Changing the sidebar needs permission to edit
- * settings; a row the sidebar can't arrange (Settings, a page's subpage) has
- * no section, order or hide. A phone has no windows, so it gets no window rows.
+ * settings; a row the sidebar can't arrange (Settings) has no section, order
+ * or hide. A phone has no windows, so it gets no window rows.
  */
 export function useSidebarPageMenu() {
   const { t } = useTranslation(['sidebar', 'settings'])
@@ -87,7 +87,7 @@ export function useSidebarPageMenu() {
   return useCallback(
     (
       page: SidebarMenuPage,
-      /** The pages of its section, which it moves among; none for a subpage. */
+      /** The pages of its section, which it moves among. */
       groupPages: { id: string }[] = [],
     ): ContextMenuContent => {
       // Up and down step over Settings, which stays below Mixing.

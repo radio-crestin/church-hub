@@ -150,6 +150,15 @@ test('the side menu plays and pauses it from any page, and its name opens it, ma
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await setAppLanguage(page, 'en')
+  // No backend answers here, which the menu says in a wider row once it
+  // notices, at any moment: left out, as the menu's width is measured.
+  await page.route('**/api/backend/status', async (route) => {
+    const response = await route.fetch()
+    const { data } = await response.json()
+    data.sync.unreachableSince = null
+    data.relay.unreachableSince = null
+    await route.fulfill({ response, json: { data } })
+  })
   await page.goto('/songs')
   await expect(page.getByTestId('sidebar-link-songs')).toBeVisible()
   await expect(section(page)).toHaveCount(0)
@@ -192,19 +201,31 @@ test('the side menu plays and pauses it from any page, and its name opens it, ma
   expect(await playback(request)).toBeNull()
 })
 
-/** Whether a tap where Play stands now reaches it (a click would scroll first). */
-const playIsUncovered = (page: Page) =>
-  page.getByTestId('mixing-recordings-play').evaluate((button) => {
-    const { left, top, width, height } = button.getBoundingClientRect()
-    const hit = document.elementFromPoint(left + width / 2, top + height / 2)
-    return button.contains(hit)
+/** A phone the list alone nearly fills, so the player under it starts out of sight. */
+const SMALL_PHONE = { width: 360, height: 640 }
+
+/** The player is on the screen from its top to its bottom, under neither of the phone's bars. */
+const playerIsWhole = (page: Page) =>
+  page.getByTestId('mixing-recordings-player').evaluate((player) => {
+    const { left, top, width, height } = player.getBoundingClientRect()
+    return [top + 2, top + height / 2, top + height - 2].every((y) =>
+      player.contains(document.elementFromPoint(left + width / 2, y)),
+    )
   })
+
+const scrollPageTo = (page: Page, top: number) =>
+  page
+    .getByTestId('mixing-recordings')
+    .evaluate(
+      (all, to) => all.closest('[data-page-scroll]')!.scrollTo(0, to),
+      top,
+    )
 
 test('on a phone it is in the menu, and opening it closes the menu', async ({
   page,
   request,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize(SMALL_PHONE)
   await tool(request, 'playback_start', { recordingId: LONG })
   await setAppLanguage(page, 'en')
   await page.goto('/songs')
@@ -218,18 +239,15 @@ test('on a phone it is in the menu, and opening it closes the menu', async ({
   }).toPass()
   await page.getByTestId('sidebar-recording-open').click()
   await expect(section(page)).not.toBeInViewport()
-  const player = page.getByTestId('mixing-recordings-player')
-  // Its buttons too: under the tabs that stay at the top, not behind them.
-  await expect.poll(() => playIsUncovered(page)).toBe(true)
+  await expect.poll(() => playerIsWhole(page)).toBe(true)
 
   // Open already, but scrolled off: the list stands above it on a phone.
-  await page.getByTestId('mixing-recordings').evaluate((all) => {
-    all.scrollIntoView({ block: 'start' })
-  })
+  await scrollPageTo(page, 0)
+  await expect.poll(() => playerIsWhole(page)).toBe(false)
   await page.getByTestId('phone-menu-button').click()
   await page.getByTestId('sidebar-recording-open').click()
-  await expect(player).toBeInViewport({ ratio: 0.5 })
-  await expect.poll(() => playIsUncovered(page)).toBe(true)
+  await expect(section(page)).not.toBeInViewport()
+  await expect.poll(() => playerIsWhole(page)).toBe(true)
 })
 
 test('at its end it stops by itself, everywhere, back at the start', async ({
@@ -1247,29 +1265,34 @@ test('gone back to, Recordings is as it was left: the view, the place chosen and
   })
 })
 
-test('gone back to on a phone, the list stays where it was scrolled', async ({
+test('on a phone an opened recording shows its whole player; gone back to, the list stays where it was scrolled', async ({
   page,
   request,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
   await tool(request, 'playback_start', { recordingId: LONG })
-  await openRecording(page, LONG)
+  // The last in the list, with more tracks than the screen holds, and the first.
+  for (const size of [{ width: 390, height: 844 }, SMALL_PHONE]) {
+    await page.setViewportSize(size)
+    for (const id of [MANY, LONG]) {
+      await openRecording(page, id)
+      await expect.poll(() => playerIsWhole(page)).toBe(true)
+    }
+  }
+
   const scroll = () =>
     page
       .getByTestId('mixing-recordings')
       .evaluate((all) => all.closest('[data-page-scroll]')!.scrollTop)
-  await expect.poll(scroll).toBeGreaterThan(100)
-  await page
-    .getByTestId('mixing-recordings')
-    .evaluate((all) => all.closest('[data-page-scroll]')!.scrollTo(0, 40))
+  await scrollPageTo(page, 40)
   await expect.poll(scroll).toBe(40)
   await leaveAndReturn(page)
   expect(await scroll()).toBe(40)
+  expect(await playerIsWhole(page)).toBe(false)
 
   // Its name in the menu still brings the player up.
   await page.evaluate(() => history.pushState({}, '', '/songs'))
   await expect(page.getByTestId('mixing-recordings')).toHaveCount(0)
   await page.getByTestId('phone-menu-button').click()
   await page.getByTestId('sidebar-recording-open').click()
-  await expect.poll(() => playIsUncovered(page)).toBe(true)
+  await expect.poll(() => playerIsWhole(page)).toBe(true)
 })

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { FxChoice } from './FxChoice'
 import { FxToggle } from './FxToggle'
 import { fxParamName } from './fxParamName'
@@ -24,6 +26,7 @@ export function FxSetting({
   disabled?: boolean
   onWrite: ParamWrite
 }) {
+  const { t } = useTranslation('mixing')
   if (info.type.kind === 'enum') {
     return <FxChoice info={info} disabled={disabled} onWrite={onWrite} />
   }
@@ -44,7 +47,10 @@ export function FxSetting({
       info={info}
       disabled={disabled}
       onWrite={onWrite}
-      label={fxParamName(info.description)}
+      // How much of the effect is mixed in is the slot's own setting, not the effect's.
+      label={
+        info.param === 'mix' ? t('param.fxMix') : fxParamName(info.description)
+      }
     />
   )
 }

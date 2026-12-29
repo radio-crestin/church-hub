@@ -112,8 +112,7 @@ function usbMapping(
   }
   const taken = new Set<number>()
   // X32: the card carries the input channels in order; X Air: what each send carries, once the routing was read.
-  const routingKnown =
-    context.routingKind === 'x32' || snapshot?.kind === 'xair'
+  const routingKnown = context.routingKind === 'x32' || snapshot !== null
   const fixed = outputs.map((o, i): ProposedChannel | undefined => {
     const usb = usbs[i]
     const source = usb === undefined ? undefined : sources.get(usb)

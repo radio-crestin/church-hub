@@ -1,7 +1,7 @@
 /**
  * libopus's BSD 3-clause notice, reproduced word for word as it asks: the
- * audio process encodes Monitor audio with it (unsafe-libopus, libopus 1.3.1)
- * and the Monitor audio page decodes with it (opus-decoder, WebAssembly).
+ * audio process encodes Listen's sound with it (unsafe-libopus, libopus 1.3.1)
+ * and Listen decodes with it (opus-decoder, WebAssembly).
  * Legal text: not translated.
  */
 export const OPUS_LICENSE = `Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,

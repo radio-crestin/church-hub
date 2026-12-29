@@ -4,8 +4,8 @@ import { parameterMeta } from './consoleParameters'
 import { MixingInputError } from './mixingErrors'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { mixParamAddress } from './mixValueAddress'
+import { modelBlocks } from './modelBlocks'
 import { isSwitch, toConsoleValue } from './paramValue'
-import { isFxParAddress } from './xairFxParamDef'
 import type { ConsoleKind, MixValue } from '../types'
 
 export interface ResolvedMixValue {
@@ -13,8 +13,7 @@ export interface ResolvedMixValue {
   change: MixValue
   address: string
   meta: ParameterMetadata
-  /** The value as the console takes it. */
-  /** The value as the console takes it; an X Air effect's choice by its word, written as its index (fxChoiceWire). */
+  /** The value as the console takes it; a model's choice by its word, written as its index (modelChoiceWire). */
   wire: string | number
 }
 
@@ -33,9 +32,9 @@ export function resolveMixValue(
     isSwitch(meta) && (value.value === 'ON' || value.value === 'OFF')
       ? value.value === 'ON'
       : value.value
-  // An X Air effect's choice by its word ("1/4", as the log keeps it): its index depends on the effect the slot holds when it is written.
+  // A model's choice by its word ("1/4", as the log keeps it): its index depends on the model the block holds when it is written.
   const choice =
-    kind === 'xair' && isFxParAddress(address) && typeof given === 'string'
+    typeof given === 'string' && modelBlocks(kind).placeOf(address) !== null
   return {
     change: { ...mixParamOfAddress(address), value: given },
     address,

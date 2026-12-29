@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMixerTraits } from '~/features/mixing/hooks/useMixerTraits'
 import type { MixStrip, MixTarget, StripKind } from '~/features/mixing/types'
 import { stripNumberLabel } from '~/features/mixing/utils/stripNumberLabel'
 import { stripTarget } from '~/features/mixing/utils/stripTarget'
 import { Select } from '~/ui/select'
 import type { Pick } from './picks'
 
-/** An X Air's effects slots. */
-const EFFECTS = [1, 2, 3, 4]
+/** With no mixer to ask: an X Air's effect slots. */
+const EFFECTS = 4
 
 interface PickTargetProps {
   pick: Pick
@@ -21,6 +22,7 @@ export function PickTarget({ pick, strips, onChange }: PickTargetProps) {
   const { t } = useTranslation(['automations', 'mixing'])
   const [chosen, setChosen] = useState<string | null>(null)
   const [monitor, setMonitor] = useState<number | null>(null)
+  const effects = useMixerTraits()?.effects ?? EFFECTS
 
   const options = (kinds: StripKind[]) =>
     strips
@@ -41,9 +43,9 @@ export function PickTarget({ pick, strips, onChange }: PickTargetProps) {
         aria-label={t('editor.picker.which')}
         placeholder={t('editor.picker.which')}
         value={chosen}
-        options={EFFECTS.map((number) => ({
-          value: String(number),
-          label: t('mixing:strip.fx', { number }),
+        options={Array.from({ length: effects }, (_, i) => ({
+          value: String(i + 1),
+          label: t('mixing:strip.fx', { number: i + 1 }),
         }))}
         onChange={(number) => {
           setChosen(number)

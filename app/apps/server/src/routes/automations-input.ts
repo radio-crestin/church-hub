@@ -114,6 +114,20 @@ export function parseMixer(
   return mixer
 }
 
+/** The model a WING's numbered setting was chosen for, as the automation was read with it; none when not given. */
+function parseSetting(raw: unknown): Pick<MixValue, 'setting'> {
+  if (raw === undefined || raw === null) return {}
+  const { model, name, unit } = raw as Body
+  if (
+    typeof model !== 'string' ||
+    typeof name !== 'string' ||
+    typeof unit !== 'string'
+  ) {
+    throw new MixingInputError('`setting` is { model, name, unit }')
+  }
+  return { setting: { model, name, unit } }
+}
+
 /** What an automation sets on its mixer: never the mixer's setup (routing, +48V), which only a person writes. */
 export function parseValues(body: Body): MixValue[] {
   const { values } = body
@@ -124,7 +138,10 @@ export function parseValues(body: Body): MixValue[] {
   ) {
     throw new MixingInputError(`\`values\` must list 1 to ${MAX_VALUES}`)
   }
-  const parsed = values.map(parseMixValue)
+  const parsed = values.map((raw) => ({
+    ...parseMixValue(raw),
+    ...parseSetting((raw as Body).setting),
+  }))
   if (writesSetup(parsed)) {
     throw new MixingInputError(
       'An automation never changes the mixer\u2019s setup (routing, +48V, its own settings)',

@@ -3,9 +3,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
-import { usePlayingMixerId } from '../../mixers/virtual/hooks/usePlayingMixerId'
-import { useVirtualMixerName } from '../../mixers/virtual/hooks/useVirtualMixerName'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
+import { usePlayingName } from '../hooks/usePlayingName'
 import { useSilentMix } from '../hooks/useSilentMix'
 import type { MonitorStats } from '../types'
 
@@ -37,7 +36,7 @@ const codeKey = (code: string) =>
   `monitor.player.${CODES.has(code) ? code : 'stopped'}`
 
 /**
- * The top of Monitor audio, like a console's phones section: what this
+ * The top of Listen, like a console's phones section: what this
  * device hears, its level and clip light, the volume, the delay, and Stop;
  * "Reconnecting…" while the stream comes back, a button to resume what the
  * browser or the device holds back, and a word when the mix is silent. Why
@@ -47,10 +46,13 @@ const codeKey = (code: string) =>
 export function MonitorNowPlaying({
   player,
   idleText,
+  mixName,
 }: {
   player: MonitorPlayerControls
   /** What to do to hear something, where it is shown while nothing plays. */
   idleText?: string
+  /** What the virtual mixer's whole mix is called here, when not by its mixer's name. */
+  mixName?: string
 }) {
   const { t } = useTranslation('mixing')
   const { state, suspended, volume, subscribeStats } = player
@@ -58,11 +60,7 @@ export function MonitorNowPlaying({
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
-  const virtualName = useVirtualMixerName(usePlayingMixerId())
-  const name =
-    playing?.mixKey === 'broadcast'
-      ? (virtualName ?? t('monitor.virtualMixer'))
-      : playing?.label
+  const name = usePlayingName(player, mixName)
   const notHeard =
     state.kind === 'error' ||
     (player.listening !== null && suspended) ||

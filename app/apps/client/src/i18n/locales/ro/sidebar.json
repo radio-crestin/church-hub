@@ -142,16 +142,6 @@
       "dock": "Alege Fișier › Adaugă în Dock."
     }
   },
-  "mixingViews": {
-    "label": "Vederile paginii Mixer",
-    "shortcut": "{{view}} ({{key}})",
-    "mixer": "Mixer",
-    "console": "Rutare și efecte",
-    "stream": "Transmisiune",
-    "recordings": "Înregistrări",
-    "rooms": "Săli",
-    "agents": "Agenți"
-  },
   "recording": {
     "playing": "Înregistrarea care se redă",
     "open": "Deschide înregistrarea: {{title}}",

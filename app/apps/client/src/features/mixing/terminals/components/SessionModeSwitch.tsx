@@ -1,52 +1,45 @@
+import { MessageSquareText, SquareTerminal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
-import { MixingRequestError } from '../../service/MixingRequestError'
 import type { SessionMode } from '../conversation/types'
-import { useTerminalActions } from '../hooks/useTerminalActions'
+import type { useTerminalActions } from '../hooks/useTerminalActions'
 import type { TerminalInfo } from '../types'
 
 const MODES: readonly SessionMode[] = ['conversation', 'terminal']
+const ICONS = { conversation: MessageSquareText, terminal: SquareTerminal }
+
+interface SessionModeSwitchProps {
+  terminal: TerminalInfo
+  switchMode: ReturnType<typeof useTerminalActions>['switchMode']
+}
 
 /**
- * Above an agent's session, for who may run terminals: Conversation or
- * Terminal, the same session either way. While the agent works on a turn
- * the switch waits (the server refuses it): stop it first.
+ * At the end of the tabs' row, for who may run terminals: an agent's session
+ * as a conversation or as its terminal, the same session either way (on a
+ * phone, icons only).
  */
-export function SessionModeSwitch({ terminal }: { terminal: TerminalInfo }) {
+export function SessionModeSwitch({
+  terminal,
+  switchMode,
+}: SessionModeSwitchProps) {
   const { t } = useTranslation('mixing')
-  const { switchMode } = useTerminalActions()
-  const busyError =
-    switchMode.error instanceof MixingRequestError &&
-    switchMode.error.status === 409
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-2 py-1.5">
-      <SegmentedTabs
-        label={t('terminals.mode.label')}
-        options={MODES}
-        value={
-          switchMode.isPending
-            ? (switchMode.variables?.mode ?? terminal.mode)
-            : terminal.mode
-        }
-        onChange={(mode) => {
-          if (mode !== terminal.mode)
-            switchMode.mutate({ id: terminal.id, mode })
-        }}
-        optionLabel={(mode) => t(`terminals.mode.${mode}`)}
-        testId="mixing-session-mode"
-      />
-      {switchMode.isError && (
-        <p
-          role="alert"
-          data-testid="mixing-session-mode-error"
-          className="text-sm text-fg-hint"
-        >
-          {busyError
-            ? t('terminals.mode.busy')
-            : (switchMode.error as Error).message}
-        </p>
-      )}
-    </div>
+    <SegmentedTabs
+      label={t('terminals.mode.label')}
+      options={MODES}
+      value={
+        switchMode.isPending
+          ? (switchMode.variables?.mode ?? terminal.mode)
+          : terminal.mode
+      }
+      onChange={(mode) => {
+        if (mode !== terminal.mode) switchMode.mutate({ id: terminal.id, mode })
+      }}
+      optionLabel={(mode) => t(`terminals.mode.${mode}`)}
+      optionIcon={(mode) => ICONS[mode]}
+      testId="mixing-session-mode"
+      size="sm"
+    />
   )
 }

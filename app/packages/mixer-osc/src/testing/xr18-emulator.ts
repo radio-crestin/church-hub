@@ -20,7 +20,8 @@ import { Xr18Snapshots } from './xr18-snapshots.js';
  * all of that client's) restarts the 10 s, `/unsubscribe ,s <alias>` stops one. A bank comes back under its alias as
  * given (X AIR Edit's `meters/1`), which for /meters is the bank itself. A channel named and switched on swells around -30 dBFS, others
  * rest at the noise floor, unless set with the emulator's own `/-emu/level ,if <meter index 0-39> <dBFS>` (a
- * negative index clears every override). Each bank sent is counted in `sent`. `/-emu/quit` stops it.
+ * negative index clears every override). `/-emu/phones ,i… <channel>…` cables the phones into those channels: they
+ * read a steady level, and the noise floor while the solo bus is muted (none given takes the cable out). Each bank sent is counted in `sent`. `/-emu/quit` stops it.
  */
 export interface Xr18Emulator {
   ip: string;
@@ -32,6 +33,10 @@ export interface Xr18Emulator {
   meterBanks(): string[];
   /** Banks that begin this many ms after they are asked for (`/meters/8`), as over a busy network; none by default. */
   lateBanks: Map<string, number>;
+  /** How many apps follow its changes now (`/xremote`). */
+  followers(): number;
+  /** Told of each node read (`ch/01/mix`): its line, taken before, goes out once this settles. */
+  onRead: ((node: string) => void | Promise<void>) | null;
   close(): Promise<void>;
 }
 
@@ -102,6 +107,9 @@ function meterBlob(values: number[]): Buffer {
   return blob;
 }
 
+/** `mute` in the /config/solo node: level, source, sourcetrim, chmode, busmode, dimatt, dim, mono, mute. */
+const SOLO_MUTE_FIELD = 8;
+
 /** `model`: the X Air it says it is (/info): XR18 unless an XR12 or XR16 is tried (their recorder, their outs). */
 export async function startXr18Emulator(
   options: { ip?: string; port?: number; scenePath?: string; model?: 'XR12' | 'XR16' | 'XR18' } = {},
@@ -121,6 +129,7 @@ export async function startXr18Emulator(
   const meters = new Map<string, { port: number; address: string; alias: string; name: string; bank: string; arg: number; factor: number; begins: number; until: number }>();
   const lateBanks = new Map<string, number>();
   const overrides = new Map<number, number>();
+  let phonesInto: number[] = [];
   // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first;
   // the mixer's name answers as /info does.
   const status = new Map<string, OscArg>([['/-prefs/name', `${model}-EMULATOR`]]);
@@ -132,9 +141,11 @@ export async function startXr18Emulator(
   const scene: MeterScene = {
     live: (ch) =>
       Boolean(value(`/ch/${pad2(ch)}/config/name`)?.[0]?.replace(/"/g, '')) && mixer.scene.get(`/ch/${pad2(ch)}/mix`)?.[0] === 'ON',
-    override: (index) => overrides.get(index),
+    override: (index) => (phonesInto.includes(index + 1) ? phonesDb() : overrides.get(index)),
     rtaSource: () => Number(status.get('/-stat/rta/source')) || 0,
   };
+  /** What the phones' own cable brings back: the solo bus, unless it is muted (/config/solo/mute). */
+  const phonesDb = () => (mixer.scene.get('/config/solo')?.[SOLO_MUTE_FIELD] === 'ON' ? -88 : -22);
   const sent = new Map<string, number>();
 
   /** Takes a subscription: a bank (`/meters/1`) under an alias (`meters/1`), its argument and time factor. */
@@ -149,6 +160,7 @@ export async function startXr18Emulator(
     });
   };
 
+  let emulator: Xr18Emulator | null = null;
   socket.on('message', (buf, from) => {
     const msg = decode(buf);
     if (!msg) return;
@@ -159,6 +171,10 @@ export async function startXr18Emulator(
       if (address === '/-emu/level') {
         const [index, db] = args as [number, number];
         if (index < 0) overrides.clear(); else overrides.set(index, db);
+        return;
+      }
+      if (address === '/-emu/phones') {
+        phonesInto = args.map(Number);
         return;
       }
       if (address === '/info') return send(from, '/info', ['V0.04', `${model}-EMULATOR`, model, '1.26']);
@@ -187,8 +203,9 @@ export async function startXr18Emulator(
       }
       if (address === '/node') {
         const path = String(args[0] ?? '').replace(/^\//, '');
-        void mixer.nodesBurst([path]).then((lines) => {
+        void mixer.nodesBurst([path]).then(async (lines) => {
           const line = lines.get('/' + path);
+          if (emulator?.onRead) await emulator.onRead(path);
           if (line) send(from, '/node', [line + '\n']);
         });
         return;
@@ -274,5 +291,7 @@ export async function startXr18Emulator(
 
   const meterBanks = () =>
     [...new Set([...meters.values()].filter((sub) => sub.until >= Date.now()).map((sub) => sub.bank))].sort();
-  return { ip, port: socket.address().port, mixer, sent, meterBanks, lateBanks, close };
+  const followers = () => [...remotes.values()].filter(({ until }) => until >= Date.now()).length;
+  emulator = { ip, port: socket.address().port, mixer, sent, meterBanks, lateBanks, followers, onRead: null, close };
+  return emulator;
 }

@@ -7,8 +7,8 @@ import { expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * Mixing › Routing & FX › Console snapshots in the browser (CH-323): the
- * X Air's saved slots with the Console tag, Load behind a confirmation that
+ * The console's own snapshots (CH-323), last in the list of the mixer's
+ * configurations: the X Air's saved slots, Load behind a confirmation that
  * says a backup is kept, the loaded slot marked, the empty slots folded.
  */
 
@@ -37,9 +37,9 @@ test('lists the console’s snapshots and loads one after asking', async ({
   page,
 }) => {
   await setAppLanguage(page, 'en')
-  await page.goto('/mixing?view=console&part=snapshots')
-  const section = page.getByTestId('mixing-routing-fx-snapshots')
-  await expect(section.getByTestId('mixer-tag')).toBeVisible()
+  await page.goto('/mixing')
+  await page.getByTestId('mixer-configuration').click()
+  await page.getByTestId('mixing-open-console-snapshots').click()
   const row = page.getByTestId('mixing-console-snapshot-5')
   await expect(row).toContainText('Morning')
   await expect(

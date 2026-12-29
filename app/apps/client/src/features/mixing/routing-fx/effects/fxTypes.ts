@@ -1,3 +1,5 @@
+import { WING_FX_TYPES } from './wingFxTypes'
+
 /** The effect families the type list is grouped by, in its order; each is named `mixing:routingFx.effects.groups.<group>`. */
 export const FX_GROUPS = [
   'reverb',
@@ -12,11 +14,16 @@ export const FX_GROUPS = [
 
 export type FxGroup = (typeof FX_GROUPS)[number]
 
+export interface FxType {
+  name: string
+  group: FxGroup
+}
+
 /**
  * Each effect's name, in English as the console's own names are (the
  * driver's FX_TYPE_VALUES list), and its family.
  */
-const FX_TYPES: Record<string, { name: string; group: FxGroup }> = {
+const FX_TYPES: Record<string, FxType> = {
   HALL: { name: 'Hall Reverb', group: 'reverb' },
   AMBI: { name: 'Ambience Reverb', group: 'reverb' },
   RPLT: { name: 'Rich Plate Reverb', group: 'reverb' },
@@ -78,10 +85,14 @@ const FX_TYPES: Record<string, { name: string; group: FxGroup }> = {
   AMP2: { name: 'Dual Guitar Amp', group: 'character' },
   DRV: { name: 'Stereo Tube Stage', group: 'character' },
   DRV2: { name: 'Dual Tube Stage', group: 'character' },
+  ...WING_FX_TYPES,
 }
 
 /** The graphic EQs: their bands are faders, not knobs. */
 export const GRAPHIC_EQ_TYPES = new Set(['GEQ', 'GEQ2', 'TEQ', 'TEQ2'])
+
+/** An empty slot (a WING's). */
+export const NO_EFFECT = 'NONE'
 
 /** An effect's name ("Hall Reverb"); its code when it has none here. */
 export function fxTypeName(code: string): string {

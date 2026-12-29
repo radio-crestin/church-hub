@@ -10,7 +10,7 @@ import { useConnectFoundMixer } from '../hooks/useConnectFoundMixer'
 import { useFindMixers } from '../hooks/useFindMixers'
 
 /**
- * Monitor audio with no mixer to hear: it looks for one. The only one that
+ * Listen with no mixer to hear: it looks for one. The only one that
  * answers is connected by itself, several are picked from here, and none
  * says so, with a button to where a mixer is added. Whoever may not set up
  * Mixing is told whom to ask.

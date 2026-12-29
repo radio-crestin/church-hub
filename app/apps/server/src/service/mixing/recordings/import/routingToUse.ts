@@ -1,5 +1,6 @@
 import type { ImportContext, ImportPlan } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { FAMILY_NAMES } from '../../family/familyNames'
 import type { RoutingSnapshot } from '../../routing/types'
 import { getRecording } from '../getRecording'
 
@@ -17,7 +18,7 @@ export function routingToUse(
     Object.keys(before.values).length === 0
   ) {
     throw new MixingInputError(
-      `"${recording.name}" has no saved ${context.routingKind === 'xair' ? 'X Air' : 'X32'} USB routing to map with.`,
+      `"${recording.name}" has no saved ${FAMILY_NAMES[context.routingKind]} USB routing to map with.`,
     )
   }
   return {

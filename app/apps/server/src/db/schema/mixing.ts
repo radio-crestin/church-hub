@@ -29,7 +29,7 @@ export const mixingChanges = sqliteTable(
     beforeValue: text('before_value'),
     // JSON boolean | number; NULL unless applied.
     afterValue: text('after_value'),
-    // 'applied' | 'skipped'
+    // 'applied' | 'skipped' | 'put_back' (set for a listen only, and back as it was)
     status: text('status').notNull(),
     // 'locked' | 'protected' | 'step_too_large' | 'rate_limited'
     skipReason: text('skip_reason'),
@@ -142,7 +142,7 @@ export const mixingScenes = sqliteTable(
   (table) => [index('idx_mixing_scenes_kind').on(table.kind, table.consoleId)],
 )
 
-/** Moments in a service marked in the Changes view ("Sermon", "Worship"). */
+/** Moments in a service marked in Changes ("Sermon", "Worship"). */
 export const mixingLocators = sqliteTable(
   'mixing_locators',
   {

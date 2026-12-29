@@ -33,6 +33,8 @@ export type ConversationItem =
       detail: string
       output: string | null
       status: 'running' | 'done' | 'failed'
+      /** One of Church Hub's own tools that can write to a mixer. */
+      writesMixer?: true
     }
   | {
       id: string
@@ -87,6 +89,8 @@ export type ConversationItem =
         | 'codexNoThread'
         | 'codexFailed'
         | 'audioSent'
+        | 'listening'
+        | 'listeningSolo'
       /** What the line names (`{{seconds}}`, …). */
       values?: Record<string, string>
     }

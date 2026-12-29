@@ -4,9 +4,10 @@ import { parameterMeta } from './consoleParameters'
 import { type ConsoleSession, recordValue } from './consoleSession'
 import { emitConsoleValue } from './consoleValueListeners'
 import { isMixParameter } from './isMixParameter'
+import { knownValue } from './knownValue'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { emitOutsideChange } from './outsideChanges'
-import { sceneFamily } from '../scenes/sceneFamily'
+import { mixerFamily } from '../family/mixerFamily'
 
 /**
  * A value the console reported (/xremote): stored, and passed on as an
@@ -14,7 +15,7 @@ import { sceneFamily } from '../scenes/sceneFamily'
  * write it.
  */
 export function reportValue(session: ConsoleSession, reported: ParameterValue) {
-  const before = session.values.get(reported.address) ?? null
+  const before = knownValue(session, reported.address) ?? null
   recordValue(session, reported)
   if (before === reported.value) return
   const own = session.ownWrites.isOwn(reported.address, reported.value)
@@ -22,7 +23,7 @@ export function reportValue(session: ConsoleSession, reported: ParameterValue) {
   if (own) return
   const meta = parameterMeta(session.address.kind, reported.address)
   if (
-    !isMixParameter(reported.address, meta, sceneFamily(session.address.kind))
+    !isMixParameter(reported.address, meta, mixerFamily(session.address.kind))
   ) {
     return
   }

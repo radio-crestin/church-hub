@@ -1,8 +1,8 @@
 import { soloSwitchStrip } from '@church-hub/mixer-osc'
 
 import type { ListenRequest } from './listenThroughLoop'
-import { soloModelOf } from './soloModelOf'
 import type { ListenSession } from './types'
+import { mixerFamily } from '../family/mixerFamily'
 import type { ListenTake } from '../recordings/types'
 import type { SoloLoop } from '../soloLoop/types'
 
@@ -18,7 +18,7 @@ export function listenTake(
   loop: SoloLoop | undefined,
   usbSends: number[],
 ): ListenTake {
-  const model = soloModelOf(listen.session.address.kind)
+  const model = mixerFamily(listen.session.address.kind)
   const strip = soloSwitchStrip(model, listen.soloSwitch)?.strip
   return {
     target: {

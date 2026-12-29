@@ -17,8 +17,8 @@ import { deviceIdArg } from '../console/schemas'
 export const usbRoutingSetTool = defineTool({
   name: 'usb_routing_set',
   description:
-    'Change the USB routing. "multitrack": X Air: the recording\'s suggested and approved changes (a missing channel on a free send at tap IN; sends carrying a mix such as Main L/R are never touched); X32 and the practice mixer: each input on its own card channel. It stays set (undo it from the change log). ' +
-    '"playback": switch the given channels to their USB returns (X32: whole blocks of 8), saving what they were first: put it back with usb_routing_restore. ' +
+    'Change the USB routing. "multitrack": X Air: the recording\'s suggested and approved changes (a missing channel on a free send at tap IN; sends carrying a mix such as Main L/R are never touched); X32 and the practice mixer: each input on its own card channel; WING: each channel\'s input on a USB send of its own (never one that carries a mix). It stays set (undo it from the change log). ' +
+    '"playback": switch the given channels to their USB returns (X32: whole blocks of 8; a WING: USB N on channel N), saving what they were first: put it back with usb_routing_restore. ' +
     "Show the user what will change (dryRun) and ask before changing it. Needs mixing.setup (routing is the console's setup), except for a dryRun.",
   input: z.object({
     deviceId: deviceIdArg,

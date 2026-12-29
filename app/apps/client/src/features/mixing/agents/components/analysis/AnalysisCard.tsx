@@ -13,7 +13,7 @@ interface AnalysisCardProps {
 
 /**
  * Settings › Mixing › Listening and analysis: whether agents may install Python and Rust on
- * this computer (off until an administrator allows it), and each one's state with
+ * this computer (on unless a person turned it off), and each one's state with
  * Install or Remove. Both live in the app's data folder.
  */
 export function AnalysisCard({ canSetup }: AnalysisCardProps) {
@@ -44,7 +44,8 @@ export function AnalysisCard({ canSetup }: AnalysisCardProps) {
   )
   const allowed = settings.data?.allowed ?? false
   const canAllow = settings.data?.canAllow ?? false
-  const canInstall = canSetup && allowed
+  // Installing is an administrator's (or an agent's here), as the server checks.
+  const canInstall = canSetup && allowed && canAllow
 
   return (
     <SettingsSection
@@ -64,14 +65,6 @@ export function AnalysisCard({ canSetup }: AnalysisCardProps) {
           onCheckedChange={(on) => change.mutate({ allowed: on })}
           disabled={!canSetup || !settings.data || (!allowed && !canAllow)}
           testId="mixing-analysis-allow"
-        />
-        <SwitchRow
-          label={t('agents.analysis.autoInstall')}
-          description={t('agents.analysis.autoInstallHint')}
-          checked={allowed && (settings.data?.autoInstall ?? false)}
-          onCheckedChange={(on) => change.mutate({ autoInstall: on })}
-          disabled={!canInstall || !canAllow}
-          testId="mixing-analysis-auto-install"
         />
         <div className="mt-2">
           <EnvRow

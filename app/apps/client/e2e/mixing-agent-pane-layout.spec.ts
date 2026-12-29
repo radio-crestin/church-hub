@@ -7,12 +7,11 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { setMixingPane } from './helpers/mixing-panes'
 
 /**
- * The agent pane, laid out for what matters now (CH-312): its sections (the
- * agents' proposals, the Sunday's playbooks, what agents changed, the pages they made) fold shut,
- * move up or down, to the bottom half or the top one, hide and come back,
+ * What stands beside the conversation on Mixer's Agents tab, laid out for what
+ * matters now (CH-312): its sections (the agents' proposals, the Sunday's
+ * playbooks, what agents changed, the pages they made) fold shut, move up or down, to the bottom half or the top one, hide and come back,
  * by the user's hand or an agent's call (agent_pane_set_layout), which the
  * page on screen follows at once; the layout stays after a reload.
  */
@@ -61,8 +60,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
   test('the user folds, moves, splits and hides sections, and the layout stays', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=mixer')
-    await setMixingPane(page, 'agent', true)
+    await page.goto('/mixing?view=agents')
 
     // By default: the agents' proposals (what waits on the person) and the
     // Sunday on top, the agents' changes below them in a half of their own,
@@ -140,8 +138,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=mixer')
-    await setMixingPane(page, 'agent', true)
+    await page.goto('/mixing?view=agents')
     await expect(page.getByTestId('mixing-sunday')).toBeVisible()
 
     const agent = await asAgent(request)

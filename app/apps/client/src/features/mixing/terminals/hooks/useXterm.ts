@@ -10,6 +10,8 @@ import { isLocalhost } from '~/config'
 import { openExternalUrl } from '~/features/livestream/utils/openInBrowser'
 import { mixingRequest } from '../../service/mixingRequest'
 import { TERMINAL_FONT } from '../constants'
+import { withBrowserAddresses } from '../utils/agentAddress'
+import { freshLinks } from '../utils/freshLinks'
 import { loadRenderer, type TerminalRenderer } from '../utils/loadRenderer'
 import { oscClipboard } from '../utils/oscClipboard'
 import { pathLinks } from '../utils/pathLinks'
@@ -64,7 +66,9 @@ export function useXterm(
     term.loadAddon(search)
     oscClipboard(term)
     term.loadAddon(
-      new WebLinksAddon((_event, uri) => void openExternalUrl(uri)),
+      new WebLinksAddon(
+        (_event, uri) => void openExternalUrl(withBrowserAddresses(uri)),
+      ),
     )
     if (isLocalhost()) {
       term.registerLinkProvider(
@@ -76,6 +80,7 @@ export function useXterm(
       )
     }
     term.open(element)
+    freshLinks(term)
     const renderer = loadRenderer(term, touch, (fallback) => {
       element.dataset.renderer = fallback
     })

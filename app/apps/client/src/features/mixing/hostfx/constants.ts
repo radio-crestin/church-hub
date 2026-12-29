@@ -18,8 +18,5 @@ export const MIXER_LIMITS: Record<
 /** A channel name on the console holds 12 characters. */
 export const NAME_LIMIT = 12
 
-/** A browser item's effect id while it is dragged onto a slot. */
-export const EFFECT_DRAG_TYPE = 'application/x-church-hub-effect'
-
 /** Effects a slot's chain holds at most. */
 export const MAX_CHAIN = 8

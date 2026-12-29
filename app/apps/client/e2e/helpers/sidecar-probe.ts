@@ -15,11 +15,14 @@ export interface SidecarProbeSample {
   startedAt: number
   /** CPU time used so far, every thread, user + system. */
   cpuMs: number
+  /** The memory it holds: resident, on a Mac its footprint (heldMemoryMb). */
   rssMb: number
-  /** The highest resident memory of any sample so far. */
+  /** The highest of any sample so far. */
   peakRssMb: number
   /** Outbound fetches, WebSockets opened and their messages, by host. */
   outbound: Record<string, number>
+  /** Set when the memory could not be read. */
+  error?: string
 }
 
 /** Where a sidecar started in `dataDir` writes its probe samples. */
@@ -27,13 +30,17 @@ export function sidecarProbeFile(dataDir: string): string {
   return join(dataDir, 'sidecar-probe.json')
 }
 
-/** The sidecar's latest sample; null before its first one. */
+/** The sidecar's latest sample; null before its first one. Throws when its memory could not be read. */
 export function readSidecarProbe(file: string): SidecarProbeSample | null {
+  let sample: SidecarProbeSample
   try {
-    return JSON.parse(readFileSync(file, 'utf8'))
+    sample = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
     return null
   }
+  if (sample.error)
+    throw new Error(`the sidecar's memory was not read: ${sample.error}`)
+  return sample
 }
 
 /** What the sidecar used between two of its samples. */

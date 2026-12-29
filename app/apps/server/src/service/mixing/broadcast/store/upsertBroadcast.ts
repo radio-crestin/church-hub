@@ -4,7 +4,7 @@ import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { emitMixingEvent } from '../../mixingEvents'
 import type { BroadcastSaved } from '../types'
 
-/** Saves a mix's setup and live state (each as given, the other as saved), and tells the Mixing pages. */
+/** Saves a mix's setup and live state (each as given, the other as saved), and tells the Mixer page. */
 export function upsertBroadcast(
   change: Partial<BroadcastSaved>,
   mixerId = playingMixerId(),

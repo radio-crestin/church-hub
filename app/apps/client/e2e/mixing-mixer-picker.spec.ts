@@ -5,8 +5,10 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
+import { setMixingPane } from './helpers/mixing-panes'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -76,7 +78,15 @@ async function openPicker(page: Page) {
 async function openConfigurations(page: Page) {
   const panel = page.getByTestId('mixer-configurations')
   if (!(await panel.isVisible())) {
-    await page.getByTestId('mixer-configuration').click()
+    // On a phone it is under ⋮.
+    const isPhone = (page.viewportSize()?.width ?? 0) < 768
+    if (isPhone) {
+      await selectAction(
+        page,
+        'mixing-actions-menu',
+        'mixing-menu-configuration',
+      )
+    } else await page.getByTestId('mixer-configuration').click()
   }
   await expect(panel).toBeVisible()
   return panel
@@ -163,6 +173,7 @@ test.describe('Mixing: the mixer picker', () => {
     )
 
     // The change log says where it went and why.
+    await setMixingPane(page, 'changes', true)
     const group = page
       .getByTestId('mixing-change-group')
       .filter({ hasText: 'Switched to Sunday service' })
@@ -200,6 +211,7 @@ test.describe('Mixing: the mixer picker', () => {
       'connected',
     )
     // The first console's change: named, and no Undo while it isn't connected.
+    await setMixingPane(page, 'changes', true)
     const elsewhere = page
       .getByTestId('mixing-change-group')
       .filter({ has: page.getByTestId(`mixing-change-${madeHere}`) })
@@ -223,7 +235,10 @@ test.describe('Mixing: the mixer picker', () => {
     const panel = await openConfigurations(page)
     const add = panel.getByTestId('mixer-configs-console-add')
     expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await saveNew(page, 'Rehearsal')
+    await add.click()
+    await panel.getByTestId('mixer-configs-console-name').fill('Rehearsal')
+    await panel.getByTestId('mixer-configs-console-name-save').click()
+    await expect(panel.locator('[data-on]')).toContainText('Rehearsal')
   })
 
   for (const screen of [
@@ -237,10 +252,13 @@ test.describe('Mixing: the mixer picker', () => {
       await page.setViewportSize(screen)
       await page.goto('/mixing')
       const shown = page.getByTestId('mixing-console-badge')
+      // On a phone its name is the page's title, over the button.
+      const isNamed = (name: string) =>
+        expect(shown).toHaveAccessibleName(new RegExp(`^${name},`))
       const desk = page.getByTestId('mixing-desk')
       const stream = page.getByTestId('broadcast-view')
       await expect(desk).toBeVisible()
-      await expect(shown).toContainText('Practice mixer')
+      await isNamed('Practice mixer')
       const consoleId = await activeConsoleId(request)
       const lastChange = await lastChangeId(request)
       const writes = writesOf(page)
@@ -248,11 +266,12 @@ test.describe('Mixing: the mixer picker', () => {
       for (let round = 0; round < 3; round++) {
         const picker = await openPicker(page)
         const row = picker.getByTestId('mixer-picker-virtual-virtual')
-        await expect(row).toContainText('From Practice mixer over USB')
+        // Under its name, who hears it.
+        await expect(row).toContainText('Off, not on the stream')
         await row.click()
         await expect(stream).toBeVisible()
         await expect(desk).toHaveCount(0)
-        await expect(shown).toContainText('Virtual mixer')
+        await isNamed('Virtual mixer')
         await expect(page).toHaveURL(/mixer=virtual/)
 
         await (await openPicker(page))
@@ -260,7 +279,7 @@ test.describe('Mixing: the mixer picker', () => {
           .click()
         await expect(desk).toBeVisible()
         await expect(stream).toHaveCount(0)
-        await expect(shown).toContainText('Practice mixer')
+        await isNamed('Practice mixer')
       }
 
       // Left on the virtual mixer, Mixing opens on it again.
@@ -270,37 +289,27 @@ test.describe('Mixing: the mixer picker', () => {
       await expect(stream).toBeVisible()
       await page.goto('/mixing')
       await expect(stream).toBeVisible()
-      await expect(shown).toContainText('Virtual mixer')
+      await isNamed('Virtual mixer')
       expect(writes).toEqual([])
       expect(await lastChangeId(request)).toBe(lastChange)
     })
 
-    test(`a tap in the selector brings what it opens to the front, from any page of Mixing: on ${screen.on}`, async ({
+    test(`a tap in the selector opens that mixer’s faders, or where one is added, in one go: on ${screen.on}`, async ({
       page,
       request,
     }) => {
       const consoleRow = `mixer-picker-console-${await activeConsoleId(request)}`
       const desk = page.getByTestId('mixing-desk')
       const stream = page.getByTestId('broadcast-view')
-      /** On a phone the open pane hides the page: the tap must bring it back. */
-      const openChanges = async () => {
-        if (screen.width >= 768) return
-        await page.getByTestId('workspace-tab-changes').click()
-        await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
-      }
       await page.setViewportSize(screen)
-      for (const view of ['recordings', 'console']) {
-        await page.goto(`/mixing?view=${view}`)
-        await openChanges()
-        await (await openPicker(page)).getByTestId(consoleRow).click()
-        await expect(desk).toBeVisible()
-      }
-      await openChanges()
+      await page.goto('/mixing?mixer=virtual')
+      await expect(stream).toBeVisible()
+      await (await openPicker(page)).getByTestId(consoleRow).click()
+      await expect(desk).toBeVisible()
       await (await openPicker(page))
         .getByTestId('mixer-picker-virtual-virtual')
         .click()
       await expect(stream).toBeVisible()
-      await openChanges()
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
       await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
     })

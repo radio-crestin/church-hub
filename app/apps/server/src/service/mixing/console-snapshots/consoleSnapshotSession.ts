@@ -15,7 +15,11 @@ export const pad2 = (n: number) => String(n).padStart(2, '0')
 export function consoleSnapshotSession(slot?: number): ConsoleSession {
   const session = connectedSession()
   if (session.address.kind !== 'xair') {
-    throw new MixingInputError('Console snapshots are an X Air’s own')
+    throw new MixingInputError(
+      session.address.kind === 'wing'
+        ? 'A WING’s scenes are kept and named on the WING: Church Hub lists and loads them'
+        : 'Console snapshots are an X Air’s own',
+    )
   }
   if (
     slot !== undefined &&

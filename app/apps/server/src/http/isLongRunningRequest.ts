@@ -41,13 +41,17 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['GET', /^\/api\/song-sources\/export$/],
   ['GET', /^\/api\/song-sources\/[\w-]+\/archive$/],
   ['DELETE', /^\/api\/song-sources\/(shares|publications)\/\d+$/],
-  // The phone line check waits for the person at the mic, then listens (minutes).
-  ['POST', /^\/api\/mixing\/tools\/signal_phone_check$/],
-  // A measurement sweeps each speaker in turn (seconds to a minute each), and
-  // its analysis deconvolves every recording.
-  ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
-  // AI Mixing's recordings are listened to for any sound: a silent one to its end.
-  ['POST', /^\/api\/mixing\/tools\/recording_import_ai_mixing(_scan)?$/],
+  // A whole scene is read, written or compared: seconds each on a mixer with
+  // thousands of settings (a WING has about 4,300 groups of them), more when
+  // the computer is busy.
+  [
+    'POST',
+    /^\/api\/mixing\/(connect|disconnect|scenes|console-snapshots|console-initialise|consoles|mixers|changes)(\/|$)/,
+  ],
+  ['GET', /^\/api\/mixing\/scenes\//],
+  // A tool may wait for the person at the mic (minutes), sweep each speaker, or
+  // listen to a whole recording.
+  ['POST', /^\/api\/mixing\/tools\//],
   ['POST', /^\/api\/mixing\/mcp$/],
   // A MIDI file is rendered and its verses timed before it plays or shows.
   ['GET', /^\/api\/songs\/\d+\/music$/],

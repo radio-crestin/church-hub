@@ -10,12 +10,14 @@ import {
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { SettingsLinkButton } from './SettingsLinkButton'
 
-const SUBPAGES: SettingsSubpageDef[] =
+/** What a broadcast needs; the cameras' timing, which has no state, is only in Settings. */
+const SUBPAGES: SettingsSubpageDef[] = (
   findItemById('livestream')?.subpages ?? []
+).filter(({ useStatus }) => useStatus)
 
 /**
- * One button per Live Stream settings page (Settings › Live Stream › …), each
- * with the state of what it sets up. A phone keeps them folded under one row,
+ * One button per Live Stream settings page (Settings › Live Stream › …) that
+ * has a state, which it shows. A phone keeps them folded under one row,
  * so the scenes come first.
  */
 export function LivestreamSettingsLinks() {

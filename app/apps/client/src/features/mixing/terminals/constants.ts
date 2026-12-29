@@ -37,3 +37,15 @@ export const TERMINAL_VIEW_PERMISSIONS = [
 
 /** The agent last started here: a new session, and Guide me on a playbook, start it again. */
 export const LAST_AGENT_KEY = 'church-hub-terminal-agent'
+
+/** Conversation or Terminal, as last chosen here: how a new session opens. */
+export const LAST_MODE_KEY = 'church-hub-terminal-mode'
+
+/** The mutation that starts a terminal, from wherever it is asked for. */
+export const START_TERMINAL_KEY = [...TERMINALS_QUERY_KEY, 'start'] as const
+
+/** How the change log names each agent (server: service/mixing/agents/agentName.ts). */
+export const LOGGED_AS: Record<'claude-code' | 'codex', string> = {
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+}

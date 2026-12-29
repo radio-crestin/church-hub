@@ -5,6 +5,7 @@ import { blockOf } from './blockOf'
 import { channelsCarried } from './channelsCarried'
 import { sendInputLabel } from './sendInputLabel'
 import type { RoutingSnapshot } from './types'
+import { wingSendCarries } from './wing/wingSendCarries'
 import { x32InputSet } from './x32InputSet'
 import { xairSendOf } from './xairSendOf'
 
@@ -23,6 +24,10 @@ export function usbSendCarries(
       input: sendInputLabel(carries),
       channels: channelsCarried(carries),
     }
+  }
+  if (snapshot.kind === 'wing') {
+    const { input, channels } = wingSendCarries(snapshot, usb)
+    return { input, channels }
   }
   const block = blockOf(usb)
   const offset = usb - (blockChannels(block)[0] ?? usb)

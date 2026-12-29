@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 
 /**
- * Monitor audio over the Mixer page, kept in the page's address
+ * Listen over the Mixer page, kept in the page's address
  * (`/mixing?monitor=true`): Back closes it, and a link opens it.
  */
 export function useMonitorModal() {

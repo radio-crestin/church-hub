@@ -7,7 +7,10 @@ import type {
   ConversationItem,
   QuestionContext,
 } from './types'
+import { withMixerMark } from './withMixerMark'
+import type { ThinkingLevel } from '../../agents/thinking/thinkingLevels'
 import { mixingLogger } from '../../logger'
+import { mixerWritersKnown } from '../../mcp/mixerWriters'
 import type { ShownUi } from '../../question-ui/types'
 import {
   CONVERSATION_LINE_MAX_BYTES,
@@ -37,6 +40,8 @@ export interface ConversationSessionInit {
   plan: LaunchPlan
   /** The agent's own session (Claude Code's id, Codex's thread); null until Codex starts one. */
   agentSessionId: string | null
+  /** How long its agent thinks; null for a shell. */
+  thinking: ThinkingLevel | null
   /** What the conversation held before (its transcript, or the session this one replaces). */
   history: ConversationItem[]
   protocol: (host: ConversationHost) => AgentProtocol
@@ -66,6 +71,7 @@ export class ConversationSession {
   readonly plan: LaunchPlan
   readonly createdAt = Date.now()
   agentSessionId: string | null
+  thinking: ThinkingLevel | null
   private readonly onChange: () => void
   private readonly protocol: AgentProtocol
   private readonly items: ConversationItem[]
@@ -73,6 +79,8 @@ export class ConversationSession {
   private readonly viewers = new Map<number, Viewer>()
   private nextViewer = 1
   private proc: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | null = null
+  /** Lines for the agent from before it runs: a switched session is shown while its old program still ends. */
+  private readonly early: string[] = []
   private busy = false
   private exited = false
   private exitCode: number | null = null
@@ -88,11 +96,13 @@ export class ConversationSession {
     this.sessionDir = init.sessionDir
     this.plan = init.plan
     this.agentSessionId = init.agentSessionId
+    this.thinking = init.thinking
     this.cols = init.cols
     this.rows = init.rows
     this.onChange = init.onChange
     this.items = [...init.history]
     this.items.forEach((item, i) => this.index.set(item.id, i))
+    if (init.history.length > 0) void this.markHistory()
     this.protocol = init.protocol({
       upsert: (item) => this.upsert(item),
       append: (id, text) => this.append(id, text),
@@ -140,6 +150,7 @@ export class ConversationSession {
     })
     void this.proc.exited.then((code) => this.markExited(code))
     this.protocol.start()
+    for (const line of this.early.splice(0)) this.toAgent(line)
   }
 
   info(): TerminalInfo {
@@ -159,6 +170,8 @@ export class ConversationSession {
       busy: this.busy,
       waiting: this.waiting(),
       review: isReviewSession(this.id),
+      thinking: this.thinking,
+      resumes: this.agentSessionId !== null,
     }
   }
 
@@ -220,15 +233,15 @@ export class ConversationSession {
     return id
   }
 
-  /** A clip the agent hears itself, in its running turn; false when it can't (not Codex on an audio model, ended). */
-  hear(path: string, text: string): boolean {
-    if (this.exited) return false
-    return this.protocol.hear?.(path, text) ?? false
-  }
-
   /** The conversation so far, for a session replacing this one. */
   history(): ConversationItem[] {
     return [...this.items]
+  }
+
+  /** How long its agent thinks from now on: told at once, a turn in progress too. */
+  setThinking(level: ThinkingLevel): void {
+    this.thinking = level
+    if (!this.exited) this.protocol.setThinking(level)
   }
 
   isBusy(): boolean {
@@ -337,7 +350,8 @@ export class ConversationSession {
     return Boolean(this.viewers.get(viewerId)?.canInput) && !this.exited
   }
 
-  private upsert(item: ConversationItem): void {
+  private upsert(plain: ConversationItem): void {
+    const item = withMixerMark(plain)
     const i = this.index.get(item.id)
     if (i === undefined) {
       this.index.set(item.id, this.items.length)
@@ -348,6 +362,14 @@ export class ConversationSession {
     this.broadcast({ t: 'item', item })
     // The app's notice follows what waits on the person.
     if (item.kind === 'question' || item.kind === 'ask') this.onChange()
+  }
+
+  /** What it held from before Church Hub restarted: its tools' rows, marked once the agent has the tools loaded. */
+  private async markHistory(): Promise<void> {
+    await mixerWritersKnown
+    for (const item of [...this.items]) {
+      if (withMixerMark(item) !== item) this.upsert(item)
+    }
   }
 
   /** More words of a text item: kept whole here, only the words sent. */
@@ -370,9 +392,15 @@ export class ConversationSession {
   }
 
   private writeLine(message: unknown): void {
-    if (!this.proc || this.exited) return
-    this.proc.stdin.write(`${JSON.stringify(message)}\n`)
-    this.proc.stdin.flush()
+    if (this.exited) return
+    const line = `${JSON.stringify(message)}\n`
+    if (this.proc) this.toAgent(line)
+    else this.early.push(line)
+  }
+
+  private toAgent(line: string): void {
+    this.proc?.stdin.write(line)
+    this.proc?.stdin.flush()
   }
 
   private broadcast(message: ConversationControl): void {

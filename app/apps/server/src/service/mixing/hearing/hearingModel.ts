@@ -3,7 +3,7 @@ import { createOpenAI } from '@ai-sdk/openai'
 import type { LanguageModel } from 'ai'
 
 import { liveTranslationKeys } from './liveTranslationKeys'
-import type { HearingSettings } from './types'
+import type { KeyedHearingSettings } from './types'
 import { MixingConflictError } from '../console/mixingErrors'
 
 /**
@@ -11,7 +11,7 @@ import { MixingConflictError } from '../console/mixingErrors'
  * OPENAI_BASE_URL and the like never redirect a key. OpenAI and OpenRouter take audio through Chat Completions
  * (`input_audio`), Gemini as inline data.
  */
-export function hearingModel(settings: HearingSettings): LanguageModel {
+export function hearingModel(settings: KeyedHearingSettings): LanguageModel {
   const keys = liveTranslationKeys()
   switch (settings.provider) {
     case 'gemini':

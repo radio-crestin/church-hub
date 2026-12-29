@@ -42,6 +42,9 @@ export const SESSION_ENV = 'CHURCH_HUB_TERMINAL_ID'
 /** The Claude Code MCP config's file in a session folder (`--mcp-config`). */
 export const CLAUDE_MCP_FILE = 'church-hub.mcp.json'
 
+/** Claude Code's settings for a session that asks first, in its folder (`--settings`). */
+export const CLAUDE_ASK_FILE = 'church-hub.ask.json'
+
 /** Files dropped on a terminal go in this folder of its session's. */
 export const DROPPED_FILES_DIR = 'files'
 

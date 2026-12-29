@@ -2,7 +2,7 @@ export { openPageInBrowserWindow } from './pageBrowserWindow'
 export {
   closePageWindow,
   focusPageWindow,
-  isPageWindowOpen,
+  getPageWindow,
   openInBrowserTab,
   openPageInNativeWindow,
 } from './pageWindowManager'
@@ -16,3 +16,8 @@ export {
   hideAllCustomPageWebviews,
   hideCurrentWebview,
 } from './webviewManager'
+export {
+  openAskedWindows,
+  openLastingWindow,
+  reopenWindowsLeftOpen,
+} from './windowsLeftOpen'

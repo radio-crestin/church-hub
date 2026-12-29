@@ -5,6 +5,7 @@ import {
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * The Detail pane edits what X AIR Edit edits on a strip (CH-323), against an
@@ -49,14 +50,12 @@ test.describe('Mixing: the Detail pane on an X Air', () => {
     await setAppLanguage(page, 'en')
   })
 
-  test("a channel's setup comes first and writes to the console", async ({
+  test("a channel's setup comes last, after its sound, and writes to the console", async ({
     page,
   }) => {
     const detail = await openStrip(page, 'ch/01', 'channel:1')
-    const first = detail
-      .locator('section[data-testid^="mixing-device-"]')
-      .first()
-    await expect(first).toHaveAttribute('data-testid', 'mixing-device-setup')
+    const last = detail.locator('section[data-testid^="mixing-device-"]').last()
+    await expect(last).toHaveAttribute('data-testid', 'mixing-device-setup')
 
     const name = detail.getByTestId('mixing-detail-channel:1-name')
     await name.fill('Pastor')
@@ -90,6 +89,7 @@ test.describe('Mixing: the Detail pane on an X Air', () => {
       detail.getByTestId('mixing-detail-channel:1-grp-mute-1'),
     ).toHaveAttribute('aria-pressed', 'true')
     // Changes says the groups by number, as the chips do.
+    await setMixingPane(page, 'changes', true)
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('Mute groups')
     await expect(changes).toContainText('None → 1')

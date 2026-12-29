@@ -8,7 +8,7 @@ import { saveProposal } from '../../proposals/saveProposal'
 export const proposalSaveTool = defineTool({
   name: 'proposal_save',
   description:
-    'Propose mix changes for the person to apply: they are saved (proposal_list) and shown in the Mixing page with your reason, your evidence and the mixer they are for, ' +
+    'Propose mix changes for the person to apply: they are saved (proposal_list) and shown in the Mixer page with your reason, your evidence and the mixer they are for, ' +
     'where the person presses Apply or Dismiss, or Apply all. Nothing is written until they apply: then a console backup is taken first, the values go through ' +
     "that mixer's own write path as your change, approved by them, and can be undone in Changes. One proposal per idea (one problem, its fix), smallest change first. " +
     'In a proposals-only session (the person chose to approve each change) this is how you change the mix: every write tool is refused there. ' +

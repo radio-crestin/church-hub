@@ -52,7 +52,7 @@ export async function beginListen(
   }
   const was = currentListen()
   const saved = was?.saved ?? (await readSoloState(session))
-  const modeAddress = listenModeAddress(sw)
+  const modeAddress = listenModeAddress(sw, kind)
   if (mode && modeAddress) {
     requireSetupPermission(
       [{ target: { kind: 'console' }, param: modeAddress }],

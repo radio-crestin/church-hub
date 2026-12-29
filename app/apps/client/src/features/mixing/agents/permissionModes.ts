@@ -1,20 +1,14 @@
-/** How much Claude Code may do without asking, when Church Hub starts it. */
-export const CLAUDE_CODE_MODES = [
-  'bypass',
-  'accept-edits',
-  'ask',
-  'plan',
-] as const
-/** How much Codex may do without asking, when Church Hub starts it. */
-export const CODEX_MODES = ['full-access', 'ask'] as const
+/** Whether an agent Church Hub starts runs commands on its computer: after asking, without asking, or never. */
+export const COMMAND_MODES = ['ask', 'free', 'off'] as const
 
-export type ClaudeCodeMode = (typeof CLAUDE_CODE_MODES)[number]
-export type CodexMode = (typeof CODEX_MODES)[number]
+export type CommandMode = (typeof COMMAND_MODES)[number]
 
 /** GET /api/mixing/agents/permissions. */
 export interface AgentPermissionModes {
-  claudeCode: ClaudeCodeMode
-  codex: CodexMode
-  /** An administrator: the only one who may change them. */
+  claudeCode: CommandMode
+  codex: CommandMode
+  /** The person's own Codex settings say when it asks: asking first, its own terminal then runs no commands. */
+  codexSetsApproval: boolean
+  /** Whoever may run a terminal on that computer: the only ones who may change them. */
   canChange: boolean
 }

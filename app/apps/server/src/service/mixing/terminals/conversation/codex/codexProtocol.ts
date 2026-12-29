@@ -1,19 +1,37 @@
 import { codexItem } from './codexItem'
-import type { CodexMode } from '../../../agents/permissions/agentPermissionModes'
+import {
+  CODEX_POLICY,
+  type CommandMode,
+} from '../../../agents/permissions/agentPermissionModes'
+import type { ThinkingLevel } from '../../../agents/thinking/thinkingLevels'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
+import { toolDetail } from '../toolDetail'
 import type { ConversationAnswer, EndErrorKey, NoticeKey } from '../types'
-
-/** Codex's own approval policy and sandbox for each permission mode (as agentPermissionArgs' flags). */
-const POLICY: Record<CodexMode, { approvalPolicy: string; sandbox: string }> = {
-  'full-access': { approvalPolicy: 'never', sandbox: 'danger-full-access' },
-  ask: { approvalPolicy: 'on-request', sandbox: 'workspace-write' },
-}
 
 /** The approvals Codex asks for, by method, and what the conversation names them. */
 const APPROVALS: Record<string, string> = {
   'item/commandExecution/requestApproval': 'Shell',
   'item/fileChange/requestApproval': 'Edit',
   'item/permissions/requestApproval': 'Permissions',
+}
+
+/** Codex asks before an MCP tool as if the tool's server asked the person something. */
+const ELICITATION = 'mcpServer/elicitation/request'
+
+/** The MCP tool Codex asks about, as an agent names it, with what it is called with; null for any other question. */
+function toolAsked(line: RpcLine): { name: string; detail: string } | null {
+  if (line.method !== ELICITATION) return null
+  const { serverName, message, _meta } = (line.params ?? {}) as {
+    serverName?: string
+    message?: string
+    _meta?: { codex_approval_kind?: string; tool_params?: unknown } | null
+  }
+  if (_meta?.codex_approval_kind !== 'mcp_tool_call') return null
+  const tool = /tool "([^"]+)"/.exec(message ?? '')?.[1]
+  return {
+    name: tool ? `mcp__${serverName}__${tool}` : String(serverName),
+    detail: toolDetail(_meta.tool_params) || String(message ?? ''),
+  }
 }
 
 interface RpcLine {
@@ -26,11 +44,11 @@ interface RpcLine {
 
 export interface CodexProtocolOptions {
   cwd: string
-  mode: CodexMode
+  mode: CommandMode
   /** The thread to continue; null starts one. */
   threadId: string | null
-  /** It runs on an audio model and may hear clips (Settings › Mixing › Listening and analysis): audio_hear puts them in its turn. */
-  hearsAudio: boolean
+  /** How long it thinks: it goes with each turn. */
+  thinking: ThinkingLevel
 }
 
 /**
@@ -42,14 +60,16 @@ export interface CodexProtocolOptions {
 export function codexProtocol(options: CodexProtocolOptions) {
   return (host: ConversationHost): AgentProtocol => {
     let nextId = 1
-    let threadId = options.threadId
+    /** Null until Codex has the thread, new or resumed: what is said before waits for it. */
+    let threadId: string | null = null
+    let effort = options.thinking
     let turnId: string | null = null
     /** When the turn now running was sent, for its "Done in N seconds". */
     let turnStartedAt = 0
     const replies = new Map<number, (line: RpcLine) => void>()
     const approvals = new Map<
       string,
-      { rpcId: number | string; itemId: string }
+      { rpcId: number | string; itemId: string; isTool: boolean }
     >()
     const queued: unknown[][] = []
 
@@ -112,7 +132,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
         return
       }
       starting = true
-      request('turn/start', { threadId, input }, (line) => {
+      request('turn/start', { threadId, input, effort }, (line) => {
         starting = false
         const turn = line.result?.turn as { id?: string } | undefined
         turnId = turn?.id ?? null
@@ -152,9 +172,10 @@ export function codexProtocol(options: CodexProtocolOptions) {
     }
 
     const onServerRequest = (line: RpcLine & { id: number | string }) => {
-      const name = line.method && APPROVALS[line.method]
+      const tool = toolAsked(line)
+      const name = tool?.name ?? (line.method && APPROVALS[line.method])
       if (!name) {
-        // Nothing here can answer it (an elicitation, a form): say so at once.
+        // Nothing here can answer it (a server's own question, a form): say so at once.
         host.write({
           id: line.id,
           error: { code: -32601, message: 'Church Hub does not answer this' },
@@ -164,14 +185,19 @@ export function codexProtocol(options: CodexProtocolOptions) {
       const params = line.params ?? {}
       const requestId = String(line.id)
       const itemId = `ask-${requestId}`
-      approvals.set(requestId, { rpcId: line.id, itemId })
+      approvals.set(requestId, {
+        rpcId: line.id,
+        itemId,
+        isTool: tool !== null,
+      })
       host.upsert({
         id: itemId,
         kind: 'ask',
         requestId,
         name,
-        detail: String(params.command ?? params.reason ?? ''),
-        canAlways: true,
+        detail: tool?.detail ?? String(params.command ?? params.reason ?? ''),
+        // Always would cover the tool, whatever it is called with next.
+        canAlways: tool === null,
         status: 'pending',
       })
     }
@@ -232,9 +258,13 @@ export function codexProtocol(options: CodexProtocolOptions) {
           () => {
             host.write({ method: 'initialized' })
             // Resumed or new, the thread runs in today's permission mode.
-            const policy = { cwd: options.cwd, ...POLICY[options.mode] }
-            if (threadId) {
-              request('thread/resume', { threadId, ...policy }, onThread)
+            const policy = { cwd: options.cwd, ...CODEX_POLICY[options.mode] }
+            if (options.threadId) {
+              request(
+                'thread/resume',
+                { threadId: options.threadId, ...policy },
+                onThread,
+              )
             } else request('thread/start', policy, onThread)
           },
         )
@@ -281,13 +311,19 @@ export function codexProtocol(options: CodexProtocolOptions) {
         approvals.delete(answer.requestId)
         host.write({
           id: waiting.rpcId,
-          result: {
-            decision: answer.allow
-              ? answer.always
-                ? 'acceptForSession'
-                : 'accept'
-              : 'decline',
-          },
+          result: waiting.isTool
+            ? {
+                action: answer.allow ? 'accept' : 'decline',
+                content: answer.allow ? {} : null,
+                _meta: null,
+              }
+            : {
+                decision: answer.allow
+                  ? answer.always
+                    ? 'acceptForSession'
+                    : 'accept'
+                  : 'decline',
+              },
         })
         host.upsert({ ...item, status: answer.allow ? 'allowed' : 'denied' })
         return true
@@ -305,24 +341,8 @@ export function codexProtocol(options: CodexProtocolOptions) {
         queued.splice(0)
         endTurn(String(Date.now()), false, null, 'stopped')
       },
-      hear: (path, text) => {
-        if (!options.hearsAudio || !threadId || !turnId) return false
-        // Into the turn running now (the audio_hear call's): the model hears it right after the tool's result.
-        request(
-          'turn/steer',
-          {
-            threadId,
-            expectedTurnId: turnId,
-            input: [
-              { type: 'text', text },
-              { type: 'localAudio', path },
-            ],
-          },
-          (line) => {
-            if (line.error) notice(line.error.message, 'codexFailed')
-          },
-        )
-        return true
+      setThinking: (level) => {
+        effort = level
       },
       ended: cancelAll,
     }

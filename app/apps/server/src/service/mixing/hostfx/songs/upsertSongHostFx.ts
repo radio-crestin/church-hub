@@ -3,7 +3,7 @@ import { getDatabase } from '../../../../db'
 import { mixingSongHostFx } from '../../../../db/schema/mixing'
 import { emitMixingEvent } from '../../mixingEvents'
 
-/** Saves a song's Host FX (replacing what it had), and tells the Mixing pages. */
+/** Saves a song's Host FX (replacing what it had), and tells the Mixer page. */
 export function upsertSongHostFx(saved: SongHostFx): SongHostFx {
   const row = {
     slots: JSON.stringify(saved.slots),

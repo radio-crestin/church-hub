@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { fxTypeGroups, fxTypeName } from './fxTypes'
+import { fxTypeGroups, fxTypeName, NO_EFFECT } from './fxTypes'
 import type { ParamWrite } from '../../components/detail/paramWrite'
 import { paramTestId } from '../../components/detail/paramWrite'
 import type { MixParamInfo } from '../../types'
@@ -33,15 +33,23 @@ export function FxTypeSelect({ info, disabled, onWrite }: FxTypeSelectProps) {
         className="h-8 w-full min-w-0 rounded-lg bg-field px-2 text-base text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:text-fg-hint md:text-sm [@media(pointer:coarse)]:h-11"
       >
         {value === '' && <option value="">—</option>}
-        {fxTypeGroups(codes).map(({ group, codes: own }) => (
-          <optgroup key={group} label={t(`routingFx.effects.groups.${group}`)}>
-            {own.map((code) => (
-              <option key={code} value={code}>
-                {fxTypeName(code)}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+        {codes.includes(NO_EFFECT) && (
+          <option value={NO_EFFECT}>{t('routingFx.effects.noEffect')}</option>
+        )}
+        {fxTypeGroups(codes.filter((code) => code !== NO_EFFECT)).map(
+          ({ group, codes: own }) => (
+            <optgroup
+              key={group}
+              label={t(`routingFx.effects.groups.${group}`)}
+            >
+              {own.map((code) => (
+                <option key={code} value={code}>
+                  {fxTypeName(code)}
+                </option>
+              ))}
+            </optgroup>
+          ),
+        )}
       </select>
     </div>
   )

@@ -4,9 +4,9 @@ import type { KeptEntry, KeptPage, OpenPage } from '../types'
 /**
  * The kept pages, from the least to the most recently used, once `open` is
  * the one shown: the one kept when it is still on the same thing, else a new
- * one. One of each is kept, and past `limit` the page used longest ago is let
- * go; one holding text the user didn't save never is. One coming back counts
- * whether something else is `live` by now.
+ * one. One of each is kept, and only the last `limit` pages; one holding text
+ * the user didn't save always is, and takes no other's place. One coming back
+ * counts whether something else is `live` by now.
  */
 export function openPage(
   kept: KeptEntry[],
@@ -36,11 +36,10 @@ export function openPage(
       (entry.key !== open.key || holdsText(entry.page)),
   )
   const liveChanged = Number(found?.page.live !== live)
-  const letGo = others
-    .filter((entry) => !holdsText(entry.page))
-    .slice(0, Math.max(0, others.length + 1 - limit))
   return [
-    ...others.filter((entry) => !letGo.includes(entry)),
+    ...others.filter(
+      ({ page }, i) => others.length - i < limit || holdsText(page),
+    ),
     found
       ? { ...found, liveReturns: found.liveReturns + liveChanged }
       : { ...open, page: create(), liveReturns: 0 },

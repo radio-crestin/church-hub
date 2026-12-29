@@ -8,6 +8,7 @@ import { ParamSelect } from './ParamSelect'
 import { ParamSwitch } from './ParamSwitch'
 import { ParamText } from './ParamText'
 import type { ParamWrite } from './paramWrite'
+import { SourcePicker } from './SourcePicker'
 import { StereoLinkSwitch } from './StereoLinkSwitch'
 import { type Device, findParam } from '../../utils/deviceChain'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
@@ -24,6 +25,11 @@ const SHOWN = new Set([
   'color',
   'config/insrc',
   'config/rtnsrc',
+  'config/srcgrp',
+  'config/srcin',
+  'config/altgrp',
+  'config/altin',
+  'config/altsrc',
   'preamp/rtnsw',
   'preamp/rtntrim',
   'mix/lr',
@@ -36,7 +42,7 @@ const SHOWN = new Set([
 
 /**
  * The strip's setup, first in the chain: its name and colour on the console,
- * the socket it takes or the USB return it plays instead, its stereo link,
+ * the socket it takes or the USB return it plays instead (a WING: any source, and a spare one), its stereo link,
  * whether it goes to the main mix, its DCAs and mute groups, and its automix
  * group. Only what this strip has.
  */
@@ -46,6 +52,9 @@ export function SetupDevice({ device, disabled, onWrite }: SetupDeviceProps) {
   const name = at('name')
   const color = at('color')
   const source = at('config/insrc')
+  const main = { group: at('config/srcgrp'), number: at('config/srcin') }
+  const spare = { group: at('config/altgrp'), number: at('config/altin') }
+  const playsSpare = at('config/altsrc')
   const usb = at('preamp/rtnsw')
   const usbSource = at('config/rtnsrc')
   const usbTrim = at('preamp/rtntrim')
@@ -108,7 +117,25 @@ export function SetupDevice({ device, disabled, onWrite }: SetupDeviceProps) {
             )}
           </div>
         )}
-        {(usb || toMain || linkable) && (
+        {main.group && main.number && (
+          <SourcePicker
+            group={main.group}
+            number={main.number}
+            disabled={disabled}
+            onWrite={onWrite}
+            label={t('detail.setup.source')}
+          />
+        )}
+        {spare.group && spare.number && (
+          <SourcePicker
+            group={spare.group}
+            number={spare.number}
+            disabled={disabled}
+            onWrite={onWrite}
+            label={t('detail.setup.spareSource')}
+          />
+        )}
+        {(usb || toMain || playsSpare || linkable) && (
           <div className="flex flex-wrap items-end gap-2">
             {usb && (
               <div className="flex flex-col gap-1">
@@ -120,6 +147,19 @@ export function SetupDevice({ device, disabled, onWrite }: SetupDeviceProps) {
                   disabled={disabled}
                   onWrite={onWrite}
                   text={t('detail.setup.playsUsb')}
+                />
+              </div>
+            )}
+            {playsSpare && (
+              <div className="flex flex-col gap-1">
+                <span className="truncate text-xs text-fg-label">
+                  {t('detail.setup.plays')}
+                </span>
+                <ParamSwitch
+                  info={playsSpare}
+                  disabled={disabled}
+                  onWrite={onWrite}
+                  text={t('detail.setup.playsSpare')}
                 />
               </div>
             )}

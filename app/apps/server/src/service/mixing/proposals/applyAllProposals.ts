@@ -2,6 +2,7 @@ import { applyPending } from './applyPending'
 import { inProposalTurn } from './proposalTurn'
 import { refuseRecordingRouting } from './refuseRecordingRouting'
 import { requireApplicable } from './requireApplicable'
+import { requireSameModels } from './requireSameModels'
 import { snapshotBeforeApply } from './snapshotBeforeApply'
 import { listProposals } from './store/listProposals'
 import type { MixProposal } from './types'
@@ -23,6 +24,7 @@ const refusal = (
     requireApplicable(proposal)
     requireSetupPermission(proposal.changes, permissions)
     refuseRecordingRouting(proposal.changes)
+    requireSameModels(proposal.changes)
     return null
   } catch (error) {
     return error instanceof Error ? error.message : String(error)

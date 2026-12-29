@@ -1,5 +1,6 @@
 import { refuseDuringRingOut } from './refuseDuringRingOut'
 import { MixingConflictError } from '../../console/mixingErrors'
+import { requireMixerFeature } from '../../family/requireMixerFeature'
 import { refuseDuringService } from '../../measure/live/refuseDuringService'
 import { runningMeasurement } from '../../measure/sweep/measurementLocks'
 import { text } from '../../planText/planText'
@@ -12,6 +13,7 @@ import { routingHolders } from '../../routing/routingHolders'
  * holds the console, a measurement sweeps or another ring-out raises.
  */
 export async function refuseRingOutNow(): Promise<void> {
+  requireMixerFeature('roomMeasurement')
   await refuseDuringService('A ring-out', null)
   refuseDuringRingOut('Another ring-out')
   const { key, device } = currentConsole()

@@ -12,6 +12,7 @@ import type { ConversationItem, ConversationRequest } from '../types'
 interface ConversationItemViewProps {
   item: ConversationItem
   canInput: boolean
+  isConnected: boolean
   onAnswer: (request: ConversationRequest) => void
   onOpenChanges: () => void
 }
@@ -22,6 +23,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path
 export function ConversationItemView({
   item,
   canInput,
+  isConnected,
   onAnswer,
   onOpenChanges,
 }: ConversationItemViewProps) {
@@ -72,10 +74,22 @@ export function ConversationItemView({
     case 'tool':
       return <ToolRow item={item} onOpenChanges={onOpenChanges} />
     case 'ask':
-      return <AskCard item={item} canInput={canInput} onAnswer={onAnswer} />
+      return (
+        <AskCard
+          item={item}
+          canInput={canInput}
+          isConnected={isConnected}
+          onAnswer={onAnswer}
+        />
+      )
     case 'question':
       return (
-        <QuestionCard item={item} canInput={canInput} onAnswer={onAnswer} />
+        <QuestionCard
+          item={item}
+          canInput={canInput}
+          isConnected={isConnected}
+          onAnswer={onAnswer}
+        />
       )
     case 'ui':
       return <UiItem item={item} />

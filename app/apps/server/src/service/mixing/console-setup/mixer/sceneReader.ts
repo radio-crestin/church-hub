@@ -1,11 +1,13 @@
 import {
+  ABSENT_TOKEN,
   fxFromToken,
   fxParam,
   getSceneSchema,
   parseScene,
-  scnTokenToHuman,
 } from '@church-hub/mixer-osc'
 
+import { valueOfToken } from '../../console/valueOfToken'
+import { mixerFamily } from '../../family/mixerFamily'
 import type { ConsoleKind } from '../../types'
 
 /** One parameter of a scene in human units (dB, Hz, "ON"), or undefined when the scene doesn't have it. */
@@ -31,7 +33,7 @@ function xairFxValue(
 
 /** Reads a console's scene lines by OSC address. */
 export function sceneReader(lines: string[], kind: ConsoleKind): SceneRead {
-  const schema = getSceneSchema(kind === 'xair' ? 'xair' : 'x32')
+  const schema = getSceneSchema(mixerFamily(kind))
   const scene = parseScene(lines)
   return (address) => {
     const fx =
@@ -40,9 +42,9 @@ export function sceneReader(lines: string[], kind: ConsoleKind): SceneRead {
     const located = schema.locate(address)
     const meta = schema.meta(address)
     const token = located ? scene.get(located.node)?.[located.index] : undefined
-    return token === undefined || !meta
+    return token === undefined || token === ABSENT_TOKEN || !meta
       ? undefined
-      : scnTokenToHuman(token, meta)
+      : valueOfToken(address, token, meta)
   }
 }
 

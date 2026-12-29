@@ -5,7 +5,6 @@ import { HistoryStep } from './HistoryStep'
 import { LevelStep } from './LevelStep'
 import { MicStep } from './MicStep'
 import { SpeakersStep } from './SpeakersStep'
-import { PhoneLineCheckCard } from '../../../signal/components/PhoneLineCheckCard'
 import { useCaptureSetups } from '../../hooks/useCaptureSetups'
 import type { Room } from '../../types'
 
@@ -18,8 +17,7 @@ interface MeasurementTabProps {
 /**
  * Measuring a room: the measurement mic and its console input, its level
  * checked, the speakers swept and analysed, then the room's measurements,
- * each opened in Acoustics. The
- * phone line check sits below: it checks the stage mics, not the room.
+ * each opened in Results.
  */
 export function MeasurementTab({
   room,
@@ -49,7 +47,6 @@ export function MeasurementTab({
         onOpenResults={onOpenResults}
       />
       <HistoryStep room={room} onOpen={onOpenResults} />
-      <PhoneLineCheckCard />
     </div>
   )
 }

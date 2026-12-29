@@ -1,6 +1,6 @@
 import { mixScope } from '../console/mixScope'
 import { mixParamAddress } from '../console/mixValueAddress'
-import { sceneFamily } from '../scenes/sceneFamily'
+import { mixerFamily } from '../family/mixerFamily'
 import type { MixDiffEntry } from '../scenes/types'
 import type { ConsoleKind } from '../types'
 
@@ -13,7 +13,7 @@ export function withSetupTags(
   entries: MixDiffEntry[],
   kind: ConsoleKind,
 ): MixDiffEntry[] {
-  const family = sceneFamily(kind)
+  const family = mixerFamily(kind)
   return entries.map((entry) => {
     const address = mixParamAddress(kind, entry.target, entry.param)
     const scope = mixScope(address, family)

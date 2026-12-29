@@ -1,3 +1,4 @@
+import type { StripTarget } from '../../types'
 import { MIXER_LIMITS } from '../constants'
 import type { HostFxKind, MixerFamily } from '../types'
 
@@ -13,11 +14,14 @@ export interface SlotForm {
 
 /**
  * A send from bus 1 that comes back in stereo on the last pair no slot
- * uses yet (an X Air's aux return while it is free).
+ * uses yet (an X Air's aux return while it is free). Asked from a strip, it
+ * starts on that one: a channel goes through the effects, a bus or an effects
+ * send feeds them.
  */
 export function defaultSlotForm(
   family: MixerFamily,
   usedChannels: number[],
+  strip?: StripTarget,
 ): SlotForm {
   const limits = MIXER_LIMITS[family]
   const pairs = Array.from(
@@ -32,11 +36,16 @@ export function defaultSlotForm(
       ? 'aux'
       : String(free ?? limits.channels - 1)
   return {
-    kind: 'send',
+    kind: strip?.kind === 'channel' ? 'insert' : 'send',
     name: '',
-    source: 'bus:1',
+    source:
+      strip?.kind === 'bus'
+        ? `bus:${strip.number}`
+        : strip?.kind === 'fxsend'
+          ? `fx:${strip.number}`
+          : 'bus:1',
     returnTo,
     stereo: true,
-    channel: 1,
+    channel: strip?.kind === 'channel' ? strip.number : 1,
   }
 }
