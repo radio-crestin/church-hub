@@ -16,6 +16,7 @@ export function useNewTerminal() {
 
   const startNew = async (
     agent: TerminalAgent,
+    { onlyIfNone = false } = {},
   ): Promise<TerminalInfo | null> => {
     setProblem(null)
     try {
@@ -24,6 +25,7 @@ export function useNewTerminal() {
         mode: agent === 'shell' ? 'terminal' : lastMode(),
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,
+        onlyIfNone,
       })
       localStorage.setItem(LAST_AGENT_KEY, agent)
       return terminal

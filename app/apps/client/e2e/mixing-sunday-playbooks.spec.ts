@@ -249,11 +249,11 @@ test.describe('Mixing: the Sunday playbooks', () => {
     await expect(page).toHaveURL(/view=agents/)
     await expect(notice).toHaveCount(0)
 
-    // So does Answer over another chat, on the same page.
-    await page.evaluate(() =>
-      localStorage.setItem('church-hub-terminal-selected', 'another'),
-    )
-    await page.reload()
+    // So does Answer over another terminal, on the same page.
+    await page.getByTestId('mixing-terminal-new').click()
+    await page.getByTestId('mixing-terminal-new-shell').click()
+    await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+    await expect(conversation).toHaveCount(0)
     await notice.getByTestId('mixing-agent-waiting-answer').click()
     await expect(notice).toHaveCount(0)
 

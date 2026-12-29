@@ -64,7 +64,7 @@ const size = (value: unknown, fallback: number) => {
 /** The longest first message a new conversation takes. */
 const PROMPT_MAX = 2000
 
-/** POST /api/mixing/terminals: who runs, where, shown how, its first size and first message, whether it runs a Mix review and whether it only proposes (an agent's permission mode is Settings › Mixing › AI agents'). */
+/** POST /api/mixing/terminals: who runs, where, shown how, its first size and first message, whether it runs a Mix review, whether it only proposes and whether it starts only when none is open (an agent's permission mode is Settings › Mixing › AI agents'). */
 async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
@@ -101,6 +101,7 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
       ...(prompt && { prompt }),
       mixReview: body.mixReview === true,
       review: body.review === true,
+      onlyIfNone: body.onlyIfNone === true,
     },
     caller,
   )

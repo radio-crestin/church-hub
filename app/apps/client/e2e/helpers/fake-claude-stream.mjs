@@ -4,7 +4,8 @@
 // Mix review's prompt names a playbook and asks with ask_user):
 // - "ask": runs Bash after a permission prompt (can_use_tool), then says
 //   whether it was allowed and what "Allow always" gave it ("ask long": a
-//   command too long for one line);
+//   command too long for one line; "ask outside": one that reaches outside
+//   the session's folder, which Claude Code asks for again whatever its rules);
 // - "install <package>": Church Hub's python_install, after a prompt where the
 //   `--settings` it was started with say that tool asks;
 // - "question": asks AskUserQuestion and says the answer it got;
@@ -329,12 +330,14 @@ async function answer(text, content) {
     const command = /\blong\b/.test(text)
       ? `echo ${'church '.repeat(80)}&& echo the-end`
       : 'echo church-42'
+    const outside = /\boutside\b/.test(text)
     toolUse('tool-1', 'Bash', { command })
     const reply = await ask({
       subtype: 'can_use_tool',
       tool_name: 'Bash',
       input: { command },
       tool_use_id: 'tool-1',
+      ...(outside && { blocked_path: '/elsewhere/church.txt' }),
       // As Claude Code 2.1.358 suggests them.
       permission_suggestions: [
         {

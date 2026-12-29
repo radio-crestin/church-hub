@@ -15,6 +15,7 @@ import {
   removeFakeAgents,
   signOutFakeCodex,
 } from './helpers/fake-agents'
+import { mixingPane } from './helpers/mixing-panes'
 import { openAgent } from './helpers/open-agent'
 
 /**
@@ -170,6 +171,17 @@ test.describe('Mixing › Agents: a conversation', () => {
         ])}`,
       ),
     ).toBeVisible()
+    // Also one that reaches outside the session's folder, and there alone.
+    await write(page, 'ask outside')
+    await page.getByTestId('mixing-conversation-allow-always').click()
+    const asks = page.getByTestId('mixing-conversation-ask')
+    const asked = await asks.count()
+    const ran = page.getByText('Ran it.', { exact: true })
+    const times = await ran.count()
+    await write(page, 'ask outside')
+    await expect(ran).toHaveCount(times + 1)
+    await expect(asks).toHaveCount(asked)
+
     // A long command is shown to its end before it is allowed.
     await write(page, 'ask long')
     await expect(ask).toContainText('&& echo the-end')
@@ -606,6 +618,57 @@ test.describe('Mixing › Agents: a conversation', () => {
         () => document.documentElement.scrollWidth,
       )
       expect(width).toBeLessThanOrEqual(390)
+
+      // However long the chat, its end stays in view: a question is never missed.
+      for (const said of ['one', 'two', 'three', 'four']) {
+        await write(page, `${said}, and quite a few words after it`)
+      }
+      await write(page, 'ask first')
+      const allow = page.getByTestId('mixing-conversation-allow')
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect.poll(toScroll).toBe(0)
+      await page.goto('/songs')
+      await page.goto('/mixing?view=agents')
+      await expect(allow).toBeInViewport({ ratio: 1 })
+    })
+
+    test('a question behind the guides says so, and Answer or a start there opens the conversation', async ({
+      page,
+    }) => {
+      const guides = mixingPane(page, 'guides')
+      const openGuides = () => page.getByTestId('mixing-bar-pane-guides').tap()
+      const notice = page.getByTestId('mixing-agent-waiting')
+      const answer = page.getByTestId('mixing-agent-waiting-answer')
+      const allow = page.getByTestId('mixing-conversation-allow')
+      await startAgent(page, 'claude-code')
+      await write(page, 'ask first')
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect(notice).toHaveCount(0)
+
+      await openGuides()
+      await expect(guides).toBeVisible()
+      await answer.tap()
+      await expect(guides).toBeHidden()
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await expect(notice).toHaveCount(0)
+
+      // From another page too, with the guides left open here.
+      await openGuides()
+      await page.evaluate(() => history.pushState({}, '', '/songs'))
+      await expect(page.getByTestId('mixing-page')).toBeHidden()
+      await answer.tap()
+      await expect(allow).toBeInViewport({ ratio: 1 })
+      await allow.tap()
+      await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
+
+      // A review started from the guides shows its conversation, not the form again.
+      await openGuides()
+      await page.getByTestId('mixing-review-run').tap()
+      await expect(guides).toBeHidden()
+      await expect(page.getByTestId('mixing-conversation')).toBeVisible()
+      await expect(
+        page.getByTestId('mixing-terminal-sessions').getByRole('tab'),
+      ).toHaveCount(2)
     })
   })
 })

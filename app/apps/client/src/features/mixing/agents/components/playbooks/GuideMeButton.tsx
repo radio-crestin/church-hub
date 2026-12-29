@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { useMixingPanesHere } from '../../../hooks/useMixingPanes'
 import { DEFAULT_COLS, DEFAULT_ROWS } from '../../../terminals/constants'
 import { useStartableAgents } from '../../../terminals/hooks/useStartableAgents'
 import { useTerminalActions } from '../../../terminals/hooks/useTerminalActions'
@@ -26,12 +25,8 @@ export function GuideMeButton({ prompt, run }: GuideMeButtonProps) {
   const navigate = useNavigate()
   const { list, canRun, preferred: agent, checked } = useStartableAgents()
   const { start } = useTerminalActions()
-  const panes = useMixingPanesHere()
-  const showAgents = () => {
-    // On a phone the guides are a sheet over the conversation.
-    panes?.closeSheet()
-    return navigate({ to: '/mixing', search: { view: 'agents' } })
-  }
+  const showAgents = () =>
+    navigate({ to: '/mixing', search: { view: 'agents' } })
 
   const runningHere =
     run?.sessionId &&
