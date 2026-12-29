@@ -3,8 +3,23 @@ import type { Page } from '@playwright/test'
 import type { VideoScript } from './types'
 import { setRemoteAccess } from '../../e2e/helpers/set-remote-access'
 
-/** The demo computer reaches no relay: said to, or the page shows the church network's code instead. */
+/**
+ * The demo computer reaches no relay and lets no network in: said to do both,
+ * or the page shows the church network's code, or asks to let phones in first.
+ */
 async function showAsOnline(page: Page) {
+  await page.route('**/api/network/lan-access', (route) =>
+    route.fulfill({
+      json: { data: { on: true, blocked: false, platform: 'linux' } },
+    }),
+  )
+  // Its code never names the network of the computer that films it.
+  await page.route('**/api/remote-access', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    if (body.data.link) body.data.link.addresses = ['192.168.1.20']
+    await route.fulfill({ response, json: body })
+  })
   await page.route('**/api/backend/status', async (route) => {
     const response = await route.fetch()
     const body = await response.json()
@@ -97,6 +112,7 @@ export const videoScript: VideoScript = {
         ro: 'Iar de pe un telefon conectat cu un cod nou, poți deschide terminalele agenților din Mixer. Poți dezactiva accesul din Setări.',
       },
       film: async ({ page, hand, start }) => {
+        await showAsOnline(page)
         await page.goto('/settings/mixing/agents')
         const allowed = page.getByTestId('mixing-terminals-other-devices')
         await allowed.waitFor()
