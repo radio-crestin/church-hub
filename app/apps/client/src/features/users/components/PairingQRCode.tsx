@@ -120,7 +120,7 @@ export function PairingQRCode({ token, userId }: PairingQRCodeProps) {
             type="button"
             onClick={() => setWantsNetworkCode(!wantsNetworkCode)}
             data-testid="pairing-code-switch"
-            className="self-start text-sm font-medium text-focus hover:underline touch:min-h-11"
+            className="self-start rounded text-sm font-medium text-focus hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-focus touch:min-h-11"
           >
             {t(
               `sections.phones.code.${isNetworkCode ? 'useAnywhere' : 'useNetwork'}`,
