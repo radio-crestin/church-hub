@@ -29,6 +29,7 @@
   "state": {
     "disconnected": "Mixer disconnected",
     "connecting": "Connecting…",
+    "reading": "Reading the mixer…",
     "connected": "Connected",
     "reconnecting": "Mixer not answering"
   },
@@ -86,6 +87,7 @@
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
+    "readingAgain": "The mixer is back and is being read again. The faders stay frozen until every one is right.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here.",
     "noLevels": "No levels come from this mixer: its meters stay empty, and changes made on it may not show here. Check whether its remote lock is on."

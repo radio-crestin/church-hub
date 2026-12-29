@@ -46,7 +46,7 @@ import { MeterState } from '../../device/meter-state.js'
 import { RtaState } from '../../device/rta-state.js'
 import { assertWritable } from '../../device/write-guard.js'
 import { logger } from '../../logger.js'
-import { OscClient } from '../../osc/osc-client.js'
+import { type NodesRead, OscClient } from '../../osc/osc-client.js'
 import type { OscArg } from '../../osc/osc-types.js'
 import { prepareWingSchema } from '../../scene/scene-schema.js'
 import {
@@ -74,6 +74,12 @@ const MODELS: Record<string, string> = {
   'ngc-full': 'WING',
   'wing-compact': 'WING Compact',
   'wing-rack': 'WING Rack',
+}
+
+/** What a read got no answer to: questions, and nodes however often they were asked for. */
+interface Silent {
+  asks: number
+  nodes: number
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -162,7 +168,7 @@ export class WingDriver implements ConsoleDriver {
   /** `/?` answers "WING,<ip>,<name>,<model>,<serial>,<firmware>". */
   async getInfo(): Promise<Record<string, string>> {
     try {
-      const { args } = await this.osc().request('/?', ANSWER_MS)
+      const { args } = (await this.osc().ask('/?')).message
       const [, , name = '', model = '', , firmware = ''] = String(
         args[0] ?? '',
       ).split(',')
@@ -230,13 +236,25 @@ export class WingDriver implements ConsoleDriver {
 
   getSnapshotScn(section?: string): Promise<string[]> {
     const nodes = getWingNodePaths()
-    return this.readNodes(
+    return this.linesOf(
       section ? nodes.filter((node) => node.startsWith(section)) : nodes,
     )
   }
 
+  /** It says so itself when it doesn't have a node: one that stays silent was lost on the way. */
+  async readNodes(nodes: string[]): Promise<NodesRead> {
+    const silent: Silent = { asks: 0, nodes: 0 }
+    const lines = await this.linesOf(
+      nodes.map((node) => node.replace(/^\//, '')),
+      silent,
+    )
+    if (silent.nodes > 0)
+      throw new Error(`The WING did not answer for ${silent.nodes} nodes`)
+    return { lines, isWhole: silent.asks === 0 }
+  }
+
   getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
-    return this.readNodes(nodes.map((node) => node.replace(/^\//, '')))
+    return this.linesOf(nodes.map((node) => node.replace(/^\//, '')))
   }
 
   /** Every field of each line as its own message, the models first: loading one sets its parameters to its defaults. */
@@ -404,7 +422,11 @@ export class WingDriver implements ConsoleDriver {
   }
 
   /** Asks until a node answers; null when it never does. */
-  private async askNode(node: string, arg: OscArg): Promise<OscArg | null> {
+  private async askNode(
+    node: string,
+    arg: OscArg,
+    silent?: Silent,
+  ): Promise<OscArg | null> {
     for (let i = 0; i < NODE_TRIES; i++) {
       try {
         const { args } = await this.osc().request(
@@ -414,24 +436,29 @@ export class WingDriver implements ConsoleDriver {
         )
         return args[0] ?? null
       } catch (error) {
+        if (silent) silent.asks++
         logger.debug('A WING node did not answer', {
           node,
           error: String(error),
         })
       }
     }
+    if (silent) silent.nodes++
     return null
   }
 
   /** Scene lines for these nodes, from as few dumps as hold them; a node the WING didn't answer for has no line. */
-  private async readNodes(nodes: string[]): Promise<string[]> {
+  private async linesOf(
+    nodes: string[],
+    silent?: Silent,
+  ): Promise<string[]> {
     const wanted = nodes.map((node) => ({ node, fields: wingNodeFields(node) }))
     const paths = wanted.flatMap(({ fields }) => fields.map(({ path }) => path))
     const alone = new Set(paths.filter(isAskedAlone))
     const dumps = new Set(paths.filter((p) => !isAskedAlone(p)).map(dumpOf))
     const values = new Map<string, string | number>()
     await eachOf(dumps, async (dump) => {
-      const text = await this.askNode(dump, '*')
+      const text = await this.askNode(dump, '*', silent)
       if (typeof text !== 'string') return
       for (const [path, value] of parseWingDump(dump, text))
         values.set(path, value)

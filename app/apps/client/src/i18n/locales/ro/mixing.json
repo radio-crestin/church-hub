@@ -30,6 +30,7 @@
   "state": {
     "disconnected": "Mixer deconectat",
     "connecting": "Se conectează…",
+    "reading": "Se citește mixerul…",
     "connected": "Conectat",
     "reconnecting": "Mixerul nu răspunde"
   },
@@ -87,6 +88,7 @@
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
+    "readingAgain": "Mixerul răspunde din nou și i se citesc setările. Faderele rămân blocate până sunt toate la locul lor.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
     "noLevels": "Mixerul nu trimite nivelurile: indicatoarele rămân goale, iar ce se modifică pe el s-ar putea să nu apară aici. Verifică pe mixer dacă e blocat accesul de la distanță."

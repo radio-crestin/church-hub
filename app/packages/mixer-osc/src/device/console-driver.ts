@@ -4,6 +4,7 @@
 import type { DeviceDriver } from './device-driver.js'
 import type { MeterState } from './meter-state.js'
 import type { RtaState } from './rta-state.js'
+import type { NodesRead } from '../osc/osc-client.js'
 import type { FxParamDef } from '../drivers/xair/xair-fx.js'
 
 /**
@@ -15,8 +16,13 @@ export interface ConsoleDriver extends DeviceDriver {
   readonly rtaState: RtaState
   getSnapshotScnNodes(nodes: string[]): Promise<string[]>
   /**
+   * Reads every one of these nodes the mixer has, asking again for what got lost; one without a line isn't on it.
+   * Throws when the mixer stopped answering.
+   */
+  readNodes(nodes: string[]): Promise<NodesRead>
+  /**
    * Settles once the mixer's changes are heard, so what is read after it misses none; `again` when the mixer was gone
-   * and is back. Only a WING needs it: the others are asked again every 2 s for their changes, over the same socket.
+   * and is back, or an answer of its got lost.
    */
   listen?(again: boolean): Promise<void>
 
