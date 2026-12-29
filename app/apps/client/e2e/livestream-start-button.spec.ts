@@ -287,7 +287,13 @@ for (const [device, viewport] of [
         await expect(button).toHaveAttribute('data-state', state)
         await expect(video).toHaveAttribute('data-state', videoState)
         expect(await places()).toEqual(before)
-        expect(await icon()).toEqual(iconAt)
+        // Windows rounds the icon's place to another 1/64 of a pixel: less than
+        // half a pixel is no move anybody sees.
+        expect(await icon()).toEqual({
+          ...iconAt,
+          x: expect.closeTo(iconAt!.x, 0),
+          y: expect.closeTo(iconAt!.y, 0),
+        })
         // Every word on how the player does can be read.
         const cut = await page
           .getByTestId('player-status')
