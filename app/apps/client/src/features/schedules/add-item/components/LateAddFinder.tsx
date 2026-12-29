@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
@@ -14,7 +14,6 @@ interface LateAddFinderProps {
   late: LateAdd
   scheduleId: number
   windows: AddItemWindows
-  onSettled: (id: number, found: LateAdd['found'] | null) => void
 }
 
 /** Goes on looking for what was asked for, after its window was left. */
@@ -22,7 +21,6 @@ export function LateAddFinder({
   late,
   scheduleId,
   windows,
-  onSettled,
 }: LateAddFinderProps) {
   const { t } = useTranslation('schedules')
   const { showToast } = useToast()
@@ -37,21 +35,28 @@ export function LateAddFinder({
     result && 'adds' in result && canTakeUnseen(result) ? result.adds : null
   // An address that is taken needn't load: the page has its name once opened.
   const isFound = isSettled && (!!input || !isBeingTried(result))
+  const isOver = useRef(false)
 
-  const settle = useEffectEvent(() => {
-    if (!result || !input) {
-      showToast(t('messages.notAdded', { name: late.typed }), 'error')
-      onSettled(late.id, null)
-      return
-    }
-    onSettled(late.id, { input, name: result.title })
+  /** Never without a word: what isn't found, or no longer looked for, is said. */
+  const settle = useEffectEvent((found: typeof input) => {
+    if (isOver.current) return
+    isOver.current = true
+    if (!found) showToast(t('messages.notAdded', { name: late.typed }), 'error')
+    late.settle(found && { input: found, name: result?.title ?? late.typed })
   })
   useEffect(() => {
-    if (isFound) settle()
-  }, [isFound])
+    if (isFound) settle(input)
+  }, [isFound, input])
+
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
-    const givenUp = setTimeout(() => settle(), FOUND_WITHIN_MS)
-    return () => clearTimeout(givenUp)
+    clearTimeout(leaving.current)
+    const givenUp = setTimeout(() => settle(null), FOUND_WITHIN_MS)
+    return () => {
+      clearTimeout(givenUp)
+      // Its page is left for another; not when React only runs effects twice.
+      leaving.current = setTimeout(() => settle(null))
+    }
   }, [])
 
   return null

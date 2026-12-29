@@ -321,6 +321,46 @@ test.describe('The add window, by keyboard alone', () => {
     await expect.poll(() => items(request)).toEqual([songs[1].id, 'Ioan 3:16'])
   })
 
+  test('leaving the page loses nothing without a word', async ({
+    page,
+    request,
+  }) => {
+    let goOn = () => {}
+    const isLeft = new Promise<void>((resolve) => {
+      goOn = resolve
+    })
+    await page.route(`**/api/schedules/${id}/items`, async (route) => {
+      await isLeft
+      await route.continue()
+    })
+    await page.route(/\/api\/songs\/search/, async (route) => {
+      await isLeft
+      await route.continue()
+    })
+    const chosen = page.getByRole('option', { selected: true })
+    // Two found, the first still being saved, and one still looked for.
+    for (const verse of ['Ioan 3:16', 'Ioan 1:1']) {
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.keyboard.type(verse)
+      await expect(chosen).toContainText(verse)
+      await page.keyboard.press('Enter')
+    }
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(songs[0].title)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('add-schedule-item-modal')).toBeHidden()
+
+    await page.locator('a[href^="/bible"]').first().click()
+    await expect(page).toHaveURL(/\/bible/)
+    await expect(
+      page.getByText(new RegExp(`${songs[0].title}.*(nu s-a adăugat|was not)`)),
+    ).toBeVisible()
+    goOn()
+    await expect.poll(() => items(request)).toEqual(['Ioan 3:16', 'Ioan 1:1'])
+  })
+
   test('an arrow pressed before the results are up counts in the ones to come', async ({
     page,
     request,

@@ -34,15 +34,17 @@ export function QueueAddPlacement({
         {t('queue.addingTo', { title })}
       </p>
       {canAddAfterLive && (
-        <SourceTabs
-          testId="queue-add-position"
-          value={position}
-          onChange={onPositionChange}
-          options={[
-            { value: 'afterLive', label: t('queue.afterLive') },
-            { value: 'end', label: t('queue.atEnd') },
-          ]}
-        />
+        <div className="shrink-0 [&_button]:whitespace-nowrap">
+          <SourceTabs
+            testId="queue-add-position"
+            value={position}
+            onChange={onPositionChange}
+            options={[
+              { value: 'afterLive', label: t('queue.afterLive') },
+              { value: 'end', label: t('queue.atEnd') },
+            ]}
+          />
+        </div>
       )}
     </div>
   )

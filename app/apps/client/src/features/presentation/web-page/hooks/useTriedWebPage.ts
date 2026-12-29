@@ -39,7 +39,12 @@ export function useTriedWebPage(address: string): WebPageTrial {
   const { data: opened, error } = useQuery({
     // Each its own: whoever is done with the page closes it.
     queryKey: ['web-page-trial', trialId, tried],
-    queryFn: () => openWebPage({ address: tried }),
+    queryFn: async ({ signal }) => {
+      const page = await openWebPage({ address: tried })
+      // Nobody waits for it any more: nobody else would close it.
+      if (signal.aborted) close(page.id)
+      return page
+    },
     enabled: canOpen && tried !== '',
     retry: false,
     gcTime: 0,
@@ -48,8 +53,7 @@ export function useTriedWebPage(address: string): WebPageTrial {
   const openedId = opened?.id
   useEffect(() => {
     if (!openedId) return
-    return () =>
-      void actOnWebPage(openedId, { action: 'close' }).catch(() => {})
+    return () => close(openedId)
   }, [openedId])
 
   const isSettled = typed === tried
@@ -69,6 +73,9 @@ export function useTriedWebPage(address: string): WebPageTrial {
     error: isSettled && typed ? refusal : null,
   }
 }
+
+const close = (pageId: string) =>
+  void actOnWebPage(pageId, { action: 'close' }).catch(() => {})
 
 /** The address as the server would write it, for a phone without the PC. */
 function asWebAddress(typed: string): string | null {

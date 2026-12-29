@@ -42,7 +42,7 @@ export function AddScheduleItemModal({
   ...windows
 }: AddScheduleItemModalProps) {
   const { t } = useTranslation('common')
-  const { waiting, add, addLater, settle } = useLateAdds(onAdd)
+  const { lookingFor, add, addLater } = useLateAdds(onAdd)
 
   return (
     <>
@@ -68,17 +68,14 @@ export function AddScheduleItemModal({
           placement={placement}
         />
       )}
-      {waiting
-        .filter(({ found }) => !found)
-        .map((late) => (
-          <LateAddFinder
-            key={late.id}
-            late={late}
-            scheduleId={scheduleId}
-            windows={windows}
-            onSettled={settle}
-          />
-        ))}
+      {lookingFor.map((late) => (
+        <LateAddFinder
+          key={late.id}
+          late={late}
+          scheduleId={scheduleId}
+          windows={windows}
+        />
+      ))}
     </>
   )
 }

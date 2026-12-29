@@ -196,12 +196,14 @@ test('a page still loading holds up nothing that is added after it', async ({
   page,
   request,
 }) => {
+  // One no other spec has shown: a known address isn't looked at again.
+  const address = `camp.test/${Date.now()}`
   app.loadsAtOnce = false
   try {
     await page.goto(`/schedules/${programId}`)
     await expect(page.getByTestId('schedule-item')).toHaveCount(1)
     await page.keyboard.press('ControlOrMeta+k')
-    await page.keyboard.type('camp.test/2027')
+    await page.keyboard.type(address)
     // The look at it has begun, and goes on for ever.
     await expect.poll(openedPage).not.toBe('')
     await page.keyboard.press('Enter')
@@ -215,7 +217,7 @@ test('a page still loading holds up nothing that is added after it', async ({
     await expect(rows).toHaveCount(3)
     await expect(rows.nth(1)).toContainText('camp.test')
     await expect(rows.nth(2)).toContainText('Ioan 3:16')
-    expect(await addresses(request)).toEqual([CAMP.url])
+    expect(await addresses(request)).toEqual([`https://${address}`])
   } finally {
     app.loadsAtOnce = true
   }
