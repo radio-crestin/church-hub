@@ -13,6 +13,7 @@ const RETRY_MS = 2000
 const RETRY_MAX_MS = 30_000
 /** Nodes asked for at once: the WING answers each in one packet. */
 const ASKED_AT_ONCE = 8
+const NAMELESS = 'it does not say its parameters'
 
 export interface WingLiveOptions {
   ip: string
@@ -44,9 +45,13 @@ export class WingLive {
   private readonly paths = new Map<number, string>()
   private waiting: WingChange[] | null = null
   private named = false
+  /** A strip's own node before what is in it: its fader and mute are what moves most. */
+  private readonly nodes: string[]
   private readonly stopListening: () => void
 
   constructor(private readonly options: WingLiveOptions) {
+    const depth = (node: string) => node.split('/').length
+    this.nodes = options.nodes.toSorted((a, b) => depth(a) - depth(b))
     this.stopListening = options.client.onMessage((message, answered) => {
       const { address, args } = message
       const [value] = args
@@ -65,10 +70,14 @@ export class WingLive {
   /**
    * Settles once the WING's changes come, over its own connection or else the subscription: what is read after it
    * misses none. `again`: the WING was gone, so a connection from before may be dead without having said so, and a
-   * block may hold another model, whose parameters have other numbers.
+   * block may hold another model, whose parameters have other numbers. The subscription covers it until its own
+   * connection has shown that it isn't refused and has said those numbers.
    */
   listen(again: boolean): Promise<void> {
-    if (again) this.drop()
+    if (again) {
+      this.drop()
+      this.subscribe('it was gone')
+    }
     this.opening ??= this.connect()
     return this.opening
   }
@@ -104,21 +113,30 @@ export class WingLive {
   private async connect(): Promise<void> {
     const { ip, nativePort, meters } = this.options
     const own = this.tries
+    let connection: WingNativeConnection
     try {
-      const connection = await WingNativeConnection.open(ip, nativePort, {
+      connection = await WingNativeConnection.open(ip, nativePort, {
         onChange: (change) => this.take(change),
         onClosed: (reason) => this.lost(reason),
-      })
-      if (own !== this.tries) return connection.close()
-      this.connection = connection
-      meters.use(connection)
-      this.settle(connection).catch((error: unknown) => {
-        if (this.connection === connection) this.subscribe(String(error))
       })
     } catch (error) {
       if (own === this.tries)
         this.lost(error instanceof Error ? error.message : String(error))
+      return
     }
+    if (own !== this.tries) return connection.close()
+    this.connection = connection
+    meters.use(connection)
+    this.waiting ??= []
+    // Its changes come by number: nothing is understood before it says a first name, and some may never.
+    if (!this.named && !this.subscription) {
+      const names = await this.options.describe(this.nodes[0] ?? '')
+      if (this.connection !== connection) return
+      if (names.length === 0) this.subscribe(NAMELESS)
+    }
+    this.settle(connection).catch((error: unknown) => {
+      if (this.connection === connection) this.subscribe(String(error))
+    })
   }
 
   /** The subscription is let go once the changes on its own connection have their names. */
@@ -127,7 +145,7 @@ export class WingLive {
     if (this.connection !== connection) return
     this.failures = 0
     if (this.named) this.unsubscribe()
-    else this.subscribe('it does not say its parameters')
+    else this.subscribe(NAMELESS)
   }
 
   private lost(reason: string): void {
@@ -143,10 +161,7 @@ export class WingLive {
 
   private async learnNames(connection: WingNativeConnection): Promise<void> {
     const isOver = () => this.connection !== connection
-    this.waiting ??= []
-    // A strip's own node before what is in it: its fader and mute are what moves most.
-    const depth = (node: string) => node.split('/').length
-    const nodes = this.options.nodes.toSorted((a, b) => depth(a) - depth(b))
+    const nodes = [...this.nodes]
     let answered = 0
     const ask = async () => {
       for (
@@ -157,18 +172,14 @@ export class WingLive {
         const definitions = await this.options.describe(node)
         if (definitions.length > 0) answered++
         // Nothing after a good few nodes: this WING doesn't answer such requests at all.
-        else if (
-          answered === 0 &&
-          this.options.nodes.length - nodes.length > 40
-        )
-          return
+        else if (answered === 0 && this.nodes.length - nodes.length > 40) return
       }
     }
     await Promise.all(Array.from({ length: ASKED_AT_ONCE }, ask))
     if (isOver()) return
     this.named = answered > 0
     logger.info('WING parameters read', {
-      nodes: this.options.nodes.length,
+      nodes: this.nodes.length,
       answered,
     })
     // What is left is nothing Church Hub shows.

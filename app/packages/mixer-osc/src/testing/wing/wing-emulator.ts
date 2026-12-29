@@ -23,6 +23,8 @@ export interface WingEmulatorOptions {
   firmware?: string
   /** Refuses its own connection, as a WING with its remote lock on. */
   locked?: boolean
+  /** It never says what its parameters are (`,b dd` stays unanswered). */
+  nameless?: boolean
 }
 
 /**
@@ -218,7 +220,7 @@ export class WingEmulator {
     const leaf = this.tree.leaves.get(path)
     const [arg] = args
     if (Buffer.isBuffer(arg)) {
-      if (arg.at(-1) !== 0xdd) return
+      if (arg.at(-1) !== 0xdd || this.options.nameless) return
       const answer = this.describe(path, leaf)
       return reply(address, [answer.length > 1 ? answer : 'NODE NOT FOUND'])
     }

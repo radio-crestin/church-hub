@@ -37,8 +37,11 @@ const once = (node: string, run: () => Promise<void>) => {
   }
 }
 
-async function wingDesk(port?: number, locked = false): Promise<Desk> {
-  const wing = await startWingEmulator({ port, locked })
+async function wingDesk(
+  port?: number,
+  options: { locked?: boolean; nameless?: boolean } = {},
+): Promise<Desk> {
+  const wing = await startWingEmulator({ port, ...options })
   if (port) {
     // One that is back is heard from its first answer on, whatever was sent to it before.
     wing.leave()
@@ -106,7 +109,12 @@ const MIXERS = [
   {
     name: 'WING that refuses its own connection',
     kind: 'wing',
-    start: (port?: number) => wingDesk(port, true),
+    start: (port?: number) => wingDesk(port, { locked: true }),
+  },
+  {
+    name: 'WING that never says what its controls are',
+    kind: 'wing',
+    start: (port?: number) => wingDesk(port, { nameless: true }),
   },
 ] as const
 
@@ -153,6 +161,9 @@ for (const { name, kind, start } of MIXERS) {
       await desk.move(7, 0)
       let own = 0
       desk.onceRead(6, async () => {
+        await desk.followed()
+        // Where it was before the mixer went: no change to Church Hub, but the read says it is down.
+        await desk.move(6, -5)
         const res = await request.post('/api/mixing/apply', {
           data: {
             changes: [
@@ -165,15 +176,13 @@ for (const { name, kind, start } of MIXERS) {
           },
         })
         own = res.status()
-        await desk.followed()
-        // Where it was before the mixer went: no change to Church Hub, but the read says it is down.
-        await desk.move(6, -5)
       })
       await isNow(request, 'connected')
+      await desk.move(9, -5)
       // 5 is as the read found it, 6 as it was moved since, 7 as it was moved while nobody listened.
       await expect
-        .poll(() => levels(request, [5, 6, 7, 8]))
-        .toEqual([DOWN, -5, 0, DOWN])
+        .poll(() => levels(request, [5, 6, 7, 8, 9]))
+        .toEqual([DOWN, -5, 0, DOWN, -5])
       expect(own, "Church Hub's own change is refused until then").toBe(409)
     } finally {
       await request.post('/api/mixing/disconnect')
