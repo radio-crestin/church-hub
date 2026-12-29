@@ -212,7 +212,7 @@ export default defineConfig({
   // How long a test, and each thing it waits for, may take before it counts
   // as stuck. Never a measure of speed: beside other work on the machine the
   // app alone can need more than Playwright's own 5 s to open. What must be
-  // fast is timed by its own specs (TIMED_SPECS in scripts/test-full.ts,
+  // fast is timed by its own specs (TIMED_SPECS in scripts/full-run/timedSpecs.ts,
   // instant-pages).
   timeout: 60_000,
   expect: { timeout: 15_000 },

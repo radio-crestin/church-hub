@@ -6,23 +6,30 @@
  *   bun run test:affected [--base <ref>] [--list [--json]]   (from app/)
  *
  * Changed files: SF_CHANGED_FILES (Superfactory's test queue), else git
- * against --base (default: the merge-base with origin/main). Workers:
- * what the cores in SF_TEST_WORKERS carry, else E2E_WORKERS, else what the
- * machine's idle CPUs carry, never more than the specs. Ports: TEST_PORT, else the task's own block.
+ * against --base (default: the merge-base with origin/main). The specs run in
+ * parts, on lanes (full-run/runLanes.ts), one per worker: what the cores in
+ * SF_TEST_WORKERS carry, fewer only while the machine is short; else
+ * E2E_WORKERS, else what the machine's idle CPUs carry; never more than the
+ * specs. Ports: TEST_PORT, else the task's own block. Each part's log is in
+ * e2e-parts/.
  */
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
+import { listSpecTests } from './e2e-shard/listSpecTests'
+import { specSeconds } from './e2e-shard/specSeconds'
+import { prepareRun } from './full-run/prepareRun'
+import { runInParts } from './full-run/runInParts'
 import { changedFiles } from './test-run/changedFiles'
 import { ensureBuild } from './test-run/ensureBuild'
-import { freeWorkerCount } from './test-run/freeWorkerCount'
+import { linesPerFile } from './test-run/linesPerFile'
 import { listSpecFiles } from './test-run/listSpecFiles'
 import { CLIENT_DIR, E2E_PREFIX } from './test-run/repoPaths'
-import { runPlaywright } from './test-run/runPlaywright'
 import { runUnitSuites } from './test-run/runUnitSuites'
 import { selectAffected } from './test-run/selectAffected'
 import { smokeTestList } from './test-run/smokeTestList'
-import { e2eWorkers } from '../e2e/helpers/e2e-workers'
+import { e2eWorkers, leastWorkers } from '../e2e/helpers/e2e-workers'
+import { WORKTREE_E2E_WORKERS } from '../e2e/helpers/task-port-block'
 import { testPort } from '../e2e/helpers/test-port'
 
 const { values } = parseArgs({
@@ -65,27 +72,34 @@ if (selection.skipped.length > 0)
   say(`  no tests needed: ${selection.skipped.join(', ')}`)
 if (values.list) process.exit(0)
 
-const testList = [
+const linesOf = linesPerFile([
   ...specs.map((spec) => spec.slice(E2E_PREFIX.length)),
   ...smoke,
-]
+])
+if (linesOf.size > 0) prepareRun()
 let passed = await runUnitSuites(selection.unit)
-if (testList.length > 0) {
+if (linesOf.size > 0) {
+  ensureBuild('client')
   // Beside the reports: Playwright empties test-results/ before it reads it.
   const listFile = `${CLIENT_DIR}e2e-affected-tests.txt`
-  writeFileSync(listFile, `${testList.join('\n')}\n`)
-  const port = testPort()
-  const files = specs.length + smokeFiles.length
-  const workers = await freeWorkerCount(port, Math.min(e2eWorkers(), files))
-  ensureBuild('client')
-  say(`[test] ${files} spec file(s) on ${workers} worker(s), from port ${port}`)
-  const code = runPlaywright({
-    args: ['--test-list', listFile],
-    workers,
+  writeFileSync(listFile, `${[...linesOf.values()].flat().join('\n')}\n`)
+  const listed = listSpecTests(CLIENT_DIR, ['--test-list', listFile])
+  const firstPort = testPort()
+  const share = Math.min(e2eWorkers(), listed.size)
+  say(
+    `[test] ${listed.size} spec file(s) on ${share} worker(s), from port ${firstPort}`,
+  )
+  const specsPassed = await runInParts({
+    listed,
+    seconds: specSeconds(listed, (file) => linesOf.get(file)?.[0] === file),
+    linesOf: (file) => linesOf.get(file) ?? [file],
+    limits: { least: leastWorkers(share), share, most: share },
+    firstPort,
+    ownLanes: WORKTREE_E2E_WORKERS,
     retries: 1,
-    testPort: port,
+    args: [],
   })
-  passed &&= code === 0
+  passed &&= specsPassed
 } else if (selection.unit.size === 0) {
   say('[test] nothing to run')
 }

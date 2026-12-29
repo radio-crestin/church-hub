@@ -1,26 +1,28 @@
 import { rmSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
 
-import { nextLaneCount } from './nextLaneCount'
+import { isShort, type LaneLimits, nextLaneCount } from './nextLaneCount'
 import { runPart, stopParts } from './runPart'
 import { takePart } from './takePart'
+import { TIMED_SPECS } from './timedSpecs'
 import { watchMachine } from './watchMachine'
 import { PORTS_PER_SERVER } from '../../e2e/helpers/server-ports'
 import { portsAreFree } from '../test-run/portsAreFree'
 import { E2E_DIR } from '../test-run/repoPaths'
 
 const LOOK_EVERY_MS = 10_000
-/** About what a lane keeps busy: its test server, its browser, the spec's stand-ins. */
-const CPUS_PER_LANE = 3
+/** How long the machine is measured before the first lanes open. */
+const FIRST_LOOK_MS = 1_000
 
 export interface LanesRun {
   /** Seconds each spec file takes. */
   seconds: ReadonlyMap<string, number>
-  /** Specs that time the app: they run last, a round after another; the parts of a round share a machine with room. */
-  timed: readonly (readonly RegExp[])[]
-  /** How many lanes the run may always use. */
-  floor: number
+  /** A spec file's lines of a `--test-list`: itself, or only some of its tests. */
+  linesOf: (file: string) => string[]
+  limits: LaneLimits
   firstPort: number
+  /** The first lanes whose ports are the run's own: what still holds them is a leftover, which the test server ends. */
+  ownLanes: number
+  retries: number
   args: string[]
   /** Ends the run early: what is under way stops, nothing more starts. */
   stop: AbortSignal
@@ -28,15 +30,19 @@ export interface LanesRun {
 
 /**
  * Runs every spec file in parts, on lanes: a lane runs one part after
- * another on a test server of its own. It starts with `floor` lanes, opens
- * more while the machine is calm, and closes them (once their part ends) when
- * others need it. Resolves to whether every part passed.
+ * another on a test server of its own. It starts with its share of them, opens
+ * more while the machine is calm, and closes them (once their part ends) while
+ * it is short of processor time or memory. The specs that time the app
+ * (timedSpecs.ts) come last, a round after another; the parts of a round
+ * share a machine with room. Resolves to whether every part passed.
  */
 export async function runLanes({
   seconds,
-  timed,
-  floor,
+  linesOf,
+  limits,
   firstPort,
+  ownLanes,
+  retries,
   args,
   stop,
 }: LanesRun): Promise<boolean> {
@@ -44,17 +50,14 @@ export async function runLanes({
     (a, b) =>
       (seconds.get(b) ?? 0) - (seconds.get(a) ?? 0) || a.localeCompare(b),
   )
-  const rounds = timed.map((parts) =>
+  const rounds = TIMED_SPECS.map((parts) =>
     parts
       .map((part) => slowestFirst.filter((file) => part.test(file)))
       .filter((files) => files.length > 0),
   )
   const last = rounds.flat(2)
   const queue = slowestFirst.filter((file) => !last.includes(file))
-  const most = Math.max(
-    floor,
-    Math.floor(availableParallelism() / CPUS_PER_LANE),
-  )
+  const { least, share, most } = limits
   const free = Array.from({ length: most }, (_, lane) => lane)
   const used = new Set<number>()
   const open = new Map<number, Promise<void>>()
@@ -69,8 +72,9 @@ export async function runLanes({
     const started = Date.now()
     const code = await runPart({
       number,
-      files,
+      tests: files.flatMap(linesOf),
       port: firstPort + lane * PORTS_PER_SERVER,
+      retries,
       args,
       onTest: (line) =>
         process.stdout.write(`  ${line.replace(' ', `  ${++tests} `)}\n`),
@@ -92,7 +96,7 @@ export async function runLanes({
     while (free.length > 0) {
       const lane = free.shift() as number
       const port = firstPort + lane * PORTS_PER_SERVER
-      if (!(await portsAreFree(port))) {
+      if (lane >= ownLanes && !(await portsAreFree(port))) {
         say(`lane ${lane + 1} stays closed: its ports, from ${port}, are taken`)
         continue
       }
@@ -107,7 +111,15 @@ export async function runLanes({
     }
   }
 
-  let lanes = floor
+  const roomNow = watchMachine()
+  let lanes = share
+  if (least < share) {
+    await new Promise((resolve) => setTimeout(resolve, FIRST_LOOK_MS))
+    if (isShort(roomNow())) {
+      lanes = least
+      say(`${lanes} lane(s) instead of ${share} for now: the machine is short`)
+    }
+  }
   const openLanes = async () => {
     while (open.size < lanes && queue.length > 0) {
       const lane = await takeLane()
@@ -138,7 +150,6 @@ export async function runLanes({
 
   await openLanes()
   if (open.size === 0 && queue.length > 0) throw noPorts()
-  const roomNow = watchMachine()
   while (open.size > 0) {
     await Promise.race([
       Promise.all(open.values()),
@@ -146,10 +157,10 @@ export async function runLanes({
     ])
     if (queue.length === 0) continue
     const room = roomNow()
-    const next = nextLaneCount(lanes, room, { floor, most })
+    const next = nextLaneCount(lanes, room, limits)
     if (next !== lanes)
       say(
-        `${next} lanes instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle, ${Math.round(room.freeGb)} GB free`,
+        `${next} lane(s) instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle (${room.ownIdleCpus.toFixed(1)} of its own ${room.ownCpus}), ${Math.round(room.freeGb)} GB free`,
       )
     lanes = next
     await openLanes()

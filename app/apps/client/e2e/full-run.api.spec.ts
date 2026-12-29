@@ -1,13 +1,20 @@
+import { availableParallelism, cpus } from 'node:os'
 import { expect, test } from '@playwright/test'
 
 import { cameToItsEnd, testsPerFile } from '../scripts/e2e-shard/testsPerFile'
 import { missingTests } from '../scripts/full-run/missingTests'
-import { nextLaneCount } from '../scripts/full-run/nextLaneCount'
+import {
+  type LaneLimits,
+  type MachineRoom,
+  nextLaneCount,
+} from '../scripts/full-run/nextLaneCount'
 import { takePart } from '../scripts/full-run/takePart'
+import { watchMachine } from '../scripts/full-run/watchMachine'
+import { linesPerFile } from '../scripts/test-run/linesPerFile'
 
 /**
- * The full suite before a release (`bun run test:full`) runs in parts, on
- * more lanes while the machine is calm and fewer while others need it. No
+ * A task's tests (`bun run test:affected`) and the full suite before a
+ * release (`bun run test:full`) run in parts, on more lanes while the machine is calm and fewer while others need it. No
  * spec is lost or run twice on the way, and one that didn't report is named.
  */
 
@@ -20,7 +27,7 @@ function numbersFrom(seed: number): () => number {
   }
 }
 
-test.describe('the full run', () => {
+test.describe('a run in parts', () => {
   test('every spec is in exactly one part, however long each takes and however many lanes are open', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const next = numbersFrom(seed)
@@ -58,25 +65,73 @@ test.describe('the full run', () => {
     expect(Math.max(...lanes) - Math.min(...lanes)).toBeLessThanOrEqual(60)
   })
 
-  test('lanes open while the machine is calm, close while others need it, and stay within the run’s share and the most it may have', () => {
-    const cpus = 24
-    const limits = { floor: 2, most: 8 }
-    const settle = (from: number, idleCpus: number, freeGb: number) => {
-      let lanes = from
-      for (let look = 0; look < 20; look++) {
-        const next = nextLaneCount(lanes, { cpus, idleCpus, freeGb }, limits)
-        expect(Math.abs(next - lanes)).toBeLessThanOrEqual(1)
-        expect(next).toBeGreaterThanOrEqual(limits.floor)
-        expect(next).toBeLessThanOrEqual(limits.most)
-        lanes = next
-      }
-      return lanes
+  const ROOM = { cpus: 24, ownCpus: 24, freeGb: 64 }
+  /** Where the lanes come to rest while the machine stays as it is. */
+  const settle = (from: number, room: MachineRoom, limits: LaneLimits) => {
+    let lanes = from
+    for (let look = 0; look < 20; look++) {
+      const next = nextLaneCount(lanes, room, limits)
+      expect(Math.abs(next - lanes)).toBeLessThanOrEqual(1)
+      expect(next).toBeGreaterThanOrEqual(limits.least)
+      expect(next).toBeLessThanOrEqual(limits.most)
+      lanes = next
     }
-    expect(settle(2, 20, 64)).toBe(8)
-    expect(settle(8, 0.5, 64)).toBe(2)
-    expect(settle(8, 20, 2)).toBe(2)
+    return lanes
+  }
+
+  test('lanes open while the machine is calm, close while others need it, and stay within the fewest and the most it may have', () => {
+    const limits = { least: 2, share: 2, most: 8 }
+    const idle = (cpus: number) => ({ idleCpus: cpus, ownIdleCpus: cpus })
+    expect(settle(2, { ...ROOM, ...idle(20) }, limits)).toBe(8)
+    expect(settle(8, { ...ROOM, ...idle(0.5) }, limits)).toBe(2)
+    expect(settle(8, { ...ROOM, ...idle(20), freeGb: 2 }, limits)).toBe(2)
     // Enough for what runs, not for one more: nothing changes.
-    expect(settle(5, 3, 64)).toBe(5)
+    expect(settle(5, { ...ROOM, ...idle(3) }, limits)).toBe(5)
+  })
+
+  test('a run keeps the share the queue gave it beside a busy machine, gives it up only while the machine is short, and takes it back after', () => {
+    const limits = { least: 1, share: 2, most: 2 }
+    const room = { ...ROOM, ownCpus: 6 }
+    // Its own CPUs are full of its own work; others have some to spare.
+    expect(settle(2, { ...room, idleCpus: 9, ownIdleCpus: 0.1 }, limits)).toBe(
+      2,
+    )
+    // The rest of the machine is full; its own CPUs are not.
+    expect(settle(2, { ...room, idleCpus: 1, ownIdleCpus: 1 }, limits)).toBe(2)
+    const full = { ...room, idleCpus: 0.5, ownIdleCpus: 0.1 }
+    expect(settle(2, full, limits)).toBe(1)
+    expect(
+      settle(2, { ...room, idleCpus: 9, ownIdleCpus: 4, freeGb: 2 }, limits),
+    ).toBe(1)
+    // One more fits its own CPUs again, however busy the others still are.
+    expect(settle(1, { ...room, idleCpus: 4, ownIdleCpus: 4 }, limits)).toBe(2)
+  })
+
+  test('the machine is measured: its CPUs, the run’s own among them, and its memory', async () => {
+    const look = watchMachine()
+    await expect.poll(() => look().idleCpus).toBeGreaterThan(0)
+    const room = look()
+    expect(room.cpus).toBe(cpus().length)
+    expect(room.ownCpus).toBe(availableParallelism())
+    expect(room.ownIdleCpus).toBeLessThanOrEqual(room.ownCpus)
+    expect(room.idleCpus).toBeLessThanOrEqual(room.cpus)
+    expect(room.freeGb).toBeGreaterThan(0)
+  })
+
+  test('some tests of a file and the whole file never add up to a test run twice', () => {
+    const lines = linesPerFile([
+      'a.spec.ts',
+      'b.spec.ts › one',
+      'a.spec.ts › group › two',
+      'b.spec.ts › group › two',
+      'c.spec.ts › one',
+      'c.spec.ts',
+    ])
+    expect([...lines]).toEqual([
+      ['a.spec.ts', ['a.spec.ts']],
+      ['b.spec.ts', ['b.spec.ts › one', 'b.spec.ts › group › two']],
+      ['c.spec.ts', ['c.spec.ts']],
+    ])
   })
 
   test('a spec whose tests didn’t all report is named', () => {
