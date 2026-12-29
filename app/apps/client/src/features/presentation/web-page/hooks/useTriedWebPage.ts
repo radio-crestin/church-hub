@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { useWebPages } from './useWebPages'
@@ -31,12 +31,14 @@ export interface WebPageTrial {
  */
 export function useTriedWebPage(address: string): WebPageTrial {
   const typed = address.trim()
+  const trialId = useId()
   const { debouncedValue: tried } = useDebouncedValue(typed, TYPED_FOR_MS)
   const { data } = useWebPages()
   // Who prepares presentations without presenting may add a page, not open it.
   const canOpen = useCanPresent()
   const { data: opened, error } = useQuery({
-    queryKey: ['web-page-trial', tried],
+    // Each its own: whoever is done with the page closes it.
+    queryKey: ['web-page-trial', trialId, tried],
     queryFn: () => openWebPage({ address: tried }),
     enabled: canOpen && tried !== '',
     retry: false,

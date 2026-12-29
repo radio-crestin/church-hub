@@ -267,6 +267,10 @@ test.describe('The add window, by keyboard alone', () => {
     })
     const chosen = page.getByRole('option', { selected: true })
     await page.keyboard.press('ControlOrMeta+k')
+    // The same keys start over in a window that is open.
+    await page.keyboard.type('zzqqxxw')
+    await expect(page.getByTestId('add-item-nothing')).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+k')
     await page.keyboard.type(songs[0].title)
     await expect(chosen).toContainText(songs[0].title)
     await page.keyboard.press('Enter')

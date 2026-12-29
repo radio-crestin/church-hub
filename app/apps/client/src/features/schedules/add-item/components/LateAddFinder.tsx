@@ -7,6 +7,9 @@ import type { LateAdd } from '../hooks/useLateAdds'
 import type { AddItemWindows } from '../types'
 import { canTakeUnseen, isBeingTried, resultAt } from '../utils/resultState'
 
+/** Past this it is said not to be added: what comes after it waits for it. */
+const FOUND_WITHIN_MS = 30_000
+
 interface LateAddFinderProps {
   late: LateAdd
   scheduleId: number
@@ -30,11 +33,12 @@ export function LateAddFinder({
     () => {},
   )
   const result = resultAt(groups, late.steps)
-  const isFound = isSettled && !isBeingTried(result)
+  const input =
+    result && 'adds' in result && canTakeUnseen(result) ? result.adds : null
+  // An address that is taken needn't load: the page has its name once opened.
+  const isFound = isSettled && (!!input || !isBeingTried(result))
 
   const settle = useEffectEvent(() => {
-    const input =
-      result && 'adds' in result && canTakeUnseen(result) ? result.adds : null
     if (!result || !input) {
       showToast(t('messages.notAdded', { name: late.typed }), 'error')
       onSettled(late.id, null)
@@ -45,6 +49,10 @@ export function LateAddFinder({
   useEffect(() => {
     if (isFound) settle()
   }, [isFound])
+  useEffect(() => {
+    const givenUp = setTimeout(() => settle(), FOUND_WITHIN_MS)
+    return () => clearTimeout(givenUp)
+  }, [])
 
   return null
 }

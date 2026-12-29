@@ -16,15 +16,22 @@ export function usePassageMatch(typed: string): {
   isSettled: boolean
 } {
   const { translation, isLoading } = useDefaultBibleTranslation()
-  const { data: books } = useBooks(translation?.id)
+  const { data: books, isLoading: areBooksLoading } = useBooks(translation?.id)
   const canBeOne = /\d/.test(typed)
   const input = canBeOne ? typed : ''
   const book = readTypedPassage({ input, books: books ?? [] }).matchedBook
-  const { data: chapters } = useChapters(book?.id)
+  const { data: chapters, isLoading: areChaptersLoading } = useChapters(
+    book?.id,
+  )
 
   if (!canBeOne) return { passage: null, isSettled: true }
   if (!translation) return { passage: null, isSettled: !isLoading }
-  if (!books || (book && !chapters)) return { passage: null, isSettled: false }
+  if (!books || (book && !chapters)) {
+    return {
+      passage: null,
+      isSettled: !areBooksLoading && !areChaptersLoading,
+    }
+  }
 
   const parsed = readTypedPassage({ input, books, chapters })
   if (!book || parsed.status !== 'valid')

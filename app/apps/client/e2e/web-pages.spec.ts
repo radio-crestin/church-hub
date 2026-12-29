@@ -192,6 +192,35 @@ test('an address typed in Add goes in with Enter, by its own name', async ({
   await app.waitFor(openedPage(), { type: 'close' })
 })
 
+test('a page still loading holds up nothing that is added after it', async ({
+  page,
+  request,
+}) => {
+  app.loadsAtOnce = false
+  try {
+    await page.goto(`/schedules/${programId}`)
+    await expect(page.getByTestId('schedule-item')).toHaveCount(1)
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('camp.test/2027')
+    // The look at it has begun, and goes on for ever.
+    await expect.poll(openedPage).not.toBe('')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('Ioan 3:16')
+    await expect(page.getByRole('option', { selected: true })).toContainText(
+      'Ioan 3:16',
+    )
+    await page.keyboard.press('Enter')
+    const rows = page.getByTestId('schedule-item')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.nth(1)).toContainText('camp.test')
+    await expect(rows.nth(2)).toContainText('Ioan 3:16')
+    expect(await addresses(request)).toEqual([CAMP.url])
+  } finally {
+    app.loadsAtOnce = true
+  }
+})
+
 test('who prepares presentations but does not present adds a page too, and opens none', async ({
   browser,
   request,

@@ -10,6 +10,8 @@ export interface LateAdd {
   typed: string
   /** How many arrows down from the first result. */
   steps: number
+  /** Adds it where its window said, whatever has started since. */
+  addTo: AddFound
   found?: { input: AddToScheduleInput; name: string }
 }
 
@@ -26,9 +28,9 @@ export function useLateAdds(onAdd: AddFound) {
   const first = waiting[0]
   useEffect(() => {
     if (!first?.found) return
-    onAdd(first.found.input, first.found.name)
+    first.addTo(first.found.input, first.found.name)
     setWaiting((all) => all.filter(({ id }) => id !== first.id))
-  }, [first, onAdd])
+  }, [first])
 
   const enqueue = useCallback((entry: Omit<LateAdd, 'id'>) => {
     lastId += 1
@@ -41,12 +43,17 @@ export function useLateAdds(onAdd: AddFound) {
     /** Adds what is found, behind what still waits. */
     add: useCallback<AddFound>(
       (input, name) =>
-        enqueue({ typed: name, steps: 0, found: { input, name } }),
-      [enqueue],
+        enqueue({
+          typed: name,
+          steps: 0,
+          addTo: onAdd,
+          found: { input, name },
+        }),
+      [enqueue, onAdd],
     ),
     addLater: useCallback(
-      (typed: string, steps: number) => enqueue({ typed, steps }),
-      [enqueue],
+      (typed: string, steps: number) => enqueue({ typed, steps, addTo: onAdd }),
+      [enqueue, onAdd],
     ),
     /** It is found; or there is nothing to add for it. */
     settle: useCallback(

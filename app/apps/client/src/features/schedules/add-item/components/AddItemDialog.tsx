@@ -128,9 +128,10 @@ export function AddItemDialog({
       onKeyDown={(event) => {
         if (shortcutFromKeyboardEvent(event) === ADD_ITEM_SHORTCUT) {
           event.preventDefault()
-          if (!isEnterWaiting) return
-          onAddLater(query.trim(), stepsAhead)
+          // A fresh search; what Enter waits for goes on being looked for.
+          if (isEnterWaiting) onAddLater(query.trim(), stepsAhead)
           search('')
+          setStep('search')
           return
         }
         if (event.key !== 'Escape') return
