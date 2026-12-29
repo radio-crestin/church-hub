@@ -370,7 +370,7 @@ test.describe('Mixer’s tabs', () => {
     expect(await windows()).toEqual([])
   })
 
-  test('the desktop app’s windows, each with a storage of its own, have the same tabs', async ({
+  test('the desktop app’s windows, each with a storage of its own, have the same tabs, and a tab opens in a window from any of them', async ({
     browser,
     page: main,
   }) => {
@@ -382,6 +382,7 @@ test.describe('Mixer’s tabs', () => {
     await fakeDesktopShell(other, {
       windowLabel: 'page-mixing',
       openWindows: ['main', 'page-mixing'],
+      refuse: ['plugin:webview|create_webview_window'],
     })
     /** The shell's part: what one window sends reaches the other. */
     const passedOn = new Map([
@@ -415,6 +416,18 @@ test.describe('Mixer’s tabs', () => {
 
     await hide(other, 'recordings')
     await expect.poll(tabsOf(main)).toEqual(['Mixer', 'Agents'])
+
+    // Only the main window may open others: it does, for the one that asks.
+    await pickInMenu(other, mixingTab(other, 'agents'), 'window')
+    await expect
+      .poll(async () => {
+        await passOn(other, main)
+        return main.evaluate(() =>
+          localStorage.getItem('page-windows-left-open'),
+        )
+      })
+      .toContain('mixing-agents')
+
     await main.reload()
     await expect.poll(() => tabsShown(main)).toEqual(['Mixer', 'Agents'])
     await context.close()

@@ -4,7 +4,7 @@ import {
   useSidebarConfig,
   useSidebarItemChanges,
 } from '~/features/sidebar-config'
-import { keepWindowOnRestart } from '~/features/sidebar-config/service'
+import { openLastingWindow } from '~/features/sidebar-config/service'
 import { hasPageWebviews } from '~/features/sidebar-config/utils/hasPageWebviews'
 import { usePermissions } from '~/provider/permissions-provider'
 import { canOpenPageWindows } from '~/ui/sidebar/canOpenPageWindows'
@@ -38,8 +38,8 @@ export function useTabWindows() {
       setAlwaysInWindow(targetOf(view).pageId, always),
     open: async (view: MixingView) => {
       const page = targetOf(view)
-      await openPage(page)
-      if (hasPageWebviews()) await keepWindowOnRestart(page)
+      if (hasPageWebviews()) await openLastingWindow(page)
+      else await openPage(page)
     },
   }
 }

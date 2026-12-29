@@ -7,11 +7,7 @@ import { createLogger } from './logger'
 const logger = createLogger('app:windows')
 
 /** What this device keeps for all of the app's windows. */
-const SHARED_KEYS = [
-  'mixing-tabs',
-  'mixing-strip-size',
-  'page-windows-left-open',
-]
+const SHARED_KEYS = ['mixing-tabs', 'mixing-strip-size']
 
 const CHANGED = 'shared-storage-changed'
 const ASKED = 'shared-storage-asked'

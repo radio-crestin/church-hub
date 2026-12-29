@@ -1,11 +1,17 @@
+import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+
 import { createLogger } from '~/utils/logger'
-import { saveShared } from '~/utils/sharedStorage'
 import { getPageWindow, openPageInNativeWindow } from './pageWindowManager'
 
 const logger = createLogger('app:pageWindow')
 
 /** This device's list of page windows to open again when the desktop app starts. */
 const LEFT_OPEN_KEY = 'page-windows-left-open'
+
+const MAIN = 'main'
+/** Another window of the app asking the main one to open a page's. */
+const OPEN_PAGE_EVENT = 'open-page-window'
 
 export interface WindowLeftOpen {
   pageId: string
@@ -24,7 +30,7 @@ function windowsLeftOpen(): WindowLeftOpen[] {
 }
 
 const saveWindows = (windows: WindowLeftOpen[]) =>
-  saveShared(LEFT_OPEN_KEY, JSON.stringify(windows))
+  localStorage.setItem(LEFT_OPEN_KEY, JSON.stringify(windows))
 
 const without = (pageId: string) =>
   windowsLeftOpen().filter((page) => page.pageId !== pageId)
@@ -35,12 +41,21 @@ async function forgetWhenClosed(pageId: string): Promise<void> {
   await page?.once('tauri://destroyed', () => saveWindows(without(pageId)))
 }
 
-/** Remembers a page's window, open now, until someone closes it: it comes back when the app starts again. */
-export async function keepWindowOnRestart({
+/**
+ * Opens a page in a window of the desktop app that comes back when the app
+ * starts again, until someone closes it. Another window asks the main one
+ * for it: the shell lets only that one open windows.
+ */
+export async function openLastingWindow({
   pageId,
   label,
   to,
 }: WindowLeftOpen): Promise<void> {
+  if (getCurrentWindow().label !== MAIN) {
+    await emitTo(MAIN, OPEN_PAGE_EVENT, { pageId, label, to })
+    return
+  }
+  await openPageInNativeWindow(pageId, label, to)
   if (!(await getPageWindow(pageId))) return
   saveWindows([...without(pageId), { pageId, label, to }])
   await forgetWhenClosed(pageId)
@@ -56,3 +71,14 @@ export async function reopenWindowsLeftOpen(): Promise<void> {
     await forgetWhenClosed(pageId)
   }
 }
+
+/** The main window's: opens what the app's other windows ask for. Resolves to what stops it. */
+export const openAskedWindows = (): Promise<UnlistenFn> =>
+  listen<WindowLeftOpen>(OPEN_PAGE_EVENT, ({ payload }) => {
+    openLastingWindow(payload).catch((error) =>
+      logger.error(
+        `Opening ${payload.pageId} for another window failed`,
+        error,
+      ),
+    )
+  })

@@ -16,4 +16,8 @@ export {
   hideAllCustomPageWebviews,
   hideCurrentWebview,
 } from './webviewManager'
-export { keepWindowOnRestart, reopenWindowsLeftOpen } from './windowsLeftOpen'
+export {
+  openAskedWindows,
+  openLastingWindow,
+  reopenWindowsLeftOpen,
+} from './windowsLeftOpen'
