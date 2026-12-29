@@ -34,8 +34,8 @@ const BACK: Record<Step, Step | null> = {
 interface AddItemDialogProps {
   scheduleId: number
   windows: AddItemWindows
-  /** Whether it was added: the window closes on it. */
-  onAdd: (input: AddToScheduleInput) => Promise<boolean>
+  /** Adds it, and says so when it can't. */
+  onAdd: (input: AddToScheduleInput) => void
   onClose: () => void
   placement?: ReactNode
 }
@@ -56,7 +56,6 @@ export function AddItemDialog({
   /** What the library is searched for; null until it is opened. */
   const [libraryQuery, setLibraryQuery] = useState<string | null>(null)
   const [librarySongId, setLibrarySongId] = useState<number | null>(null)
-  const [isAdding, setIsAdding] = useState(false)
   const { data: librarySong } = useSong(librarySongId)
 
   // Closed as it goes, the keyboard is back where it was: on the Add button.
@@ -68,16 +67,16 @@ export function AddItemDialog({
     return () => dialog?.close()
   }, [])
 
-  const choose = async (result: AddItemResult) => {
+  // Closed at once, saved behind it: the next one can be asked for meanwhile.
+  const choose = (result: AddItemResult) => {
     if ('opens' in result) {
       if (!result.staysHere) onClose()
       result.opens()
       return
     }
-    if (!result.adds || isAdding) return
-    setIsAdding(true)
-    if (await onAdd(result.adds)) onClose()
-    else setIsAdding(false)
+    if (!result.adds) return
+    onClose()
+    onAdd(result.adds)
   }
 
   const { groups, foundFor, isSettled } = useAddItemResults(
@@ -188,7 +187,7 @@ export function AddItemDialog({
           onPick={pick}
           onChoose={choose}
           onOpenMatch={() => setStep('match')}
-          isAdding={isAdding || isEnterWaiting}
+          isWaiting={isEnterWaiting}
           placement={placement}
           onClose={onClose}
         />
@@ -211,7 +210,6 @@ export function AddItemDialog({
         {shown && (
           <AddItemPreview
             match={shown}
-            isAdding={isAdding}
             onAdd={() => choose(shown)}
             addRef={addRef}
           />

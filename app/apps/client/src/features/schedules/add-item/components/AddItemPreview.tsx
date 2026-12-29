@@ -6,7 +6,8 @@ import type { AddItemMatch } from '../types'
 
 interface AddItemPreviewProps {
   match: AddItemMatch
-  isAdding: boolean
+  /** It is added as soon as it is found whole. */
+  isWaiting?: boolean
   onAdd: () => void
   addRef?: Ref<HTMLButtonElement>
 }
@@ -14,7 +15,7 @@ interface AddItemPreviewProps {
 /** What was found, to look at, with Add under it. */
 export function AddItemPreview({
   match,
-  isAdding,
+  isWaiting = false,
   onAdd,
   addRef,
 }: AddItemPreviewProps) {
@@ -44,11 +45,11 @@ export function AddItemPreview({
           type="button"
           ref={addRef}
           onClick={onAdd}
-          disabled={isAdding || !match.adds}
+          disabled={isWaiting || !match.adds}
           data-testid="add-schedule-item-preview-add"
           className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:opacity-50 touch:h-11"
         >
-          {isAdding ? (
+          {isWaiting ? (
             <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
           ) : (
             <Check size={16} strokeWidth={1.5} />

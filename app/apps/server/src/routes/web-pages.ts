@@ -77,7 +77,6 @@ const toClient = (page: WebPage) => ({
 })
 
 async function openPage(req: Request): Promise<Response> {
-  if (!isShellLinked()) return json({ error: 'no_app' }, 409)
   const body = (await req.json().catch(() => ({}))) as {
     address?: unknown
     title?: unknown
@@ -85,8 +84,10 @@ async function openPage(req: Request): Promise<Response> {
     scheduleId?: unknown
   }
   if (typeof body.address !== 'string') return json({ error: 'address' }, 400)
+  // What can never be shown is said first, whether or not the app is there.
   const { url, error } = await parseWebPageAddress(body.address)
   if (error !== undefined) return json({ error }, 422)
+  if (!isShellLinked()) return json({ error: 'no_app' }, 409)
   const title = typeof body.title === 'string' ? body.title.trim() : ''
   const { itemId, scheduleId } = body
   const page = openWebPage(

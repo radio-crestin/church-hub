@@ -253,6 +253,62 @@ test.describe('The add window, by keyboard alone', () => {
     await expect.poll(() => items(request)).toEqual([songs[1].id])
   })
 
+  test('the next one can be asked for while the last is still being saved', async ({
+    page,
+    request,
+  }) => {
+    let save = () => {}
+    const isSaved = new Promise<void>((resolve) => {
+      save = resolve
+    })
+    await page.route(`**/api/schedules/${id}/items`, async (route) => {
+      await isSaved
+      await route.continue()
+    })
+    const chosen = page.getByRole('option', { selected: true })
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(songs[0].title)
+    await expect(chosen).toContainText(songs[0].title)
+    await page.keyboard.press('Enter')
+    // At once: nothing typed now may land on the window before.
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(songs[1].title)
+    await expect(page.getByTestId('add-item-search')).toHaveValue(
+      songs[1].title,
+    )
+    await expect(chosen).toContainText(songs[1].title)
+    await page.keyboard.press('Enter')
+    save()
+    await expect
+      .poll(() => items(request))
+      .toEqual(songs.map((song) => song.id))
+  })
+
+  test('an arrow pressed before the results are up counts in the ones to come', async ({
+    page,
+    request,
+  }) => {
+    let answer = () => {}
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(/\/api\/songs\/search/, async (route) => {
+      await isAnswered
+      await route.continue()
+    })
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(word)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    answer()
+    await expect(page.getByTestId('add-schedule-item-modal')).toBeHidden()
+    // The second song found, never the second kind of the list before.
+    await expect.poll(() => items(request)).toHaveLength(1)
+    const res = await request.get(`/api/songs/search?q=${word}`)
+    const second = (await res.json()).data[1].id as number
+    expect(await items(request)).toEqual([second])
+  })
+
   test('what is found first is not put aside under Enter by what is found later', async ({
     page,
     request,
@@ -297,12 +353,12 @@ test.describe('The add window, by keyboard alone', () => {
     const slide = page.getByTestId('insert-slide-modal')
     await expect(slide.locator('[contenteditable]')).toBeFocused()
     await page.keyboard.type('Bine ați venit la noi')
-    const save = slide.getByTestId('insert-slide-save')
-    await expect(async () => {
-      await page.keyboard.press('Tab')
-      await expect(save).toBeFocused({ timeout: 100 })
-    }).toPass()
-    await page.keyboard.press('Enter')
+    // Escape never throws away what is written.
+    await page.keyboard.press('Escape')
+    await expect(slide.locator('[contenteditable]')).toHaveText(
+      'Bine ați venit la noi',
+    )
+    await page.keyboard.press('ControlOrMeta+Enter')
     await expect(slide).toBeHidden()
     await expect(page.getByTestId('schedule-item')).toContainText(
       'Bine ați venit la noi',

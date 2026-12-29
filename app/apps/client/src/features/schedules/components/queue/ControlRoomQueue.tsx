@@ -115,10 +115,12 @@ export function ControlRoomQueue() {
             >
               <Plus size={16} strokeWidth={1.5} />
               {t('common:addMenu.button')}
-              <KeyboardShortcutBadge
-                shortcut={ADD_ITEM_SHORTCUT}
-                className="text-white"
-              />
+              <span aria-hidden className="contents">
+                <KeyboardShortcutBadge
+                  shortcut={ADD_ITEM_SHORTCUT}
+                  className="text-white"
+                />
+              </span>
             </button>
           )}
         </div>

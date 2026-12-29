@@ -35,7 +35,8 @@ interface AddItemSearchProps {
   onChoose: (result: AddItemResult) => void
   /** A match was tapped where there is no room for it beside the list. */
   onOpenMatch: (match: AddItemMatch) => void
-  isAdding: boolean
+  /** Enter was pressed and waits for the results. */
+  isWaiting: boolean
   placement?: ReactNode
   onClose: () => void
 }
@@ -58,7 +59,7 @@ export function AddItemSearch({
   onPick,
   onChoose,
   onOpenMatch,
-  isAdding,
+  isWaiting,
   placement,
   onClose,
 }: AddItemSearchProps) {
@@ -192,7 +193,7 @@ export function AddItemSearch({
             {picked && 'adds' in picked && (
               <AddItemPreview
                 match={picked}
-                isAdding={isAdding}
+                isWaiting={isWaiting}
                 onAdd={() => onChoose(picked)}
               />
             )}

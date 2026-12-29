@@ -596,6 +596,11 @@ test.describe
         data: { address: CAMP },
       })
       expect(await answer.json()).toEqual({ error: 'no_app' })
+      // This computer's own pages are refused as such all the same.
+      const own = await api.post('/api/web-pages/open', {
+        data: { address: 'http://127.0.0.1:3000' },
+      })
+      expect(await own.json()).toEqual({ error: 'own' })
     })
 
     test('a page asked for while the desktop app still starts goes up once it is there', async ({

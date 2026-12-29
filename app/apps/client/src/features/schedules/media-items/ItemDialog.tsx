@@ -2,6 +2,8 @@ import { Loader2, Save, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { KeyboardShortcutBadge } from '~/ui/kbd'
+
 interface ItemDialogProps {
   title: string
   icon: ReactNode
@@ -55,6 +57,13 @@ export function ItemDialog({
         e.preventDefault()
         if (!isSaving) onClose()
       }}
+      onKeyDown={(event) => {
+        // A field that saves on Enter alone has done it.
+        if (event.isDefaultPrevented()) return
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
+        event.preventDefault()
+        if (canSave && !isSaving && !event.repeat) onSave()
+      }}
       className={`fixed inset-0 m-auto w-[calc(100vw-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'} p-0 rounded-[10px] border border-line bg-panel shadow-popover backdrop:bg-black/50`}
     >
       <div className="flex flex-col max-h-[85vh]">
@@ -101,6 +110,12 @@ export function ItemDialog({
               saveIcon
             )}
             {saveLabel ?? t('insertSlide.save')}
+            <span aria-hidden className="contents">
+              <KeyboardShortcutBadge
+                shortcut="CommandOrControl+Enter"
+                className="text-white"
+              />
+            </span>
           </button>
         </div>
       </div>

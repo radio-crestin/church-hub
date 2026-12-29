@@ -14,8 +14,8 @@ interface AddScheduleItemModalProps extends AddItemWindows {
   /** Controlled open state. */
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  /** Adds what was found, and tells whether it is in. */
-  onAdd: (input: AddToScheduleInput) => Promise<boolean>
+  /** Adds what was found, and says so when it can't. */
+  onAdd: (input: AddToScheduleInput) => void
   /** Where the new item goes, shown under the search. */
   placement?: ReactNode
   /**

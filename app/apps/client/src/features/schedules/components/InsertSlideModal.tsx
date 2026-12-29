@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useDefaultBibleTranslation } from '~/features/bible'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { useToast } from '~/ui/toast'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import {
@@ -324,6 +325,13 @@ export function InsertSlideModal({
       ref={dialogRef}
       data-testid="insert-slide-modal"
       onCancel={handleClose}
+      // Before the editor, where Ctrl+Enter breaks the line.
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
+        event.preventDefault()
+        event.stopPropagation()
+        if (!isPending && !event.repeat) void handleSave()
+      }}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
       className="fixed inset-0 m-auto w-full max-w-xl p-0 rounded-xl border border-line bg-panel shadow-popover backdrop:bg-black/50"
@@ -456,8 +464,14 @@ export function InsertSlideModal({
               </div>
               <div
                 className="border border-line rounded-b-lg overflow-hidden"
-                // The editor keeps Escape from the dialog.
-                onKeyDown={(event) => event.key === 'Escape' && handleClose()}
+                // The editor keeps Escape from the dialog. It leads back out
+                // until something is written, which it never throws away.
+                onKeyDown={(event) => {
+                  const isWritten =
+                    !editor?.isEmpty &&
+                    content !== (editingItem?.slideContent ?? '')
+                  if (event.key === 'Escape' && !isWritten) handleClose()
+                }}
               >
                 <EditorContent
                   editor={editor}
@@ -489,7 +503,7 @@ export function InsertSlideModal({
                 ? verseteTineriEntries.length === 0
                 : !content.trim())
             }
-            className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {isPending ? (
               <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -499,6 +513,12 @@ export function InsertSlideModal({
               <Plus size={16} strokeWidth={1.5} />
             )}
             {isEditMode ? t('insertSlide.save') : t('insertSlide.insert')}
+            <span aria-hidden className="contents">
+              <KeyboardShortcutBadge
+                shortcut="CommandOrControl+Enter"
+                className="text-white"
+              />
+            </span>
           </button>
         </div>
       </div>

@@ -8,25 +8,24 @@ import type { AddToScheduleInput } from '../../types'
 
 const logger = createLogger('schedules:add-item')
 
-/** Adds an item to a presentation and says how it went; whether it is in. */
+/** Adds an item to a presentation and says how it went. */
 export function useAddFoundItem(scheduleId: number, onAdded?: () => void) {
   const { t } = useTranslation('schedules')
   const { showToast } = useToast()
   const { mutateAsync } = useAddItemToSchedule()
 
   return useCallback(
-    async (input: AddToScheduleInput): Promise<boolean> => {
+    async (input: AddToScheduleInput): Promise<void> => {
       const result = await mutateAsync({ scheduleId, input }).catch((error) => {
         logger.error(`Adding to presentation ${scheduleId} failed`, error)
         return { success: false, error: undefined }
       })
       if (!result.success) {
         showToast(result.error ?? t('messages.error'), 'error')
-        return false
+        return
       }
       showToast(t('messages.itemAdded'), 'success')
       onAdded?.()
-      return true
     },
     [mutateAsync, onAdded, scheduleId, showToast, t],
   )

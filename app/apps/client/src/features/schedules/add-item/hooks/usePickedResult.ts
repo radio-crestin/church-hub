@@ -19,8 +19,8 @@ const isTrying = (result: AddItemResult | undefined) =>
 
 /**
  * The result chosen in the add window: the first, until the arrows or a click
- * choose another. Enter takes it; pressed before the results caught up with
- * the typing, it waits for them, so it never takes one for fewer letters.
+ * choose another. Enter takes it. Pressed before the results caught up with
+ * the typing, both wait for them, so none is taken for fewer letters.
  */
 export function usePickedResult({
   groups,
@@ -28,10 +28,14 @@ export function usePickedResult({
   onChoose,
 }: PickedResultOptions) {
   const [pickedKey, setPickedKey] = useState<string | null>(null)
+  /** How far the arrows went while the results were still looked for. */
+  const [stepsAhead, setStepsAhead] = useState(0)
   const [isEnterWaiting, setIsEnterWaiting] = useState(false)
   const results = groups.flatMap((group) => group.results)
+  const inList = (index: number) =>
+    ((index % results.length) + results.length) % results.length
   const chosen = results.find(({ key }) => key === pickedKey)
-  const picked = chosen ?? results[0]
+  const picked = chosen ?? results[inList(stepsAhead)]
   const isReady = (isSettled || !!chosen) && !isTrying(picked)
 
   const takeWaitingEnter = useEffectEvent(() => {
@@ -44,6 +48,7 @@ export function usePickedResult({
 
   const pick = (key: string | null) => {
     setPickedKey(key)
+    setStepsAhead(0)
     setIsEnterWaiting(false)
   }
 
@@ -58,10 +63,17 @@ export function usePickedResult({
       return
     }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-    if (!step || results.length === 0) return
+    if (!step) return
     event.preventDefault()
+    // Counted from the first of the results to come, not of those before.
+    if (!isSettled && !chosen) {
+      setStepsAhead(stepsAhead + step)
+      setIsEnterWaiting(false)
+      return
+    }
+    if (results.length === 0) return
     const at = results.findIndex(({ key }) => key === picked?.key)
-    pick(results[(at + step + results.length) % results.length].key)
+    pick(results[inList(at + step)].key)
   }
 
   return { picked, pick, onKeyDown, isEnterWaiting }
