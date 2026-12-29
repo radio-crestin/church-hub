@@ -31,4 +31,6 @@ permissions = [
   "allow-screen-capture-stop",
   "allow-screen-share-surface-show",
   "allow-screen-share-surface-hide",
+  "allow-web-page-show",
+  "allow-web-page-hide",
 ]

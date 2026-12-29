@@ -21,6 +21,8 @@ export async function applyRoutingWithRestore(opts: {
   recordingId?: string
   changes: RoutingChange[]
   writer: MixWriter
+  /** Changes only what the computer gets for a moment: outside the agent's pace. */
+  unpaced?: boolean
 }): Promise<{ applied: RoutingChange[] }> {
   if (opts.changes.length === 0) return { applied: [] }
   const { key } = currentConsole()
@@ -53,6 +55,7 @@ export async function applyRoutingWithRestore(opts: {
     userId,
     agent,
     reason: reason ?? opts.label,
+    ...(opts.unpaced && { unpaced: true }),
   })
   const failed = written.filter((w) => !w.verified)
   if (failed.length) {

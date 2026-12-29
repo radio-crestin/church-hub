@@ -1,7 +1,7 @@
 import { connectedSession } from '../../console/consoleConnection'
 import { readConsoleValues } from '../../console/readStripValues'
+import { mixerFamily } from '../../family/mixerFamily'
 import { readRouting } from '../../routing/readRouting'
-import { routingKindOf } from '../../routing/routingKindOf'
 import type { RoutingSnapshot } from '../../routing/types'
 
 /**
@@ -14,7 +14,7 @@ export async function readConsoleRouting(
 ): Promise<RoutingSnapshot> {
   const session = connectedSession()
   const snapshot = await readRouting(session)
-  const kind = routingKindOf(session.address.kind)
+  const kind = mixerFamily(session.address.kind)
   const values = await readConsoleValues(
     session.driver,
     session.address.kind,

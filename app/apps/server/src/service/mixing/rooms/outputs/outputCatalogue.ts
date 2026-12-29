@@ -25,20 +25,32 @@ export function outputCatalogue(
       label: `Bus ${n}`,
       group: 'bus',
     }))
+  const matrices = (count: number): OutputOption[] =>
+    range(count).map((n) => ({
+      ref: ref({ kind: 'matrix', number: n }),
+      label: `Matrix ${n}`,
+      group: 'matrix',
+    }))
   if (family === 'x32') {
     return [
       ...mains,
       { ref: ref({ kind: 'main-c' }), label: 'Main C/mono', group: 'main' },
       ...buses(16),
-      ...range(6).map(
-        (n): OutputOption => ({
-          ref: ref({ kind: 'matrix', number: n }),
-          label: `Matrix ${n}`,
-          group: 'matrix',
-        }),
-      ),
+      ...matrices(6),
       ...(['local', 'aux', 'p16'] as const).flatMap((port) =>
         range(port === 'aux' ? 6 : 16).map((n) =>
+          physicalOption({ port, number: n }, null, deviceId),
+        ),
+      ),
+    ]
+  }
+  if (family === 'wing') {
+    return [
+      ...mains,
+      ...buses(16),
+      ...matrices(8),
+      ...(['local', 'aux'] as const).flatMap((port) =>
+        range(8).map((n) =>
           physicalOption({ port, number: n }, null, deviceId),
         ),
       ),

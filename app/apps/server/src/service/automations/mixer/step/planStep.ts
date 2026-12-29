@@ -29,7 +29,7 @@ export function planStep(
     const how = ending(last, current)
     if (how === 'moved') step.leftAlone.push(value)
     if (how === 'back' && !sameValue(current, value.value)) {
-      step.writes.push(value)
+      step.writes.push(value, ...(memory.resets.get(key) ?? []))
     }
   }
 

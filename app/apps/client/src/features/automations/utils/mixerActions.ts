@@ -37,11 +37,11 @@ export function mixerActions(
       ? [t('automations:say.unmute', { names: someNames(opened, context) })]
       : []),
     ...said.map((one) => {
-      const setting = settingName(one.param, t)
+      const setting = settingName(one, t)
       return t(`automations:say.${setting ? 'setting' : 'level'}`, {
         name: name(one),
         setting,
-        value: bold(settingValue(one.param, one.value, t)),
+        value: bold(settingValue(one, one.value, t)),
       })
     }),
     ...(effects.length > 0

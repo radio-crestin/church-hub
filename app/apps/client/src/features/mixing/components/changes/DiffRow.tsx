@@ -6,9 +6,8 @@ import { ChangePictureSlot } from '../../shown/components/ChangePictureSlot'
 import { PictureToggle } from '../../shown/components/PictureToggle'
 import type { PictureSpec } from '../../shown/types'
 import type { MixDiffEntry, MixState } from '../../types'
-import { consoleValueText } from '../../utils/consoleValueText'
+import { changedValueText } from '../../utils/changedValueText'
 import { localChangeText } from '../../utils/localChangeText'
-import { mixValueText } from '../../utils/mixValueText'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface DiffRowProps {
@@ -38,15 +37,20 @@ export function DiffRow({
     t,
   )
   const valueText = (value: MixDiffEntry['before']) =>
-    consoleValueText(entry.param, value, mix, t) ??
-    mixValueText(entry.param, value, t)
+    changedValueText(entry, value, mix, t)
   const body = (
     <>
       <span className="min-w-0 flex-1 truncate text-sm text-fg">
         {targetLabel(entry.target, mix, t)}
         <span className="text-fg-hint">
           {' '}
-          · <ParamName target={entry.target} param={entry.param} />
+          ·{' '}
+          <ParamName
+            target={entry.target}
+            param={entry.param}
+            setting={entry.setting}
+            values={[entry.before, entry.after]}
+          />
         </span>
         {entry.setup && (
           <span

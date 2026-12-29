@@ -5,13 +5,14 @@ import { readLiveInputs } from './readLiveInputs'
 import { readStage } from './readStage'
 import { currentSession } from '../console/consoleConnection'
 import { consoleLayout } from '../console/consoleLayout'
+import type { MixerFamily } from '../family/mixerFamily'
 import { requireRoom } from '../memory'
 import type { ConsoleKind } from '../types'
 
 export interface StageInputsQuery {
   roomId?: string
   /** Without a connected console: list this kind's channels with their default inputs. */
-  mixerType?: 'x32' | 'xair'
+  mixerType?: MixerFamily
 }
 
 /**

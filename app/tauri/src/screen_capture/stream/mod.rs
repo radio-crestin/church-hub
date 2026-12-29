@@ -41,25 +41,30 @@ const RECONNECT_AFTER: Duration = Duration::from_millis(500);
 /// share goes on as MJPEG only.
 const MAX_VIDEO_FAILURES: u32 = 3;
 
+/// Where a stream goes on the sidecar: the share's ingest, or a web page's.
+pub struct Ingest {
+    pub path: String,
+    /// The token the sidecar handed out for it.
+    pub token: String,
+}
+
 pub struct StreamPublisher {
     stop: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
 }
 
 impl StreamPublisher {
-    /// `token` is the ingest token the sidecar handed out on
-    /// POST /api/screen-share/start.
     pub fn start(
         hub: Arc<FrameHub>,
         server_port: u16,
-        token: String,
+        ingest: Ingest,
         fps: u32,
     ) -> Result<StreamPublisher, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = stop.clone();
         let handle = std::thread::Builder::new()
             .name("screen-share-stream".into())
-            .spawn(move || run(&hub, server_port, &token, fps, &thread_stop))
+            .spawn(move || run(&hub, server_port, &ingest, fps, &thread_stop))
             .map_err(|e| format!("spawn stream thread: {e}"))?;
         Ok(StreamPublisher {
             stop,
@@ -75,10 +80,10 @@ impl StreamPublisher {
     }
 }
 
-fn run(hub: &FrameHub, port: u16, token: &str, fps: u32, stop: &AtomicBool) {
+fn run(hub: &FrameHub, port: u16, ingest: &Ingest, fps: u32, stop: &AtomicBool) {
     let started = Instant::now();
     while !stop.load(Ordering::SeqCst) {
-        match IngestSocket::connect(port, token) {
+        match IngestSocket::connect(port, ingest) {
             Ok(socket) => {
                 log(Level::Debug, "stream connected to the sidecar");
                 let mut session = Session::new(hub, fps, started, socket);
@@ -88,6 +93,7 @@ fn run(hub: &FrameHub, port: u16, token: &str, fps: u32, stop: &AtomicBool) {
             }
             Err(e) => log(Level::Debug, &format!("stream not connected: {e}")),
         }
+        hub.set_wanted_width(None);
         if !stop.load(Ordering::SeqCst) {
             std::thread::sleep(RECONNECT_AFTER);
         }
@@ -211,6 +217,10 @@ impl<'a> Session<'a> {
                 if video > self.viewers.video {
                     self.want_key = true;
                 }
+                // How wide an MJPEG viewer shows it is not known: the whole of it.
+                let width = if mjpeg > 0 { 0 } else { max_width };
+                self.hub
+                    .set_wanted_width((video + mjpeg > 0).then_some(width));
                 self.viewers = Viewers {
                     video,
                     mjpeg,

@@ -2,7 +2,12 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { readAgain } from './readAgain'
 import { refreshDiffs } from './refreshDiffs'
-import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
+import {
+  AGENT_AREAS,
+  type AgentArea,
+  agentQueryKey,
+  PLAYBACK_QUERY_KEY,
+} from '../agents/constants'
 import {
   LISTEN_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
@@ -13,6 +18,7 @@ import {
   MIX_STATE_QUERY_KEY,
   MIXERS_QUERY_KEY,
   MIXING_QUERY_KEY,
+  MIXING_STATUS_QUERY_KEY,
   MONITOR_QUERY_KEY,
   RECORDING_WAVEFORM_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
@@ -39,6 +45,8 @@ export function refreshMixingQueries(
   const refresh = (queryKey: readonly unknown[]) =>
     readAgain(queryClient, queryKey)
   switch (what) {
+    case 'levels':
+      return refresh(MIXING_STATUS_QUERY_KEY)
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
       refresh(MIX_PARAMS_QUERY_KEY)
@@ -47,7 +55,7 @@ export function refreshMixingQueries(
     case 'params':
       // A loop channel's sends are its parameters: the loop's safety reads them.
       refresh(SOLO_LOOP_QUERY_KEY)
-      // A USB send moved: Monitor audio's mixes and routings (lost or not).
+      // A USB send moved: Listen's mixes and routings (lost or not).
       refresh(MONITOR_QUERY_KEY)
       if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
       for (const target of targets) {
@@ -103,7 +111,7 @@ export function refreshMixingQueries(
         refresh(agentQueryKey('pages', 'page', id))
       return
     case 'playback':
-      return refresh(agentQueryKey('recordings', 'playback_status'))
+      return refresh(PLAYBACK_QUERY_KEY)
     case 'waveform':
       for (const id of targets ?? [])
         refresh([...RECORDING_WAVEFORM_QUERY_KEY, id])

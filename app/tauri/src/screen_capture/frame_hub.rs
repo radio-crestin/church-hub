@@ -5,6 +5,7 @@
 
 use super::frame::{Frame, Pixels};
 use parking_lot::{Condvar, Mutex};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -13,9 +14,22 @@ pub struct FrameHub {
     latest: Mutex<Option<Arc<Frame>>>,
     next_seq: Mutex<u64>,
     changed: Condvar,
+    /// The widest any viewer shows it, plus one (0: nobody watches).
+    wanted: AtomicU32,
 }
 
 impl FrameHub {
+    /// Whether anyone watches now, and the widest they show it in pixels (0:
+    /// not said). For a source that makes frames only when they are wanted.
+    pub fn wanted_width(&self) -> Option<u32> {
+        self.wanted.load(Ordering::Relaxed).checked_sub(1)
+    }
+
+    pub fn set_wanted_width(&self, width: Option<u32>) {
+        let wanted = width.map_or(0, |width| width.saturating_add(1));
+        self.wanted.store(wanted, Ordering::Relaxed);
+    }
+
     /// Stores a frame as the latest (giving it the next sequence number) and
     /// wakes every waiting consumer.
     pub fn publish(&self, width: u32, height: u32, captured_at: Instant, pixels: Pixels) -> u64 {

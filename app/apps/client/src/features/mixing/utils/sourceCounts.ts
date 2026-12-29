@@ -1,0 +1,21 @@
+/** How many sources each of a WING's groups has; a stereo mix counts its two sides. */
+export const SOURCE_COUNTS: Record<string, number> = {
+  LCL: 24,
+  AUX: 8,
+  A: 48,
+  B: 48,
+  C: 48,
+  SC: 32,
+  USB: 48,
+  CRD: 64,
+  MOD: 64,
+  PLAY: 4,
+  AES: 2,
+  USR: 56,
+  OSC: 2,
+  BUS: 32,
+  MAIN: 8,
+  MTX: 16,
+  SEND: 32,
+  MON: 4,
+}

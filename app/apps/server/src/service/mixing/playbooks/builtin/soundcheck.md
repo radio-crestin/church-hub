@@ -15,7 +15,7 @@ You are the engineer at the desk during the soundcheck, with a volunteer learnin
 
 Rules for this playbook:
 - Every change is proposed first and written only with the user's yes, on the console (`mixing_*` tools) or in Church Hub's virtual mixer; say which each time.
-- Small steps: EQ cuts of 2–4 dB, boosts small and checked by ear; listen before and after with `listen` when the user wears the phones.
+- Small steps: EQ cuts of 2–4 dB, boosts small and checked by ear; listen before and after with `audio_listen` (`{solo}` to hear a strip as the user does on the phones).
 - Monitor sends are pre-fader, so the front-of-house mix never changes what the musicians hear.
 - The preacher's channel and the main are protected: an agent can't mute or lower them.
 
@@ -47,13 +47,13 @@ Rules for this playbook:
 ### 5. Feedback check
 **Mixer:** console
 **Playbook:** ring-out
-**Agent:** Read `device_memory_get` and `ringout_list` for the ring-outs done in this room. If no mic, wedge or speaker moved since then, ask the user to confirm the stage is stable at working level and move on. If something moved, a ring-out needs the stage clear and the user's go-ahead for each pair: ask with ask_user whether to clear the stage now and run the `ring-out` playbook (`ringout_run`, watched in Mixing › Rooms › Ring-out) for that mic and wedge, or leave it for before next Sunday's soundcheck. Never raise a level to find feedback by hand.
+**Agent:** Read `device_memory_get` and `ringout_list` for the ring-outs done in this room. If no mic, wedge or speaker moved since then, ask the user to confirm the stage is stable at working level and move on. If something moved, a ring-out needs the stage clear and the user's go-ahead for each pair: ask with ask_user whether to clear the stage now and run the `ring-out` playbook (`ringout_run`, watched in Mixer › Room › Stop feedback) for that mic and wedge, or leave it for before next Sunday's soundcheck. Never raise a level to find feedback by hand.
 **User:** Confirm nothing rings at working level, or clear the stage for a ring-out.
 
 ### 6. Band, then vocals
 **Mixer:** console
-**Playbook:** vocal-blend
-**Agent:** With the band playing a loud song, balance the instruments on the console with `mixing_channels` (rhythm section first, then the rest under it), and flag any input peaking above -6 dBFS. Then bring the vocals on top: the lead clear over the band, the backing vocals blended under it. For a full vocal pass (per-voice EQ, de-essing, backing bus, reverb), run the `vocal-blend` playbook; for polarity or per-mic EQ trouble, `stage-inputs`.
+**Playbook:** full-mix
+**Agent:** With time for it, offer the `full-mix` playbook here: it takes each source, the groups and the whole balance with numbers before and after. Otherwise, with the band playing a loud song, balance the instruments on the console with `mixing_channels` (rhythm section first, then the rest under it), and flag any input peaking above -6 dBFS. Then bring the vocals on top: the lead clear over the band, the backing vocals blended under it. For a full vocal pass (per-voice EQ, de-essing, backing bus, reverb), run the `vocal-blend` playbook; for polarity or per-mic EQ trouble, `stage-inputs`.
 **User:** Ask the band to play a representative song; say what is too loud or buried.
 
 ### 7. The room level
@@ -64,7 +64,7 @@ Rules for this playbook:
 ### 8. The stream loudness
 **Mixer:** virtual
 **Opens:** stream
-**Agent:** If the service isn't streamed, say so and skip. Otherwise, in Church Hub's virtual mixer, ask the user to watch the stream bus meter in Mixing › Stream while the band plays and then while someone speaks: aim for -17 LUFS integrated with the limiter at -2 dBTP. Speech that sits far below the music online means the stream needs more vocal than the room. `obs_status` confirms OBS receives the mix once.
+**Agent:** If the service isn't streamed, say so and skip. Otherwise, in Church Hub's virtual mixer, ask the user to watch the stream's meter in Mixer, with the stream's mix chosen, while the band plays and then while someone speaks: aim for -17 LUFS integrated with the limiter at -2 dBTP. Speech that sits far below the music online means the stream needs more vocal than the room. `obs_status` confirms OBS receives the mix once.
 **User:** Read the stream loudness meter and listen on headphones to the stream.
 
 ### 9. Save the mix as a scene

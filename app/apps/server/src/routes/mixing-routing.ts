@@ -1,6 +1,6 @@
 import { routingUsers } from '../service/mixing/routing/routingUsers'
 
-/** /api/mixing/routing: what Church Hub relies on in the console's routing (Routing & FX › In/Out). */
+/** /api/mixing/routing: what Church Hub relies on in the console's routing (Mixer › In/Out). */
 export async function answerMixingRouting(
   req: Request,
   url: URL,

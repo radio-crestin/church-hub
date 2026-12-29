@@ -5,13 +5,13 @@ import {
   MixingConflictError,
   MixingInputError,
 } from '../../console/mixingErrors'
+import { mixerFamily } from '../../family/mixerFamily'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { englishText } from '../../planText/englishText'
 import { text } from '../../planText/planText'
 import { currentConsole } from '../../recordings/currentConsole'
 import { pickAudioDevice } from '../../recordings/recorder/pickAudioDevice'
 import { routingHolders } from '../../routing/routingHolders'
-import { routingKindOf } from '../../routing/routingKindOf'
 import type { MixWriter } from '../../tools/types'
 import { captureFromUsb } from '../captureFromUsb'
 import type { Capture, TapAt } from '../types'
@@ -37,7 +37,13 @@ export async function captureAtTaps(
   signal?: AbortSignal,
 ): Promise<Omit<Capture, 'id' | 'consoleKey' | 'missing' | 'createdAt'>> {
   const { session, key } = currentConsole()
-  if (routingKindOf(session.address.kind) === 'xair') {
+  const family = mixerFamily(session.address.kind)
+  if (family === 'wing') {
+    throw new MixingInputError(
+      'A WING brings a channel before or after its fader with audio_listen {channel, point}: capture without `at`.',
+    )
+  }
+  if (family === 'xair') {
     throw new MixingInputError(
       "An X Air takes each USB send at its own tap: capture without `at` and each track says its point (usb_routing_get shows the taps; changing one is the operator's).",
     )

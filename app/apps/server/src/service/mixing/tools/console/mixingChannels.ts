@@ -22,7 +22,7 @@ export const mixingChannelsTool = defineTool({
             .string()
             .optional()
             .describe(
-              "The console's colour names: OFF, RD, GN, YE, BL, MG, CY, WH (…i inverted)",
+              'The console\'s colour names: OFF, RD, GN, YE, BL, MG, CY, WH (…i inverted); a WING: Indigo, Blue, Teal, Green, Yellow, Red, Orange, White… (osc_list_parameters "ch/01/config")',
             ),
           on: z.boolean().optional(),
           level: z.number().optional().describe('dB'),

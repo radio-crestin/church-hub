@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
-import { openMixingView } from './helpers/open-mixing-view'
+import { setMixingPane } from './helpers/mixing-panes'
 import { PublicAppServer } from './helpers/public-app'
 import { pageApi, waitForApp } from './helpers/web-app'
 
@@ -151,6 +151,7 @@ test.describe
           param: 'on',
           value: !before.on,
         })
+      await setMixingPane(page, 'changes', true)
       const row = page
         .getByTestId('mixing-changes')
         .getByTestId(`mixing-change-${changeId}`)
@@ -177,7 +178,7 @@ test.describe
         on: before.on,
         level: expect.closeTo(lowered, 0),
       })
-      await openMixingView(page, 'mixer')
+      await page.getByTestId('sidebar-link-mixing').click()
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-level`),
       ).toHaveText(`${lowered.toFixed(1)} dB`)

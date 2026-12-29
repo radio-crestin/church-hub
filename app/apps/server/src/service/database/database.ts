@@ -18,6 +18,7 @@ import { forgetSceneAutomationState } from '../livestream/obs/scene-automation'
 import { savePresentationRow } from '../presentation/state/presentationRow'
 import { refreshPresentedSong } from '../presented-song/refreshPresentedSong'
 import { tellPagesSongsChanged } from '../presented-song/tellPagesSongsChanged'
+import { keepComputerChoices } from '../settings'
 import { forgetCheckedSources } from '../song-sources/updates/forgetCheckedSources'
 import { withCloudSyncStopped } from '../sync/cloud/runCloudSyncCycle'
 
@@ -103,7 +104,9 @@ export function importDatabase(
     inDatabaseTurn(async () => {
       await copyJournalAway()
       return withHeavyJobsPaused(async () => {
+        const putBackChoices = keepComputerChoices(getRawDatabase())
         const replaced = await replaceDatabase(sourcePath, onCopied)
+        if (replaced.success) putBackChoices(getRawDatabase())
         // What the song sync checked and synced was the other database's.
         forgetCheckedSources()
         if (replaced.success) {

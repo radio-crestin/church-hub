@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server'
 
 import { callTool } from './callTool'
-import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from './knowHow'
+import { KNOW_HOW_PROMPTS, knowHowInstructions } from './knowHow'
 import { registerKnowHowPrompt } from './registerKnowHowPrompt'
 import { toolsFor } from './toolsFor'
 import type { ToolCaller } from './types'
@@ -19,7 +19,7 @@ export async function createMixingMcpServer(
 ): Promise<McpServer> {
   const server = new McpServer(
     { name: 'church-hub-mixing', version: process.env.APP_VERSION ?? 'dev' },
-    { instructions: KNOW_HOW_INSTRUCTIONS },
+    { instructions: knowHowInstructions() },
   )
   for (const tool of await toolsFor(caller, permissions)) {
     server.registerTool(

@@ -87,7 +87,8 @@ export function DeskStrip({
       )}
       {children}
       <FaderLevel level={faderDb} name={name} />
-      <div className="flex min-h-56 flex-1 justify-center gap-1.5">
+      {/* Shorter on a small laptop, whose screen holds the strips whole then. */}
+      <div className="flex min-h-56 flex-1 justify-center gap-1.5 [@media(min-width:64rem)_and_(max-height:50rem)]:min-h-42">
         <LevelMeter
           stripId={meterId}
           stereo={stereo}

@@ -48,7 +48,7 @@ function wanted(asked: MeterCategory, category: string): boolean {
  * `gate` and `compressor` as gain reduction, `bus`, `main`, `main_out`
  * (X Air), `matrix`) or all the strips' (`all`); or, on an X Air, its other
  * banks (`console`: inputs and USB returns, effects, outputs, automix
- * gains, DCAs, or one `console_*` of them), the meters Routing & FX ›
+ * gains, DCAs, or one `console_*` of them), the meters Mixer ›
  * Meters draws. Streams the set for a few seconds and stops when nobody
  * reads. AI Mixing: osc_get_meters, /osc-meters.
  */

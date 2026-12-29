@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ChannelStrip, type StripSize } from './ChannelStrip'
 import { useMixSelection } from '../../hooks/useMixSelection'
+import { useOpenStrip } from '../../hooks/useOpenStrip'
 import type { MixStrip, MixValue } from '../../types'
 import { mixTargetKey } from '../../utils/mixValueKey'
 import { stripTarget } from '../../utils/stripTarget'
@@ -47,7 +48,8 @@ export function StripGroup({
     `mixing-fold-${groupKey}`,
     false,
   )
-  const { selectedKey, select } = useMixSelection()
+  const { selectedKey } = useMixSelection()
+  const openStrip = useOpenStrip()
 
   if (folds && folded) {
     return (
@@ -112,7 +114,7 @@ export function StripGroup({
             size={size}
             selected={selectedKey === mixTargetKey(stripTarget(strip))}
             disabled={disabled}
-            onSelect={select}
+            onSelect={openStrip}
             onWrite={onWrite}
             onEdit={strip.kind === 'dca' ? onEditStrip : undefined}
             onSpill={strip.kind === 'dca' ? onSpill : undefined}

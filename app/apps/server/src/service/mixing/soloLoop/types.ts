@@ -31,7 +31,7 @@ export interface SoloLoopProblem {
   /** `send`: where it sends ("bus 5", "FX send 2") and how much (dB). */
   send?: {
     what: string
-    to: { kind: 'bus' | 'fxsend'; number: number }
+    to: { kind: 'bus' | 'fxsend' | 'matrix' | 'extramain'; number: number }
     db: number
   }
   /** `dca`: the DCAs it is in. */

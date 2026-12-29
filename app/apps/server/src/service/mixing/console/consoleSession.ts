@@ -1,12 +1,13 @@
 import {
+  type ConsoleDriver,
   OwnWrites,
   type ParameterValue,
-  type X32Driver,
 } from '@church-hub/mixer-osc'
 
 import { type StripDef, stripAddresses, stripDefs } from './consoleLayout'
 import { createDriver } from './createDriver'
 import { mixParamOfAddress } from './mixParamOfAddress'
+import { modelResets } from './modelBlocks'
 import type { ConsoleValues } from './readStripValues'
 import { toMixStrip } from './toMixStrip'
 import { mixTargetKey } from '../changes/mixValueKey'
@@ -19,8 +20,10 @@ const STRIP_FLUSH_MS = 100
 /** One connection to one console: its driver, the strip values it reported, and the strips changed since the last event. */
 export interface ConsoleSession {
   address: ConsoleAddress
-  driver: X32Driver
+  driver: ConsoleDriver
   values: ConsoleValues
+  /** For each read under way, the addresses changed since it began (readKeepingChanges). */
+  changedDuringReads: Set<Set<string>>
   /** What Church Hub wrote, so the console's echo of it isn't taken for someone else's change. */
   ownWrites: OwnWrites
   strips: StripDef[]
@@ -47,6 +50,7 @@ export function createSession(address: ConsoleAddress): ConsoleSession {
     address,
     driver: createDriver(address.kind),
     values: new Map(),
+    changedDuringReads: new Set(),
     ownWrites: new OwnWrites(),
     strips,
     stripOf,
@@ -74,12 +78,24 @@ export function recordValue(
   session: ConsoleSession,
   { address, value }: Pick<ParameterValue, 'address' | 'value'>,
 ): void {
+  noteChanged(session, address)
   if (session.values.get(address) === value) return
   session.values.set(address, value)
+  // Another model has other settings: what was known of the last one's is no longer so.
+  if (session.address.kind === 'wing') {
+    for (const own of modelResets(session.address.kind, address)) {
+      session.values.delete(own)
+      noteChanged(session, own)
+    }
+  }
   const strip = session.stripOf.get(address)
   if (strip) session.dirty.add(strip)
   else session.dirtyTargets.add(mixTargetKey(mixParamOfAddress(address).target))
   session.flushTimer ??= setTimeout(() => flushStrips(session), STRIP_FLUSH_MS)
+}
+
+function noteChanged(session: ConsoleSession, address: string): void {
+  for (const changed of session.changedDuringReads) changed.add(address)
 }
 
 export function flushStrips(session: ConsoleSession): void {

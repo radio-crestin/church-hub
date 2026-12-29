@@ -8,6 +8,7 @@ import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
 } from './helpers/practice-mixer'
+import { openRoomPart } from './helpers/room-parts'
 
 /**
  * Mixing › Rooms › Acoustics (CH-294): an analysed measurement shown per
@@ -132,9 +133,9 @@ test.describe('Mixing: a room’s acoustics', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-list-main').click()
-    await page.getByTestId('room-tab-acoustics').click()
+    await openRoomPart(page, 'measure', 'acoustics')
     await expect(page.getByTestId('room-acoustics-empty')).toContainText(
-      'Measurement tab',
+      'Take one in New measurement',
     )
   })
 
@@ -145,7 +146,7 @@ test.describe('Mixing: a room’s acoustics', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-acoustics').click()
+    await openRoomPart(page, 'measure', 'acoustics')
 
     await expect(page.getByTestId('room-response-measured')).toBeVisible()
     // The box room's target is flat: the 0 dB line, not drawn again.
@@ -188,7 +189,7 @@ test.describe('Mixing: a room’s acoustics', () => {
     // What was applied is what shows after a reload: the person's point.
     await page.reload()
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-acoustics').click()
+    await openRoomPart(page, 'measure', 'acoustics')
     await page.getByTestId('room-acoustics-speaker').selectOption('sub')
     await expect(page.getByTestId('room-eq-band-1-gain')).toHaveValue('-5')
 
@@ -202,7 +203,7 @@ test.describe('Mixing: a room’s acoustics', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-acoustics').click()
+    await openRoomPart(page, 'measure', 'acoustics')
     await page.getByTestId('room-acoustics-speaker').selectOption('sub')
     await expect(page.getByTestId('room-eq-band-1')).toContainText(
       'Taie o rezonanță a sălii în jur de 35 Hz (length mode 1, 34 Hz)',
@@ -216,7 +217,7 @@ test.describe('Mixing: a room’s acoustics', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-acoustics').click()
+    await openRoomPart(page, 'measure', 'acoustics')
     await page.getByTestId('room-acoustics-speaker').selectOption('sub')
     const hit = await page
       .getByTestId('room-eq-point-1')

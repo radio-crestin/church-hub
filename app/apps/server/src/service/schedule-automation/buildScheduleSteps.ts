@@ -15,6 +15,7 @@ export type ScheduleStepType =
   | 'video'
   | 'deck'
   | 'countdown'
+  | 'web_page'
 
 /**
  * One presentable step of a presentation: a slide, verse, entry, slide item,
@@ -63,6 +64,8 @@ export function buildScheduleSteps(items: ScheduleItem[]): ScheduleStep[] {
     } else if (item.itemType === 'countdown') {
       if (!item.skipped && !isOverlayCountdown(item))
         steps.push({ item, type: 'countdown', index: 0 })
+    } else if (item.itemType === 'web_page') {
+      steps.push({ item, type: 'web_page', index: 0 })
     } else if (item.itemType === 'slides') {
       deckSteps(item.itemConfig as SlideDeck).forEach((_, index) => {
         steps.push({ item, type: 'deck', index })

@@ -53,6 +53,6 @@ export async function answerMixingListen(
     })
   }
   if (req.method === 'DELETE')
-    return Response.json({ data: await stopListen() })
+    return Response.json({ data: await stopListen(by) })
   return null
 }

@@ -1,5 +1,11 @@
 /** Schemas the Changes view's paths share: scenes, moments, locators. */
-import { errorBody, json, mixParamValue, target } from './mixing-schemas'
+import {
+  errorBody,
+  json,
+  mixParamValue,
+  namedSetting,
+  target,
+} from './mixing-schemas'
 
 export const id = {
   name: 'id',
@@ -29,6 +35,7 @@ export const diffEntry = {
       type: 'integer',
       description: 'How many logged changes it took (1 for scenes).',
     },
+    setting: namedSetting,
     setup: {
       type: 'string',
       enum: ['routing', 'phantom', 'console'],

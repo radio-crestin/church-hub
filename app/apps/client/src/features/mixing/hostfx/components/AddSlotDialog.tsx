@@ -6,6 +6,7 @@ import { useToast } from '~/ui/toast'
 import { AddSlotForm } from './AddSlotForm'
 import { HostFxDialog } from './HostFxDialog'
 import { PlanReview } from './PlanReview'
+import type { StripTarget } from '../../types'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxPlan } from '../hooks/useHostFxPlan'
 import { useMixerFamily } from '../hooks/useMixerFamily'
@@ -20,6 +21,8 @@ import { usedChannels } from '../utils/usedChannels'
 interface AddSlotDialogProps {
   /** The slots there are: a new one never takes over one, and comes back where none does. */
   slots: SlotRouting[]
+  /** The strip it was asked from: the form starts on it. */
+  strip?: StripTarget
   onClose: () => void
   /** The slot is on the console: its id, to add effects to it next. */
   onAdded: (slotId: string) => void
@@ -30,12 +33,17 @@ interface AddSlotDialogProps {
  * changes on the console (and a USB channel to pick when none is free),
  * applied only when the operator says so, as one change set Undo puts back.
  */
-export function AddSlotDialog({ slots, onClose, onAdded }: AddSlotDialogProps) {
+export function AddSlotDialog({
+  slots,
+  strip,
+  onClose,
+  onAdded,
+}: AddSlotDialogProps) {
   const { t } = useTranslation('mixing')
   const { showToast } = useToast()
   const family = useMixerFamily()
   const [form, setForm] = useState<SlotForm>(() =>
-    defaultSlotForm(family, usedChannels(slots)),
+    defaultSlotForm(family, usedChannels(slots), strip),
   )
   const [reviewing, setReviewing] = useState(false)
   const [partial, setPartial] = useState<AppliedSlot | null>(null)

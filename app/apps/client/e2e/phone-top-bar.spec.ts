@@ -339,7 +339,8 @@ const PAGES = {
   ],
   'the mixer': [
     '/mixing',
-    '/mixing?view=console',
+    '/mixing?view=agents',
+    '/mixing?view=rooms',
     '/mixing?view=recordings',
     '/settings/mixing/devices',
   ],

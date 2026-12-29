@@ -33,6 +33,7 @@ import { runAsRequest } from './db/actingUser'
 import { startCheckpoints } from './db/checkpoint/startCheckpoints'
 import { closeDatabaseForExit } from './db/closeDatabaseForExit'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
+import { releaseStartupCache } from './db/releaseStartupCache'
 import { saveWaitingWrites } from './db/writeSoon'
 import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
@@ -129,6 +130,7 @@ import {
 import { warmupSearchIndex as warmupSongsSearchIndex } from './service/songs'
 import { startSyncScheduler } from './service/sync'
 import { setCloudSyncFollowUp } from './service/sync/cloud/runCloudSyncCycle'
+import { startWebPages } from './service/web-pages'
 import { startWebhooks } from './service/webhooks'
 import { startBootServer } from './utils/bootServer'
 import {
@@ -311,6 +313,7 @@ async function main() {
   // Webhooks and each livestream's metadata/events.jsonl hear what the
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
+  startWebPages()
   // Each livestream with video there gets its watch address on the hub.
   // First, so it reads where a crash left them before the uploads resume.
   startVideoPublisher()
@@ -637,6 +640,9 @@ async function startRealServer(): Promise<void> {
     await warmupBibleSearchIndex()
     await warmupSongsSearchIndex()
     logTiming('fts_warmup', warmupStart)
+    const releaseStart = performance.now()
+    releaseStartupCache()
+    logTiming('release_startup_cache', releaseStart)
   }, 0)
 }
 

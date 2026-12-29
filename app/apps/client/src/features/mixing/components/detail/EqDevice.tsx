@@ -5,6 +5,7 @@ import { usePersistedChoice } from '~/hooks/usePersistedChoice'
 import { DevicePanel } from './DevicePanel'
 import { EqCurve } from './EqCurve'
 import { GeqEditor } from './GeqEditor'
+import { ModelSettings } from './ModelSettings'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
@@ -17,7 +18,7 @@ import { RtaSpectrum } from '../../meters/components/RtaSpectrum'
 import { Spectrogram } from '../../meters/components/Spectrogram'
 import { useMeterStrip } from '../../meters/context/MeterStripContext'
 import type { MixParamInfo } from '../../types'
-import { type Device, findParam } from '../../utils/deviceChain'
+import { type Device, findParam, modelParams } from '../../utils/deviceChain'
 import { bandHasGain, bandHasQ, type EqBand } from '../../utils/eqResponse'
 
 interface EqDeviceProps {
@@ -51,7 +52,8 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
     'spectrum',
   )
   const bandParams: BandParams[] = []
-  for (let n = 1; findParam(device.params, `eq/${n}/type`); n++) {
+  // By its frequency: a WING's middle bands are always bells, with no type to choose.
+  for (let n = 1; findParam(device.params, `eq/${n}/f`); n++) {
     const at = (what: string) => findParam(device.params, `eq/${n}/${what}`)
     bandParams.push({ type: at('type'), f: at('f'), g: at('g'), q: at('q') })
   }
@@ -62,7 +64,9 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
     q: numberOf(band.q, 2),
   }))
   const mode = findParam(device.params, 'eq/mode')
-  const isGraphic = typeof mode?.value === 'string' && mode.value !== 'PEQ'
+  const isGraphic = mode?.value === 'GEQ' || mode?.value === 'TEQ'
+  const model = modelParams(device.params)
+  const eqMix = findParam(device.params, 'eq/mix')
   const geqBands = device.params.filter((info) => info.param.startsWith('geq/'))
   // Another block may have fewer bands than the one picked before.
   const shown = Math.min(selected, Math.max(0, bands.length - 1))
@@ -86,7 +90,8 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
       onWrite={onWrite}
       actions={
         stripId &&
-        !isGraphic && (
+        !isGraphic &&
+        model.length === 0 && (
           <AnalyserViewSwitch
             view={view}
             onChange={setView}
@@ -101,7 +106,13 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
         {mode && (
           <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
         )}
-        {isGraphic ? (
+        {model.length > 0 ? (
+          <ModelSettings
+            params={eqMix ? [...model, eqMix] : model}
+            disabled={disabled}
+            onWrite={onWrite}
+          />
+        ) : isGraphic ? (
           geqBands.length > 0 ? (
             <GeqEditor bands={geqBands} disabled={disabled} onWrite={onWrite} />
           ) : (

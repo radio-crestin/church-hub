@@ -1,6 +1,8 @@
 import type { CountdownConfig } from '~/features/countdown/types'
+import type { WebPageConfig } from '~/features/presentation/web-page'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { deckFirstText } from '~/features/slides-deck/utils/deckFirstText'
+import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import type { ScheduleItem } from '../types'
 
 const MAX_LENGTH = 40
@@ -22,6 +24,9 @@ export function scheduleItemShortTitle(item: ScheduleItem): string {
     return shorten(item.music?.folderName ?? item.music?.playlistName ?? '')
   }
   if (item.itemType === 'video') return ''
+  if (item.itemType === 'web_page') {
+    return shorten((item.itemConfig as WebPageConfig).title)
+  }
   if (item.itemType === 'countdown') {
     return shorten((item.itemConfig as CountdownConfig).title)
   }
@@ -35,5 +40,5 @@ export function scheduleItemShortTitle(item: ScheduleItem): string {
     return shorten(item.verseteTineriEntries.map((e) => e.reference).join(', '))
   }
   if (item.slideType === 'scene') return shorten(item.obsSceneName ?? '')
-  return shorten(item.slideContent ?? '')
+  return shorten(stripHtmlTags(item.slideContent ?? ''))
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { ChannelStrip, type StripSize } from './ChannelStrip'
 import { useMixSelection } from '../../hooks/useMixSelection'
+import { useOpenStrip } from '../../hooks/useOpenStrip'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixStrip, MixValue } from '../../types'
 import { mixTargetKey } from '../../utils/mixValueKey'
@@ -25,12 +26,13 @@ export function StripDesk({
   disabled,
   onWrite,
 }: StripDeskProps) {
-  const { selectedKey, select } = useMixSelection()
+  const { selectedKey } = useMixSelection()
+  const openStrip = useOpenStrip()
   useMeterWatch(LEVELS)
   // On a computer the desk takes the room it is given (contain): the web view
   // of Linux and the Mac laid out the whole page for a change inside a strip.
   return (
-    <div className="flex min-h-72 flex-1 gap-2 max-md:min-h-[55dvh] lg:contain-layout lg:contain-size">
+    <div className="flex min-h-72 min-w-0 flex-1 gap-2 max-md:min-h-[55dvh] lg:contain-layout lg:contain-size">
       <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1 scrollbar-thin">
         {children}
       </div>
@@ -40,7 +42,7 @@ export function StripDesk({
           size={size}
           selected={selectedKey === mixTargetKey({ kind: 'main' })}
           disabled={disabled}
-          onSelect={select}
+          onSelect={openStrip}
           onWrite={onWrite}
         />
       </div>

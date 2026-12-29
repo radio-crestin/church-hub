@@ -23,7 +23,7 @@ const STOPPED: BroadcastRun = {
 
 let run = STOPPED
 
-/** Monitor audio hears the mix only while it runs, on pages that don't follow the rest of it. */
+/** Listen hears the mix only while it runs, on pages that don't follow the rest of it. */
 function setRun(next: BroadcastRun): void {
   run = next
   emitMixingEvent({ type: 'monitor' })

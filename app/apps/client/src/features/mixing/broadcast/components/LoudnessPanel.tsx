@@ -28,47 +28,54 @@ export function LoudnessPanel({ target }: { target: number }) {
     <section
       aria-label={t('broadcast.loudness.title')}
       data-testid="broadcast-loudness"
-      className="flex flex-wrap items-center gap-x-5 rounded-xl border border-line bg-panel px-3 py-1.5 text-sm"
+      className="flex items-center gap-x-4 rounded-xl border border-line bg-panel px-3 py-1.5 text-sm"
     >
-      <LufsReadout
-        meter="m"
-        label={t('broadcast.loudness.momentary')}
-        target={target}
-      />
-      <LufsReadout
-        meter="s"
-        label={t('broadcast.loudness.shortTerm')}
-        target={target}
-      />
-      <LufsReadout
-        meter="i"
-        label={t('broadcast.loudness.integrated')}
-        target={target}
-      />
-      <span className="flex items-baseline gap-1.5">
-        <span className="text-fg-hint">{t('broadcast.loudness.range')}</span>
-        <span className="font-semibold tabular-nums text-fg">
-          {dbText(range)}
+      <div className="flex min-w-0 flex-1 flex-wrap gap-x-4">
+        <LufsReadout
+          meter="m"
+          label={t('broadcast.loudness.momentary')}
+          target={target}
+        />
+        <LufsReadout
+          meter="s"
+          label={t('broadcast.loudness.shortTerm')}
+          target={target}
+        />
+        <LufsReadout
+          meter="i"
+          label={t('broadcast.loudness.integrated')}
+          target={target}
+        />
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-fg-hint">{t('broadcast.loudness.range')}</span>
+          <span className="font-semibold tabular-nums text-fg">
+            {dbText(range)}
+          </span>
+          <span className="text-xs text-fg-hint">LU</span>
         </span>
-        <span className="text-xs text-fg-hint">LU</span>
-      </span>
-      <span className="flex items-baseline gap-1.5" data-testid="broadcast-tp">
-        <span className="text-fg-hint">{t('broadcast.loudness.truePeak')}</span>
         <span
-          className={`font-semibold tabular-nums ${hot ? 'text-warning' : 'text-fg'}`}
+          className="flex items-baseline gap-1.5"
+          data-testid="broadcast-tp"
         >
-          {dbText(truePeak)}
+          <span className="text-fg-hint">
+            {t('broadcast.loudness.truePeak')}
+          </span>
+          <span
+            className={`font-semibold tabular-nums ${hot ? 'text-warning' : 'text-fg'}`}
+          >
+            {dbText(truePeak)}
+          </span>
+          <span className="text-xs text-fg-hint">dBTP</span>
         </span>
-        <span className="text-xs text-fg-hint">dBTP</span>
-      </span>
-      <span className="text-fg-hint">
-        {t('broadcast.loudness.target', { target })}
-      </span>
+        <span className="text-fg-hint">
+          {t('broadcast.loudness.target', { target })}
+        </span>
+      </div>
       {canControl && (
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto"
+          className="shrink-0"
           disabled={reset.isPending}
           onClick={() => reset.run({})}
           data-testid="broadcast-loudness-reset"

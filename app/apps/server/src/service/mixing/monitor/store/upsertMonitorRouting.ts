@@ -3,7 +3,7 @@ import { mixingMonitorRoutings } from '../../../../db/schema/mixing'
 import { emitMixingEvent } from '../../mixingEvents'
 import type { MonitorRouting } from '../types'
 
-/** Stores the routing as given, and tells the Mixing pages. */
+/** Stores the routing as given, and tells the Mixer page. */
 export function upsertMonitorRouting(routing: MonitorRouting): MonitorRouting {
   const row = {
     mix: JSON.stringify(routing.mix),

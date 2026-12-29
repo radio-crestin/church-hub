@@ -136,11 +136,13 @@ test.describe('Mixing: AI agents in the app', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('Settings › Mixing gives each agent its setup snippet, and Python keeps installs off until a person allows them', async ({
+  test('Settings › Mixing gives each agent its setup snippet, and an agent never turns on installs a person turned off', async ({
     page,
     request,
   }) => {
     const agent = await asAgent(request)
+    // On is the default; an earlier run may have left it off.
+    await tool(request, 'app_python_settings', { allowed: true })
     try {
       await page.goto('/settings/mixing/agents')
       const { token } = (
@@ -166,8 +168,13 @@ test.describe('Mixing: AI agents in the app', () => {
       ).toContainText('[mcp_servers.church-hub]')
 
       await page.goto('/settings/mixing/analysis')
-      // Nothing installs until a person allows it, and an agent can't allow itself.
+      // A person turns installs off: nothing installs, and an agent can't turn them on.
       const allow = page.getByTestId('mixing-analysis-allow')
+      await expect(allow).toBeChecked()
+      await expect(
+        page.getByTestId('mixing-analysis-python-install'),
+      ).toBeEnabled()
+      await allow.click()
       await expect(allow).not.toBeChecked()
       await expect(
         page.getByTestId('mixing-analysis-python-install'),
@@ -187,17 +194,11 @@ test.describe('Mixing: AI agents in the app', () => {
       })
       expect(install.ok()).toBe(false)
 
-      // A person allows it; auto-install off first, so no real install starts.
-      await tool(request, 'app_python_settings', { autoInstall: false })
+      // The person turns them on again.
       await allow.click()
       await expect(allow).toBeChecked()
-      await expect(
-        page.getByTestId('mixing-analysis-python-install'),
-      ).toBeEnabled()
-      await allow.click()
-      await expect(allow).not.toBeChecked()
     } finally {
-      await tool(request, 'app_python_settings', { allowed: false })
+      await tool(request, 'app_python_settings', { allowed: true })
       await agent.dispose()
     }
   })

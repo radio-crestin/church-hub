@@ -9,6 +9,8 @@ type AskItem = Extract<ConversationItem, { kind: 'ask' }>
 interface AskCardProps {
   item: AskItem
   canInput: boolean
+  /** An answer can leave now: not while the session (re)connects. */
+  isConnected: boolean
   onAnswer: (request: ConversationRequest) => void
 }
 
@@ -17,7 +19,12 @@ interface AskCardProps {
  * Mixing › AI agents): what it wants to run, and Allow, Allow always (when
  * it suggests a rule) or Deny. Once answered, what was chosen.
  */
-export function AskCard({ item, canInput, onAnswer }: AskCardProps) {
+export function AskCard({
+  item,
+  canInput,
+  isConnected,
+  onAnswer,
+}: AskCardProps) {
   const { t } = useTranslation('mixing')
   const name = toolName(item.name)
   const pending = item.status === 'pending'
@@ -46,6 +53,7 @@ export function AskCard({ item, canInput, onAnswer }: AskCardProps) {
           <Button
             size="sm"
             className="max-md:h-11"
+            disabled={!isConnected}
             onClick={() => answer(true)}
             data-testid="mixing-conversation-allow"
           >
@@ -56,6 +64,7 @@ export function AskCard({ item, canInput, onAnswer }: AskCardProps) {
               size="sm"
               variant="outline"
               className="max-md:h-11"
+              disabled={!isConnected}
               onClick={() => answer(true, true)}
               data-testid="mixing-conversation-allow-always"
             >
@@ -66,6 +75,7 @@ export function AskCard({ item, canInput, onAnswer }: AskCardProps) {
             size="sm"
             variant="outline"
             className="max-md:h-11"
+            disabled={!isConnected}
             onClick={() => answer(false)}
             data-testid="mixing-conversation-deny"
           >

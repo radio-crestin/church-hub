@@ -3,7 +3,7 @@
 import type { ParameterMetadata } from '../device/device-driver.js';
 import { logToFloat } from '../drivers/shared/conversions.js';
 import { XAIR_ROUTING_SOURCE_TOKENS, xairUsbSourceLabel } from '../drivers/xair/xair-constants.js';
-import { parseScene, scnTokenToHuman, sceneToLines, unquote } from './scn-format.js';
+import { ABSENT_TOKEN, parseScene, scnTokenToHuman, sceneToLines, unquote } from './scn-format.js';
 import { describeAddress, formatValue, nodeSection, splitStrip, type AddressInfo, type SceneSchema } from './scene-schema.js';
 
 /** One field that differs between two scenes (raw .scn tokens; null when the node is missing on one side). */
@@ -37,6 +37,10 @@ export interface DiffGroup {
   count: number;
 }
 
+/** A token that is there: null for a missing one and for a field that doesn't exist in that state of the mixer. */
+const presentToken = (token: string | undefined): string | null =>
+  token === undefined || token === ABSENT_TOKEN ? null : token;
+
 /** Field-level differences between two scenes (`before` → `after`). */
 export function diffScenes(before: string[], after: string[], schema: SceneSchema): FieldChange[] {
   const a = parseScene(before);
@@ -48,8 +52,8 @@ export function diffScenes(before: string[], after: string[], schema: SceneSchem
     const newValues = b.get(node);
     const count = Math.max(oldValues?.length ?? 0, newValues?.length ?? 0);
     for (let index = 0; index < count; index++) {
-      const oldValue = oldValues?.[index] ?? null;
-      const newValue = newValues?.[index] ?? null;
+      const oldValue = presentToken(oldValues?.[index]);
+      const newValue = presentToken(newValues?.[index]);
       if (sameValue(oldValue, newValue)) continue;
       const address = schema.fieldAddress(node, index, count);
       if (samePosition(oldValue, newValue, schema.meta(address))) continue;

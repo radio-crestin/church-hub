@@ -10,12 +10,14 @@ import { createSession, type RunningSession } from './createSession'
 import { openSessionIdentity } from './identity/openSessionIdentity'
 import { sessionIdentities } from './identity/sessionIdentities'
 import { sessionFiles } from './launch/sessionFiles'
+import { listTerminals } from './listTerminals'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalError } from './TerminalError'
 import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
+import { readThinkingLevels } from '../agents/thinking/readThinkingLevels'
 import { mixReviewPrompt } from '../playbooks/mixReviewPrompt'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
@@ -30,13 +32,15 @@ const newTerminalId = () =>
  * that folder. Claude Code gets its session id now,
  * so its terminal and its conversation are one session. Each session gets
  * its own token (its MCP identity); a proposals-only one's is refused every write
- * to a mixer.
+ * to a mixer. `onlyIfNone` starts nothing while one is open.
  */
 export function spawnTerminal(
   request: TerminalRequest,
   caller: TerminalCaller,
 ): TerminalInfo {
   requireShellRunner(caller, 'Starting a terminal')
+  const open = request.onlyIfNone && listTerminals(caller).at(-1)
+  if (open) return open
   if (terminalRegistry.size >= MAX_TERMINALS) {
     throw new TerminalError(
       `At most ${MAX_TERMINALS} terminals run at once: close one first`,
@@ -58,6 +62,8 @@ export function spawnTerminal(
       sessionDir,
       mode: request.agent === 'shell' ? 'terminal' : request.mode,
       agentSessionId: request.agent === 'claude-code' ? randomUUID() : null,
+      thinking:
+        request.agent === 'shell' ? null : readThinkingLevels()[request.agent],
       history: [],
       fromTerminal: false,
       cols: request.cols,

@@ -3,6 +3,9 @@ import { tapPoint } from './tapPoint'
 import type { UsbSend } from './types'
 import type { RoutingSnapshot } from '../routing/types'
 import { usbSendCarries } from '../routing/usbSendCarries'
+import { wingSendCarries } from '../routing/wing/wingSendCarries'
+import { isWingMix } from '../routing/wing/wingSource'
+import { wingStripTapAt } from '../routing/wing/wingUserSignals'
 import { xairSendOf } from '../routing/xairSendOf'
 
 /**
@@ -16,6 +19,7 @@ export function usbSends(
 ): UsbSend[] {
   return Array.from({ length: count }, (_, i): UsbSend => {
     const usb = i + 1
+    if (snapshot.kind === 'wing') return wingUsbSend(snapshot, usb, names)
     if (snapshot.kind !== 'xair') {
       const { input, channels } = usbSendCarries(snapshot, usb)
       const channel = channels[0]
@@ -64,4 +68,32 @@ export function usbSends(
         return { usb, label: `USB ${usb}`, point: 'unknown' }
     }
   })
+}
+
+/** A WING's send: a channel's input as it comes in, a channel before or after its fader (by a user signal), or a mix. */
+function wingUsbSend(
+  snapshot: RoutingSnapshot,
+  usb: number,
+  names: Record<string, string>,
+): UsbSend {
+  const { source, input, channels } = wingSendCarries(snapshot, usb)
+  if (!source) return { usb, label: input, point: 'unknown' }
+  const strip =
+    source.group === 'USR'
+      ? wingStripTapAt(snapshot.values, source.input)
+      : null
+  if (strip?.kind === 'CH') {
+    return {
+      usb,
+      label: channelLabel(strip.number, names),
+      channel: strip.number,
+      point: strip.tap === 'PRE' ? 'pre-fader' : 'post-fader',
+      tap: strip.tap,
+    }
+  }
+  if (isWingMix(source)) return { usb, label: input, point: 'mix' }
+  const channel = channels[0]
+  return channel === undefined
+    ? { usb, label: input, point: 'socket' }
+    : { usb, label: channelLabel(channel, names), channel, point: 'socket' }
 }

@@ -15,7 +15,11 @@ interface MixerStepDone {
   missed: number
 }
 
-const bare = ({ target, param }: MixValue) => ({ target, param })
+const bare = ({ target, param, setting }: MixValue) => ({
+  target,
+  param,
+  ...(setting && { setting }),
+})
 
 /** Notes what a step did: the automations that began or ended with it, their changes and what a hand kept. A step with nothing to tell is not noted. */
 export function recordMixerStep(done: MixerStepDone): void {
@@ -24,11 +28,14 @@ export function recordMixerStep(done: MixerStepDone): void {
     list.some((one) => one.id === id)
   const began = after.filter((automation) => !has(before, automation))
   const ended = before.filter((automation) => !has(after, automation))
-  const changes = (result?.applied ?? []).map((applied) => ({
-    ...bare(applied.change),
-    before: applied.before,
-    after: applied.after,
-  }))
+  // What went with a model another took the place of (a WING's) is said by that change.
+  const changes = (result?.applied ?? [])
+    .filter(({ resetOf, after }) => resetOf === null || after !== null)
+    .map(({ change, setting, before, after }) => ({
+      ...bare({ ...change, setting }),
+      before,
+      after,
+    }))
   const something = changes.length + leftAlone.length + missed > 0
   const came = began.some(({ trigger }) => trigger.kind !== 'always')
   if (!something && !came) return

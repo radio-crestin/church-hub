@@ -669,7 +669,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Write a backup to the local folder',
       description:
-        "Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting; with audio in backups chosen (Mixing › Recordings), copies the recordings' audio after. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.",
+        "Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting; with audio in backups chosen (Mixer › Recordings), copies the recordings' audio after. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.",
       responses: {
         '200': {
           description: 'Local backup written',

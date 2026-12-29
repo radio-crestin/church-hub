@@ -92,6 +92,7 @@ import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
 import { grantChatToPresenters } from './grant-chat-to-presenters'
 import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
+import { hearThroughCodexWithoutAKey } from './hear-through-codex-without-a-key'
 import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
@@ -354,6 +355,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'enable_screens_always_on_top',
     'Running enable screens always-on-top migration',
     () => enableScreensAlwaysOnTop(rawDb),
+  )
+
+  // Hearing without a key (CH-413): a service saved without its key.
+  runStep(
+    'hear_through_codex_without_a_key',
+    'Hearing through Codex where no key was set',
+    () => hearThroughCodexWithoutAKey(rawDb),
   )
 
   // The YouTube broadcast settings the operator sets (category, tags, DVR, …).

@@ -50,7 +50,7 @@ export function syncState(): SyncState {
   return state
 }
 
-/** Writes the state and tells the Mixing pages on screen (`obs_sync`). */
+/** Writes the state and tells the Mixer page on screen (`obs_sync`). */
 export function saveSyncState(): void {
   const dir = obsSyncDir()
   mkdirSync(dir, { recursive: true })

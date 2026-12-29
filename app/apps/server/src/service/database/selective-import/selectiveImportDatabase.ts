@@ -6,6 +6,7 @@ import { runHeavyJob } from '../../heavy-work/runHeavyJob'
 import { forgetSceneAutomationState } from '../../livestream/obs/scene-automation'
 import { indexSavedRows } from '../../search-index/rebuildSearchIndexes'
 import { sealDatabaseSecrets } from '../../secret-store/stored-secrets'
+import { keepComputerChoices } from '../../settings'
 import {
   type ImportOptions,
   type ImportResult,
@@ -49,11 +50,13 @@ export async function selectiveImportDatabase(
       'Please select at least one category to import',
     )
   }
+  const putBackChoices = keepComputerChoices(getRawDatabase())
   try {
     await runHeavyJob('database-import', {
       sourcePath,
       options,
     } satisfies DatabaseImportTask)
+    if (configurations) putBackChoices(getRawDatabase())
     if (configurations) forgetSceneAutomationState()
     // Configuration rows arrive as the source stored them: plain text from
     // an older version, or sealed on another computer.

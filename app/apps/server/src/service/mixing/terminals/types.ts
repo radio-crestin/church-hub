@@ -4,6 +4,7 @@ import type {
   QuestionContext,
   SessionMode,
 } from './conversation/types'
+import type { ThinkingLevel } from '../agents/thinking/thinkingLevels'
 
 /** What a terminal runs: an agent connected to Church Hub's mixing, or this computer's shell. */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
@@ -27,6 +28,8 @@ export interface TerminalRequest {
   mixReview?: boolean
   /** Proposals-only: the person approves each change, so the agent proposes and is refused every write to a mixer. */
   review?: boolean
+  /** Only when none is open, else the newest one's answer: two screens opening Mixing's Agents at once share one. */
+  onlyIfNone?: boolean
 }
 
 /** A terminal as the list shows it (AI Mixing's TerminalInfo). */
@@ -52,6 +55,10 @@ export interface TerminalInfo {
   waiting: WaitingPrompt | null
   /** Proposals-only: the person approves each change; its agent proposes, and writes to no mixer. */
   review: boolean
+  /** How long its agent thinks before it answers; null for a shell. */
+  thinking: ThinkingLevel | null
+  /** Started again, its agent goes on with the same conversation (a Codex opened in its terminal can't). */
+  resumes: boolean
 }
 
 /** A question or permission prompt a session waits on, for the app's notice. */

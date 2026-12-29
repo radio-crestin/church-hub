@@ -13,8 +13,8 @@ export interface MixerWrite {
 /** A mixer that answers now, as the engine uses it: read values, write them as one change group. */
 export interface MixerDriver {
   mixer: MixerTag
-  /** Whether this mixer has the value and an automation may set it. */
-  takes(value: MixValue): boolean
+  /** Of these values, set together, those this mixer has, can be set to, and an automation may set. */
+  taken(values: MixValue[]): Promise<MixValue[]>
   /** What the mixer has now for each value; null when it isn't known. */
   read(values: MixValue[]): Promise<(MixParamValue | null)[]>
   write(write: MixerWrite): Promise<TrackedResult>

@@ -14,6 +14,8 @@ import {
   installFakeAgent,
   removeFakeAgents,
 } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
+import { openMixingTab } from './helpers/mixing-tabs'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
 
@@ -401,7 +403,8 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
       await expect.poll(() => plateDecay(request)).toBe(1.8)
 
       // The insert's routing on the console, named as In/Out names it, never by its address.
-      await page.goto('/mixing?view=console&part=routing')
+      await page.goto('/mixing')
+      await setMixingPane(page, 'changes', true)
       const changes = page.getByTestId('mixing-pane-changes')
       await expect(changes).toContainText('Inputs 1-8 source')
       const own = await changeRowsSince(changes, before)
@@ -528,4 +531,43 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
       await agent.dispose()
     }
   })
+
+  for (const screen of [
+    { on: 'a phone', width: 390, height: 844 },
+    {
+      on: 'a laptop where Agents was left on Changes',
+      width: 1280,
+      height: 720,
+    },
+  ])
+    test(`beside the faders, See shows the change that waits for an OK: on ${screen.on}`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize(screen)
+      // Who has an agent also has Mix review's form where the changes wait.
+      installFakeAgent('claude')
+      const agent = await asAgent(request)
+      const waiting = await tool<Proposal>(agent, 'proposal_save', {
+        reason: 'Lower the guitar, it covers the voice',
+        changes: [{ target: 'channel:9', param: 'level', value: -12 }],
+      })
+      try {
+        await page.goto('/mixing?view=agents')
+        if (screen.width > 1024)
+          await page.getByTestId('mixing-agent-all-changes').click()
+        await openMixingTab(page, 'mixer')
+        await page.getByTestId('mixing-bar-pane-agent').click()
+        await page.getByTestId('mixing-agent-see-proposals').click()
+        await expect(
+          page.locator(`[data-proposal-id="${waiting.id}"]`),
+        ).toBeInViewport()
+      } finally {
+        await tool(request, 'app_proposal_decide', {
+          id: waiting.id,
+          decision: 'dismiss',
+        })
+        await agent.dispose()
+      }
+    })
 })

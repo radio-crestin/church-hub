@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CountdownDialog } from '~/features/countdown/components/CountdownDialog'
 import type { CountdownConfig } from '~/features/countdown/types'
+import type { WebPageConfig } from '~/features/presentation/web-page'
 import { useToast } from '~/ui/toast'
 import { useSetScheduleItemConfig } from './hooks/useSetScheduleItemConfig'
 import { isMediaItem } from './isMediaItem'
@@ -16,6 +17,7 @@ import type {
 } from './types'
 import { VersesItemDialog } from './VersesItemDialog'
 import { VideoItemDialog } from './VideoItemDialog'
+import { WebPageItemDialog } from './WebPageItemDialog'
 import { useAddItemToSchedule } from '../hooks'
 import type { ScheduleItem } from '../types'
 
@@ -39,7 +41,7 @@ type Open =
   | { mode: 'edit'; type: MediaItemType; item: ScheduleItem }
 
 /**
- * The settings dialogs of the music, video, verses and countdown items, for every list
+ * The settings dialogs of the music, video, verses, countdown and web page items, for every list
  * of a presentation's items (its page and the Prezentări panel).
  */
 export const MediaItemEditors = forwardRef<
@@ -113,6 +115,8 @@ export const MediaItemEditors = forwardRef<
       return <MusicItemDialog {...props} initial={initial as MusicItemConfig} />
     case 'video':
       return <VideoItemDialog {...props} initial={initial as VideoItemConfig} />
+    case 'web_page':
+      return <WebPageItemDialog {...props} initial={initial as WebPageConfig} />
     case 'countdown':
       return (
         <CountdownDialog

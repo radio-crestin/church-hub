@@ -690,6 +690,7 @@ dependencies = [
  "libc",
  "mac-usernotifications",
  "objc2",
+ "objc2-app-kit",
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-core-media",
@@ -736,6 +737,9 @@ dependencies = [
  "tungstenite",
  "ureq",
  "url",
+ "uuid",
+ "webkit2gtk",
+ "webview2-com",
  "wgpu",
  "windows 0.62.2",
  "windows-capture",
@@ -2311,12 +2315,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "http-range"
-version = "0.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "21dec9db110f5f872ed9699c3ecf50cf16f423502706ba5c72462e28d3157573"
-
-[[package]]
 name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3344,6 +3342,7 @@ dependencies = [
  "block2",
  "objc2",
  "objc2-core-foundation",
+ "objc2-core-graphics",
  "objc2-foundation",
  "objc2-quartz-core",
 ]
@@ -5756,7 +5755,6 @@ dependencies = [
  "gtk",
  "heck 0.5.0",
  "http",
- "http-range",
  "jni",
  "libc",
  "log",

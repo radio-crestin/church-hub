@@ -2,20 +2,32 @@ import { expect, type Page } from '@playwright/test'
 
 import { openActionsMenu } from './actions-menu'
 
-export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
+/** A channel's sound under the faders; the others at the right, one at a time. */
+export type MixingPane = 'detail' | 'changes' | 'agent' | 'guides'
+
+export const mixingPane = (page: Page, id: MixingPane) =>
+  page.getByTestId(`mixing-pane-${id}`)
+
+/** Presses an open pane's own Close, in its title row. */
+export async function closeMixingPane(
+  page: Page,
+  id: MixingPane,
+): Promise<void> {
+  await mixingPane(page, id).getByTestId('mixing-pane-close').click()
+  await expect(mixingPane(page, id)).toHaveCount(0)
+}
 
 /**
- * Opens or closes one of Mixing's panes on a wide screen the way a person
- * does: Changes and the agent by their name in the control bar, the others
- * (and those, where the bar has no room) in its More menu. Nothing when it is
- * as asked already, whatever an earlier test left.
+ * Opens or closes a panel at the right of the faders on a wide screen the way
+ * a person does: by its name in the control bar, or in More where the bar has
+ * no room for it. Nothing when it is as asked already, whatever an earlier
+ * test left.
  */
 export async function setMixingPane(
   page: Page,
-  id: MixingPane,
+  id: 'changes' | 'agent',
   open: boolean,
 ): Promise<void> {
-  const pane = page.getByTestId(`mixing-pane-${id}`)
   const name = page.getByTestId(`mixing-bar-pane-${id}`)
   await expect(page.getByTestId('mixing-actions-menu')).toBeVisible()
   if (await name.isVisible()) {
@@ -32,5 +44,11 @@ export async function setMixingPane(
       await expect(menu).toBeHidden()
     }
   }
-  await expect(pane).toHaveCount(open ? 1 : 0)
+  await expect(mixingPane(page, id)).toHaveCount(open ? 1 : 0)
+}
+
+/** Presses a strip's name: its sound opens under the faders, in a sheet on a phone. */
+export async function openStrip(page: Page, strip: string): Promise<void> {
+  await page.getByTestId(`mixing-strip-${strip}-select`).click()
+  await expect(mixingPane(page, 'detail')).toBeVisible()
 }

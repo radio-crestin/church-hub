@@ -71,6 +71,7 @@ export async function rewriteConsole(
       source: input.writer.source,
       reason: input.reason,
       change: { target: entry.target, param: entry.param, value: entry.after },
+      setting: entry.setting,
       before: entry.before,
       after: entry.after,
       status: 'applied',

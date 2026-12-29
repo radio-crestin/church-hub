@@ -45,6 +45,20 @@ export const changeFilterParameters = [
     description: 'Comma-separated change ids.',
     schema: { type: 'string' },
   },
+  {
+    name: 'agent',
+    in: 'query',
+    description:
+      'Comma-separated agents, by name (`Claude Code`, `Codex`): what they changed over MCP, or by a proposal a person applied.',
+    schema: { type: 'string' },
+  },
+  {
+    name: 'session',
+    in: 'query',
+    description:
+      "Comma-separated terminal ids (Mixer › Agents): what those sessions' agents changed.",
+    schema: { type: 'string' },
+  },
 ]
 
 /** The Changes view's diffs over a span of the log, and going back to a moment. */

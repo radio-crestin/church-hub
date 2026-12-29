@@ -100,7 +100,7 @@ The projector, a stage screen, a Chords screen for the band, the live stream and
 <td valign="top">
 
 ### Mixing
-Behringer X32 and X Air consoles: a default mix, scene and song overrides, meters, recordings, room acoustics and every console setting, with Changes and Undo. A demo mixer to try it without a console, and AI agents that can help.
+Behringer X32, X Air and WING consoles (the WING built from its protocol document, not yet tried on a real one): a default mix, scene and song overrides, meters, recordings, room acoustics and every console setting, with Changes and Undo. A demo mixer to try it without a console, and AI agents that can help.
 
 <img src="docs/screenshots/mixing.png" alt="The Mixing page on the practice mixer">
 

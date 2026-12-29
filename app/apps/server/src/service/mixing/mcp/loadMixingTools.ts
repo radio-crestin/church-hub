@@ -1,3 +1,4 @@
+import { rememberMixerWriters } from './mixerWriters'
 import { MIXING_TOOL_GROUPS } from './mixingToolGroups'
 import type { MixingTool } from './types'
 import { takeTurns } from '../../../utils/takeTurns'
@@ -22,5 +23,6 @@ async function loadInTurns(): Promise<MixingTool[]> {
     tools.push(...(await load()))
     await turns.give()
   }
+  rememberMixerWriters(tools)
   return tools
 }

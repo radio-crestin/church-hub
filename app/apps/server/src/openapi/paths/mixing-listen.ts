@@ -71,7 +71,10 @@ const soloLoopReport = {
               to: {
                 type: 'object',
                 properties: {
-                  kind: { type: 'string', enum: ['bus', 'fxsend'] },
+                  kind: {
+                    type: 'string',
+                    enum: ['bus', 'fxsend', 'matrix', 'extramain'],
+                  },
                   number: { type: 'integer' },
                 },
               },

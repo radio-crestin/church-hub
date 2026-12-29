@@ -14,6 +14,7 @@ import {
   endPresentationMusic,
   getScheduleAutomationState,
   presentStepAt,
+  stepAt,
   stopScheduleAutomation,
 } from '../schedule-automation'
 
@@ -50,15 +51,23 @@ function showMessage(content: TemporaryContent, countdown: ShownCountdown) {
   )
 }
 
-/** A countdown slide goes on: its presentation's next slide, else nothing. */
+/**
+ * A countdown slide goes on: its presentation's next slide, else nothing. A web
+ * page never goes up by itself: the zero stays until a person moves on to it.
+ */
 async function goOn(content: TemporaryContent) {
   const { scheduleId, scheduleItemIndex = 0 } = stepOf(content)
   // Running by itself, its runner puts the next one up.
   const run = getScheduleAutomationState()
   if (run.running && run.scheduleId === scheduleId) return
-  const next =
+  const nextIndex = scheduleItemIndex + 1
+  if (
     scheduleId !== undefined &&
-    (await presentStepAt(scheduleId, scheduleItemIndex + 1))
+    stepAt(scheduleId, nextIndex)?.type === 'web_page'
+  )
+    return
+  const next =
+    scheduleId !== undefined && (await presentStepAt(scheduleId, nextIndex))
   if (!next) putOnScreens(clearTemporaryContent())
 }
 

@@ -7,6 +7,7 @@ import { blockOf } from '../routing/blockOf'
 import { channelsCarried } from '../routing/channelsCarried'
 import type { RoutingSnapshot } from '../routing/types'
 import { USB_CHANNELS } from '../routing/usbChannels'
+import { wingSendCarries } from '../routing/wing/wingSendCarries'
 import { x32InputSet } from '../routing/x32InputSet'
 import { xairPatchOf } from '../routing/xairPatchOf'
 import { xairSendOf } from '../routing/xairSendOf'
@@ -44,6 +45,14 @@ export function soloLoopUsbSends(
   const channels = soloLoopChannels(loop)
   if (channels.length === 0) return []
   if (snapshot.kind === 'x32') return x32LoopSends(snapshot, channels)
+  if (snapshot.kind === 'wing') {
+    return Array.from({ length: USB_CHANNELS.wing }, (_, i) => i + 1).filter(
+      (usb) =>
+        wingSendCarries(snapshot, usb).channels.some((ch) =>
+          channels.includes(ch),
+        ),
+    )
+  }
   const patch = xairPatchOf(snapshot)
   return Array.from({ length: USB_CHANNELS.xair }, (_, i) => i + 1).filter(
     (usb) =>

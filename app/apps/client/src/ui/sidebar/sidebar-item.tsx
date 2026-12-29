@@ -30,10 +30,6 @@ interface SidebarItemProps {
   menuTriggerProps?: React.HTMLAttributes<HTMLElement>
   /** Unread count the page shows in its title ("3", "99+"), if any. */
   unreadCount?: string
-  /** One of its submenu's rows is the current place: it shows as their parent, not selected. */
-  isParentOfCurrent?: boolean
-  /** Leaves room on the right for a button over the row (a submenu's toggle). */
-  hasTrailingAction?: boolean
 }
 
 export function SidebarItem({
@@ -52,8 +48,6 @@ export function SidebarItem({
   customIconUrl,
   menuTriggerProps,
   unreadCount,
-  isParentOfCurrent = false,
-  hasTrailingAction = false,
 }: SidebarItemProps) {
   const unreadLabel = useUnreadLabel(unreadCount)
   const linkHandlers = useSidebarLinkHandlers(
@@ -69,18 +63,14 @@ export function SidebarItem({
     onClick,
   )
   const baseClasses = `
-    flex items-center gap-3 py-2.5 md:h-9 md:py-0 rounded-lg transition-colors duration-150
-    ${hasTrailingAction ? 'pl-3 pr-12' : 'px-3'}
-    ${hasTrailingAction && !isCollapsed ? 'md:pl-2.5 md:pr-9' : 'md:px-2.5'}
+    flex items-center gap-3 px-3 py-2.5 md:h-9 md:px-2.5 md:py-0 rounded-lg transition-colors duration-150
     ${isCollapsed ? 'md:justify-center' : ''}
     ${className}
   `
 
   const enabledClasses = isActive
     ? 'bg-selected text-fg'
-    : isParentOfCurrent
-      ? 'text-fg hover:bg-hover'
-      : 'text-fg-label hover:bg-hover hover:text-fg'
+    : 'text-fg-label hover:bg-hover hover:text-fg'
 
   const disabledClasses = 'opacity-50 cursor-not-allowed text-fg-hint'
 

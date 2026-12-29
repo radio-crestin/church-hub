@@ -2,12 +2,11 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
-import { useMixers } from '../hooks/useMixers'
+import { useHeardWhere } from '../hooks/useHeardWhere'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
 import { MIXER_ICONS } from '../utils/mixerIcons'
 import { mixerName } from '../virtual/utils/mixerName'
-import { virtualMixerPlace } from '../virtual/utils/virtualMixerPlace'
 
 interface MixerRowProps {
   mixer: Mixer
@@ -29,18 +28,18 @@ export function MixerRow({
   testId = `mixer-picker-${mixer.kind}-${mixer.id}`,
 }: MixerRowProps) {
   const { t } = useTranslation('mixing')
-  const { data: mixers } = useMixers()
+  const heardWhere = useHeardWhere()
   const { open } = useOpenMixer()
   const { connect } = useSavedConsoleActions()
   const isVirtual = mixer.kind === 'virtual'
   const needsConnecting = !isVirtual && !mixer.active
   const Icon = MIXER_ICONS[mixer.kind]
 
-  const detail = mixer.virtual
-    ? virtualMixerPlace(mixer.virtual, mixers, t)
-    : mixer.console?.kind === 'practice'
-      ? t('setup.practice.title')
-      : mixer.console?.host
+  // A console that isn't connected is told apart by its address.
+  const detail =
+    needsConnecting && mixer.console?.kind !== 'practice'
+      ? mixer.console?.host
+      : heardWhere(mixer)
   const isOn = mixer.virtual?.enabled ?? mixer.active
   const state = isVirtual
     ? isOn

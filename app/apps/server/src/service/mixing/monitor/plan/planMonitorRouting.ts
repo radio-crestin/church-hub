@@ -4,7 +4,9 @@ import { mixKeyOf } from './mixKeyOf'
 import { mixLabel } from './mixLabel'
 import { mixLabelText } from './mixLabelText'
 import { mixSources } from './mixSources'
+import { planWingMonitor } from './planWingMonitor'
 import { planXairMonitor } from './planXairMonitor'
+import { FAMILY_NAMES } from '../../family/familyNames'
 import { check } from '../../hostfx/plan/check'
 import { conflictsWith } from '../../hostfx/plan/conflictsWith'
 import { x32SourcesToCard } from '../../hostfx/plan/x32SourcesToCard'
@@ -30,7 +32,7 @@ export interface MonitorPlanOptions {
 /**
  * Which USB sends carry the mix and what to change for it, on a routing
  * snapshot: nothing when the mix is on USB already. X Air: a send's source
- * is the bus or Main L/R, post-fader. X32: the mix reaches the card through
+ * is the bus or Main L/R, post-fader. WING: the same, in stereo. X32: the mix reaches the card through
  * an output patched to it, on a card block carrying that output set.
  */
 export function planMonitorRouting(
@@ -48,7 +50,7 @@ export function planMonitorRouting(
     const last = usbSend + sources.length - 1
     check(
       Number.isInteger(usbSend) && usbSend >= 1 && last <= USB_CHANNELS[kind],
-      `${kind === 'xair' ? 'X Air' : 'X32'} USB sends are 1-${USB_CHANNELS[kind]}${sources.length > 1 ? ' (Main R goes on the next one)' : ''}.`,
+      `${FAMILY_NAMES[kind]} USB sends are 1-${USB_CHANNELS[kind]}${sources.length > 1 ? ` (${kind === 'wing' ? 'the right side' : 'Main R'} goes on the next one)` : ''}.`,
     )
   }
   const base = {
@@ -78,13 +80,15 @@ export function planMonitorRouting(
   const planned =
     kind === 'xair'
       ? planXairMonitor(snapshot, sources, usbSend, context)
-      : x32SourcesToCard(
-          snapshot,
-          sources,
-          usbSend,
-          others,
-          text('undo.releaseMonitor'),
-        )
+      : kind === 'wing'
+        ? planWingMonitor(snapshot, sources, usbSend, context)
+        : x32SourcesToCard(
+            snapshot,
+            sources,
+            usbSend,
+            others,
+            text('undo.releaseMonitor'),
+          )
   return {
     ...base,
     ...planned,

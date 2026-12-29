@@ -98,5 +98,6 @@ export function watchVideoSource(
     }
   }
 
-  return { open: () => openStream, jpegInBand: true }
+  // The one stream carries the shared screen or the web page, JPEG frames too.
+  return { open: () => openStream, mjpegUrl: () => '', jpegInBand: true }
 }

@@ -3,7 +3,13 @@ import { parameterMeta } from './consoleParameters'
 import { currentValue } from './currentValue'
 import { loggedValue } from './loggedValue'
 import { mixParamAddress } from './mixValueAddress'
-import type { MixParamValue, MixValue } from '../types'
+import { modelBlocks } from './modelBlocks'
+import type { ConsoleKind, MixParamValue, MixValue } from '../types'
+
+function belongsToModel(kind: ConsoleKind, address: string): boolean {
+  const { placeOf, namedModelOf } = modelBlocks(kind)
+  return placeOf(address) !== null || namedModelOf(address) !== null
+}
 
 /**
  * What the console has now for each change's parameter, as the change log
@@ -21,9 +27,15 @@ export async function readMixValues(
   )
   const values: MixParamValue[] = []
   for (const address of addresses) {
-    const raw = await currentValue(session, address)
+    const raw = await currentValue(session, address).catch((error) => {
+      // A setting of a model the block doesn't hold now has no value to compare with.
+      if (!belongsToModel(kind, address)) throw error
+      return null
+    })
     values.push(
-      loggedValue(session, address, parameterMeta(kind, address), raw),
+      raw === null
+        ? ''
+        : loggedValue(session, address, parameterMeta(kind, address), raw),
     )
   }
   return values

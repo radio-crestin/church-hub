@@ -9,6 +9,7 @@ const STRIP_KINDS: ReadonlySet<string> = new Set<StripTarget['kind']>([
   'bus',
   'fxsend',
   'matrix',
+  'extramain',
   'dca',
   'main',
 ])

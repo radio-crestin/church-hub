@@ -12,6 +12,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { copiedText } from './helpers/copied-text'
 import { dragFinger } from './helpers/drag-finger'
 import { FakeS3 } from './helpers/fake-s3'
 import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
@@ -71,9 +72,6 @@ async function visit(browser: Browser, url: string): Promise<Page> {
   await page.goto(url)
   return page
 }
-
-const copied = (page: Page) =>
-  page.evaluate(() => navigator.clipboard.readText())
 
 type Watching = Page | FrameLocator
 
@@ -343,9 +341,9 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   const shared = await message.innerText()
   watchUrl = shared.match(/https?:\/\/\S+\/live\/\S+/)?.[0] ?? ''
   await live.getByTestId('share-message-copy').click()
-  await expect.poll(() => copied(app)).toBe(shared)
+  await expect.poll(() => copiedText(app)).toBe(shared)
   await live.getByTestId('hls-url-copy').click()
-  await expect.poll(() => copied(app)).toMatch(/\.m3u8$/)
+  await expect.poll(() => copiedText(app)).toMatch(/\.m3u8$/)
 
   // Pushed to the open secret page: the same page, never reloaded.
   const onSecretPage = secretPage.getByTestId(`video-${videoIdOf(watchUrl)}`)
@@ -481,7 +479,7 @@ test('another website shows the video with the copied code, and only the embed',
   const watch = await visit(browser, watchUrl)
   await watch.getByTestId('video-embed').click()
   await watch.getByTestId('embed-copy').click()
-  const code = await copied(watch)
+  const code = await copiedText(watch)
   expect(code).toContain(`/embed/${videoIdOf(watchUrl)}`)
 
   let site: Server | undefined

@@ -155,6 +155,8 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     // The sidecar exits once this process is gone, however it ends: its stdin
     // pipe closes (apps/server/src/utils/exitWithParent.ts).
     sidecar = sidecar.env("CHURCH_HUB_EXIT_WITH_PARENT", "true");
+    // What this app links to it with, to show web pages on the screens.
+    sidecar = sidecar.env(crate::web_page::link::TOKEN_VARIABLE, crate::web_page::link::token());
     // A local review build's own data folder (see review.rs).
     if let Some(dir) = crate::review::data_dir() {
         sidecar = sidecar.env("CHURCH_HUB_DATA_DIR", dir);

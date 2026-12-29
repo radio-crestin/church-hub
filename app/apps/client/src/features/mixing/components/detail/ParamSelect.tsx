@@ -8,12 +8,15 @@ import { choiceLabel } from '../../utils/choiceLabel'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
 import { mixTargetKey } from '../../utils/mixValueKey'
 import { paramInfoText } from '../../utils/paramInfoText'
+import { isModelChoice } from '../../utils/wingModelNames'
 
 interface ParamSelectProps {
   info: MixParamInfo
   disabled?: boolean
   onWrite: ParamWrite
   label?: string
+  /** A choice in words, where its parameter alone doesn't say (a source's number). */
+  choiceName?: (value: string) => string
 }
 
 /** One of a parameter's choices (gate mode, ratio, band type), as a compact list. */
@@ -22,15 +25,21 @@ export function ParamSelect({
   disabled,
   onWrite,
   label,
+  choiceName,
 }: ParamSelectProps) {
   const { t } = useTranslation('mixing')
   const id = useId()
-  const name = label ?? deviceParamLabel(info.param, t)
   const values = info.type.kind === 'enum' ? info.type.values : []
+  // The model a WING's block holds, beside that model's own controls, one of which may be its "Mode".
+  const isModel = isModelChoice(info.param, values)
+  const name =
+    label ?? (isModel ? t('detail.model') : deviceParamLabel(info.param, t))
   const value = typeof info.value === 'string' ? info.value : ''
+  const nameOf =
+    choiceName ?? ((choice: string) => choiceLabel(info.param, choice, t))
   const tooltip = t('controls.info', {
-    info: paramInfoText(info, name, t),
-    value: value ? choiceLabel(info.param, value, t) : '',
+    info: isModel ? t('detail.info.model') : paramInfoText(info, name, t),
+    value: value ? nameOf(value) : '',
     hint: t('detail.chooseHint'),
   })
   return (
@@ -50,7 +59,7 @@ export function ParamSelect({
         {value === '' && <option value="">—</option>}
         {values.map((choice) => (
           <option key={choice} value={choice}>
-            {choiceLabel(info.param, choice, t)}
+            {nameOf(choice)}
           </option>
         ))}
       </select>
