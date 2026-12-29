@@ -6,7 +6,6 @@
 #[cfg(target_os = "linux")]
 mod on_window;
 mod site;
-mod trial;
 mod web_page;
 
 mod commands {
@@ -76,7 +75,7 @@ fn main() {
     let mut app = tauri::Builder::default()
         .setup(|app| {
             let app = app.handle().clone();
-            std::thread::spawn(move || match if std::env::var("TRIAL").is_ok_and(|it| it == "ways") { trial::run(&app) } else { check(&app) } {
+            std::thread::spawn(move || match check(&app) {
                 Ok(()) => app.exit(0),
                 Err(why) => {
                     println!("FAILED: {why}");
@@ -220,10 +219,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     }
     println!("ok: it knows when it can go back");
     if site.has_heard("framed") {
-        if std::env::var_os("TRIAL").is_none() {
-            return Err("a frame went to this computer".into());
-        }
-        println!("a frame went to this computer (the trial goes on)");
+        return Err("a frame went to this computer".into());
     }
     println!("ok: a frame of it can't go to this computer");
 
