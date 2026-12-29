@@ -654,7 +654,7 @@ test.describe('Mixing terminals', () => {
       ).data
       expect(ticket.canInput).toBe(true)
     } finally {
-      await setting(false)
+      await setting(true)
     }
   })
 })

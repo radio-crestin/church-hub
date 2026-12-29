@@ -364,6 +364,10 @@ test.describe('Settings › Mixing', () => {
     const otherDevices = async () =>
       (await (await request.get('/api/mixing/terminals')).json()).data
         .otherDevices
+    // As a new church has it (mixing-terminals.api.spec), whatever ran before.
+    await request.put('/api/mixing/terminals/settings', {
+      data: { otherDevices: true },
+    })
     await page.goto('/settings/mixing/agents')
     const row = page.getByTestId('mixing-terminals-other-devices')
     await expect(row).toBeVisible()
@@ -409,7 +413,7 @@ test.describe('Settings › Mixing', () => {
         await expect(allow).toHaveAttribute('aria-checked', String(on))
       }
     } finally {
-      await save(false)
+      await save(true)
     }
   })
 })
