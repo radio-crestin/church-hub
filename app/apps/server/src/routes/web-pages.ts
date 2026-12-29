@@ -1,5 +1,6 @@
 import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
+import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
 import { getPresentationState } from '../service/presentation'
 import {
@@ -19,10 +20,16 @@ import {
   toShell,
   type WebPage,
 } from '../service/web-pages'
-import type { WebPageSocket } from '../service/web-pages/sockets'
+import {
+  GUEST,
+  OPERATOR,
+  type WebPageSocket,
+} from '../service/web-pages/sockets'
 import { createLogger } from '../utils/logger'
 import { getRequestPeer, isLoopbackAddress } from '../utils/request-peer'
 import { broadcastPresentationState } from '../websocket'
+import { type SocketCredentials, socketTokens } from '../websocket/socketAuth'
+import { watchAccess } from '../websocket/watchAccess'
 
 const logger = createLogger('web-pages')
 
@@ -42,10 +49,10 @@ function upgrade(
   req: Request,
   server: FetchServer,
   webPage: WebPageSocket,
-  sendsVideo = false,
+  data: SocketCredentials & { screenShareVideo?: boolean } = {},
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', webPage, screenShareVideo: sendsVideo },
+    data: { clientId: '', webPage, ...data },
   })
   return upgraded
     ? SOCKET_UPGRADED
@@ -141,13 +148,16 @@ function watchPage(
       logger.warning('Picture refused: wrong token')
       return json({ error: 'Invalid token' }, 403)
     }
-    const sendsVideo = url.searchParams.get('video') !== '0'
-    return upgrade(req, server, { role: 'ingest', page: id }, sendsVideo)
+    const screenShareVideo = url.searchParams.get('video') !== '0'
+    const ingest = { role: 'ingest', page: id } as const
+    return upgrade(req, server, ingest, { screenShareVideo })
   }
 
+  // Looked up again while a stream is open (watchAccess).
+  const who = { local: isLocalhost(req), tokens: socketTokens(req, url) }
   const notOperator = checkPermission('control_room.control')
   if (what === 'input') {
-    return notOperator ?? upgrade(req, server, { role: 'input', page: id })
+    return notOperator ?? upgrade(req, server, { role: 'input', page: id }, who)
   }
   if (what !== 'stream' && what !== 'stream.mjpg') return null
 
@@ -159,8 +169,11 @@ function watchPage(
     if (!isOnScreens(id)) return json({ error: 'Not on the screens' }, 403)
   }
   return what === 'stream'
-    ? upgrade(req, server, { role: 'viewer', page: id, guest })
-    : entry.stream.openMjpegStream(guest)
+    ? upgrade(req, server, { role: 'viewer', page: id, guest }, who)
+    : entry.stream.openMjpegStream({
+        guest,
+        watch: (end) => watchAccess(who, guest ? GUEST : OPERATOR, end),
+      })
 }
 
 export async function handleWebPageRoutes(

@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeWebPageApp, SHELL_TOKEN } from './helpers/fake-web-page-app'
 import { answerOf } from './helpers/heavy-work/answer-of'
+import { createUser, loginToken } from './helpers/mixing-user'
 import { rawRequest } from './helpers/raw-request'
 import type { PresentationState } from '../../server/src/service/presentation/types'
 import type { WebPage } from '../../server/src/service/web-pages/types'
@@ -224,6 +225,66 @@ test.describe
       socket.close()
     })
 
+    test('an account turned off is cut off from the page it has open', async ({
+      baseURL,
+    }) => {
+      const operator = await addUser(baseURL as string, [
+        'control_room.control',
+        'displays.view',
+      ])
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const path = `/api/web-pages/${page.id}`
+      const connect = (what: string) =>
+        new Promise<WebSocket>((resolve, reject) => {
+          const url = `${baseURL}${path}/${what}`.replace('http', 'ws')
+          const { headers } = operator
+          const socket = new WebSocket(url, { headers } as never)
+          socket.onopen = () => resolve(socket)
+          socket.onerror = () => reject(new Error(`${what} was refused`))
+        })
+      const sockets = await Promise.all(['input', 'stream'].map(connect))
+      const picture = await fetch(`${baseURL}${path}/stream.mjpg`, operator)
+      let pictureEnded = false
+      picture.body
+        ?.pipeTo(new WritableStream())
+        .finally(() => {
+          pictureEnded = true
+        })
+        .catch(() => undefined)
+      expect(picture.status).toBe(200)
+
+      await api.put(`/api/users/${operator.id}`, { data: { isActive: false } })
+      await expect
+        .poll(() => sockets.map(({ readyState }) => readyState))
+        .toEqual([WebSocket.CLOSED, WebSocket.CLOSED])
+      await expect.poll(() => pictureEnded).toBe(true)
+      await api.delete(`/api/users/${operator.id}`)
+    })
+
+    test('the addresses used are only for who may present', async ({
+      baseURL,
+    }) => {
+      const page = await open(`${CAMP}?key=made-up`)
+      await waitUntilReady(page.id)
+      await post(`/api/web-pages/${page.id}/show`)
+      const { used } = await answerOf<{ used: { url: string }[] }>(
+        await api.get('/api/web-pages'),
+      )
+      expect(used[0]?.url).toContain('key=made-up')
+
+      const reader = await addUser(baseURL as string, ['settings.view'])
+      for (const path of [
+        '/api/web-pages',
+        '/api/settings/app_settings',
+        '/api/settings/app_settings/web_pages_used',
+      ]) {
+        const answer = await fetch(`${baseURL}${path}`, reader)
+        expect(await answer.text(), path).not.toContain('made-up')
+      }
+      await api.delete(`/api/users/${reader.id}`)
+    })
+
     test('a presentation shows its web page when a person moves to it', async () => {
       const program = await addProgram({ autoplaySeconds: null })
       await post(`/api/schedules/${program}/run`)
@@ -293,6 +354,13 @@ test.describe
       expect(SHELL_TOKEN).not.toBe('guess')
     })
 
+    /** Someone with these permissions alone, and what they sign in with. */
+    async function addUser(baseURL: string, permissions: string[]) {
+      const id = await createUser(api, permissions)
+      const token = await loginToken(baseURL, id)
+      return { id, headers: { Cookie: `user_auth=${token}` } }
+    }
+
     async function addProgram(automation: object) {
       const { id } = await post<{ id: number }>('/api/schedules', {
         title: 'E2E Web Page Program',
@@ -305,7 +373,7 @@ test.describe
       const camp = { url: `https://${CAMP}`, title: 'Summer camp' }
       for (const item of [
         note('Welcome'),
-        { itemType: 'web_page', itemConfig: camp },
+        { media: { itemType: 'web_page', itemConfig: camp } },
         note('Goodbye'),
       ]) {
         await post(`/api/schedules/${id}/items`, item)

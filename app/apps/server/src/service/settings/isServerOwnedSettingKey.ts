@@ -9,7 +9,9 @@ import { isServerSecretKey } from './isServerSecretKey'
  * terminals (`mixing_terminals`), and whether effects may be plug-ins
  * (`mixing_hostfx`), each changed through its own route, which checks for an
  * administrator. What is paused or switched off in Automations:
- * /api/automations checks each one's own permission.
+ * /api/automations checks each one's own permission. The web pages shown
+ * before (`web_pages_used`): an address can hold a key, so only who may
+ * present reads them, through /api/web-pages.
  */
 const SERVER_STATE_KEYS = new Set([
   'screen_links',
@@ -19,6 +21,7 @@ const SERVER_STATE_KEYS = new Set([
   'mixing_hostfx',
   'automations_paused',
   'automations_off',
+  'web_pages_used',
 ])
 
 /**

@@ -15,12 +15,20 @@ const NEXT_PART = encoder.encode(
   `\r\n--${MJPEG_BOUNDARY}\r\nContent-Type: image/jpeg\r\n\r\n`,
 )
 
+type Viewer = ReadableStreamDefaultController<Uint8Array>
+
+interface MjpegViewerOptions {
+  /** It may see the picture only while that is on the screens. */
+  guest?: boolean
+  /** Looks after its right to watch: calls `end` once it is lost; returns the stop. */
+  watch?: (end: () => void) => () => void
+}
+
 /** One picture stream (a screen share, a web page) for viewers of MJPEG. */
 export function createMjpegStream() {
-  /** Each open stream, and whether only what is on the screens is for it. */
   const viewers = new Map<
-    ReadableStreamDefaultController<Uint8Array>,
-    boolean
+    Viewer,
+    { guest: boolean; stopWatching: () => void }
   >()
   let latestFrame: Uint8Array | null = null
   let viewersChanged: () => void = () => {}
@@ -44,10 +52,12 @@ export function createMjpegStream() {
   /** The share's latest frame, for a viewer that joins between frames. */
   const latestJpeg = () => latestFrame
 
-  function send(
-    viewer: ReadableStreamDefaultController<Uint8Array>,
-    jpeg: Uint8Array,
-  ) {
+  function forget(viewer: Viewer) {
+    viewers.get(viewer)?.stopWatching()
+    viewers.delete(viewer)
+  }
+
+  function send(viewer: Viewer, jpeg: Uint8Array) {
     // A viewer still reading the previous frame skips this one: only the
     // newest frame matters on a projector, never a backlog.
     if ((viewer.desiredSize ?? 1) <= 0) return
@@ -56,7 +66,7 @@ export function createMjpegStream() {
       viewer.enqueue(NEXT_PART)
     } catch (error) {
       logger.debug(`Dropping a closed viewer: ${error}`)
-      viewers.delete(viewer)
+      forget(viewer)
       viewersChanged()
     }
   }
@@ -69,13 +79,17 @@ export function createMjpegStream() {
   }
 
   /** The share as multipart/x-mixed-replace MJPEG, starting with the latest frame. */
-  function openMjpegStream(guest = false): Response {
-    let controller: ReadableStreamDefaultController<Uint8Array>
+  function openMjpegStream({
+    guest = false,
+    watch,
+  }: MjpegViewerOptions = {}): Response {
+    let controller: Viewer
     const stream = new ReadableStream<Uint8Array>(
       {
         start(c) {
           controller = c
-          viewers.set(c, guest)
+          const end = () => closeWhere((viewer) => viewer === c)
+          viewers.set(c, { guest, stopWatching: watch?.(end) ?? (() => {}) })
           // Bun sends the response headers only with the first chunk: opening
           // the first part flushes them now, so a viewer opened before the
           // share's first frame is connected and shows it the moment it lands.
@@ -85,7 +99,7 @@ export function createMjpegStream() {
           viewersChanged()
         },
         cancel() {
-          viewers.delete(controller)
+          forget(controller)
           logger.debug(`Viewer left (${viewers.size} watching)`)
           viewersChanged()
         },
@@ -111,13 +125,13 @@ export function createMjpegStream() {
 
   /** Ends the streams of those who may see it only while it is on the screens. */
   function closeMjpegGuests() {
-    closeWhere((guest) => guest)
+    closeWhere((_, guest) => guest)
   }
 
-  function closeWhere(matches: (guest: boolean) => boolean) {
-    for (const [viewer, guest] of viewers) {
-      if (!matches(guest)) continue
-      viewers.delete(viewer)
+  function closeWhere(matches: (viewer: Viewer, guest: boolean) => boolean) {
+    for (const [viewer, { guest }] of viewers) {
+      if (!matches(viewer, guest)) continue
+      forget(viewer)
       try {
         viewer.close()
       } catch {

@@ -9,9 +9,15 @@ import {
   toShell,
 } from './shellLink'
 import type { WebSocketData } from '../../websocket'
+import { watchAccess } from '../../websocket/watchAccess'
 import { streamSinkOf } from '../screen-share/streamSinkOf'
+import type { Permission } from '../users'
 
 type Socket = ServerWebSocket<WebSocketData>
+
+/** What using a page takes, and what watching it on the screens does. */
+export const OPERATOR: readonly Permission[] = ['control_room.control']
+export const GUEST: readonly Permission[] = ['displays.view', ...OPERATOR]
 
 /** What a web page socket is for (routes/web-pages.ts). */
 export type WebPageSocket =
@@ -24,11 +30,18 @@ export type WebPageSocket =
   /** Someone using a page from the preview. */
   | { role: 'input'; page: string }
 
+const accessWatches = new WeakMap<Socket, () => void>()
+
 export function openWebPageSocket(ws: Socket, socket: WebPageSocket) {
   if (socket.role === 'shell') return openShellSocket(ws)
   const stream = findOpenWebPage(socket.page)?.stream
   if (!stream) return ws.close(1000, 'page closed')
-  if (socket.role === 'ingest') stream.openIngest(ws)
+  if (socket.role === 'ingest') return stream.openIngest(ws)
+  const needed = socket.role === 'viewer' && socket.guest ? GUEST : OPERATOR
+  accessWatches.set(
+    ws,
+    watchAccess(ws.data, needed, () => ws.close(1008, 'refused')),
+  )
   if (socket.role === 'viewer') {
     stream.openViewer(streamSinkOf(ws), {
       remote: false,
@@ -64,6 +77,7 @@ export function webPageSocketMessage(
 
 export function closeWebPageSocket(ws: Socket, socket: WebPageSocket) {
   if (socket.role === 'shell') return closeShellSocket(ws)
+  accessWatches.get(ws)?.()
   const stream = findOpenWebPage(socket.page)?.stream
   if (socket.role === 'ingest') stream?.closeIngest(ws)
   if (socket.role === 'viewer') stream?.closeViewer(streamSinkOf(ws))

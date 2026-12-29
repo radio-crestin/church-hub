@@ -52,8 +52,7 @@ async function create(request: APIRequestContext, path: string, data: object) {
 
 const addWebPage = (request: APIRequestContext) =>
   create(request, `/api/schedules/${programId}/items`, {
-    itemType: 'web_page',
-    itemConfig: CAMP,
+    media: { itemType: 'web_page', itemConfig: CAMP },
   })
 
 const showWelcome = (request: APIRequestContext) =>
