@@ -4,19 +4,22 @@ The server side of Mixing: one sound console per Church Hub PC, over OSC, throug
 
 ## Consoles
 
-`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024) or `practice`: an offline X32 with a small band patched in, kept next to the database (`mixing/mock/practice.scn`), for demos, the UI and e2e. It stores every parameter, so the whole model works on it.
+`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024), `wing` (WING, Compact, Rack, port 2223; `docs/mixing-wing.md`) or `practice`: an offline X32 with a small band patched in, kept next to the database (`mixing/mock/practice.scn`), for demos, the UI and e2e. It stores every parameter, so the whole model works on it.
 
 | | channels | aux in / returns | buses | FX sends | matrices | DCAs | main | effects | sends per channel |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | x32, practice | 32 (`ch/01`) | 8 aux in (`auxin/01`), 8 FX returns (`fxrtn/01`) | 16 (`bus/01`) | none | 6 (`mtx/01`) | 8 (`dca/1`) | `main/st` | 8 (`fx/1`) | 16 |
 | xair | 16 (`ch/01`) | aux (`rtn/aux`), 4 FX returns (`rtn/1`) | 6 (`bus/1`) | 4 (`fxsend/1`) | none | 4 (`dca/1`) | `lr` | 4 (`fx/1`) | 10 (7-10 feed the FX sends) |
+| wing | 40 (`ch/01`) | 8 aux in (`auxin/01`) | 16 (`bus/01`) | none | 8 (`mtx/01`) | 16 (`dca/1`) | `main/1`, and `main/2`-`4` | 16 (`fx/1`) | 16 |
+
+What a mixer has beyond that (`mixerTraits`: effects, mute groups, its own scenes, Host FX…) comes with its status, so nothing asks which mixer it is; `mixerFamily` groups the kinds that speak one protocol. A block that loads models is one of `modelBlocks` (`console/`).
 
 Several consoles can be saved (Settings › Mixing › Devices, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
 
 ## State model (`types.ts`)
 
-- `MixingStatus`: `state` (`disconnected` · `connecting` · `connected` · `reconnecting`), `console` (kind, host, port, and once it answered: model, name, firmware), `error` (`no_answer` · `connect_failed`).
-- `MixState`: the desk: `channels`, `returns` (aux in and FX returns), `buses`, `fxSends`, `matrices`, `dcas`, `main`, each a `MixStrip`: `id` (the console's path), `kind`, `number`, `name`, `color`, `on` (false is muted), `level` (fader dB, -90 is -∞), `pan` (-100…100, null where the strip has none), `dcas` (the DCA numbers it is in).
+- `MixingStatus`: `state` (`disconnected` · `connecting` · `connected` · `reconnecting`), `console` (kind, host, port, and once it answered: model, name, firmware), `traits` (what it has), `error` (`no_answer` · `connect_failed`).
+- `MixState`: the desk: `channels`, `returns` (aux in and FX returns), `buses`, `fxSends`, `matrices`, `extraMains` (a WING's Main 2-4), `dcas`, `main`, each a `MixStrip`: `id` (the console's path), `kind`, `number`, `name`, `color`, `on` (false is muted), `level` (fader dB, -90 is -∞), `pan` (-100…100, null where the strip has none), `dcas` (the DCA numbers it is in).
 - Everything else (EQ, dynamics, gate, insert, sends, preamp, effects) is read per block: `readTargetParams(target)` lists a block's parameters with their type, unit and value now.
 
 ## API

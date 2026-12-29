@@ -153,7 +153,7 @@ export const mixingMetersPaths = {
     get: {
       tags: ['Mixing'],
       summary: 'Each strip’s level and gain reduction',
-      description: `By strip path (\`ch/01\`, \`bus/01\`, \`main/st\`; X Air: \`lr\`), the loudest level of the last 50 ms in dBFS: channels before the fader, buses and the main after it. ${reading} Needs \`mixing.view\`.`,
+      description: `By strip path (\`ch/01\`, \`bus/01\`, \`main/st\`; X Air: \`lr\`, WING: \`main/1\`), the loudest level of the last 50 ms in dBFS: channels before the fader, buses and the main after it. ${reading} Needs \`mixing.view\`.`,
       security,
       responses: {
         '200': {

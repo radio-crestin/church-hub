@@ -240,6 +240,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // What each mixer is and has, and the WING: every kind of mixer goes through these.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/mixing\/(family\/|console\/|routing\/(wing\/|readRouting|usbSend))/,
+    specs: /^mixing-(wing|families-unchanged)/,
+  },
   // How agents hear and measure the mixer: on the server and in the audio process.
   {
     files:
