@@ -191,6 +191,28 @@ for (const { name, kind, start } of MIXERS) {
   })
 }
 
+test('WING that never says what its controls are: slow to connect, and still read once', async ({
+  request,
+}) => {
+  const wing = await startWingEmulator({ nameless: true })
+  const read: string[] = []
+  wing.onRead = (node) => {
+    read.push(node)
+  }
+  try {
+    const connected = await request.post('/api/mixing/connect', {
+      data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
+    })
+    expect((await connected.json()).data.state).toBe('connected')
+    // Its strips, then all of it for the backup a connection keeps: an effect is only in that one.
+    await expect.poll(() => read).toContain('fx/16')
+    expect(read.filter((node) => node === 'ch/1')).toHaveLength(2)
+  } finally {
+    await request.post('/api/mixing/disconnect')
+    await wing.close()
+  }
+})
+
 /** Strips read among the very first: with nothing following the WING by then, their moves are lost. */
 const FIRST_READ = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 

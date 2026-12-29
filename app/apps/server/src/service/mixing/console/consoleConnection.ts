@@ -185,15 +185,21 @@ export async function connectConsole(
   // Another connect or a disconnect came while this one waited.
   if (current !== session) return status
   current.driver.startMonitoring((change) => reportValue(current, change))
+  // Its first beat: another, while this one still reads the console, would read it again.
+  current.beating = true
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
-  const info = await current.driver.getInfo()
-  if (current !== session) return status
-  if (info.error) {
-    setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
-  } else {
-    await bringOnline(current, info)
+  try {
+    const info = await current.driver.getInfo()
+    if (current !== session) return status
+    if (info.error) {
+      setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
+    } else {
+      await bringOnline(current, info)
+    }
+    return status
+  } finally {
+    current.beating = false
   }
-  return status
 }
 
 export async function disconnectConsole(): Promise<MixingStatus> {

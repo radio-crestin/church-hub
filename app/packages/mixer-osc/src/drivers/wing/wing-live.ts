@@ -127,12 +127,14 @@ export class WingLive {
     if (own !== this.tries) return connection.close()
     this.connection = connection
     meters.use(connection)
-    this.waiting ??= []
-    // Its changes come by number: nothing is understood before it says a first name, and some may never.
-    if (!this.named && !this.subscription) {
-      const names = await this.options.describe(this.nodes[0] ?? '')
-      if (this.connection !== connection) return
-      if (names.length === 0) this.subscribe(NAMELESS)
+    // Its changes come by number: they wait for their names, and some WING may never say one.
+    if (!this.named) {
+      this.waiting ??= []
+      if (!this.subscription) {
+        const names = await this.options.describe(this.nodes[0] ?? '')
+        if (this.connection !== connection) return
+        if (names.length === 0) this.subscribe(NAMELESS)
+      }
     }
     this.settle(connection).catch((error: unknown) => {
       if (this.connection === connection) this.subscribe(String(error))
