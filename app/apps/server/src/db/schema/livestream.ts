@@ -71,6 +71,10 @@ export const obsConfig = sqliteTable('obs_config', {
   autoConnect: integer('auto_connect', { mode: 'boolean' })
     .notNull()
     .default(false),
+  /** `autoConnect` was switched, by someone or by the first connection: connecting OBS no longer switches it on. */
+  autoConnectChosen: integer('auto_connect_chosen', { mode: 'boolean' })
+    .notNull()
+    .default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),

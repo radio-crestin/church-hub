@@ -124,8 +124,7 @@ export const TEST_SERVERS = Array.from({ length: SERVER_COUNT }, (_, i) =>
   testServer(i),
 )
 for (const server of TEST_SERVERS) {
-  // The test server frees its port on start (killProcessOnPort), so there it
-  // would kill the installed app or the dev server.
+  // The installed app's and the dev server's: never a test's to use.
   const ports = [server.port, server.lanPort, server.fakeAudioPort]
   if (ports.some((p) => p === 3000 || p === 3001)) {
     throw new Error(

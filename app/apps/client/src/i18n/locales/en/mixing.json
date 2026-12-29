@@ -2454,6 +2454,7 @@
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
+      "otherChurchHub": "Another Church Hub on this computer plays its sound in OBS, so this one leaves OBS as it is. Change the sound there. If you don’t use that one any more, remove its “Church Hub” sources in OBS.",
       "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back.",
       "anotherPlays": "Another virtual mixer plays now, and only one plays at a time. Switch that one off to hear this one.",
       "heardTwice": "OBS plays this mixer and also records this computer’s sound (“{{name}}”), so it would hear the mixer twice. Listen on a phone, or mute “{{name}}” in OBS."

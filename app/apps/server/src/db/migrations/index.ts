@@ -82,6 +82,7 @@ import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
 import { commaBelowBibleLetters } from './comma-below-bible-letters'
+import { connectObsAtStart } from './connect-obs-at-start'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
 import { dropMixingLocks } from './drop-mixing-locks'
 import { dropSongKeyColumn } from './drop-song-key-column'
@@ -988,6 +989,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_virtual_config_mixer',
     'Adding the mixer to the virtual mixer configurations',
     () => addVirtualConfigMixer(rawDb),
+  )
+
+  // Whether Church Hub connects to OBS at start is obeyed now (CH-451).
+  runStep('connect_obs_at_start', 'Keeping OBS connected at start', () =>
+    connectObsAtStart(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

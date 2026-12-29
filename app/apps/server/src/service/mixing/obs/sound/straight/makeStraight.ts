@@ -7,6 +7,7 @@ import { text } from '../../../planText/planText'
 import { readSettings } from '../../inventory/readSettings'
 import { removeInput } from '../../inventory/removeInput'
 import type { ObsRequester } from '../../obsRequester'
+import { obsMark } from '../../owner/obsMark'
 import { syncState } from '../../run/syncState'
 import { setAudioOffset } from '../../sync/setAudioOffset'
 import type { ObsInventory } from '../../types'
@@ -72,7 +73,7 @@ export async function makeStraight(
       sceneName: inventory.programScene,
       inputName: OBS_STRAIGHT,
       inputKind: kind,
-      inputSettings,
+      inputSettings: { ...inputSettings, ...obsMark() },
       // Muted before it is shown: it isn't heard next to the sound OBS still plays.
       sceneItemEnabled: false,
     },

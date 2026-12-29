@@ -9,9 +9,10 @@ import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { readBroughtOver } from '../../broadcast/aiMixing/broughtOver'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { playingMixerId } from '../../mixers/virtual/playingMixerId'
-import type { PlanText } from '../../planText/planText'
+import { type PlanText, text } from '../../planText/planText'
 import { readInventory } from '../inventory/readInventory'
 import { obsRequester } from '../obsRequester'
+import { anothersSound } from '../owner/anothersSound'
 
 export interface ObsSoundStatus {
   /**
@@ -30,7 +31,7 @@ export interface ObsSoundStatus {
   waiting: ObsSoundSource | null
   /** The virtual mixer chosen then, by its id. */
   waitingMixer: string | null
-  /** Why the virtual mixer asked about has no sound for OBS now, or couldn't be set in it. */
+  /** Why Church Hub can't set OBS's sound (another Church Hub's is in it), or why the virtual mixer asked about has no sound for OBS now, or couldn't be set in it. */
   problem: PlanText | null
   /**
    * The inputs that bring the room's sound into this OBS by itself, which Church Hub is to mute; null once someone let
@@ -58,6 +59,8 @@ export async function obsSoundStatus(
   const unconnected = source ?? (hadAnother || chosen ? null : 'church-hub')
   const noMix = whyNotMix(mixerId)?.text ?? null
   const now = obs ? await obsSoundSource(obs) : unconnected
+  const isAnothers = obs !== null && (await anothersSound(obs))
+  const ownProblem = isPast(failed) ? noMix : (failed ?? noMix)
   return {
     source: now,
     mixer: now === 'church-hub' ? playingMixerId() : null,
@@ -66,9 +69,11 @@ export async function obsSoundStatus(
     live: serviceLiveNow(),
     waiting,
     waitingMixer,
-    problem: isPast(failed) ? noMix : (failed ?? noMix),
+    problem: isAnothers ? text('obsSound.otherChurchHub') : ownProblem,
     own:
-      obs && !before ? await liveSounds(obs, await readInventory(obs)) : null,
+      obs && !before && !isAnothers
+        ? await liveSounds(obs, await readInventory(obs))
+        : null,
     computerSound: obs && (await computerSound(obs)),
     setSince: before?.at ?? null,
   }
