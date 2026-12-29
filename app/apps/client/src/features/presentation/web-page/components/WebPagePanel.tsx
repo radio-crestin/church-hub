@@ -1,0 +1,129 @@
+import { Globe, List } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { type OnScreensControls, OnScreensStrip } from './OnScreensStrip'
+import { ShowOnScreensButton } from './ShowOnScreensButton'
+import { WebPageStage } from './WebPageStage'
+import { WebPageStatus } from './WebPageStatus'
+import { WebPageToolbar } from './WebPageToolbar'
+import { ControlRoomClock } from '../../components/ControlRoomClock'
+import { HideButton } from '../../components/HideButton'
+import { LiveLamp } from '../../components/LiveLamp'
+import { usePreviewScreen } from '../../hooks/usePreviewScreen'
+import { useScreenSize } from '../../hooks/useScreenSize'
+import { useWebPageInput } from '../hooks/useWebPageInput'
+import type { OpenWebPage } from '../types'
+
+interface WebPagePanelProps {
+  page: OpenWebPage
+  controls: OnScreensControls
+  /** The queue's column; hidden, the page takes its room. */
+  isQueueShown: boolean
+  onToggleQueue: () => void
+}
+
+/**
+ * The control room's preview while the operator works on a web page: the page
+ * large, a browser's row above it, and, until it is on the screens, what they
+ * show under it. "Show on screens" stands at the left and Hide at the right:
+ * where one was pressed the other never appears.
+ */
+export function WebPagePanel({
+  page,
+  controls,
+  isQueueShown,
+  onToggleQueue,
+}: WebPagePanelProps) {
+  const { t } = useTranslation('presentation')
+  const [canControl, setCanControl] = useState(true)
+  const send = useWebPageInput(page.id, canControl && page.status === 'ready')
+  const { previewScreen } = usePreviewScreen()
+  const size = useScreenSize(previewScreen) ?? { width: 16, height: 9 }
+  const ratio = size.width / size.height
+  const { isOnScreens } = page
+  const { onHide, isHiding } = controls
+
+  return (
+    <div
+      data-testid="web-page-panel"
+      className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
+    >
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+        <button
+          type="button"
+          aria-label={
+            isQueueShown ? t('webPage.hideQueue') : t('webPage.showQueue')
+          }
+          aria-pressed={isQueueShown}
+          onClick={onToggleQueue}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors hover:bg-hover"
+        >
+          <List size={16} strokeWidth={1.5} />
+        </button>
+        <span className="flex h-8 min-w-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg">
+          <Globe
+            size={16}
+            strokeWidth={1.5}
+            className="shrink-0 text-fg-label"
+          />
+          <span className="truncate" data-testid="web-page-title">
+            {page.title}
+          </span>
+        </span>
+        {!isOnScreens && <ShowOnScreensButton page={page} />}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {!isOnScreens && (
+            <span className="text-sm text-fg-label">
+              {t('webPage.onlyYou')}
+            </span>
+          )}
+          <ControlRoomClock />
+          {isOnScreens && (
+            <>
+              <LiveLamp isLive />
+              <HideButton onHide={onHide} isHiding={isHiding} />
+            </>
+          )}
+        </div>
+      </div>
+      <WebPageToolbar
+        page={page}
+        canControl={canControl}
+        onControlChange={setCanControl}
+      />
+      <div className="grid min-h-40 place-items-center lg:flex-1 lg:min-h-0 lg:[container-type:size]">
+        <div
+          className="relative w-full lg:w-[min(100cqw,calc(100cqh*var(--ratio)))]"
+          style={
+            { aspectRatio: ratio, '--ratio': ratio } as React.CSSProperties
+          }
+        >
+          <WebPageStage
+            page={page}
+            canControl={canControl}
+            send={send}
+            // Escape is the way off the screens, whatever has the keyboard.
+            onEscape={isOnScreens ? onHide : () => blurField()}
+            className="absolute inset-0 rounded-lg"
+          />
+          <WebPageStatus page={page} />
+        </div>
+      </div>
+      {isOnScreens ? (
+        <p className="shrink-0 pt-3 text-center text-xs text-fg-hint">
+          {canControl ? t('webPage.keysHint') : t('webPage.viewHint')}
+        </p>
+      ) : (
+        <OnScreensStrip {...controls} />
+      )}
+    </div>
+  )
+}
+
+/** The keyboard goes back to the app. */
+function blurField() {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+}

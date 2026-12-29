@@ -5,6 +5,7 @@ import {
   FileText,
   FileUp,
   Film,
+  Globe,
   ListMusic,
   ListTree,
   Loader2,
@@ -82,6 +83,13 @@ const MEDIA_OPTIONS = [
     icon: Film,
     titleKey: 'addMenu.video',
     descriptionKey: 'addMenu.videoDescription',
+  },
+  {
+    key: 'webPage',
+    type: 'web_page',
+    icon: Globe,
+    titleKey: 'addMenu.webPage',
+    descriptionKey: 'addMenu.webPageDescription',
   },
   {
     key: 'verses',

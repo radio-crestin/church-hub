@@ -32,6 +32,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useOpenWebPageItem } from '~/features/presentation/web-page'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
@@ -144,6 +145,7 @@ export function SchedulePanel({
   const { t } = useTranslation('schedules')
   const { t: tCommon } = useTranslation('common')
   const { showToast } = useToast()
+  const openWebPageItem = useOpenWebPageItem()
   // Adding and editing rewrite the program itself, so they follow the same
   // permission the program page's own editors do.
   const queryClient = useQueryClient()
@@ -340,6 +342,7 @@ export function SchedulePanel({
         return presentVerseteEntry(item, 0)
       }
       if (item.slideType === 'scene') return presentScene(item)
+      if (item.itemType === 'web_page') return openWebPageItem(item)
       if (item.itemType === 'video' || item.itemType === 'countdown') {
         return presentSingleStep(item)
       }
@@ -354,6 +357,7 @@ export function SchedulePanel({
       presentAnnouncement,
       presentPassageVerse,
       presentScene,
+      openWebPageItem,
       presentSingleStep,
       presentDeckStep,
       presentSongSlide,

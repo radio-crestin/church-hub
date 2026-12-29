@@ -26,7 +26,8 @@ import {
 import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePresentationState } from '~/features/presentation'
+import { useCanPresent, usePresentationState } from '~/features/presentation'
+import { useOpenWebPageItem } from '~/features/presentation/web-page'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
@@ -218,6 +219,8 @@ export function ScheduleItemsPanel({
   )
 
   // Handle header click - edit song on regular click
+  const canPresent = useCanPresent()
+  const openWebPageItem = useOpenWebPageItem()
   const handleHeaderClick = useCallback(
     (e: React.MouseEvent, item: ScheduleItem) => {
       // Check for middle click (button === 1)
@@ -227,11 +230,22 @@ export function ScheduleItemsPanel({
         return
       }
 
+      onSelectItem?.(item)
+      // A web page is got ready first, for the operator alone.
+      if (item.itemType === 'web_page') {
+        if (canPresent) openWebPageItem(item)
+        return
+      }
       // Regular click - toggle expand, and start Down/Up from this item
       toggleExpanded(item.id)
-      onSelectItem?.(item)
     },
-    [toggleExpanded, onNavigateToSong, onSelectItem],
+    [
+      toggleExpanded,
+      onNavigateToSong,
+      onSelectItem,
+      canPresent,
+      openWebPageItem,
+    ],
   )
 
   // Handle auxclick (middle click)
@@ -459,6 +473,12 @@ function SortableItemWrapper({
   }
 
   const mediaText = useMediaItemText(item)
+  // A web page has no steps to open: its row is the page, lit while it is live.
+  const isWebPage = item.itemType === 'web_page'
+  const isLivePage =
+    isWebPage &&
+    presentedInfo?.type === 'web_page' &&
+    presentedInfo.scheduleItemIndex === itemStartFlatIndex
   // Check if item has missing content
   const hasMissingContent =
     (item.itemType === 'verses' && item.verseteTineriEntries.length === 0) ||
@@ -479,13 +499,18 @@ function SortableItemWrapper({
       ref={setNodeRef}
       data-testid="schedule-item"
       data-selected={isSelected || undefined}
+      data-live={isLivePage || undefined}
       data-past={isPast || undefined}
       style={style}
       className={`rounded-lg border overflow-hidden ${
         isDragging ? 'opacity-50' : isPast ? 'opacity-60 hover:opacity-100' : ''
       } ${
-        hasMissingContent ? 'border-warning' : 'border-line'
-      } ${isSelected ? 'bg-selected' : 'bg-panel'}`}
+        hasMissingContent
+          ? 'border-warning'
+          : isLivePage
+            ? 'border-live'
+            : 'border-line'
+      } ${isLivePage ? 'bg-live-tint' : isSelected ? 'bg-selected' : 'bg-panel'}`}
     >
       {/* Item Header */}
       <div
@@ -521,17 +546,23 @@ function SortableItemWrapper({
         ) : null}
 
         {/* Expand/Collapse Icon */}
-        <div className="flex-shrink-0">
-          {isExpanded ? (
-            <ChevronDown size={16} className="text-fg-hint" strokeWidth={1.5} />
-          ) : (
-            <ChevronRight
-              size={16}
-              className="text-fg-hint"
-              strokeWidth={1.5}
-            />
-          )}
-        </div>
+        {!isWebPage && (
+          <div className="flex-shrink-0">
+            {isExpanded ? (
+              <ChevronDown
+                size={16}
+                className="text-fg-hint"
+                strokeWidth={1.5}
+              />
+            ) : (
+              <ChevronRight
+                size={16}
+                className="text-fg-hint"
+                strokeWidth={1.5}
+              />
+            )}
+          </div>
+        )}
 
         <ScheduleItemTypeIcon item={item} />
 
@@ -695,7 +726,7 @@ function SortableItemWrapper({
       </div>
 
       {/* Expanded Content — the item's presentable steps */}
-      {isExpanded && (
+      {isExpanded && !isWebPage && (
         <div className="px-3 pb-3 pt-1 flex flex-col gap-1">
           <ScheduleItemSubItems
             item={item}

@@ -37,6 +37,8 @@
     "musicDescription": "Choose a folder or tracks. Play them in order or shuffle them.",
     "video": "Video",
     "videoDescription": "Play a video from the gallery in full screen.",
+    "webPage": "Web page",
+    "webPageDescription": "Show a web page and control it.",
     "verses": "Verses by topic or book",
     "versesDescription": "Add all verses on a topic or random verses from a topic or Bible book.",
     "countdown": "Countdown",

@@ -37,6 +37,8 @@
     "musicDescription": "Alege un folder sau piesele dorite. Redă-le în ordine sau aleatoriu.",
     "video": "Videoclip",
     "videoDescription": "Redă pe tot ecranul un videoclip din galerie.",
+    "webPage": "Pagină web",
+    "webPageDescription": "Arată o pagină web și controleaz-o.",
     "verses": "Versete după temă sau carte",
     "versesDescription": "Adaugă toate versetele unei teme sau câteva la întâmplare dintr-o temă ori dintr-o carte a Bibliei.",
     "countdown": "Numărătoare inversă",

@@ -80,6 +80,7 @@ function stepText({ item, type, index }: ScheduleFlatItem): string {
     case 'scene':
     case 'video':
     case 'countdown':
+    case 'web_page':
       return ''
   }
 }

@@ -1,0 +1,203 @@
+import {
+  ArrowLeft,
+  Eye,
+  Keyboard,
+  Minus,
+  MousePointer2,
+  Plus,
+  RotateCw,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { BackButton } from '~/ui/button'
+import { ActionMenu } from '~/ui/menu'
+import { PageHeader } from '~/ui/page'
+import { WebPagePhoneBar } from './WebPagePhoneBar'
+import { WebPageStage } from './WebPageStage'
+import { WebPageStatus } from './WebPageStatus'
+import { IconButton } from './WebPageToolbar'
+import { type PagePoint, WebPageTouchpad } from './WebPageTouchpad'
+import { WebPageTypingField } from './WebPageTypingField'
+import { usePreviewScreen } from '../../hooks/usePreviewScreen'
+import { useScreenSize } from '../../hooks/useScreenSize'
+import { useWebPageActions } from '../hooks/useWebPageActions'
+import { useWebPageInput } from '../hooks/useWebPageInput'
+import { workOnWebPage } from '../store/workedWebPage'
+import type { OpenWebPage } from '../types'
+import { nextZoom, previousZoom } from '../utils/zoomSteps'
+
+const TOOL =
+  'flex h-12 w-13 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
+interface WebPagePhoneProps {
+  page: OpenWebPage
+  onHide: () => void
+  isHiding: boolean
+}
+
+/**
+ * A web page worked from a phone: its picture on top, a touchpad below it (a
+ * finger on the picture works too), the phone's keyboard when asked for, and
+ * the live row at the bottom.
+ */
+export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
+  const { t } = useTranslation('presentation')
+  const { act } = useWebPageActions()
+  const [canControl, setCanControl] = useState(true)
+  const [isTyping, setIsTyping] = useState(false)
+  const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
+  const controls = canControl && page.status === 'ready'
+  const send = useWebPageInput(page.id, controls)
+  const { previewScreen } = usePreviewScreen()
+  const size = useScreenSize(previewScreen) ?? { width: 16, height: 9 }
+  const { id, zoom, muted } = page
+  const address = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+
+  return (
+    <div className="flex h-full flex-col gap-3" data-testid="web-page-phone">
+      <PageHeader
+        title={page.title}
+        back={
+          <BackButton
+            destination={t('controlRoom.title')}
+            onClick={() => workOnWebPage(null)}
+          />
+        }
+        meta={page.isOnScreens ? address : t('webPage.onlyYou')}
+        actions={
+          <>
+            <IconButton
+              label={t('webPage.reload')}
+              onClick={() => act.mutate({ id, action: 'reload' })}
+            >
+              <RotateCw size={22} strokeWidth={1.5} />
+            </IconButton>
+            <ActionMenu
+              label={t('webPage.more')}
+              items={[
+                {
+                  id: 'mode',
+                  label: canControl
+                    ? t('webPage.viewOnly')
+                    : t('webPage.control'),
+                  icon: canControl ? (
+                    <Eye size={18} strokeWidth={1.5} />
+                  ) : (
+                    <MousePointer2 size={18} strokeWidth={1.5} />
+                  ),
+                  onSelect: () => setCanControl(!canControl),
+                },
+                {
+                  id: 'close',
+                  label: t('webPage.close'),
+                  icon: <X size={18} strokeWidth={1.5} />,
+                  onSelect: () => act.mutate({ id, action: 'close' }),
+                },
+              ]}
+            />
+          </>
+        }
+      />
+      <div
+        className="relative w-full shrink-0"
+        style={{ aspectRatio: size.width / size.height }}
+      >
+        <WebPageStage
+          page={page}
+          canControl={canControl}
+          send={send}
+          className="absolute inset-0 rounded-lg"
+        />
+        {controls && (
+          <MousePointer2
+            size={18}
+            strokeWidth={1.5}
+            aria-hidden
+            className="pointer-events-none absolute fill-white text-black"
+            style={{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%` }}
+          />
+        )}
+        <WebPageStatus page={page} />
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <button
+          type="button"
+          aria-label={t('webPage.back')}
+          disabled={!page.canGoBack}
+          onClick={() => act.mutate({ id, action: 'back' })}
+          className={TOOL}
+        >
+          <ArrowLeft size={20} strokeWidth={1.5} />
+        </button>
+        <div className="flex h-12 items-center rounded-[10px] bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]">
+          <button
+            type="button"
+            aria-label={t('webPage.smaller')}
+            onClick={() =>
+              act.mutate({ id, action: 'zoom', percent: previousZoom(zoom) })
+            }
+            className="flex h-12 w-11 items-center justify-center text-fg-label"
+          >
+            <Minus size={20} strokeWidth={1.5} />
+          </button>
+          <span className="w-11 text-center text-sm font-medium tabular-nums text-fg">
+            {zoom}%
+          </span>
+          <button
+            type="button"
+            aria-label={t('webPage.larger')}
+            onClick={() =>
+              act.mutate({ id, action: 'zoom', percent: nextZoom(zoom) })
+            }
+            className="flex h-12 w-11 items-center justify-center text-fg-label"
+          >
+            <Plus size={20} strokeWidth={1.5} />
+          </button>
+        </div>
+        <button
+          type="button"
+          aria-label={muted ? t('webPage.unmute') : t('webPage.mute')}
+          aria-pressed={muted}
+          onClick={() => act.mutate({ id, action: 'mute', muted: !muted })}
+          className={TOOL}
+        >
+          {muted ? (
+            <VolumeX size={20} strokeWidth={1.5} />
+          ) : (
+            <Volume2 size={20} strokeWidth={1.5} />
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label={t('webPage.keyboard')}
+          aria-pressed={isTyping}
+          disabled={!controls}
+          onClick={() => setIsTyping(!isTyping)}
+          className={`${TOOL} aria-pressed:bg-selected aria-pressed:text-fg`}
+        >
+          <Keyboard size={20} strokeWidth={1.5} />
+        </button>
+      </div>
+      {controls ? (
+        <WebPageTouchpad
+          send={send}
+          pointer={pointer}
+          onPointerChange={setPointer}
+          small={isTyping}
+        />
+      ) : (
+        page.status === 'ready' && (
+          <p className="text-center text-sm text-fg-hint">
+            {t('webPage.viewHint')}
+          </p>
+        )
+      )}
+      {controls && isTyping && <WebPageTypingField send={send} />}
+      <WebPagePhoneBar page={page} onHide={onHide} isHiding={isHiding} />
+    </div>
+  )
+}
