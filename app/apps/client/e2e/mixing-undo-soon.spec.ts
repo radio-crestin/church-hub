@@ -100,9 +100,11 @@ test.describe('Mixing: Undo pressed right after a change', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
-    // The older change, which an Undo that is wrong would take back.
-    await setOn(request, KICK, false)
     await page.goto('/mixing?view=mixer')
+    await expect(mute(page, KICK)).toBeVisible()
+    // The older change, which an Undo that is wrong would take back. Made with the page open: the first page to open
+    // after a connect logs what changed before it once more, as moved on the console.
+    await setOn(request, KICK, false)
     await expect(undo(page)).toHaveAccessibleName(/^Undo Kick · /)
   })
 
@@ -392,9 +394,14 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     await expect
       .poll(async () => {
         const [last, one] = await log(request)
-        return [last?.source, one?.undoneBy === last?.id]
+        // Kick's own undo is in the log already: this one is the mute's.
+        return [
+          last?.source,
+          one?.change.target.number,
+          one?.undoneBy === last?.id,
+        ]
       })
-      .toEqual(['undo', true])
+      .toEqual(['undo', LEAD_VOX, true])
     await expect.poll(() => isOn(request, LEAD_VOX)).toBe(true)
     await expect(removal(page)).toHaveCount(0)
     expect(await practiceMixers(request)).toHaveLength(1)
