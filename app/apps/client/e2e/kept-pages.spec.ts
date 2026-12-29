@@ -15,6 +15,10 @@ import {
   resetPracticeMixer,
 } from './helpers/practice-mixer'
 import { inAppPage, withPage } from './helpers/sidebar-setting'
+import type {
+  TerminalInfo,
+  WaitingPrompt,
+} from '../src/features/mixing/terminals/types'
 
 /**
  * A page the user leaves is hidden, not closed (features/kept-pages): going
@@ -997,9 +1001,13 @@ test.describe('on a computer', () => {
   test('answering an agent from another page opens its own chat', async ({
     page,
   }) => {
-    const agent = (id: string, label: string, waiting: object | null) => ({
+    const agent = (
+      id: string,
+      label: string,
+      waiting: WaitingPrompt | null,
+    ): TerminalInfo => ({
       id,
-      agent: 'claude',
+      agent: 'claude-code',
       label,
       sessionDir: `/tmp/${id}`,
       createdAt: stamp,
@@ -1013,8 +1021,10 @@ test.describe('on a computer', () => {
       busy: false,
       waiting,
       review: false,
+      thinking: 'high',
+      resumes: true,
     })
-    const question = {
+    const question: WaitingPrompt = {
       requestId: 'e2e-kept',
       kind: 'question',
       text: 'Is the console on?',
