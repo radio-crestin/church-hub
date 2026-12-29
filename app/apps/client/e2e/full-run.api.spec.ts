@@ -20,7 +20,7 @@ import {
   type MachineRoom,
   nextLaneCount,
 } from '../scripts/full-run/nextLaneCount'
-import { takePart } from '../scripts/full-run/takePart'
+import { leastPartSeconds, takePart } from '../scripts/full-run/takePart'
 import { watchMachine } from '../scripts/full-run/watchMachine'
 import { linesPerFile } from '../scripts/test-run/linesPerFile'
 import { CLIENT_DIR } from '../scripts/test-run/repoPaths'
@@ -78,7 +78,26 @@ test.describe('a run in parts', () => {
     expect(Math.max(...lanes) - Math.min(...lanes)).toBeLessThanOrEqual(60)
   })
 
-  const ROOM = { cpus: 24, ownCpus: 24, freeGb: 64 }
+  test('a run too short for long parts still gives every lane one', () => {
+    for (const [files, lanes] of [
+      [17, 6],
+      [6, 6],
+      [40, 8],
+      [5, 2],
+    ] as const) {
+      const names = Array.from({ length: files }, (_, i) => `${i}.spec.ts`)
+      const seconds = new Map(names.map((name) => [name, 3]))
+      const least = leastPartSeconds(files * 3, lanes)
+      const queue = [...names]
+      for (let lane = 1; lane <= lanes; lane++)
+        expect(
+          takePart(queue, seconds, lanes, least),
+          `${files} files, lane ${lane} of ${lanes}`,
+        ).not.toHaveLength(0)
+    }
+  })
+
+  const ROOM = { cpus: 24, ownCpus: 24, freeGb: 64, diskStall: 0 }
   /** Where the lanes come to rest while the machine stays as it is. */
   const settle = (from: number, room: MachineRoom, limits: LaneLimits) => {
     let lanes = from
@@ -116,8 +135,15 @@ test.describe('a run in parts', () => {
     expect(
       settle(2, { ...room, idleCpus: 9, ownIdleCpus: 4, freeGb: 2 }, limits),
     ).toBe(1)
-    // One more fits its own CPUs again, however busy the others still are.
-    expect(settle(1, { ...room, idleCpus: 4, ownIdleCpus: 4 }, limits)).toBe(2)
+    const idle = { ...room, idleCpus: 9, ownIdleCpus: 4 }
+    expect(settle(2, { ...idle, diskStall: 0.45 }, limits)).toBe(1)
+    // A disk that only works never costs a lane.
+    expect(settle(2, { ...idle, diskStall: 0.2 }, limits)).toBe(2)
+    // Its own lane keeps most of its CPUs busy; the squeeze has passed.
+    expect(settle(1, { ...room, idleCpus: 9, ownIdleCpus: 0.5 }, limits)).toBe(
+      2,
+    )
+    expect(settle(1, { ...room, idleCpus: 1, ownIdleCpus: 2 }, limits)).toBe(2)
   })
 
   test('the machine is measured: its CPUs, the run’s own among them, and its memory', async () => {
@@ -129,6 +155,8 @@ test.describe('a run in parts', () => {
     expect(room.ownIdleCpus).toBeLessThanOrEqual(room.ownCpus)
     expect(room.idleCpus).toBeLessThanOrEqual(room.cpus)
     expect(room.freeGb).toBeGreaterThan(0)
+    expect(room.diskStall).toBeGreaterThanOrEqual(0)
+    expect(room.diskStall).toBeLessThanOrEqual(1)
   })
 
   test('some tests of a file and the whole file never add up to a test run twice', () => {

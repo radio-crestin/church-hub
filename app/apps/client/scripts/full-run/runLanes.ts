@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 
 import { isShort, type LaneLimits, nextLaneCount } from './nextLaneCount'
 import { runPart, stopParts } from './runPart'
-import { LEAST_SECONDS, takePart } from './takePart'
+import { leastPartSeconds, takePart } from './takePart'
 import { TIMED_SPECS } from './timedSpecs'
 import { watchMachine } from './watchMachine'
 import { PORTS_PER_SERVER } from '../../e2e/helpers/server-ports'
@@ -20,6 +20,8 @@ export interface LanesRun {
   linesOf: (file: string) => string[]
   limits: LaneLimits
   firstPort: number
+  /** Where the lanes past `ownLanes` count their ports from, if not `firstPort`: the ports after a task's own block are the next task's. */
+  sparePort?: number
   /** The first lanes whose ports are the run's own: what still holds them is a leftover, which the test server ends. */
   ownLanes: number
   retries: number
@@ -32,7 +34,7 @@ export interface LanesRun {
  * Runs every spec file in parts, on lanes: a lane runs one part after
  * another on a test server of its own. It starts with its share of them, opens
  * more while the machine is calm, and closes them (once their part ends) while
- * it is short of processor time or memory. The specs that time the app
+ * it is short of processor time, memory or disk time. The specs that time the app
  * (timedSpecs.ts) come last, a round after another; the parts of a round
  * share a machine with room. Resolves to whether every part passed.
  */
@@ -41,6 +43,7 @@ export async function runLanes({
   linesOf,
   limits,
   firstPort,
+  sparePort = firstPort,
   ownLanes,
   retries,
   args,
@@ -59,12 +62,14 @@ export async function runLanes({
   const queue = slowestFirst.filter((file) => !last.includes(file))
   const { least, share, most } = limits
   const total = queue.reduce((sum, file) => sum + (seconds.get(file) ?? 0), 0)
-  const leastPart = Math.min(LEAST_SECONDS, total / share)
+  const leastPart = leastPartSeconds(total, share)
   const free = Array.from({ length: most }, (_, lane) => lane)
   const used = new Set<number>()
   const open = new Map<number, Promise<void>>()
   const say = (text: string) => process.stdout.write(`[test] ${text}\n`)
   const noPorts = () => new Error(`no free ports from ${firstPort} on`)
+  const portOf = (lane: number) =>
+    (lane < ownLanes ? firstPort : sparePort) + lane * PORTS_PER_SERVER
   let passed = true
   let parts = 0
   let tests = 0
@@ -75,7 +80,7 @@ export async function runLanes({
     const code = await runPart({
       number,
       tests: files.flatMap(linesOf),
-      port: firstPort + lane * PORTS_PER_SERVER,
+      port: portOf(lane),
       retries,
       args,
       onTest: (line) =>
@@ -97,7 +102,7 @@ export async function runLanes({
   const takeLane = async (): Promise<number | undefined> => {
     while (free.length > 0) {
       const lane = free.shift() as number
-      const port = firstPort + lane * PORTS_PER_SERVER
+      const port = portOf(lane)
       if (lane >= ownLanes && !(await portsAreFree(port))) {
         say(`lane ${lane + 1} stays closed: its ports, from ${port}, are taken`)
         continue
@@ -162,7 +167,7 @@ export async function runLanes({
     const next = nextLaneCount(lanes, room, limits)
     if (next !== lanes)
       say(
-        `${next} lane(s) instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle (${room.ownIdleCpus.toFixed(1)} of its own ${room.ownCpus}), ${Math.round(room.freeGb)} GB free`,
+        `${next} lane(s) instead of ${lanes}: ${room.idleCpus.toFixed(1)} of ${room.cpus} CPUs idle (${room.ownIdleCpus.toFixed(1)} of its own ${room.ownCpus}), ${Math.round(room.freeGb)} GB free, ${Math.round(room.diskStall * 100)}% of the time waiting for the disk`,
       )
     lanes = next
     await openLanes()

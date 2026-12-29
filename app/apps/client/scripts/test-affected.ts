@@ -10,8 +10,9 @@
  * parts, on lanes (full-run/runLanes.ts), one per worker: what the cores in
  * SF_TEST_WORKERS carry, fewer only while the machine is short; else
  * E2E_WORKERS, else what the machine's idle CPUs carry; never more than the
- * specs. Ports: TEST_PORT, else the task's own block. Each part's log is in
- * e2e-parts/.
+ * specs. Ports: TEST_PORT, else the task's own block,
+ * and past its two servers the task's full-run range (full-run-port.ts). Each
+ * part's log is in e2e-parts/.
  */
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -29,6 +30,7 @@ import { runUnitSuites } from './test-run/runUnitSuites'
 import { selectAffected } from './test-run/selectAffected'
 import { smokeTestList } from './test-run/smokeTestList'
 import { e2eWorkers, leastWorkers } from '../e2e/helpers/e2e-workers'
+import { fullRunPort } from '../e2e/helpers/full-run-port'
 import { WORKTREE_E2E_WORKERS } from '../e2e/helpers/task-port-block'
 import { testPort } from '../e2e/helpers/test-port'
 
@@ -95,6 +97,7 @@ if (linesOf.size > 0) {
     linesOf: (file) => linesOf.get(file) ?? [file],
     limits: { least: leastWorkers(share), share, most: share },
     firstPort,
+    sparePort: fullRunPort(),
     ownLanes: WORKTREE_E2E_WORKERS,
     retries: 1,
     args: [],
