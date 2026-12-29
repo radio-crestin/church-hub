@@ -1,4 +1,5 @@
 import { errorBody, json, security } from './mixing-schemas'
+import { THINKING_LEVELS } from '../../service/mixing/agents/thinking/thinkingLevels'
 
 const tags = ['Mixing terminals']
 
@@ -40,6 +41,17 @@ const terminal = {
       type: 'boolean',
       description:
         'Proposals-only (the person approves each change): its agent proposes (proposal_save) and is refused every tool that could write to a mixer.',
+    },
+    thinking: {
+      type: ['string', 'null'],
+      enum: [...THINKING_LEVELS['claude-code'], null],
+      description:
+        'How long its agent thinks before it answers; null for a shell.',
+    },
+    resumes: {
+      type: 'boolean',
+      description:
+        "Started again, its agent goes on with the same conversation (a Codex opened in its terminal can't).",
     },
     waiting: {
       type: ['object', 'null'],
@@ -105,7 +117,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Start a terminal',
       description:
-        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there. Church Hub chooses the folder: a request naming one (`folder`) is refused. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. Claude Code and Codex start in the permission mode Settings › Mixing › AI agents sets (`GET/PUT /api/mixing/agents/permissions`), the same as when Church Hub connects them; restarting one takes the mode as it is then. A terminal runs a shell on this computer, so only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token may start one.",
+        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there. Church Hub chooses the folder: a request naming one (`folder`) is refused. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. Claude Code and Codex start in the permission mode Settings › Mixing › AI agents sets (`GET/PUT /api/mixing/agents/permissions`), the same as when Church Hub connects them; restarting one takes the mode as it is then. They think as long as `GET/PUT /api/mixing/agents/thinking` says (high until changed). A terminal runs a shell on this computer, so only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token may start one.",
       security,
       requestBody: {
         required: true,
@@ -289,6 +301,36 @@ export const mixingTerminalsPaths = {
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
         '409': error('The agent is working on a turn'),
+      },
+    },
+  },
+  '/api/mixing/terminals/{id}/thinking': {
+    post: {
+      tags,
+      summary: 'Change how much an agent thinks',
+      description:
+        "Sets one session's thinking level from now on. A conversation takes it as it runs (Claude Code from its next step, Codex from its next turn). An agent's own terminal takes it only as it starts, so it starts again in its place, same id: `resumes` says whether it goes on with the same conversation, and a turn it was working on stops. A session that ended keeps it for its restart. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed; never the agent token.",
+      security,
+      parameters: [idParam],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          required: ['level'],
+          properties: {
+            level: {
+              type: 'string',
+              enum: THINKING_LEVELS['claude-code'],
+              description: '`max` is only for Claude Code.',
+            },
+          },
+        }),
+      },
+      responses: {
+        '200': { description: 'It thinks that long', content: data(terminal) },
+        '400': error('A shell, or not a level this agent takes'),
+        '403': error('Not an administrator holding `mixing.terminals_run`'),
+        '404': error('No such terminal'),
       },
     },
   },

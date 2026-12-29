@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { PermissionModeRow } from './PermissionModeRow'
 import { useAgentPermissionModes } from '../../hooks/useAgentPermissionModes'
+import { COMMAND_MODES } from '../../permissionModes'
+import { AgentChoiceRow } from '../AgentChoiceRow'
 
 /**
  * Settings › Mixing › AI agents › Commands: whether Claude Code and Codex run
@@ -14,6 +15,11 @@ export function AgentPermissionsSection() {
   const { modes, change } = useAgentPermissionModes()
   const data = modes.data
   const disabled = !data?.canChange || change.isPending
+  const options = COMMAND_MODES.map((mode) => ({
+    value: mode,
+    label: t(`agents.permissions.modes.${mode}.label`),
+    description: t(`agents.permissions.modes.${mode}.description`),
+  }))
 
   return (
     <SettingsSection
@@ -29,15 +35,17 @@ export function AgentPermissionsSection() {
           {t('agents.permissions.adminOnly')}
         </p>
       )}
-      <PermissionModeRow
-        agent="claudeCode"
+      <AgentChoiceRow
+        id="mixing-permission-claudeCode"
+        options={options}
         name={t('agents.connect.clients.claude-code')}
         value={data?.claudeCode}
         disabled={disabled}
         onChange={(claudeCode) => change.mutate({ claudeCode })}
       />
-      <PermissionModeRow
-        agent="codex"
+      <AgentChoiceRow
+        id="mixing-permission-codex"
+        options={options}
         name={t('agents.connect.clients.codex')}
         value={data?.codex}
         disabled={disabled}

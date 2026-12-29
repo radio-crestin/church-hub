@@ -3,6 +3,7 @@ import {
   CODEX_POLICY,
   type CommandMode,
 } from '../../../agents/permissions/agentPermissionModes'
+import type { ThinkingLevel } from '../../../agents/thinking/thinkingLevels'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
 import { toolDetail } from '../toolDetail'
 import type { ConversationAnswer, EndErrorKey, NoticeKey } from '../types'
@@ -46,6 +47,8 @@ export interface CodexProtocolOptions {
   mode: CommandMode
   /** The thread to continue; null starts one. */
   threadId: string | null
+  /** How long it thinks: it goes with each turn. */
+  thinking: ThinkingLevel
 }
 
 /**
@@ -58,6 +61,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
   return (host: ConversationHost): AgentProtocol => {
     let nextId = 1
     let threadId = options.threadId
+    let effort = options.thinking
     let turnId: string | null = null
     /** When the turn now running was sent, for its "Done in N seconds". */
     let turnStartedAt = 0
@@ -127,7 +131,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
         return
       }
       starting = true
-      request('turn/start', { threadId, input }, (line) => {
+      request('turn/start', { threadId, input, effort }, (line) => {
         starting = false
         const turn = line.result?.turn as { id?: string } | undefined
         turnId = turn?.id ?? null
@@ -331,6 +335,9 @@ export function codexProtocol(options: CodexProtocolOptions) {
         // Still waiting for its thread: nothing ran yet, so it ends here.
         queued.splice(0)
         endTurn(String(Date.now()), false, null, 'stopped')
+      },
+      setThinking: (level) => {
+        effort = level
       },
       ended: cancelAll,
     }

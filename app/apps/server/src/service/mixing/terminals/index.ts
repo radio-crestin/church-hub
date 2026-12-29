@@ -19,6 +19,7 @@ export { agentAvailability } from './launch/agentAvailability'
 export { listTerminals } from './listTerminals'
 export { openPath } from './openPath'
 export { restartTerminal } from './restartTerminal'
+export { setSessionThinking } from './setSessionThinking'
 export { spawnTerminal } from './spawnTerminal'
 export { startTerminals } from './startTerminals'
 export {

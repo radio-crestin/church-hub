@@ -5,7 +5,8 @@ import { isServerSecretKey } from './isServerSecretKey'
  * church's screen links (T-214): only their hashes, managed by
  * /api/screen-links. Mixing's administrator-only choices: whether agents may
  * install Python (`mixing_analysis`) and what agents started here may do
- * without asking (`mixing_agent_permissions`), whether other devices reach the
+ * without asking (`mixing_agent_permissions`) and how long they think
+ * (`mixing_agent_thinking`), whether other devices reach the
  * terminals (`mixing_terminals`), whether and where clips of sound go to be
  * heard (`mixing_hearing`), and whether effects may be plug-ins
  * (`mixing_hostfx`), each changed through its own route, which checks for an
@@ -16,6 +17,7 @@ const SERVER_STATE_KEYS = new Set([
   'screen_links',
   'mixing_analysis',
   'mixing_agent_permissions',
+  'mixing_agent_thinking',
   'mixing_terminals',
   'mixing_hearing',
   'mixing_hostfx',

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SessionModeSwitch } from './SessionModeSwitch'
 import { TerminalTabs } from './TerminalTabs'
 import { TerminalTools } from './TerminalTools'
+import { ThinkingMenu } from './ThinkingMenu'
 import { BarIconButton } from '../../components/workspace/BarIconButton'
 import type { TerminalInfo } from '../types'
 import { tabShortcutKeys } from '../utils/tabShortcut'
@@ -21,7 +22,7 @@ interface TerminalsRowProps {
   switchMode: ComponentProps<typeof SessionModeSwitch>['switchMode']
 }
 
-/** The row right above the terminal: its tabs and + (which asks what to start), then how the shown one is seen and its tools. */
+/** The row right above the terminal: its tabs and + (which asks what to start), then the shown one's tools, how much its agent thinks and how it is seen. */
 export function TerminalsRow({
   terminals,
   current,
@@ -62,7 +63,14 @@ export function TerminalsRow({
         <div className="ml-auto flex shrink-0 items-center gap-1 pl-2">
           <TerminalTools terminal={current} onSearch={onSearch} />
           {canRun && current.agent !== 'shell' && (
-            <SessionModeSwitch terminal={current} switchMode={switchMode} />
+            <>
+              <ThinkingMenu
+                key={current.id}
+                terminal={current}
+                agent={current.agent}
+              />
+              <SessionModeSwitch terminal={current} switchMode={switchMode} />
+            </>
           )}
         </div>
       )}

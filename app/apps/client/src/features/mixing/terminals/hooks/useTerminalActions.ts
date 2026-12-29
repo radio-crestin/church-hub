@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import type { ThinkingLevel } from '../../agents/thinkingLevels'
 import { mixingRequest } from '../../service/mixingRequest'
 import {
   LAST_MODE_KEY,
@@ -24,7 +25,7 @@ export interface StartTerminal {
   onlyIfNone?: boolean
 }
 
-/** Start, restart and close terminals, switch an agent's view, and allow other devices; the list is read again after each. */
+/** Start, restart and close terminals, switch an agent's view, change how much it thinks, and allow other devices; the list is read again after each. */
 export function useTerminalActions() {
   const queryClient = useQueryClient()
   const refresh = () =>
@@ -51,10 +52,15 @@ export function useTerminalActions() {
     onSuccess: (_, { mode }) => localStorage.setItem(LAST_MODE_KEY, mode),
     onSettled: refresh,
   })
+  const setThinking = useMutation({
+    mutationFn: ({ id, level }: { id: string; level: ThinkingLevel }) =>
+      mixingRequest<TerminalInfo>(`terminals/${id}/thinking`, { level }),
+    onSettled: refresh,
+  })
   const otherDevices = useMutation({
     mutationFn: (on: boolean) =>
       mixingRequest('terminals/settings', { otherDevices: on }, 'PUT'),
     onSettled: refresh,
   })
-  return { start, restart, close, switchMode, otherDevices }
+  return { start, restart, close, switchMode, setThinking, otherDevices }
 }

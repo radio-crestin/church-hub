@@ -1,6 +1,7 @@
 import { errorBody, json, security } from './mixing-schemas'
 import { AGENT_IDS, CLI_AGENTS } from '../../service/mixing/agents/cli/agentIds'
 import { COMMAND_MODES } from '../../service/mixing/agents/permissions/agentPermissionModes'
+import { THINKING_LEVELS } from '../../service/mixing/agents/thinking/thinkingLevels'
 
 const agentStatus = {
   type: 'object',
@@ -64,6 +65,36 @@ const modesAnswer = json({
   },
 })
 
+const thinkingProperties = {
+  'claude-code': {
+    type: 'string',
+    enum: THINKING_LEVELS['claude-code'],
+    description:
+      'How long a new Claude Code thinks before it answers; `high` until changed. One its model lacks becomes the nearest below it.',
+  },
+  codex: {
+    type: 'string',
+    enum: THINKING_LEVELS.codex,
+    description: 'The same for Codex, which has no `max` here.',
+  },
+}
+
+const thinkingAnswer = json({
+  type: 'object',
+  properties: {
+    data: {
+      type: 'object',
+      properties: {
+        ...thinkingProperties,
+        canChange: {
+          type: 'boolean',
+          description: 'The caller may change them.',
+        },
+      },
+    },
+  },
+})
+
 const refusedByRole = {
   description: 'Not an administrator (for Connect: or not on this computer)',
   content: errorBody,
@@ -119,6 +150,37 @@ export const mixingAgentSetupPaths = {
       responses: {
         '200': { description: 'The modes now', content: modesAnswer },
         '400': { description: 'Not a mode', content: errorBody },
+        '403': refusedByRole,
+      },
+    },
+  },
+  '/api/mixing/agents/thinking': {
+    get: {
+      tags: ['Mixing agents'],
+      summary: 'How much a new agent thinks',
+      description:
+        'The thinking level Claude Code and Codex start with. Needs `mixing.setup`. One already running has its own: `POST /api/mixing/terminals/{id}/thinking`.',
+      security,
+      responses: {
+        '200': { description: 'The levels', content: thinkingAnswer },
+      },
+    },
+    put: {
+      tags: ['Mixing agents'],
+      summary: 'Change how much a new agent thinks',
+      description:
+        'Sets either level or both, for the agents started from now on; the other stays. Only who may run a terminal here, with `mixing.setup`; never an agent.',
+      security,
+      requestBody: {
+        required: true,
+        content: json({ type: 'object', properties: thinkingProperties }),
+      },
+      responses: {
+        '200': { description: 'The levels now', content: thinkingAnswer },
+        '400': {
+          description: 'Not a level that agent takes',
+          content: errorBody,
+        },
         '403': refusedByRole,
       },
     },

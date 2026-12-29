@@ -1161,6 +1161,33 @@
         }
       }
     },
+    "thinking": {
+      "title": "Cât gândesc agenții",
+      "description": "Nivelul cu care pornește un agent nou în Mixer › Agenți. Unul deja deschis îl are pe al lui, lângă Conversație și Terminal.",
+      "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "levels": {
+        "low": {
+          "label": "Scăzut",
+          "description": "Răspunde cel mai repede. Pentru cereri mici și clare."
+        },
+        "medium": {
+          "label": "Mediu",
+          "description": "Mai rapid decât Ridicat, dar își verifică mai puțin lucrul."
+        },
+        "high": {
+          "label": "Ridicat",
+          "description": "Se gândește bine și își verifică lucrul. Cel mai potrivit pentru mixaj."
+        },
+        "xhigh": {
+          "label": "Foarte ridicat",
+          "description": "Se gândește și mai mult. Răspunde mai târziu și îți consumă mai repede abonamentul."
+        },
+        "max": {
+          "label": "Maxim",
+          "description": "Se gândește cât poate de mult, pentru cele mai grele probleme. Cel mai lent."
+        }
+      }
+    },
     "pane": {
       "sections": {
         "playbooks": "Pas cu pas",
@@ -2803,6 +2830,16 @@
       "conversation": "Conversație",
       "terminal": "Terminal",
       "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "thinking": {
+      "label": "Cât gândește: {{level}}",
+      "failed": "Nivelul de gândire nu s-a schimbat: {{reason}}",
+      "confirm": {
+        "title": "Reporniți {{label}} cu nivelul de gândire {{level}}?",
+        "resumes": "În Terminal, nivelul se aplică doar la o pornire nouă. Agentul continuă aceeași conversație, dar ce face chiar acum se oprește.",
+        "forgets": "În Terminal, nivelul se aplică doar la o pornire nouă, iar Codex ar uita ce ați discutat aici. Ca să păstrați discuția, anulați și scrieți /model în terminal.",
+        "start": "Repornește"
+      }
     },
     "conversation": {
       "label": "Conversația cu {{agent}}",
