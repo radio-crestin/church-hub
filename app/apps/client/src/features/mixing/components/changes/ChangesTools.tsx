@@ -1,6 +1,7 @@
 import { Camera, Flag, type LucideIcon, Redo2, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { Button } from '~/ui/button'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingMutation } from '../../hooks/useMixingMutation'
@@ -11,14 +12,25 @@ import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
 import { saveMixLocator } from '../../service/mixLocators'
 import { nextMarkerName } from '../../utils/nextMarkerName'
 
+interface Tool {
+  id: string
+  icon: LucideIcon
+  text: string
+  /** What it does, in full. */
+  label: string
+  disabled: boolean
+  onClick: () => void
+}
+
 /**
- * Over the changes, by name: undo and redo the last one, keep the mix as it
- * is now (a snapshot), or flag this moment (a marker, open to write its
- * note). Snapshots and markers go in the list.
+ * Over the changes, by name: keep the mix as it is now (a snapshot), or flag
+ * this moment (a marker, open to write its note). Both go in the list. On a
+ * phone undo and redo are here too; on a computer they are in the control bar.
  */
 export function ChangesTools() {
   const { t } = useTranslation('mixing')
   const { canControl, isConnected } = useMixingConsole()
+  const isPhone = useIsPhone()
   const { undo, redo } = useUndoRedoActions()
   const { data: markers = [] } = useMixLocators()
   const { take } = useSceneActions()
@@ -27,15 +39,7 @@ export function ChangesTools() {
     openMarker({ id, isNew: true })
   })
   if (!canControl) return null
-  const tools: {
-    id: string
-    icon: LucideIcon
-    text: string
-    /** What it does, in full. */
-    label: string
-    disabled: boolean
-    onClick: () => void
-  }[] = [
+  const history: Tool[] = [
     {
       id: 'mixing-undo',
       icon: Undo2,
@@ -52,6 +56,9 @@ export function ChangesTools() {
       disabled: redo.disabled,
       onClick: redo.run,
     },
+  ]
+  const tools: Tool[] = [
+    ...(isPhone ? history : []),
     {
       id: 'mixing-changes-snapshot',
       icon: Camera,

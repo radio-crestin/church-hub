@@ -1,13 +1,13 @@
 import { importHold } from './importHold'
-import { listSources } from './listSources'
+import { readSources } from './readSources'
 import { sourceStates } from './sourceStates'
 import { KEEP_FREE_BYTES } from './startAiMixingImport'
 import { diskSpace } from '../diskSpace'
 import { defaultRecordingName } from '../recordingNames'
 
 /** AI Mixing's recordings as the app lists them: what each is, what it lacks, whether it can come, and the space. */
-export function scanSources(folder?: string) {
-  const sources = listSources(folder)
+export async function scanSources(folder?: string) {
+  const sources = await readSources(folder)
   const states = sourceStates(sources)
   return {
     recordings: sources.map(({ id, manifest, ...source }) => {
@@ -22,6 +22,7 @@ export function scanSources(folder?: string) {
         bytes: source.bytes,
         state: states.get(id),
         missing: source.missing,
+        noSound: source.noSound,
         interrupted: manifest.status !== 'done',
       }
     }),

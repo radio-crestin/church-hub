@@ -1,42 +1,51 @@
-import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
+import { MIXER_ICONS } from '../utils/mixerIcons'
+import { mixerName } from '../virtual/utils/mixerName'
+import { virtualMixerPlace } from '../virtual/utils/virtualMixerPlace'
 
 interface MixerRowProps {
   mixer: Mixer
   /** The one Mixer shows now. */
   isOpen: boolean
-  onOpened: () => void
+  onOpened?: () => void
+  testId?: string
 }
 
 /**
- * One mixer of the picker: a tap opens it. The virtual mixer and the
+ * One mixer of a list, the picker's or the empty page's: a tap opens it. The virtual mixer and the
  * connected console only change what is shown; a console that isn't the
  * connected one is connected first.
  */
-export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
+export function MixerRow({
+  mixer,
+  isOpen,
+  onOpened,
+  testId = `mixer-picker-${mixer.kind}-${mixer.id}`,
+}: MixerRowProps) {
   const { t } = useTranslation('mixing')
   const { data: mixers } = useMixers()
   const { open } = useOpenMixer()
   const { connect } = useSavedConsoleActions()
   const isVirtual = mixer.kind === 'virtual'
   const needsConnecting = !isVirtual && !mixer.active
-  const Icon = isVirtual ? Cpu : SlidersHorizontal
-  const feeding = mixers?.find((entry) => entry.active)
+  const Icon = MIXER_ICONS[mixer.kind]
 
-  const detail = isVirtual
-    ? feeding
-      ? t('mixers.virtualFedBy', { name: feeding.name })
-      : t('mixers.virtualNoConsole')
+  const detail = mixer.virtual
+    ? virtualMixerPlace(mixer.virtual, mixers, t)
     : mixer.console?.kind === 'practice'
       ? t('setup.practice.title')
       : mixer.console?.host
+  const isOn = mixer.virtual?.enabled ?? mixer.active
   const state = isVirtual
-    ? null
+    ? isOn
+      ? t('mixers.on')
+      : null
     : needsConnecting
       ? t('mixers.connect')
       : mixer.connected
@@ -46,13 +55,13 @@ export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
   const pick = () => {
     if (!needsConnecting) {
       open(mixer)
-      onOpened()
+      onOpened?.()
       return
     }
     connect.mutate(mixer.id, {
       onSuccess: () => {
         open(mixer)
-        onOpened()
+        onOpened?.()
       },
     })
   }
@@ -63,7 +72,7 @@ export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
       onClick={pick}
       disabled={connect.isPending}
       aria-current={isOpen || undefined}
-      data-testid={`mixer-picker-${mixer.kind}-${mixer.id}`}
+      data-testid={testId}
       className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-60 ${isOpen ? 'bg-selected' : ''}`}
     >
       <Icon
@@ -73,13 +82,13 @@ export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-fg">
-          {isVirtual ? t('mixers.virtual') : mixer.name}
+          {mixerName(mixer, t)}
         </span>
         <span className="block text-xs text-fg-hint">{detail}</span>
       </span>
       {state && (
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-hint">
-          {mixer.active && (
+          {isOn && (
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${mixer.connected ? 'bg-ok' : 'bg-fg-hint'}`}

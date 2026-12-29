@@ -65,6 +65,7 @@ test.describe('Mixing: installing a plug-in from the effects browser', () => {
     ).toBeVisible()
 
     await plugins.getByTestId('hostfx-manage-plugins-open').click()
+    await expect(page).toHaveURL(/\/settings\/mixing\/effects$/)
     const dialog = page.getByTestId('hostfx-manage-plugins')
     await expect(dialog).toContainText('Installed from Church Hub')
     const row = dialog.getByTestId('hostfx-own-plugin-vst3:E2E Gain')
@@ -80,8 +81,8 @@ test.describe('Mixing: installing a plug-in from the effects browser', () => {
     await expect(page.getByText('E2E Gain is removed.')).toBeVisible()
     await expect(row).toHaveCount(0)
     await expect(dialog).toContainText('None yet')
-    await dialog.getByRole('button', { name: 'Done' }).click()
-    await expect(dialog).toHaveCount(0)
+    await page.goto('/mixing?view=stream')
+    await expect(plugins).toBeVisible()
     await expect(
       plugins.getByTestId('hostfx-browser-vst3:E2E Gain'),
     ).toHaveCount(0)

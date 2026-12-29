@@ -1,4 +1,4 @@
-import { broadcastRun, setBroadcastRun } from './broadcastRun'
+import { broadcastRun, broadcastStopped } from './broadcastRun'
 import { callBroadcast } from './callBroadcast'
 import { emitMixingEvent } from '../../mixingEvents'
 import { stopConsoleFollow } from '../follow/consoleFollow'
@@ -10,7 +10,7 @@ export async function stopBroadcast(
   problem: string | null = null,
 ): Promise<void> {
   if (!broadcastRun().running) return
-  setBroadcastRun({ running: false, deviceId: null, problem })
+  broadcastStopped(problem)
   stopConsoleFollow()
   await callBroadcast('stop')
   feedsGone()

@@ -12,10 +12,13 @@ export function findConfiguration(
 ): MixerConfiguration {
   const mixer = findMixer(ref)
   if (configId === DEFAULT_CONFIGURATION.id) return DEFAULT_CONFIGURATION
-  if (mixer.kind === 'virtual') return getVirtualConfig(configId)
-  const scene = getScene(configId)
-  if (scene.kind !== 'configuration' || scene.consoleId !== mixer.id) {
+  const isVirtual = mixer.kind === 'virtual'
+  const found = isVirtual ? getVirtualConfig(configId) : getScene(configId)
+  const owner = 'mixerId' in found ? found.mixerId : found.consoleId
+  const isKind =
+    isVirtual || ('kind' in found && found.kind === 'configuration')
+  if (!isKind || owner !== mixer.id) {
     throw new MixingInputError(`This configuration is not ${mixer.name}'s`)
   }
-  return scene
+  return found
 }

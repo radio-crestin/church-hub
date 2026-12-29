@@ -163,12 +163,27 @@ export const livestreamObsPaths = {
       tags,
       security,
       summary: 'Connect to OBS',
-      description: `With the saved host, port and password; it then reconnects by itself. Every page hears \`obs_connection_status\`. ${RUN}`,
+      description: `At the saved address; it then reconnects by itself. An OBS on this computer needs nothing typed, for a caller with \`settings.edit\`: Church Hub reads the port and password from OBS's own settings, and switches its WebSocket server on where it never was. \`needs\` says what is missing for that: ask again every few seconds, and it goes on by itself. Every page hears \`obs_connection_status\`. Needs \`livestream.use\`, \`control_room.control\` or \`mixing.setup\`.`,
       responses: {
-        '200': json(connection, 'The connection'),
+        '200': json(
+          {
+            type: 'object',
+            properties: {
+              ...connection.properties,
+              needs: {
+                type: 'string',
+                nullable: true,
+                enum: ['close_obs', 'open_obs', 'find_obs', 'wait'],
+                description:
+                  'null: connected. `close_obs`: OBS is open with its WebSocket server off, which it reads only as it starts. `open_obs`: all is set, OBS is closed. `find_obs`: no OBS was ever opened on this computer. `wait`: OBS is starting',
+              },
+            },
+          },
+          'The connection, and what it still needs',
+        ),
         '500': {
           description:
-            'OBS is not running, its WebSocket server is off, the password is wrong or it timed out (`error` says which, `details` the cause)',
+            'OBS elsewhere is not running or its WebSocket server is off, the password is wrong or it timed out (`error` says which, `details` the cause)',
         },
         ...errors,
       },

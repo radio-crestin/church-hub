@@ -9,8 +9,10 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { signedInUser } from './helpers/signed-in-user'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -18,7 +20,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * changes with Undo, and two buttons. A snapshot and a marker go in the list,
  * and "Go back here" on either is one change you can undo; a line opens who
  * made it and selects its strip; a snapshot is compared from the browser;
- * Settings › Consoles keeps each console's backups.
+ * Settings › Mixing › Devices keeps each console's backups.
  */
 
 interface Scene {
@@ -322,13 +324,20 @@ test.describe('Mixing: the Changes pane', () => {
 
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
-    // Its header is the title and Close; under it, four buttons with their names.
+    // Its header is the title and Close; under it, what goes in the list, by
+    // name. Undo and Redo are in the control bar, whichever panels are open.
     await expect(
       pane.getByRole('heading').locator('..').getByRole('button'),
     ).toHaveCount(1)
     await expect(
-      pane.getByTestId('mixing-undo').locator('..').getByRole('button'),
-    ).toHaveText(['Undo', 'Redo', 'Snapshot', 'Marker'])
+      pane
+        .getByTestId('mixing-changes-marker')
+        .locator('..')
+        .getByRole('button'),
+    ).toHaveText(['Snapshot', 'Marker'])
+    await expect(
+      page.getByTestId('mixing-control-bar').getByTestId('mixing-undo'),
+    ).toBeVisible()
     await expect(pane.getByRole('group')).toHaveCount(0)
     await expect(pane.getByRole('combobox')).toHaveCount(0)
 
@@ -346,20 +355,16 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(one.locator('..')).toContainText('Super Admin')
   })
 
-  test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
+  test("Settings › Mixing › Devices keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings')
-    const consoleRow = page.locator(
-      '[data-testid^="mixing-saved-console-"][data-active="true"]',
-    )
-    await consoleRow.locator('[data-testid$="-backups"]').click()
-    const list = consoleRow.locator('[data-testid$="-backup-list"]')
+    await openMixerSettings(page)
+    const list = page.getByTestId('mixer-backup-list')
     const rows = list.locator('li[data-testid^="mixing-scene-"]')
     await expect(rows.first()).toBeVisible()
     const count = await rows.count()
 
-    await list.locator('[data-testid$="-backup-list-take"]').click()
+    await page.getByTestId('mixer-backup-list-take').click()
     await expect(rows).toHaveCount(count + 1)
 
     const newest = rows.first()
@@ -373,9 +378,47 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(rows).toHaveCount(count + 1)
 
     await rows.first().getByRole('button').first().click()
-    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )
+  })
+
+  test('Undo passes over what someone else set up, for who may only mix', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const token = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+      'mixing.control',
+    ])
+    await setLevels(request, { 11: -20 })
+    await setLevels(request, { 11: -6 })
+    await data(
+      request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'headamp', number: 6 },
+              param: 'phantom',
+              value: true,
+            },
+          ],
+        },
+      }),
+    )
+    const phantom = await newestChangeId(request)
+
+    await page
+      .context()
+      .addCookies([{ name: 'user_auth', value: token, url: baseURL as string }])
+    await page.goto('/mixing?view=mixer')
+    const row = page.getByTestId(`mixing-change-${phantom}`)
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId(`mixing-change-${phantom}-undo`)).toHaveCount(
+      0,
+    )
+    await page.getByTestId('mixing-undo').click()
+    await expect.poll(() => level(request, 11)).toBe(-20)
   })
 })

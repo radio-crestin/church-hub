@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { z } from 'zod'
 
+import { mixerArg } from './mixerArg'
 import { requireRunning } from './requireRunning'
 import { atArg, stageArg } from './schemas'
 import { toEngineStage } from './toEngineStage'
@@ -9,6 +10,7 @@ import { engineNode, nodeOf } from '../../broadcast/config/nodeOf'
 import { callBroadcast } from '../../broadcast/engine/callBroadcast'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 import { slugify } from '../../slugify'
 
 const stageName = (stage: z.infer<typeof stageArg>) =>
@@ -21,14 +23,16 @@ export const broadcastRecordTool = defineTool({
     "after one of them, after its fader, or what the monitor hears) for some seconds to a WAV in the app's data, and " +
     'measures it: peak, RMS, LUFS, true peak and any frames dropped. Answers when it is done.',
   input: z.object({
+    mixer: mixerArg,
     at: atArg,
     stage: stageArg.optional(),
     seconds: z.number().min(0.5).max(600),
   }),
   permission: 'mixing.control',
-  run: ({ at, stage = 'output', seconds }) => {
-    requireRunning()
-    const node = nodeOf(readBroadcast().config, at)
+  run: ({ mixer, at, stage = 'output', seconds }) => {
+    const mixerId = virtualMixerId(mixer)
+    requireRunning(mixerId)
+    const node = nodeOf(readBroadcast(mixerId).config, at)
     const iso = new Date().toISOString().replace(/[:.]/g, '-')
     const path = join(
       broadcastDir('recordings'),

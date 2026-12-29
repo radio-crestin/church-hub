@@ -1,3 +1,5 @@
+import type { MixerKind } from './mixers/types'
+
 /** The consoles Mixing drives: Behringer/Midas X32 or M32, X Air (XR12/16/18, MR18), or the built-in practice mixer (an offline X32). */
 export type ConsoleKind = 'x32' | 'xair' | 'practice'
 
@@ -102,18 +104,31 @@ export interface HostFxTarget {
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix (`mix`), a
  * channel, group or effects bus by its name, or the master; `insert` one
- * effect of its chain, by id. `label` is how Changes names it ("Broadcast ·
- * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
+ * effect of its chain, by id. `label` is how Changes names it, by the
+ * mixer's name ("Virtual mixer · Preacher", "Stream · Master · ss-eq"). Its params: a strip's
  * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
  * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
- * and `preset`, and the mix's `config`, `enabled`, `manualProfile`,
+ * and `preset`, and the mix's `config`, `channels`, `enabled`, `manualProfile`,
  * `profiles`, `rules`, `detect`, `output` and `onAir`.
  */
 export interface BroadcastTarget {
   kind: 'broadcast'
+  /** The virtual mixer it is of; absent: the ready-made one. */
+  mixer?: string
   node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
   name?: string
   insert?: string
+  label: string
+}
+
+/**
+ * A mixer itself, not its sound (CH-421): a console or virtual mixer added, renamed, set up or removed. Its params are
+ * in mixers/changes/types.ts. `label` is its name when it changed.
+ */
+export interface MixerTarget {
+  kind: 'mixer'
+  mixer: MixerKind
+  id: string
   label: string
 }
 
@@ -133,6 +148,7 @@ export type MixTarget =
   | { kind: 'console' }
   | HostFxTarget
   | BroadcastTarget
+  | MixerTarget
 
 /**
  * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and
@@ -170,7 +186,7 @@ export type MixingEvent =
   | { type: 'params'; targets: string[] }
   /** The change log grew, or a change was undone (service/mixing/changes). */
   | { type: 'changes' }
-  /** A console was saved, renamed or forgotten (Settings › Consoles). */
+  /** A console was saved, renamed or forgotten (Settings › Mixing › Devices). */
   | { type: 'consoles' }
   /** A mixer configuration was saved, renamed, deleted or switched to (the mixer picker). */
   | { type: 'mixers' }
@@ -199,7 +215,7 @@ export type MixingEvent =
     }
   /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
   | { type: 'rooms' }
-  /** The safety settings changed: the preacher's protected channel (Settings › Safety). */
+  /** The safety settings changed: the preacher's protected channel (Settings › Mixing › AI agents). */
   | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
@@ -215,3 +231,7 @@ export type MixingEvent =
   | { type: 'signal' }
   /** Recordings changed: one started, stopped, was renamed, imported or deleted, a note, a playback or a pending routing restore. */
   | { type: 'recordings' }
+  /** What plays through the console changed: it started, paused, played on, ended or stopped (every page's side menu shows it). */
+  | { type: 'playback' }
+  /** More of a recording's waveform was read, or all of it: the recordings' ids. */
+  | { type: 'waveform'; targets: string[] }

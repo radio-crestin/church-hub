@@ -97,7 +97,7 @@ const OTHER_PAGES: PageCheck[] = [
   {
     id: 'mixing',
     url: /\/mixing/,
-    content: '[data-testid="mixing-open-setup"], [data-testid^="mixing-strip"]',
+    content: '[data-testid="mixing-add-mixer"], [data-testid^="mixing-strip"]',
   },
   {
     id: 'settings',
@@ -589,12 +589,13 @@ test.describe('Main pages show their content in their first frame', () => {
     })
     await page.goto('/livestream')
     const scenes = page.getByTestId('livestream-scenes')
-    const watchCard = page.getByTestId('watch-page-card')
+    const watchPage = page.getByTestId('hls-player')
     await expect(scenes).toBeVisible()
-    await expect(watchCard).toHaveCount(0)
+    await page.getByTestId('player-hls').click()
+    await expect(watchPage).toHaveCount(0)
     const before = await scenes.boundingBox()
     answer()
-    await expect(watchCard).toBeVisible()
+    await expect(watchPage).toBeVisible()
     expect(await scenes.boundingBox()).toEqual(before)
   })
 

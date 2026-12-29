@@ -150,7 +150,13 @@
     "stream": "Transmisiune",
     "recordings": "Înregistrări",
     "rooms": "Săli",
-    "settings": "Setări",
     "agents": "Agenți"
+  },
+  "recording": {
+    "playing": "Înregistrarea care se redă",
+    "open": "Deschide înregistrarea: {{title}}",
+    "play": "Redă înregistrarea: {{title}}",
+    "pause": "Pune pauză la înregistrare: {{title}}",
+    "stop": "Oprește redarea înregistrării"
   }
 }

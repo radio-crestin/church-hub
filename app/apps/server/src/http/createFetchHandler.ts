@@ -404,6 +404,10 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import {
+  listenerSignIn,
+  MONITOR_STREAM_PATH,
+} from '../websocket/listenerSignIn'
 import { socketHolds, socketTokens } from '../websocket/socketAuth'
 
 /**
@@ -948,7 +952,10 @@ export function createFetchHandler(): (
 
     // All other /api/* routes require authentication
     if (url.pathname.startsWith('/api/')) {
-      const authResult = await combinedAuthMiddleware(req)
+      const authResult =
+        url.pathname === MONITOR_STREAM_PATH
+          ? await listenerSignIn(req, url)
+          : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
@@ -2866,7 +2873,7 @@ export function createFetchHandler(): (
       }
       const denied = checkPermission('logs.view')
       if (denied) return denied
-      const result = openLogsFolder()
+      const result = await openLogsFolder()
       return handleCors(
         req,
         new Response(JSON.stringify({ data: result }), {
@@ -7734,7 +7741,7 @@ export function createFetchHandler(): (
       url,
       handleCors,
       checkPermission,
-      _context?.userId ?? null,
+      _context,
     )
     if (mixingResponse) return mixingResponse
 

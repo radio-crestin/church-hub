@@ -15,5 +15,12 @@ interface BarIconButtonProps {
 
 /** A control bar icon button with a test id. */
 export function BarIconButton({ label, testId, ...props }: BarIconButtonProps) {
-  return <HeaderIconButton label={label} data-testid={testId} {...props} />
+  return (
+    <HeaderIconButton
+      label={label}
+      data-testid={testId}
+      className="touch:min-h-11 touch:min-w-11"
+      {...props}
+    />
+  )
 }

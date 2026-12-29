@@ -1,45 +1,43 @@
-import { useCallback, useState } from 'react'
+import { Fragment, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { ClearSoloButton } from './ClearSoloButton'
 import { DcaEditPanel } from './DcaEditPanel'
-import { DcaSpillButtons } from './DcaSpillButtons'
-import { MuteGroupButtons } from './MuteGroupButtons'
+import { MixerBar } from './MixerBar'
+import { MuteGroups } from './MuteGroups'
+import { SpillNote } from './SpillNote'
+import { StripTabs } from './StripTabs'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
+import { useMuteGroups } from '../../hooks/useMuteGroups'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixState, MixStrip } from '../../types'
 import { mixerGroups } from '../../utils/mixerGroups'
-import {
-  barSectionsSetting,
-  stripSizeSetting,
-} from '../../utils/mixingSettings'
+import { stripSizeSetting, stripTabSetting } from '../../utils/mixingSettings'
 import { spillGroups } from '../../utils/spillGroups'
+import { openStripTab, stripTabsOf, tabGroups } from '../../utils/stripTabs'
 import { ConsoleGate } from '../ConsoleGate'
 import type { StripSize } from '../strip/ChannelStrip'
 import { StripDesk } from '../strip/StripDesk'
 import { StripGroup } from '../strip/StripGroup'
 import { ControlBarPortal } from '../workspace/ControlBarPortal'
 
-interface MixerViewProps {
-  onOpenSetup: () => void
-}
-
 /**
- * The full desk: inputs, returns, buses, sends, matrices and DCAs in groups
- * that fold, the main mix pinned right, with the console's mute groups and
- * Clear solo above it. Strips come in the size chosen in Settings › Mixing ›
- * Layout; a phone always shows compact ones. A DCA's name and colour are
- * edited from its strip, in a panel above the desk; an X Air's DCAs show
- * their level, which it streams only while the desk watches it. A DCA's
- * Spill button shows only its strips (X AIR Edit's DCA Spill).
+ * The console's desk, the main mix pinned right. Its tabs, in the bar over
+ * it, choose what it shows: the channels, the groups (DCAs, and the mute
+ * groups beside them), the outputs, the effects, or all of them in groups
+ * that fold. Strips come in the size chosen in Settings › Mixing › Layout; a
+ * phone always shows compact ones. A DCA's name and colour are edited from
+ * its strip, in a panel above the desk, and Channels there shows its channels
+ * alone (X AIR Edit's DCA Spill); an X Air's DCAs show their level, which it
+ * streams only while the desk watches it.
  */
-export function MixerView({ onOpenSetup }: MixerViewProps) {
+export function MixerView() {
   const write = useMixWriter()
   const [chosen] = usePersistedStore(stripSizeSetting)
-  const isPhone = useMediaQuery('(max-width: 767px)')
+  const isPhone = useIsPhone()
   const size = isPhone ? 'compact' : chosen
   const [editing, setEditing] = useState<number | null>(null)
   const onEditStrip = useCallback(
@@ -48,7 +46,7 @@ export function MixerView({ onOpenSetup }: MixerViewProps) {
   )
 
   return (
-    <ConsoleGate onOpenSetup={onOpenSetup}>
+    <ConsoleGate>
       {(mix, frozen) => (
         <MixerDesk
           mix={mix}
@@ -89,12 +87,19 @@ function MixerDesk({
   const showsDcaMeters = status?.console?.kind === 'xair'
   useMeterWatch(['console'], null, showsDcaMeters)
   const dca = mix.dcas.find((strip) => strip.number === editing)
-  const [bar] = usePersistedStore(barSectionsSetting)
-  const [chosenSpill, setSpilled] = useState<number | null>(null)
-  // With the Spill buttons hidden, nothing could end a spill: the whole desk shows.
-  const spilled = bar.spill ? chosenSpill : null
+  const [chosenTab, setTab] = usePersistedStore(stripTabSetting)
+  const [spilled, setSpilled] = useState<number | null>(null)
+  const spilledDca = mix.dcas.find((strip) => strip.number === spilled)
+  const muteGroups = useMuteGroups()
   const groups = mixerGroups(mix)
-  const shown = spilled === null ? groups : spillGroups(groups, spilled)
+  const tab = openStripTab(groups, chosenTab)
+  const shown = spilledDca
+    ? spillGroups(groups, spilledDca.number)
+    : tabGroups(groups, tab)
+  const onSpill = useCallback(
+    (number: number) => setSpilled((now) => (now === number ? null : number)),
+    [],
+  )
 
   return (
     <div
@@ -102,18 +107,29 @@ function MixerDesk({
       data-strip-size={size}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
     >
-      {/* In the control bar, so the strips keep the height a row of them took. */}
+      <MixerBar>
+        <StripTabs
+          tabs={stripTabsOf(groups)}
+          value={tab}
+          onChange={setTab}
+          mutingGroups={muteGroups
+            .filter((group) => group.muting)
+            .map((group) => group.number)}
+          instead={
+            spilledDca && (
+              <SpillNote
+                name={
+                  spilledDca.name ||
+                  t('strip.dca', { number: spilledDca.number })
+                }
+                isEmpty={shown.every((group) => group.key === 'dcas')}
+                onEnd={() => setSpilled(null)}
+              />
+            )
+          }
+        />
+      </MixerBar>
       <ControlBarPortal>
-        {bar.muteGroups && (
-          <MuteGroupButtons mix={mix} disabled={frozen} onWrite={write} />
-        )}
-        {bar.spill && (
-          <DcaSpillButtons
-            dcas={mix.dcas}
-            spilled={spilled}
-            onSpill={setSpilled}
-          />
-        )}
         <ClearSoloButton disabled={frozen} />
       </ControlBarPortal>
       {dca && (
@@ -127,17 +143,30 @@ function MixerDesk({
       )}
       <StripDesk main={mix.main} size={size} disabled={frozen} onWrite={write}>
         {shown.map((group) => (
-          <StripGroup
-            key={group.key}
-            foldKey={group.key}
-            label={t(`mixer.groups.${group.key}`)}
-            strips={group.strips}
-            size={size}
-            disabled={frozen}
-            onWrite={write}
-            onEditStrip={onEditStrip}
-            showsDcaMeters={showsDcaMeters}
-          />
+          <Fragment key={group.key}>
+            {/* Beside the DCAs, and first there: at hand with one press on Groups. */}
+            {group.key === 'dcas' && !spilledDca && (
+              <MuteGroups mix={mix} disabled={frozen} onWrite={write} />
+            )}
+            <StripGroup
+              groupKey={group.key}
+              folds={tab === 'all'}
+              label={
+                // A DCA's channels come and go without them: they would push the faders down.
+                tab === 'all' || (shown.length > 1 && !spilledDca)
+                  ? t(`mixer.groups.${group.key}`)
+                  : null
+              }
+              strips={group.strips}
+              size={size}
+              disabled={frozen}
+              onWrite={write}
+              onEditStrip={onEditStrip}
+              onSpill={onSpill}
+              spilled={spilled}
+              showsDcaMeters={showsDcaMeters}
+            />
+          </Fragment>
         ))}
       </StripDesk>
     </div>

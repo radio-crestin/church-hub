@@ -10,12 +10,12 @@ export function sourceStates(
 ): Map<string, SourceState> {
   const own = new Set(ownRecordingFolders())
   const here = new Map(listRecordings().map((r) => [r.id, r]))
-  const stateOf = ({ id, dir, tracks }: SourceRecording): SourceState => {
+  const stateOf = ({ id, dir, noSound }: SourceRecording): SourceState => {
     if (isImporting(id)) return 'importing'
     const recording = here.get(id)
     if (recording && (recording.imported?.progress ?? 1) === 1) return 'here'
     if (own.has(dir) && isBeingWritten(dir)) return 'running'
-    return tracks.length ? 'new' : 'silent'
+    return noSound ? 'silent' : 'new'
   }
   return new Map(sources.map((source) => [source.id, stateOf(source)]))
 }

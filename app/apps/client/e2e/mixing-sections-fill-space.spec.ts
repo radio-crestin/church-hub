@@ -75,55 +75,6 @@ async function expectNoPageScroll(page: Page) {
   expect(extra).toBeLessThanOrEqual(1)
 }
 
-/**
- * Cards one under another leave a normal gap, ones side by side end level,
- * and none is taller than what it holds.
- */
-async function expectNoHoles(cards: Locator) {
-  const boxes = await cards.evaluateAll((all) =>
-    all.map((el) => {
-      const box = el.getBoundingClientRect()
-      // A closed dialog holds no room.
-      const held = [...el.children]
-        .map((child) => child.getBoundingClientRect())
-        .filter((child) => child.height > 0)
-      return {
-        name: el.getAttribute('data-testid'),
-        left: box.left,
-        right: box.right,
-        top: box.top,
-        bottom: box.bottom,
-        spare: box.bottom - Math.max(box.top, ...held.map((h) => h.bottom)),
-      }
-    }),
-  )
-  expect(boxes.length).toBeGreaterThan(3)
-  const left = Math.min(...boxes.map((b) => b.left))
-  const right = Math.max(...boxes.map((b) => b.right))
-  const rows: (typeof boxes)[] = []
-  for (const box of boxes) {
-    const row = rows.find((r) => Math.abs(r[0].top - box.top) <= 1)
-    if (row) row.push(box)
-    else rows.push([box])
-  }
-  let above: number | null = null
-  for (const row of rows) {
-    const name = row.map((b) => b.name).join(' + ')
-    for (const box of row) {
-      expect(Math.abs(box.bottom - row[0].bottom), name).toBeLessThanOrEqual(1)
-      expect(box.spare, `inside ${box.name}`).toBeLessThanOrEqual(24)
-    }
-    expect(Math.min(...row.map((b) => b.left)) - left, name).toBeLessThan(2)
-    expect(right - Math.max(...row.map((b) => b.right)), name).toBeLessThan(2)
-    if (above !== null) {
-      const gap = row[0].top - above
-      expect(gap, `above ${name}`).toBeGreaterThan(0)
-      expect(gap, `above ${name}`).toBeLessThanOrEqual(24)
-    }
-    above = row[0].bottom
-  }
-}
-
 /** Drags the divider left of the pane by `by` pixels. */
 async function dragDividerOf(page: Page, pane: Locator, by: number) {
   const beside = await boxOf(pane)
@@ -159,38 +110,6 @@ for (const { name, ...viewport } of SIZE_NAMES) {
       )
       // Its Detail pane needs its height: a short window scrolls.
       if (viewport.height > 900) await expectNoPageScroll(page)
-    })
-
-    test('Settings › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
-      page,
-    }) => {
-      await page.route('**/api/mixing/discover', (route) =>
-        route.fulfill({
-          json: {
-            data: [1, 2, 3, 4, 5].map((n) => ({
-              kind: 'x32',
-              host: `192.0.2.${n}`,
-              port: 10023,
-              model: 'X32',
-              name: `Mixer ${n}`,
-            })),
-          },
-        }),
-      )
-      await page.goto('/mixing?view=settings&section=devices')
-      const find = page.getByTestId('mixing-find-consoles')
-      await expect(find).toBeVisible()
-      const cards = page.locator(
-        '[data-testid="mixing-setup-devices"] .bg-panel:not(.bg-panel .bg-panel)',
-      )
-      await expect(
-        cards.filter({ has: page.getByRole('textbox') }),
-      ).toHaveCount(1)
-      await expectNoHoles(cards)
-
-      await page.getByTestId('mixing-search-network').click()
-      await expect(find.getByRole('listitem')).toHaveCount(5)
-      await expectNoHoles(cards)
     })
 
     test('Routing and effects with no mixer fills its page', async ({
@@ -289,7 +208,7 @@ test.describe('panes and lists', () => {
   test('Equipment lists over the whole width, and ends level with the microphone open beside it', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const list = page.getByTestId('mixing-equipment-list')
     const section = page.getByTestId('mixing-equipment')
     const card = page.locator('section', { has: list }).last()
@@ -361,7 +280,7 @@ test('in a very short window the no-mixer button can still be reached', async ({
 }) => {
   await page.setViewportSize({ width: 1100, height: 320 })
   await page.goto('/mixing')
-  const open = page.getByTestId('mixing-open-setup')
+  const open = page.getByTestId('mixing-add-mixer')
   await expect(open).toBeVisible()
   // By the wheel, as a user would: what can't scroll there stays cut off.
   // Clear of the corner where a notification may pop up.
@@ -371,7 +290,7 @@ test('in a very short window the no-mixer button can still be reached', async ({
     await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
   }).toPass({ timeout: 15_000 })
   await open.click()
-  await expect(page).toHaveURL(/view=settings/)
+  await expect(page.getByTestId('add-mixer-window')).toBeVisible()
 })
 
 test('the library sync cards hold no hole when one list is long and the other empty', async ({
@@ -433,7 +352,7 @@ test('with a microphone open, the stage list beside it still shows what is on ea
       ).toBe(true)
     for (const width of [1200, 1280, 1366, 1600]) {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto('/mixing?view=settings&section=stage')
+      await page.goto('/settings/mixing/stage')
       const items = page.locator('[data-testid^="mixing-stage-item-mic-"]')
       await items.filter({ hasText: 'Mic Ana' }).click()
       await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
@@ -468,13 +387,13 @@ test('at 1280 a Settings list stays beside what is open, however wide its names 
     await page.setViewportSize({ width: 1280, height: 800 })
     // As wide as its own names may stretch it (“Remote access unavailable”).
     await page.addInitScript(() => localStorage.setItem('sidebar-width', '288'))
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const row = page.getByTestId('mixing-equipment-list-row-shure-sm58')
     await row.click()
     await expect(page.getByTestId('mixing-equipment-detail')).toBeVisible()
     await expect(row).toBeVisible()
 
-    await page.goto('/mixing?view=settings&section=stage')
+    await page.goto('/settings/mixing/stage')
     const mic = page
       .locator('[data-testid^="mixing-stage-item-mic-"]')
       .filter({ hasText: 'Mic Ana' })
@@ -489,25 +408,28 @@ test('at 1280 a Settings list stays beside what is open, however wide its names 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('a Mixing settings page starts right under the tabs, whatever its header holds', async ({
+  test('a page of Settings › Mixing starts right under the top bar, which holds the way back', async ({
     page,
   }) => {
-    for (const section of ['stage', 'people', 'equipment', 'devices']) {
-      await page.goto(`/mixing?view=settings&section=${section}`)
-      const tabs = page.getByTestId('workspace-pinned')
-      const way = page.getByRole('button', { name: 'Înapoi la Setări' })
+    const firstOf: Record<string, Locator> = {
+      stage: page.getByTestId('mixing-setup-stage').locator('p').first(),
+      people: page.getByTestId('mixing-setup-people').locator('p').first(),
+      equipment: page
+        .getByTestId('mixing-setup-equipment')
+        .locator('p')
+        .first(),
+      devices: page.getByTestId(/^mixers-(empty|list)$/),
+    }
+    for (const [section, first] of Object.entries(firstOf)) {
+      await page.goto(`/settings/mixing/${section}`)
+      const header = page.getByTestId('page-header')
+      await expect(
+        header.getByRole('button', { name: 'Înapoi la Mixer' }),
+      ).toBeVisible()
       await expect(async () => {
-        const above = await boxOf(page.getByTestId('mixing-control-bar'))
-        const [bar, back] = [await boxOf(tabs), await boxOf(way)]
-        const words = await boxOf(
-          page.getByTestId(`mixing-setup-${section}`).locator('p').first(),
-        )
-        expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        // The way back is in the phone's top bar; the page's own words are the
-        // first thing under the tabs, not behind them.
-        expect(bottom(back), section).toBeLessThanOrEqual(above.y)
-        expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
-        expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
+        const gap = (await boxOf(first)).y - bottom(await boxOf(header))
+        expect(gap, section).toBeGreaterThanOrEqual(0)
+        expect(gap, section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 15_000 })
     }
   })

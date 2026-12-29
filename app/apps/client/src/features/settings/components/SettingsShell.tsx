@@ -7,7 +7,7 @@ interface SettingsShellProps {
   title: string
   /**
    * `h1` for a page of its own (Settings), whose title on a phone is the
-   * app's top bar (PageHeader); `h2` inside one (Mixing's Setup).
+   * app's top bar (PageHeader); `h2` inside one (Mixing's Routing & FX).
    */
   titleAs?: 'h1' | 'h2'
   /** The rail under the title: the search, the groups. */
@@ -16,7 +16,7 @@ interface SettingsShellProps {
   showsRail: boolean
   /** The open page. */
   children: ReactNode
-  /** Its height: the window's (Settings) or what its parent leaves (Setup). */
+  /** Its height: the window's (Settings) or what its parent leaves (Routing & FX). */
   className?: string
   railLabel?: string
   contentTestId?: string
@@ -24,7 +24,7 @@ interface SettingsShellProps {
 }
 
 /**
- * The settings look, shared by Settings and Mixing's Setup: a rail (title,
+ * The settings look, shared by Settings and Mixing's Routing & FX: a rail (title,
  * grouped rows) and the open page on `bg-app`, in one bordered card, each
  * scrolling on its own. On a phone it is master-detail: the rail, or the
  * page with its own way back.

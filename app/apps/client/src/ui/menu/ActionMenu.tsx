@@ -1,4 +1,4 @@
-import { Check, ChevronDown, type LucideIcon, MoreVertical } from 'lucide-react'
+import { Check, type LucideIcon, MoreVertical } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
@@ -24,8 +24,8 @@ interface ActionMenuProps {
   items: ActionMenuItem[]
   /** Accessible name of the trigger and its tooltip, e.g. "More". */
   label: string
-  /** Writes the name on the trigger, with a chevron, in place of the icon. */
-  showsLabel?: boolean
+  /** What the trigger shows in place of the icon: an icon with its name, or what is chosen now. */
+  children?: React.ReactNode
   testId?: string
   className?: string
   /** Which trigger edge the panel lines up with. */
@@ -60,7 +60,7 @@ function getPortalContainer(element: HTMLElement | null): HTMLElement {
 export function ActionMenu({
   items,
   label,
-  showsLabel = false,
+  children,
   testId,
   className,
   align = 'end',
@@ -348,8 +348,8 @@ export function ActionMenu({
         onClick={() => (isOpen ? close(false) : open(-1))}
         onKeyDown={handleTriggerKeyDown}
         className={
-          showsLabel
-            ? `inline-flex items-center gap-1.5 h-8 px-2.5 touch:h-11 rounded-lg text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+          children
+            ? `inline-flex w-full min-w-0 items-center gap-1.5 h-8 px-2 touch:h-11 rounded-lg text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
@@ -367,16 +367,7 @@ export function ActionMenu({
                 }`
         }
       >
-        {showsLabel ? (
-          <>
-            {label}
-            <ChevronDown
-              aria-hidden="true"
-              strokeWidth={1.5}
-              className="h-3.5 w-3.5 text-fg-hint"
-            />
-          </>
-        ) : (
+        {children || (
           <TriggerIcon
             size={size === 'compact' ? 14 : 16}
             strokeWidth={size === 'compact' ? 1.75 : 1.5}

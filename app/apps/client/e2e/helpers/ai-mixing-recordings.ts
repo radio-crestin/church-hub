@@ -20,7 +20,9 @@ const DATA =
       ? 'Library/Application Support'
       : '.local/share'
 const AI_MIXING_DATA = join(TEST_USER_HOME, DATA, 'ai-mixing')
-export const AI_MIXING_RECORDINGS = join(AI_MIXING_DATA, 'recordings')
+/** Where they are in any server's home folder. */
+export const AI_MIXING_IN_HOME = join(DATA, 'ai-mixing', 'recordings')
+export const AI_MIXING_RECORDINGS = join(TEST_USER_HOME, AI_MIXING_IN_HOME)
 
 export const removeAiMixingRecordings = () =>
   rmSync(AI_MIXING_DATA, { recursive: true, force: true })
@@ -65,7 +67,7 @@ export interface MadeTrack {
   declared?: number
   /** Its file is gone. */
   lost?: boolean
-  /** Grown to this many bytes of silence, taking no space on the disk. */
+  /** Its `data`, then grown to this many bytes with silence, taking no space on the disk. */
   silence?: number
 }
 

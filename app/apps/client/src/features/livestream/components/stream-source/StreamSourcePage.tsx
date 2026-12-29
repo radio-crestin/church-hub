@@ -6,6 +6,7 @@ import { BroadcastMixSection } from './BroadcastMixSection'
 import { CameraSourceSection } from './CameraSourceSection'
 import { RelaySourceSection } from './RelaySourceSection'
 import { SourcePickerSection } from './SourcePickerSection'
+import { StreamSourceStatus } from './StreamSourceStatus'
 import { useStreaming, useStreamSourceConfig } from '../../hooks'
 
 /** Livestream › Stream source: where the stream's video comes from. */
@@ -34,6 +35,7 @@ export function StreamSourcePage() {
           {t('sourceSettings.source.stopFirst')}
         </p>
       )}
+      <StreamSourceStatus />
       {config && (
         <>
           <SourcePickerSection config={config} locked={isLive} />

@@ -3,9 +3,12 @@ import { countEditsSince } from './configurations/countEditsSince'
 import { currentConfiguration } from './configurations/currentConfiguration'
 import { DEFAULT_CONFIGURATION } from './configurations/defaultConfiguration'
 import { listConsoleConfigurations } from './configurations/listConsoleConfigurations'
-import { VIRTUAL_MIXER } from './consoleTag'
+import { virtualTag } from './consoleTag'
 import type { MixerConfiguration, MixerRef, MixerSummary } from './types'
+import { readVirtualMixers } from './virtual/store/readVirtualMixers'
 import { listVirtualConfigs } from './virtual/virtualConfigs'
+import { hasOwnInput } from '../broadcast/cards/hasOwnInput'
+import { readBroadcast } from '../broadcast/store/readBroadcast'
 import { getMixingStatus } from '../console/consoleConnection'
 import { listSavedConsoles } from '../consoles/listSavedConsoles'
 
@@ -24,9 +27,9 @@ function configurationsOf(mixer: MixerRef, saved: MixerConfiguration[]) {
 
 /**
  * The mixers this computer mixes on (the mixer picker): its saved consoles,
- * each with its address, then the virtual mixer, fed by the connected
- * console's USB. Each with its saved configurations, the one it is on, and
- * how many edits since. AI Mixing: list_mixers.
+ * each with its address, then its virtual mixers. Each with its saved
+ * configurations, the one it is on, and how many edits since. AI Mixing:
+ * list_mixers.
  */
 export function listMixers(): MixerSummary[] {
   const connected = getMixingStatus().state === 'connected'
@@ -46,11 +49,24 @@ export function listMixers(): MixerSummary[] {
       ),
     }
   })
-  const virtual: MixerSummary = {
-    ...VIRTUAL_MIXER,
-    connected: chosen !== null && connected,
-    active: false,
-    ...configurationsOf(VIRTUAL_MIXER, listVirtualConfigs()),
-  }
-  return [...consoles, virtual]
+  const { mixers, playing } = readVirtualMixers()
+  const virtuals = mixers.map((saved): MixerSummary => {
+    const { config, live } = readBroadcast(saved.id)
+    return {
+      ...virtualTag(saved),
+      connected: true,
+      virtual: {
+        playing: saved.id === playing,
+        enabled: live.enabled,
+        channels: config.channels.length,
+        fromConsole: !hasOwnInput(config),
+      },
+      active: false,
+      ...configurationsOf(
+        { kind: 'virtual', id: saved.id },
+        listVirtualConfigs(saved.id),
+      ),
+    }
+  })
+  return [...consoles, ...virtuals]
 }

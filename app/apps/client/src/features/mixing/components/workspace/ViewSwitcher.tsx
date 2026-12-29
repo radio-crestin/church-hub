@@ -12,7 +12,7 @@ interface ViewSwitcherProps {
 
 /**
  * The views as a segmented control, where no sidebar shows them (a phone, a
- * page's own window): arrow keys move along it, 1-7 open one from anywhere;
+ * page's own window): arrow keys move along it, 1-6 open one from anywhere;
  * on a phone, a row of its own that scrolls sideways, each view one tap
  * away. Agents shows only to who may watch the terminals.
  */
@@ -36,7 +36,8 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
       role="tablist"
       aria-label={t('sidebar:mixingViews.label')}
       onKeyDown={onKeyDown}
-      className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:order-last max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+      data-bar-part="views"
+      className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
     >
       {views.map((view) => (
         <button

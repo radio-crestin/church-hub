@@ -18,6 +18,7 @@ fn detector() -> Detector {
         .map(|(column, name)| Listened {
             name: name.to_string(),
             column,
+            may_be_gone: false,
         })
         .collect();
     Detector::new(&config, listened, RATE)

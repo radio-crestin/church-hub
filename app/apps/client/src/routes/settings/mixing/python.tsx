@@ -1,7 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { PythonSettingsPage } from '~/features/mixing'
-
+/** Its settings are on Listening and analysis now: a saved link goes there. */
 export const Route = createFileRoute('/settings/mixing/python')({
-  component: PythonSettingsPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/mixing/analysis', replace: true })
+  },
 })

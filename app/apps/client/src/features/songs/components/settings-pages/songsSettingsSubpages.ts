@@ -34,7 +34,7 @@ export const SONGS_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     desktopOnly: true,
     useStatus: useGetSongsSettingsStatus,
     settings: [
-      'songDiscovery:catalog.title',
+      'songDiscovery:libraries.title',
       'songDiscovery:songSources.links.title',
       'songDiscovery:settings.title',
       'songDiscovery:settings.enableLabel',

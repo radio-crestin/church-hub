@@ -66,9 +66,14 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
   }
   return (
     <>
-      {(recording.imported?.missing?.length ?? 0) > 0 && (
+      {(recording.imported?.silent ||
+        (recording.imported?.missing?.length ?? 0) > 0) && (
         <span className="shrink-0 text-xs text-warning">
-          {t('recordings.status.incomplete')}
+          {t(
+            recording.imported?.silent
+              ? 'recordings.status.noSound'
+              : 'recordings.status.incomplete',
+          )}
         </span>
       )}
       {dropped}

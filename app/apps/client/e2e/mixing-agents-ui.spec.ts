@@ -165,7 +165,7 @@ test.describe('Mixing: AI agents in the app', () => {
         page.getByTestId('mixing-agent-codex-snippet'),
       ).toContainText('[mcp_servers.church-hub]')
 
-      await page.goto('/settings/mixing/python')
+      await page.goto('/settings/mixing/analysis')
       // Nothing installs until a person allows it, and an agent can't allow itself.
       const allow = page.getByTestId('mixing-analysis-allow')
       await expect(allow).not.toBeChecked()
@@ -285,6 +285,49 @@ test.describe('Mixing: AI agents in the app', () => {
         0,
       )
     } finally {
+      await agent.dispose()
+    }
+  })
+
+  test('a proposal made while the page still reads the first time is shown too', async ({
+    page,
+    request,
+  }) => {
+    const agent = await asAgent(request)
+    try {
+      await tool(request, 'map_clear', {})
+      // The page's first answer is from before the proposal, and comes after it.
+      let release = () => {}
+      const proposed = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let reads = 0
+      await page.route('**/api/mixing/tools/map_status', async (route) => {
+        reads++
+        if (reads > 1) return route.continue()
+        const before = await route.fetch()
+        await proposed
+        await route.fulfill({ response: before })
+      })
+      const socket = page.waitForEvent('websocket')
+      await page.goto('/mixing?view=mixer')
+      await (await socket).waitForEvent('framereceived')
+      await expect.poll(() => reads).toBe(1)
+
+      const pinged = (await socket).waitForEvent('framereceived', {
+        predicate: ({ payload }) => String(payload).includes('"what":"map"'),
+      })
+      await tool(agent, 'map_highlight', {
+        reason: 'Bring the lead vocal up',
+        changes: [{ target: 'channel:13', param: 'level', value: -6 }],
+      })
+      await pinged
+      release()
+      await expect(page.getByTestId('mixing-map-bar')).toContainText(
+        'Bring the lead vocal up',
+      )
+    } finally {
+      await tool(request, 'map_clear', {})
       await agent.dispose()
     }
   })

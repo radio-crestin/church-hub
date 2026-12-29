@@ -202,7 +202,7 @@ test('a free camera without the size asked for starts, even with a slow micropho
     .toMatchObject({ reason: 'missing', name: FAKE_CAMERA.name })
   await setAppLanguage(page, 'en')
   await page.goto('/livestream')
-  await expect(page.getByTestId('stream-source-status')).toContainText(
+  await expect(page.getByTestId('stream-stopped')).toContainText(
     'Stopped. The camera “Cam Link 4K” is not connected.',
   )
   await expect(page.locator('body')).not.toContainText(FFMPEG_WORDS)

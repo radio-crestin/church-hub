@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { BrowserAction } from './BrowserAction'
 import { EffectBrowserItem } from './EffectBrowserItem'
 import { InstallPluginButton } from './InstallPluginButton'
-import { ManagePluginsDialog } from './ManagePluginsDialog'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
 import type { InstalledPlugin } from '../types'
@@ -31,10 +30,9 @@ export function PluginsSection({
 }: PluginsSectionProps) {
   const { t } = useTranslation('mixing')
   const { data: settings } = useHostFxSettings()
-  const allow = useHostFxAction<object>('host_fx_settings')
   const { showToast } = useToast()
   const scan = useHostFxAction<object>('host_fx_plugins')
-  const [managing, setManaging] = useState(false)
+  const navigate = useNavigate()
 
   return (
     <div data-testid="hostfx-browser-plugins">
@@ -63,16 +61,7 @@ export function PluginsSection({
       )}
       {settings?.canAllow && !settings.pluginsAllowed && (
         <BrowserAction
-          disabled={allow.isPending}
-          onClick={() =>
-            allow.mutate(
-              { pluginsAllowed: true },
-              {
-                onError: (error) =>
-                  showToast(hostFxErrorText(error, t), 'error'),
-              },
-            )
-          }
+          onClick={() => void navigate({ to: '/settings/mixing/effects' })}
           data-testid="hostfx-allow-plugins"
         >
           {t('hostFx.browser.allow')}
@@ -101,14 +90,11 @@ export function PluginsSection({
               : t('hostFx.browser.scan')}
           </BrowserAction>
           <BrowserAction
-            onClick={() => setManaging(true)}
+            onClick={() => void navigate({ to: '/settings/mixing/effects' })}
             data-testid="hostfx-manage-plugins-open"
           >
             {t('hostFx.plugins.manageOpen')}
           </BrowserAction>
-          {managing && (
-            <ManagePluginsDialog onClose={() => setManaging(false)} />
-          )}
         </>
       )}
     </div>

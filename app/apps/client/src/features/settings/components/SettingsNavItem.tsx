@@ -8,7 +8,7 @@ interface SettingsNavItemProps {
   icon?: LucideIcon
   label: string
   to: string
-  /** Its search params, for a page that opens its parts by them (Mixing's Setup). */
+  /** Its search params, for a page that opens its parts by them (Mixing's Routing & FX). */
   search?: Record<string, string>
   /** Highlighted only on `to` itself, not on the pages below it. */
   exact?: boolean

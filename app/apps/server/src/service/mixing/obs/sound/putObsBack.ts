@@ -1,4 +1,5 @@
 import { churchHubRoute } from './routes/churchHubRoute'
+import { takeMixOut } from './routes/takeMixOut'
 import { setMuted } from './setMuted'
 import { showHidden } from './showHidden'
 import { readObsSound } from './store/readObsSound'
@@ -8,7 +9,10 @@ import type { BroadcastWriter } from '../../broadcast/changes/types'
 import { OBS_FEED, OBS_STRAIGHT } from '../../broadcast/output/obsFeedNames'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
+import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
 import { text } from '../../planText/planText'
+import { ifInObs } from '../inventory/ifInObs'
+import { removeInput } from '../inventory/removeInput'
 import { obsRequester } from '../obsRequester'
 import { saveSyncState, syncState } from '../run/syncState'
 import { placeCameras } from '../sync/placeCameras'
@@ -36,7 +40,13 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     }
     // It played the mix already: that is heard again before the rest goes.
     const mixAgain = before.source === 'church-hub'
-    if (mixAgain) await churchHubRoute.start(writer)
+    if (mixAgain) {
+      const { mixer } = before
+      await churchHubRoute.start(
+        writer,
+        mixer && isVirtualMixer(mixer) ? mixer : undefined,
+      )
+    }
     const { inputs } = await obs.request<{ inputs: { inputName: string }[] }>(
       'GetInputList',
     )
@@ -48,7 +58,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     // Together: never both, never none.
     await Promise.all([
       ...sounds.map(({ name, muted }) => setMuted(obs, name, muted)),
-      ...ours.map((name) => setMuted(obs, name, true)),
+      ...ours.map((name) => ifInObs(setMuted(obs, name, true))),
       // AI Mixing was hidden for the mix already.
       ...(mixAgain ? [] : [showHidden()]),
     ])
@@ -61,11 +71,12 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
           )
         : [],
       waiting: null,
+      waitingMixer: null,
       failed: null,
     })
-    if (!mixAgain) await churchHubRoute.stop(writer, before.source ?? 'mixer')
+    if (!mixAgain) await takeMixOut(writer, before.mix)
     if (there.has(OBS_STRAIGHT)) {
-      await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
+      await removeInput(obs, OBS_STRAIGHT)
     }
     const state = syncState()
     state.sounds = before.held
@@ -77,6 +88,6 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
       obs,
       before.cameras.filter(({ name }) => there.has(name)),
     )
-    upsertObsSound({ before: null })
+    upsertObsSound({ before: null, chosen: true })
   })
 }

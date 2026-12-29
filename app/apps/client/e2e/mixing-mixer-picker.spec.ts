@@ -91,7 +91,7 @@ async function saveNew(page: Page, name: string) {
 }
 
 /** The tools a page only reads with; broadcast_ai_mixing says whether AI Mixing's setup can be copied. */
-const READS = /\/(\w+_(get|status|effects|ai_mixing)|meters\/ticket)$/
+const READS = /\/(\w+_(get|status|effects|ai_mixing)|obs_sound|meters\/ticket)$/
 
 /** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {
@@ -289,7 +289,7 @@ test.describe('Mixing: the mixer picker', () => {
         await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
       }
       await page.setViewportSize(screen)
-      for (const view of ['settings', 'recordings', 'console']) {
+      for (const view of ['recordings', 'console']) {
         await page.goto(`/mixing?view=${view}`)
         await openChanges()
         await (await openPicker(page)).getByTestId(consoleRow).click()
@@ -302,41 +302,7 @@ test.describe('Mixing: the mixer picker', () => {
       await expect(stream).toBeVisible()
       await openChanges()
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
-      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
-      // Where a mixer is found or added, not only the page that holds it.
-      const search = page.getByTestId('mixing-search-network')
-      await expect(search).toBeInViewport({ ratio: 1 })
-
-      // Scrolled away since, the page stays there when it is left and opened again.
-      const heightOf = async () => (await search.boundingBox())?.y ?? 0
-      const opened = await heightOf()
-      await page.getByTestId('mixing-setup-devices').evaluate(
-        (el) =>
-          new Promise<void>((scrolled) => {
-            document.addEventListener('scroll', () => scrolled(), {
-              capture: true,
-              once: true,
-            })
-            el.scrollIntoView()
-          }),
-      )
-      await expect.poll(heightOf).toBeGreaterThan(opened + 200)
-      const left = await heightOf()
-      await page.evaluate(() => history.pushState({}, '', '/songs'))
-      await expect(page.getByTestId('mixing-page')).toHaveCount(0)
-      await page.goBack()
-      await expect(search).toBeAttached()
-      // Time is what is tested: nothing scrolls it once it is back.
-      await page.waitForTimeout(500)
-      expect(await heightOf()).toBeCloseTo(left, 0)
-
-      // The next Add mixer goes there again. On a phone the selector is on the pages before.
-      if (screen.width < 768) {
-        await page.evaluate(() => history.pushState({}, '', '/mixing'))
-      }
-      await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
-      await expect.poll(heightOf).toBeLessThan(left - 200)
-      await expect(search).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
     })
 
     test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({
@@ -345,7 +311,7 @@ test.describe('Mixing: the mixer picker', () => {
       await page.setViewportSize(screen)
       await page.goto('/mixing')
       const add = page.getByTestId('mixing-add-mixer')
-      const devices = page.getByTestId('mixing-setup-devices')
+      const adding = page.getByTestId('add-mixer-window')
       await expect(page.getByTestId('mixing-console-badge')).toBeVisible()
       await expect(add).toHaveCount(0)
       const last = (await openPicker(page)).getByRole('button').last()
@@ -355,11 +321,11 @@ test.describe('Mixing: the mixer picker', () => {
         expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
       }
       await add.click()
-      await expect(devices).toBeVisible()
+      await expect(adding).toBeVisible()
       await expect(add).toHaveCount(0)
 
       await page.goto('/mixing')
-      await expect(devices).toHaveCount(0)
+      await expect(adding).toHaveCount(0)
       await page.getByTestId('mixing-console-badge').press('Enter')
       const rows = page.getByTestId('mixer-picker').getByRole('button')
       await expect(add).toBeVisible()
@@ -368,7 +334,7 @@ test.describe('Mixing: the mixer picker', () => {
       }
       await expect(add).toBeFocused()
       await page.keyboard.press('Enter')
-      await expect(devices).toBeVisible()
+      await expect(adding).toBeVisible()
     })
   }
 
@@ -397,6 +363,8 @@ test.describe('Mixing: the mixer picker', () => {
     await preview.getByRole('button', { name: 'Apply on the console' }).click()
     await expect.poll(() => levelOf(request, 5)).toBeCloseTo(-12, 0)
     await expect(name).toHaveText('Default')
+    // The list closes by itself once the switch is done.
+    await expect(panel).toBeHidden()
 
     // Renamed, chosen, then deleted: the mixer is on Default, as it sounds now.
     const saved = (await openConfigurations(page))
@@ -413,6 +381,7 @@ test.describe('Mixing: the mixer picker', () => {
     // Saved at the level Default has: nothing to apply, only to choose.
     await preview.getByRole('button', { name: 'Choose it' }).click()
     await expect(name).toHaveText('Baptism 2')
+    await expect(panel).toBeHidden()
     const before = await lastChangeId(request)
     await openConfigurations(page)
     await panel.getByTestId(`${id}-menu`).click()
@@ -422,7 +391,8 @@ test.describe('Mixing: the mixer picker', () => {
       .getByRole('button', { name: 'Delete' })
       .click()
     await expect(name).toHaveText('Default')
-    expect(await lastChangeId(request)).toBe(before)
+    // Changes says it was deleted, and nothing else changed.
+    expect(await lastChangeId(request)).toBe(before + 1)
     expect(await levelOf(request, 5)).toBeCloseTo(-12, 0)
   })
 })

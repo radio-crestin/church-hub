@@ -16,5 +16,6 @@ export function ParamName({ target, param }: ParamNameProps) {
   const { t } = useTranslation('mixing')
   const fx = useFxParamInfo(target, param)
   if (target.kind === 'broadcast') return <>{broadcastParamName(param, t)}</>
+  if (target.kind === 'mixer') return <>{t(`mixers.changes.param.${param}`)}</>
   return <>{fx ? fxParamName(fx.description) : paramLabel(param, t)}</>
 }

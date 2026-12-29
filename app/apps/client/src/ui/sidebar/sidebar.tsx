@@ -26,6 +26,7 @@ import { FeedbackTool } from '../../features/feedback'
 import { useKioskSettings } from '../../features/kiosk'
 import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
 import { MixingSidebarSubmenu } from '../../features/mixing/components/nav/MixingSidebarSubmenu'
+import { SidebarRecording } from '../../features/mixing/recordings/components/SidebarRecording'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
@@ -335,6 +336,12 @@ export function Sidebar({
             )}
           </div>
         </nav>
+
+        {/* The recording playing through the mixer, its own section */}
+        <SidebarRecording
+          isCollapsed={isCollapsed}
+          onNavigate={() => setIsMobileMenuOpen(false)}
+        />
 
         {/* The music on the church computer, its own section, while a
             track is loaded */}

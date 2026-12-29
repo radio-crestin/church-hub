@@ -1,7 +1,7 @@
 import type { TrackedApply } from '../../changes/types'
 import type { BroadcastTarget, MixParamValue, MixValue } from '../../types'
 
-/** A broadcast mix value as written to the virtual mixer. */
+/** A mix value as written to a virtual mixer. */
 export interface BroadcastValue extends MixValue {
   target: BroadcastTarget
 }

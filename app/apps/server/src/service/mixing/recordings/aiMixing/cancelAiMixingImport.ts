@@ -6,7 +6,10 @@ import { listRecordings } from '../listRecordings'
 export async function cancelAiMixingImport(): Promise<string[]> {
   const waiting = listRecordings()
     .filter(
-      (r) => runningImports.has(r.id) && r.imported?.format === 'aiMixing',
+      (r) =>
+        r.status === 'importing' &&
+        runningImports.has(r.id) &&
+        r.imported?.format === 'aiMixing',
     )
     .map((r) => r.id)
   await Promise.all(waiting.map(deleteRecording))

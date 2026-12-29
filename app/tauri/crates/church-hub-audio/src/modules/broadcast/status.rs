@@ -1,7 +1,7 @@
 //! What `broadcast.status`, `insertParams`, `diagnose` and `solo` answer: read from the model, the mix thread's
 //! atomics and its last published levels, never from the graph itself (the mix thread owns it).
 
-use super::config::{BroadcastConfig, Follow, OFF_DB};
+use super::config::{BroadcastConfig, ChannelConfig, Follow, OFF_DB};
 use super::detect::detector::DetectStatus;
 use super::graph::InsertHandle;
 use super::model::Model;
@@ -20,7 +20,7 @@ const RUNS_ON_NO_MODEL: f32 = 1.0;
 const RUNS_ON_UNAVAILABLE: f32 = 6.0;
 
 pub fn stopped() -> Value {
-    json!({ "running": false, "problem": null, "deviceId": null, "sampleRate": 0, "latencyMs": 0 })
+    json!({ "running": false, "problem": null, "deviceId": null, "sampleRate": 0, "latencyMs": 0, "cards": [] })
 }
 
 pub fn live(
@@ -45,6 +45,7 @@ pub fn live(
             let l = levels.channels.get(c).cloned().unwrap_or_default();
             json!({
                 "name": ch.name,
+                "card": ch.card,
                 "source": ch.source,
                 "follow": ch.follow,
                 "consoleOpen": model.console_open(c),
@@ -190,8 +191,13 @@ pub fn insert_params(model: &Model, node: Node, insert: &str) -> Result<Value, F
     }))
 }
 
-/// Why channel `c` is or isn't heard, step by step along its path.
-pub fn diagnose(model: &Model, shared: &Shared, c: usize) -> Result<Value, Failure> {
+/// Why channel `c` is or isn't heard, step by step along its path. `input`: which input feeds a channel, in words.
+pub fn diagnose(
+    model: &Model,
+    shared: &Shared,
+    c: usize,
+    input: impl Fn(&ChannelConfig) -> String,
+) -> Result<Value, Failure> {
     let config = &model.config;
     let channel = config
         .channels
@@ -201,8 +207,8 @@ pub fn diagnose(model: &Model, shared: &Shared, c: usize) -> Result<Value, Failu
     let l = levels.channels.get(c).cloned().unwrap_or_default();
     let strip = &channel.strip;
     let mut steps = vec![format!(
-        "Input {} of the card: peak {:.1} dB{}",
-        channel.source,
+        "{}: peak {:.1} dB{}",
+        input(channel),
         level_db(l.peak_in),
         if level_db(l.peak_in) <= f64::from(OFF_DB) {
             " (silent)"
@@ -213,6 +219,9 @@ pub fn diagnose(model: &Model, shared: &Shared, c: usize) -> Result<Value, Failu
     steps.push(match channel.follow {
         Follow::AlwaysOn => "Follows nothing: always on air".to_string(),
         Follow::AlwaysOff => "Follows nothing: always off air".to_string(),
+        Follow::Console if channel.card != 0 => {
+            "Follows the console, which doesn't have this card: always open".to_string()
+        }
         Follow::Console => match model.console_open(c) {
             Some(true) => "Follows the console: open there".to_string(),
             Some(false) => "Follows the console: closed there (muted or fader down)".to_string(),

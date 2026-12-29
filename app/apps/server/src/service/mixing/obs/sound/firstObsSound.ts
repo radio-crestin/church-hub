@@ -28,10 +28,14 @@ export function newObsConnection(): void {
   looked = false
 }
 
-/** An OBS nobody set up yet gets Church Hub's sound by itself, once the mix has some. */
+/**
+ * An OBS nobody set up yet gets Church Hub's sound by itself, once the mix has some. Not where someone is asked, or
+ * chose: "Use in OBS" waits for its answer, and an OBS put back stays so.
+ */
 export async function firstObsSound(obs: ObsRequester): Promise<void> {
-  const { source, before } = readObsSound()
-  if (looked || source || before || serviceLiveNow() || whyNotMix()) return
+  const { source, before, chosen } = readObsSound()
+  if (looked || source || before || chosen) return
+  if (serviceLiveNow() || whyNotMix()) return
   if (readBroadcast().config.output.target === 'obs') return
   looked = true
   if (await isNew(obs)) {
