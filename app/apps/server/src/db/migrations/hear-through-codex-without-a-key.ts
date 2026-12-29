@@ -18,7 +18,9 @@ const KEYS: Record<string, { setting: string; field: string }> = {
  * anything: it hears through Codex now, which needs none. So does Gemini as
  * it came, also with a key: turning hearing on saved it, chosen or not, and
  * that key may be there for Live translation alone. A service someone chose
- * that has its key keeps it, and hearing turned off stays off.
+ * that has its key keeps it, and hearing turned off stays off. Where someone
+ * had switched Codex itself off, no clip goes to it now: Gemini goes on with
+ * its key, and without one hearing is off.
  */
 export function hearThroughCodexWithoutAKey(db: Database): void {
   const has = db.query('SELECT 1 FROM app_settings WHERE key = ?')
@@ -36,9 +38,16 @@ export function hearThroughCodexWithoutAKey(db: Database): void {
   const isAsItCame =
     hearing?.provider === 'gemini' &&
     [undefined, '', GEMINI_DEFAULT].includes(hearing.model as string)
-  if (hearing && needs && (isAsItCame || !read(needs.setting)?.[needs.field])) {
+  const isCodexOff = hearing?.codex === false
+  const hasKey = !!needs && !!read(needs.setting)?.[needs.field]
+  if (hearing && needs && (!hasKey || (isAsItCame && !isCodexOff))) {
     db.run('UPDATE app_settings SET value = ? WHERE key = ?', [
-      JSON.stringify({ ...hearing, provider: 'codex', model: '' }),
+      JSON.stringify({
+        ...hearing,
+        allowed: hearing.allowed === true && !isCodexOff,
+        provider: 'codex',
+        model: '',
+      }),
       'mixing_hearing',
     ])
   }
