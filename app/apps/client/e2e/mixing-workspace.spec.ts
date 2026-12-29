@@ -744,9 +744,10 @@ test.describe('Mixing workspace', () => {
       if (!badge || !tabs) throw new Error('the bar has no size')
       expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
       // Which mixer is open and who hears it, both to be read whole, whichever it is.
-      for (const language of ['en', 'ro'] as const) {
-        await setAppLanguage(page, language)
-        for (const which of ['', '?mixer=virtual']) {
+      // The virtual one last: Mixer opens on the one left open.
+      for (const which of ['', '?mixer=virtual']) {
+        for (const language of ['en', 'ro'] as const) {
+          await setAppLanguage(page, language)
           await page.goto(`/mixing${which}`)
           await expect(page.getByTestId('page-title')).toHaveText(
             which ? /virtual/i : 'Practice mixer',

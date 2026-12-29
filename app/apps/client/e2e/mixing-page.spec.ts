@@ -9,7 +9,7 @@ import {
 import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
-import { openMixingTab } from './helpers/mixing-tabs'
+import { mixingTab, openMixingTab } from './helpers/mixing-tabs'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 import {
   connectFreshPracticeMixer,
@@ -457,11 +457,13 @@ test.describe('Mixing page', () => {
     )
     await watcher.keyboard.press('ControlOrMeta+KeyZ')
     // A key handled after it: had Ctrl+Z sent an undo, it would have gone out by now.
+    await expect(mixingTab(watcher, 'agents')).toHaveCount(0)
     await watcher.keyboard.press('2')
-    await expect(watcher).toHaveURL(/view=agents/)
+    await expect(watcher).toHaveURL(/view=recordings/)
     expect(undos).toEqual([])
     // The sidebar has no Settings for them: the bar's menu in Mixer is their way in.
     await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
+    await openMixingTab(watcher, 'mixer')
     await selectAction(watcher, 'mixing-actions-menu', 'mixing-open-settings')
     await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()

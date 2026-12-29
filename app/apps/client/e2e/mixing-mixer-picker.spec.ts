@@ -252,10 +252,13 @@ test.describe('Mixing: the mixer picker', () => {
       await page.setViewportSize(screen)
       await page.goto('/mixing')
       const shown = page.getByTestId('mixing-console-badge')
+      // On a phone its name is the page's title, over the button.
+      const isNamed = (name: string) =>
+        expect(shown).toHaveAccessibleName(new RegExp(`^${name},`))
       const desk = page.getByTestId('mixing-desk')
       const stream = page.getByTestId('broadcast-view')
       await expect(desk).toBeVisible()
-      await expect(shown).toContainText('Practice mixer')
+      await isNamed('Practice mixer')
       const consoleId = await activeConsoleId(request)
       const lastChange = await lastChangeId(request)
       const writes = writesOf(page)
@@ -263,11 +266,12 @@ test.describe('Mixing: the mixer picker', () => {
       for (let round = 0; round < 3; round++) {
         const picker = await openPicker(page)
         const row = picker.getByTestId('mixer-picker-virtual-virtual')
-        await expect(row).toContainText('From Practice mixer over USB')
+        // Under its name, who hears it.
+        await expect(row).toContainText('Off, not on the stream')
         await row.click()
         await expect(stream).toBeVisible()
         await expect(desk).toHaveCount(0)
-        await expect(shown).toContainText('Virtual mixer')
+        await isNamed('Virtual mixer')
         await expect(page).toHaveURL(/mixer=virtual/)
 
         await (await openPicker(page))
@@ -275,7 +279,7 @@ test.describe('Mixing: the mixer picker', () => {
           .click()
         await expect(desk).toBeVisible()
         await expect(stream).toHaveCount(0)
-        await expect(shown).toContainText('Practice mixer')
+        await isNamed('Practice mixer')
       }
 
       // Left on the virtual mixer, Mixing opens on it again.
@@ -285,7 +289,7 @@ test.describe('Mixing: the mixer picker', () => {
       await expect(stream).toBeVisible()
       await page.goto('/mixing')
       await expect(stream).toBeVisible()
-      await expect(shown).toContainText('Virtual mixer')
+      await isNamed('Virtual mixer')
       expect(writes).toEqual([])
       expect(await lastChangeId(request)).toBe(lastChange)
     })

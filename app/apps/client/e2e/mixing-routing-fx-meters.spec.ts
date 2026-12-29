@@ -11,6 +11,7 @@ import {
 
 import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingTab } from './helpers/mixing-tabs'
 
 /**
  * All meters (CH-323), opened from Mixer's More, against an XR18 emulator on
@@ -112,9 +113,11 @@ test.describe('Mixing: all meters on an X Air', () => {
     // A socket nothing comes into stays at the floor.
     expect(await greenInk(page, 'mixing-meter-in/16')).toBe(0)
 
-    // Closed: nobody watches, the console's subscription runs out (10 s) and isn't renewed.
+    // Closed, the faders behind it still show the DCAs' levels. Another tab: nobody
+    // watches, the console's subscription runs out (10 s) and isn't renewed.
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('mixing-console-meters')).toHaveCount(0)
+    await openMixingTab(page, 'recordings')
     await expect
       .poll(async () => (await streaming(request)).console)
       .toBe(false)

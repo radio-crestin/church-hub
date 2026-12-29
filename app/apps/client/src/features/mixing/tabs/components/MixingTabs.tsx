@@ -18,6 +18,7 @@ import { type KeyboardEvent, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useContextMenu } from '~/ui/menu'
+import { revealInRow } from '~/ui/scroll/revealInRow'
 import { MixingTab } from './MixingTab'
 import { TabsPicker } from './TabsPicker'
 import type { MixingView } from '../../types'
@@ -51,12 +52,11 @@ export function MixingTabs({ tabs, isPhone }: MixingTabsProps) {
     windows,
     onHide: (view) => setHidden(view, true),
   })
-  const selected = () =>
-    list.current?.querySelector<HTMLElement>('[aria-selected=true]')
-
   // The open tab is in view in a row too narrow for all.
   useEffect(() => {
-    selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const row = list.current
+    const selected = row?.querySelector<HTMLElement>('[aria-selected=true]')
+    if (row && selected) revealInRow(row, selected)
   }, [current, shown.length])
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {

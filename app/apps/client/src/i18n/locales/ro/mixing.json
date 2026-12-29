@@ -4191,6 +4191,11 @@
     "streamMix": "Mixul transmisiunii"
   },
   "broadcast": {
+    "place": {
+      "enable": "Mixajul transmisiunii",
+      "starting": "Pornește…",
+      "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
+    },
     "title": "Mixul transmisiunii",
     "desk": "Pupitrul transmisiunii",
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",

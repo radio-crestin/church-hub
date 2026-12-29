@@ -4102,6 +4102,11 @@
     "streamMix": "The stream's mix"
   },
   "broadcast": {
+    "place": {
+      "enable": "Broadcast mix",
+      "starting": "Starting…",
+      "stopped": "On, but its sound input isn’t here. It starts by itself once it is."
+    },
     "title": "The stream's mix",
     "desk": "Broadcast desk",
     "noChannels": "No sounds yet: add this computer's.",

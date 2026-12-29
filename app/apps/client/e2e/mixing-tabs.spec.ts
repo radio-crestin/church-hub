@@ -142,7 +142,15 @@ test.describe('Mixer’s tabs', () => {
       'aria-pressed',
       'true',
     )
+    // Each step is announced once it is made; a key before that would be lost.
+    const announced = page.locator('[id^="DndLiveRegion"]')
+    const isOver = (view: string) =>
+      expect(
+        announced.filter({ hasText: `over droppable area ${view}.` }),
+      ).toHaveCount(1)
+    await isOver('rooms')
     await page.keyboard.press('ArrowDown')
+    await isOver('mixer')
     await page.keyboard.press('Space')
     await expect
       .poll(() => tabsShown(page))

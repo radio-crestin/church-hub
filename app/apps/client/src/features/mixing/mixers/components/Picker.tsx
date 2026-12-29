@@ -99,7 +99,7 @@ export function Picker({
           inTopBar
             ? // The bar's whole height takes the tap, the page's name too.
               'relative h-4 max-w-full gap-1.5 rounded-sm text-xs text-fg-hint after:absolute after:inset-x-0 after:-top-[31px] after:h-14'
-            : `${isTall ? 'h-10' : 'h-8'} max-w-full gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover max-md:h-11`
+            : `${isTall ? 'h-10' : 'h-8'} max-w-full gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover max-md:h-11 pointer-coarse:h-11`
         }`}
       >
         {children}

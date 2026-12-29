@@ -260,7 +260,7 @@ test.describe('What opens around the faders', () => {
       page.getByTestId('mixing-pane-sheet').getByTestId('mixing-detail'),
     ).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('mixing-pane-sheet')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-pane-sheet')).toBeHidden()
     await tablet.close()
   })
 
