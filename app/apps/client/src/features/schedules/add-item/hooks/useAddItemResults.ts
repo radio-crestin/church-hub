@@ -11,6 +11,7 @@ import { songMatch, useSongMatches } from './useSongMatches'
 import { useVideoMatches } from './useVideoMatches'
 import { useWebPageMatches } from './useWebPageMatches'
 import type { AddItemGroup, AddItemWindows } from '../types'
+import { byNameTyped } from '../utils/byNameTyped'
 import { matchesWords } from '../utils/matchesWords'
 
 /** Songs listed here; the rest are one row away, in the library. */
@@ -85,6 +86,29 @@ function useResultsSoFar(
     staysHere: true,
   }
 
+  /** What the church has by that name: the group that fits best comes first. */
+  const found: AddItemGroup[] = byNameTyped(typed, [
+    {
+      id: 'songs',
+      label: t('addMenu.songs'),
+      results: songs.slice(0, MOST_SONGS).map(songMatch),
+    },
+    {
+      id: 'web-pages',
+      label: t('addMenu.webPagesUsed'),
+      results: usedPages,
+    },
+    { id: 'videos', label: t('addMenu.videos'), results: videos },
+    { id: 'programs', label: t('addMenu.programs'), results: programs },
+    { id: 'scenes', label: t('addMenu.scenes'), results: scenes },
+  ]).map((group) =>
+    group.id === 'songs'
+      ? songs.length > MOST_SONGS
+        ? { ...group, results: [...group.results, allSongs] }
+        : group
+      : { ...group, results: group.results.slice(0, MOST_OTHERS) },
+  )
+
   const groups: AddItemGroup[] = [
     {
       id: 'passage',
@@ -97,34 +121,7 @@ function useResultsSoFar(
       results: typedPage ? [typedPage] : [],
     },
     { id: 'kinds', label: t('addMenu.kinds'), results: named },
-    {
-      id: 'songs',
-      label: t('addMenu.songs'),
-      results: [
-        ...songs.slice(0, MOST_SONGS).map(songMatch),
-        ...(songs.length > MOST_SONGS ? [allSongs] : []),
-      ],
-    },
-    {
-      id: 'web-pages',
-      label: t('addMenu.webPagesUsed'),
-      results: usedPages,
-    },
-    {
-      id: 'videos',
-      label: t('addMenu.videos'),
-      results: videos.slice(0, MOST_OTHERS),
-    },
-    {
-      id: 'programs',
-      label: t('addMenu.programs'),
-      results: programs.slice(0, MOST_OTHERS),
-    },
-    {
-      id: 'scenes',
-      label: t('addMenu.scenes'),
-      results: scenes.slice(0, MOST_OTHERS),
-    },
+    ...found,
     { id: 'other-kinds', label: t('addMenu.kinds'), results: others },
   ]
   return {

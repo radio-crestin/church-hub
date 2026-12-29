@@ -1,3 +1,4 @@
+import { findBookByAppName } from './findBookByAppName'
 import { findBookByName } from './findBookByName'
 import { formatVerseSegments } from './formatVerseSegments'
 import { mergeVerseSegments } from './mergeVerseSegments'
@@ -132,7 +133,9 @@ export function parsePassageRange(
   }
 
   // Find matching book
-  const matchedBook = findBookByName(parts.bookQuery, books)
+  const matchedBook =
+    findBookByName(parts.bookQuery, books) ??
+    findBookByAppName(parts.bookQuery, books)
   if (!matchedBook) {
     return {
       status: 'book_not_found',

@@ -203,7 +203,8 @@ test.describe('The add window, by keyboard alone', () => {
     await add.focus()
     await page.keyboard.press('Enter')
     await expect(search).toBeFocused()
-    await page.keyboard.type('Ioan 3 16-17')
+    // By the name it has in English too, in a Romanian Bible.
+    await page.keyboard.type('John 3 16-17')
     await expect(chosen).toContainText('Ioan 3:16-17')
     await expect(window.getByTestId('add-item-verse')).toHaveCount(2)
     await page.keyboard.press('Enter')
@@ -212,17 +213,8 @@ test.describe('The add window, by keyboard alone', () => {
     await expect(add).toBeFocused()
     await page.keyboard.press('Enter')
     await page.keyboard.type(`seara ${word}`)
-    await expect(window.getByRole('option')).not.toHaveCount(0)
-    const program = window
-      .getByRole('option')
-      .filter({ hasText: `Seara ${word}` })
-    await expect(async () => {
-      if ((await program.getAttribute('aria-selected')) !== 'true')
-        await page.keyboard.press('ArrowDown')
-      await expect(program).toHaveAttribute('aria-selected', 'true', {
-        timeout: 100,
-      })
-    }).toPass()
+    // Its very name goes before the songs that only have a word of it.
+    await expect(chosen).toContainText(`Seara ${word}`)
     await page.keyboard.press('Enter')
     await expect(window).toBeHidden()
     await expect
@@ -294,6 +286,68 @@ test.describe('The add window, by keyboard alone', () => {
     await expect.poll(() => items(request)).toEqual([added[0].id])
   })
 
+  test('an announcement is written and saved, and the other windows have the keyboard where they work', async ({
+    page,
+    request,
+  }) => {
+    const search = page.getByTestId('add-item-search')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('an')
+    await page.keyboard.press('Enter')
+    const slide = page.getByTestId('insert-slide-modal')
+    await expect(slide.locator('[contenteditable]')).toBeFocused()
+    await page.keyboard.type('Bine ați venit la noi')
+    const save = slide.getByTestId('insert-slide-save')
+    await expect(async () => {
+      await page.keyboard.press('Tab')
+      await expect(save).toBeFocused({ timeout: 100 })
+    }).toPass()
+    await page.keyboard.press('Enter')
+    await expect(slide).toBeHidden()
+    await expect(page.getByTestId('schedule-item')).toContainText(
+      'Bine ați venit la noi',
+    )
+
+    // None opens on its close button, where a second Enter would shut it.
+    for (const [kind, opened] of [
+      ['video', 'video-item-dialog'],
+      ['verses', 'verses-item-dialog'],
+      ['program', 'add-program'],
+    ]) {
+      await page.keyboard.press('ControlOrMeta+k')
+      await expect(search).toBeFocused()
+      await page.getByTestId(`add-schedule-item-${kind}`).click()
+      const dialog = page.getByTestId(opened)
+      await expect(dialog.locator('[data-body] :focus')).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await page.keyboard.press('Escape')
+      await expect(search).toBeHidden()
+    }
+    expect(await items(request)).toHaveLength(1)
+  })
+
+  test('the mouse resting over the list makes no other row look chosen', async ({
+    page,
+  }) => {
+    await page.mouse.move(720, 450)
+    await page.keyboard.press('ControlOrMeta+k')
+    const rows = page.getByRole('option')
+    await expect(rows.first()).toBeVisible()
+    const filled = () =>
+      rows.evaluateAll(
+        (all) =>
+          all.filter(
+            (row) =>
+              getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)',
+          ).length,
+      )
+    await expect.poll(filled).toBe(1)
+    await page.keyboard.press('ArrowDown')
+    await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect.poll(filled).toBe(1)
+  })
+
   test('a kind is found by its name, and Escape leads back out', async ({
     page,
     request,
@@ -305,10 +359,12 @@ test.describe('The add window, by keyboard alone', () => {
     const kind = window.getByTestId('add-schedule-item-announcement')
     await expect(kind).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('insert-slide-modal')).toBeVisible()
+    const slide = page.getByTestId('insert-slide-modal')
+    await expect(slide.locator('[contenteditable]')).toBeFocused()
 
     // The song library, and back to the search as it was left.
     await page.keyboard.press('Escape')
+    await expect(slide).toBeHidden()
     await expect(page.getByTestId('add-item-search')).toBeFocused()
     await page.keyboard.press('Enter')
     const library = window.getByTestId('song-picker-search')

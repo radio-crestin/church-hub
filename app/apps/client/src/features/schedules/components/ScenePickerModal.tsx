@@ -17,6 +17,7 @@ export function ScenePickerModal({
 }: ScenePickerModalProps) {
   const { t } = useTranslation('schedules')
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const firstSceneRef = useRef<HTMLButtonElement>(null)
   const { scenes, isLoading } = useOBSScenes(true)
 
   useEffect(() => {
@@ -26,6 +27,11 @@ export function ScenePickerModal({
       dialogRef.current?.close()
     }
   }, [isOpen])
+
+  // The keyboard goes to the scenes, not to the close button before them.
+  useEffect(() => {
+    if (isOpen && !isLoading) firstSceneRef.current?.focus()
+  }, [isOpen, isLoading])
 
   const handleSceneClick = (obsSceneName: string, displayName: string) => {
     onSceneSelect(obsSceneName, displayName)
@@ -68,8 +74,9 @@ export function ScenePickerModal({
               {t('scenePicker.noScenes')}
             </div>
           ) : (
-            scenes.map((scene) => (
+            scenes.map((scene, index) => (
               <button
+                ref={index === 0 ? firstSceneRef : undefined}
                 key={scene.id || scene.obsSceneName}
                 type="button"
                 onClick={() =>

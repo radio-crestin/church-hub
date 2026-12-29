@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useDefaultBibleTranslation } from '~/features/bible'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
+import { isTouchScreen } from '~/utils/isTouchScreen'
 import {
   type LocalVerseteTineriEntry,
   VerseteTineriEditor,
@@ -107,6 +108,11 @@ export function InsertSlideModal({
     // the slide it edits, before its view exists to take commands. Its page
     // back after another one, it is made again: with what was written in it.
     content,
+    // The text is what it is for; on a phone the keyboard would hide it.
+    autofocus:
+      (editingItem?.slideType ?? initialTemplate) !== 'versete_tineri' &&
+      !isTouchScreen() &&
+      'end',
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },
@@ -448,7 +454,11 @@ export function InsertSlideModal({
                   H2
                 </button>
               </div>
-              <div className="border border-line rounded-b-lg overflow-hidden">
+              <div
+                className="border border-line rounded-b-lg overflow-hidden"
+                // The editor keeps Escape from the dialog.
+                onKeyDown={(event) => event.key === 'Escape' && handleClose()}
+              >
                 <EditorContent
                   editor={editor}
                   data-testid="insert-slide-content"

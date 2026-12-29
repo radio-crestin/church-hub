@@ -1,5 +1,6 @@
 import { ChevronRight, Loader2 } from 'lucide-react'
 
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import type { AddItemResult } from '../types'
 
 export const rowIdOf = ({ key }: AddItemResult) => `add-item-${key}`
@@ -9,6 +10,8 @@ interface AddItemRowProps {
   isPicked: boolean
   /** The whole window's width is its own: what it is stands beside its name. */
   isWide: boolean
+  /** The mouse moves over the list, not only rests where it opened. */
+  isPointedAt: boolean
   onClick: () => void
   onDoubleClick: () => void
 }
@@ -18,6 +21,7 @@ export function AddItemRow({
   result,
   isPicked,
   isWide,
+  isPointedAt,
   onClick,
   onDoubleClick,
 }: AddItemRowProps) {
@@ -39,7 +43,7 @@ export function AddItemRow({
         isKind ? `add-schedule-item-${result.key}` : 'add-item-match'
       }
       className={`flex w-full scroll-my-9 items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
-        isPicked ? 'bg-selected' : 'hover:bg-hover'
+        isPicked ? 'bg-selected' : isPointedAt ? 'hover:bg-hover' : ''
       }`}
     >
       <Icon size={18} strokeWidth={1.5} className="shrink-0 text-fg-label" />
@@ -59,6 +63,7 @@ export function AddItemRow({
           </span>
         )}
       </span>
+      {isPicked && <KeyboardShortcutBadge shortcut="Enter" />}
       {isKind && (
         <ChevronRight
           size={16}

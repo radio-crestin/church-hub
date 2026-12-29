@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { useWebPages } from './useWebPages'
+import { useCanPresent } from '../../hooks/useCanPresent'
 import {
   actOnWebPage,
   openWebPage,
@@ -32,10 +33,12 @@ export function useTriedWebPage(address: string): WebPageTrial {
   const typed = address.trim()
   const { debouncedValue: tried } = useDebouncedValue(typed, TYPED_FOR_MS)
   const { data } = useWebPages()
+  // Who prepares presentations without presenting may add a page, not open it.
+  const canOpen = useCanPresent()
   const { data: opened, error } = useQuery({
     queryKey: ['web-page-trial', tried],
     queryFn: () => openWebPage({ address: tried }),
-    enabled: tried !== '',
+    enabled: canOpen && tried !== '',
     retry: false,
     gcTime: 0,
     staleTime: Number.POSITIVE_INFINITY,
@@ -51,15 +54,16 @@ export function useTriedWebPage(address: string): WebPageTrial {
   const page = data?.pages.find(({ id }) => id === openedId) ?? opened
   const refusal =
     error instanceof WebPageRefusedError ? error.reason : (page?.error ?? null)
-  // Without the desktop app there is no picture; the address is still good.
-  const withoutApp = refusal === 'no_app' ? asWebAddress(tried) : null
+  // Not opened, there is no picture; the address is still good.
+  const unopened = !canOpen || refusal === 'no_app' ? asWebAddress(tried) : null
   return {
-    url: isSettled ? (opened?.url ?? withoutApp) : null,
+    url: isSettled ? (opened?.url ?? unopened) : null,
     pageId: isSettled && page?.status === 'ready' ? page.id : null,
     title: page?.title ?? '',
     isTrying:
       typed !== '' &&
-      (!isSettled || (!error && page?.status !== 'ready' && !refusal)),
+      (!isSettled ||
+        (canOpen && !error && page?.status !== 'ready' && !refusal)),
     error: isSettled && typed ? refusal : null,
   }
 }

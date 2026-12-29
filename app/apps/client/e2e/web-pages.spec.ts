@@ -10,6 +10,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { FakeWebPageApp } from './helpers/fake-web-page-app'
 import { answerOf } from './helpers/heavy-work/answer-of'
 import { makeJpeg } from './helpers/screenShare'
+import { signedInUser } from './helpers/signed-in-user'
 import type { PresentationState } from '../../server/src/service/presentation/types'
 
 /**
@@ -191,6 +192,37 @@ test('an address typed in Add goes in with Enter, by its own name', async ({
   await app.waitFor(openedPage(), { type: 'close' })
 })
 
+test('who prepares presentations but does not present adds a page too, and opens none', async ({
+  browser,
+  request,
+  baseURL,
+}) => {
+  const url = baseURL as string
+  const token = await signedInUser(request, url, [
+    'programs.view',
+    'programs.edit',
+    'songs.view',
+  ])
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  })
+  try {
+    await context.addCookies([{ name: 'user_auth', value: token, url }])
+    const page = await context.newPage()
+    await page.goto(`/schedules/${programId}`)
+    await expect(page.getByTestId('schedule-item')).toHaveCount(1)
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('camp.test/2027')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('add-schedule-item-modal')).toBeHidden()
+    await expect.poll(() => addresses(request)).toEqual([CAMP.url])
+    expect(openedPage()).toBe('')
+  } finally {
+    await context.close()
+  }
+})
+
 test('the operator gets a page ready alone, then shows it and takes it off', async ({
   page,
   request,
@@ -211,6 +243,16 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   // A click lands where it was made, and what is typed goes to the page.
   const stage = panel.getByTestId('web-page-stage')
   await expect(stage.getByTestId('web-page-view')).toBeVisible()
+
+  // Until it is clicked the keys are the app's: Add opens beside it too, with
+  // the queue put away, and closing it takes nothing off the screens.
+  await page.keyboard.press('ControlOrMeta+k')
+  const search = page.getByTestId('add-item-search')
+  await expect(search).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(search).toBeHidden()
+  expect(await onScreens(request)).toBe('announcement')
+
   const box = await stage.boundingBox()
   if (!box) throw new Error('the page is not on the preview')
   await expect(async () => {

@@ -41,7 +41,9 @@ export function ItemDialog({
     const dialog = dialogRef.current
     dialog?.showModal()
     // Else its close button has the keyboard, being the first.
-    dialog?.querySelector<HTMLElement>('[data-first-field]')?.focus()
+    dialog
+      ?.querySelector<HTMLElement>('[data-first-field], [data-body] :enabled')
+      ?.focus()
   }, [])
 
   return (
@@ -72,7 +74,9 @@ export function ItemDialog({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">{children}</div>
+        <div data-body="" className="flex-1 overflow-y-auto p-4 space-y-4">
+          {children}
+        </div>
 
         <div className="flex items-center justify-end gap-3 p-4 border-t border-line">
           <button

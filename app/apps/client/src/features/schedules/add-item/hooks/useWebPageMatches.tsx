@@ -11,8 +11,6 @@ import type { AddItemMatch } from '../types'
 import { isWebAddress } from '../utils/isWebAddress'
 import { matchesWords } from '../utils/matchesWords'
 
-const MOST_USED = 4
-
 const withoutScheme = (url: string) =>
   url
     .trim()
@@ -57,7 +55,7 @@ export function useWebPageMatches(
           problem: trial.error,
         }
       : null,
-    usedPages: used.slice(0, MOST_USED).map((page) => ({
+    usedPages: used.map((page) => ({
       key: `web-page-${page.url}`,
       icon: Globe,
       title: page.title,

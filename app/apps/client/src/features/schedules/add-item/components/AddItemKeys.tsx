@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { KeyboardShortcutBadge } from '~/ui/kbd/KeyboardShortcutBadge'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 
 /** The keys that work the add window, along its bottom; none on a phone. */

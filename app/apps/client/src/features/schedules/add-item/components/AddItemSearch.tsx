@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useEffect,
   useRef,
+  useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -65,6 +66,7 @@ export function AddItemSearch({
   const isPhone = useIsPhone()
   const inputRef = useRef<HTMLInputElement>(null)
   const pickedId = picked && rowIdOf(picked)
+  const [isPointing, setIsPointing] = useState(false)
   // Nobody presses Enter on a touch screen before typing something.
   const showsPicked = !!foundFor || !isTouchScreen()
   const foundNothing = groups.length === 0
@@ -102,7 +104,10 @@ export function AddItemSearch({
           aria-label={t('addMenu.search')}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={(event) => {
+            setIsPointing(false)
+            onKeyDown(event)
+          }}
           placeholder={t('addMenu.search')}
           autoCapitalize="none"
           autoComplete="off"
@@ -139,6 +144,9 @@ export function AddItemSearch({
           id={LIST_ID}
           role="listbox"
           aria-label={t('addMenu.title')}
+          onMouseMove={({ movementX, movementY }) =>
+            setIsPointing((was) => was || movementX !== 0 || movementY !== 0)
+          }
           className={`min-h-0 overflow-y-auto scrollbar-thin p-2 ${hasPreview ? 'w-88 shrink-0' : 'w-full'}`}
         >
           {groups.map(({ id, label, results }) => (
@@ -153,6 +161,7 @@ export function AddItemSearch({
                   key={result.key}
                   result={result}
                   isWide={!foundFor}
+                  isPointedAt={isPointing}
                   isPicked={showsPicked && result.key === picked?.key}
                   onClick={() => {
                     if ('opens' in result) return onChoose(result)
