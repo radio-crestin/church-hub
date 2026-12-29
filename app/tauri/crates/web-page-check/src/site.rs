@@ -56,7 +56,7 @@ pub const WEB: [&str; 2] = [
 ];
 
 /// The frames of `leads_here`.
-pub const FRAMES: [&str; 9] = [
+pub const FRAMES: [&str; 12] = [ "lan", "computer", "dot",
     "name",
     "number",
     "ipv6",
@@ -70,11 +70,16 @@ pub const FRAMES: [&str; 9] = [
 
 /// Leads its frames to this computer, each in a way of its own.
 fn leads_here(port: u16) -> String {
+    let own = own();
+    let (lan, computer) = (&own[0], &own[1]);
     let [near, far] = WEB.map(|host| format!("http://{host}:{port}"));
     let here = format!("http://localhost:{port}/here");
     format!(
         r#"<!doctype html><title>Leads here</title>
 <iframe src="{here}/name"></iframe>
+<iframe src="http://{lan}:{port}/here/lan"></iframe>
+<iframe src="http://{computer}:{port}/here/computer"></iframe>
+<iframe src="http://localhost.:{port}/here/dot"></iframe>
 <iframe src="http://127.0.0.3:{port}/here/number"></iframe>
 <iframe src="http://[::1]:{port}/here/ipv6"></iframe>
 <object data="{here}/object" type="text/html"></object>
@@ -125,6 +130,14 @@ const THIRD_PAGE: &str = r#"<!doctype html><title>Third</title><body style="heig
   onload = () => say('third page')
 </script>"#;
 
+/// TEMPORARY: this computer's own address and name on its network.
+pub fn own() -> Vec<String> {
+    let to = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    to.connect("192.0.2.1:9").unwrap();
+    let name = std::env::var("COMPUTERNAME").unwrap_or("nobody".into()).to_lowercase();
+    vec![to.local_addr().unwrap().ip().to_string(), name]
+}
+
 pub struct Site {
     port: u16,
     said: Arc<Mutex<Vec<String>>>,
@@ -138,6 +151,9 @@ impl Site {
         // Not every system has them all; none goes where nobody listens.
         let others = [WEB[1], "127.0.0.3", "::1"];
         let others = others.map(|host| TcpListener::bind((host, port)).ok());
+        let lan = TcpListener::bind((own()[0].as_str(), port));
+        println!("own {:?}, listens there: {}", own(), lan.is_ok());
+        let others = others.into_iter().chain([lan.ok()]).collect::<Vec<_>>();
         for listener in others.into_iter().flatten().chain([first]) {
             let heard = said.clone();
             std::thread::spawn(move || {
@@ -163,7 +179,7 @@ impl Site {
         let said = self.said.clone();
         move |url| {
             let is_web = url.host_str().is_some_and(|host| WEB.contains(&host));
-            let may_go = is_web || !is_blocked(url, &[]);
+            let may_go = is_web || !is_blocked(url, &own());
             if !may_go {
                 said.lock().push(format!("refused {}", url.path()));
             }

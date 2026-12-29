@@ -311,8 +311,14 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
         let folder = window.path().app_local_data_dir().map_err(text)?;
         let site = site::WEB.map(|host| format!(",EXCLUDE {host}")).concat();
         let rules = resolver_rules(&[]) + &site;
-        page.data_directory(folder.join("web-pages"))
-            .additional_browser_args(&system::browser_args(&rules))
+        let rules = rules.replace(&resolver_rules(&[]), &resolver_rules(&site::own()));
+        let page = page.data_directory(folder.join("web-pages"));
+        if std::env::var("TRIAL").is_ok_and(|it| it == "without") {
+            page
+        } else {
+            println!("{}", system::browser_args(&rules));
+            page.additional_browser_args(&system::browser_args(&rules))
+        }
     };
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
