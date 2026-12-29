@@ -284,6 +284,36 @@ test.describe('The add window, by keyboard alone', () => {
       .toEqual(songs.map((song) => song.id))
   })
 
+  test('one asked for before it is found is added in its turn, behind the next window', async ({
+    page,
+    request,
+  }) => {
+    let answer = () => {}
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(/\/api\/songs\/search/, async (route) => {
+      await isAnswered
+      await route.continue()
+    })
+    const search = page.getByTestId('add-item-search')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(songs[1].title)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type('Ioan 3:16')
+    await expect(search).toHaveValue('Ioan 3:16')
+    await expect(page.getByRole('option', { selected: true })).toContainText(
+      'Ioan 3:16',
+    )
+    await page.keyboard.press('Enter')
+    await expect(search).toBeHidden()
+
+    // In the order they were asked for, though the verses were found first.
+    answer()
+    await expect.poll(() => items(request)).toEqual([songs[1].id, 'Ioan 3:16'])
+  })
+
   test('an arrow pressed before the results are up counts in the ones to come', async ({
     page,
     request,

@@ -15,16 +15,16 @@ export function useAddFoundItem(scheduleId: number, onAdded?: () => void) {
   const { mutateAsync } = useAddItemToSchedule()
 
   return useCallback(
-    async (input: AddToScheduleInput): Promise<void> => {
+    async (input: AddToScheduleInput, name: string): Promise<void> => {
       const result = await mutateAsync({ scheduleId, input }).catch((error) => {
         logger.error(`Adding to presentation ${scheduleId} failed`, error)
         return { success: false, error: undefined }
       })
       if (!result.success) {
-        showToast(result.error ?? t('messages.error'), 'error')
+        showToast(t('messages.notAdded', { name }), 'error')
         return
       }
-      showToast(t('messages.itemAdded'), 'success')
+      showToast(t('messages.nameAdded', { name }), 'success')
       onAdded?.()
     },
     [mutateAsync, onAdded, scheduleId, showToast, t],

@@ -8,14 +8,16 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { shortcutFromKeyboardEvent } from '~/features/keyboard-shortcuts/utils/shortcutFromKeyboardEvent'
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { BackButton } from '~/ui/button'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AddItemPreview } from './AddItemPreview'
 import { AddItemSearch } from './AddItemSearch'
-import type { AddToScheduleInput } from '../../types'
 import { useAddItemResults } from '../hooks/useAddItemResults'
+import { ADD_ITEM_SHORTCUT } from '../hooks/useAddItemShortcut'
+import type { AddFound } from '../hooks/useLateAdds'
 import { usePickedResult } from '../hooks/usePickedResult'
 import { songMatch } from '../hooks/useSongMatches'
 import type { AddItemMatch, AddItemResult, AddItemWindows } from '../types'
@@ -34,8 +36,9 @@ const BACK: Record<Step, Step | null> = {
 interface AddItemDialogProps {
   scheduleId: number
   windows: AddItemWindows
-  /** Adds it, and says so when it can't. */
-  onAdd: (input: AddToScheduleInput) => void
+  onAdd: AddFound
+  /** Enter was pressed on it, and the next thing asked for, before it was found. */
+  onAddLater: (typed: string, steps: number) => void
   onClose: () => void
   placement?: ReactNode
 }
@@ -45,6 +48,7 @@ export function AddItemDialog({
   scheduleId,
   windows,
   onAdd,
+  onAddLater,
   onClose,
   placement,
 }: AddItemDialogProps) {
@@ -76,7 +80,7 @@ export function AddItemDialog({
     }
     if (!result.adds) return
     onClose()
-    onAdd(result.adds)
+    onAdd(result.adds, result.title)
   }
 
   const { groups, foundFor, isSettled } = useAddItemResults(
@@ -88,11 +92,12 @@ export function AddItemDialog({
       setStep('library')
     },
   )
-  const { picked, pick, onKeyDown, isEnterWaiting } = usePickedResult({
-    groups,
-    isSettled,
-    onChoose: choose,
-  })
+  const { picked, pick, onKeyDown, isEnterWaiting, stepsAhead } =
+    usePickedResult({ groups, isSettled, onChoose: choose })
+  const search = (next: string) => {
+    setQuery(next)
+    pick(null)
+  }
 
   const shown: AddItemMatch | null =
     step === 'match' && picked && 'adds' in picked
@@ -121,6 +126,13 @@ export function AddItemDialog({
       // Escape, before the browser takes it: at the second one in a row Chrome
       // closes a dialog whatever `cancel` answers.
       onKeyDown={(event) => {
+        if (shortcutFromKeyboardEvent(event) === ADD_ITEM_SHORTCUT) {
+          event.preventDefault()
+          if (!isEnterWaiting) return
+          onAddLater(query.trim(), stepsAhead)
+          search('')
+          return
+        }
         if (event.key !== 'Escape') return
         event.preventDefault()
         goBack()
@@ -175,10 +187,7 @@ export function AddItemDialog({
         <AddItemSearch
           isShown={step === 'search'}
           query={query}
-          onQueryChange={(next) => {
-            setQuery(next)
-            pick(null)
-          }}
+          onQueryChange={search}
           onKeyDown={onKeyDown}
           groups={groups}
           foundFor={foundFor}

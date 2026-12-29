@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useEffectEvent, useState } from 'react'
 
 import type { AddItemGroup, AddItemResult } from '../types'
+import { canTakeUnseen, isBeingTried, resultAt } from '../utils/resultState'
 
 interface PickedResultOptions {
   groups: AddItemGroup[]
@@ -9,13 +10,6 @@ interface PickedResultOptions {
   /** Enter was pressed on it. */
   onChoose: (result: AddItemResult) => void
 }
-
-/** A web address with something wrong is only added by an Enter pressed after it is said. */
-const hasProblem = (result: AddItemResult) =>
-  'problem' in result && !!result.problem && result.problem !== 'no_app'
-
-const isTrying = (result: AddItemResult | undefined) =>
-  !!result && 'isTrying' in result && !!result.isTrying
 
 /**
  * The result chosen in the add window: the first, until the arrows or a click
@@ -32,15 +26,13 @@ export function usePickedResult({
   const [stepsAhead, setStepsAhead] = useState(0)
   const [isEnterWaiting, setIsEnterWaiting] = useState(false)
   const results = groups.flatMap((group) => group.results)
-  const inList = (index: number) =>
-    ((index % results.length) + results.length) % results.length
   const chosen = results.find(({ key }) => key === pickedKey)
-  const picked = chosen ?? results[inList(stepsAhead)]
-  const isReady = (isSettled || !!chosen) && !isTrying(picked)
+  const picked = chosen ?? resultAt(groups, stepsAhead)
+  const isReady = (isSettled || !!chosen) && !isBeingTried(picked)
 
   const takeWaitingEnter = useEffectEvent(() => {
     setIsEnterWaiting(false)
-    if (picked && !hasProblem(picked)) onChoose(picked)
+    if (picked && canTakeUnseen(picked)) onChoose(picked)
   })
   useEffect(() => {
     if (isEnterWaiting && isReady) takeWaitingEnter()
@@ -71,10 +63,9 @@ export function usePickedResult({
       setIsEnterWaiting(false)
       return
     }
-    if (results.length === 0) return
     const at = results.findIndex(({ key }) => key === picked?.key)
-    pick(results[inList(at + step)].key)
+    pick(resultAt(groups, at + step)?.key ?? null)
   }
 
-  return { picked, pick, onKeyDown, isEnterWaiting }
+  return { picked, pick, onKeyDown, isEnterWaiting, stepsAhead }
 }

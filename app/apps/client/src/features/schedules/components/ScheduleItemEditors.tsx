@@ -65,7 +65,8 @@ export const ScheduleItemEditors = forwardRef<
 ) {
   const addFound = useAddFoundItem(scheduleId, onChanged)
   const add = useCallback(
-    (input: AddToScheduleInput) => addFound({ ...input, afterItemId }),
+    (input: AddToScheduleInput, name: string) =>
+      addFound({ ...input, afterItemId }, name),
     [addFound, afterItemId],
   )
 
@@ -213,7 +214,7 @@ export const ScheduleItemEditors = forwardRef<
           setShowScenePicker(false)
         }}
         onSceneSelect={(obsSceneName) => {
-          void add({ slideType: 'scene', obsSceneName })
+          void add({ slideType: 'scene', obsSceneName }, obsSceneName)
           setShowScenePicker(false)
         }}
       />

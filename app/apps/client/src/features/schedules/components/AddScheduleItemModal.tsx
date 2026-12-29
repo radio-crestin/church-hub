@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import { AddItemDialog } from '../add-item/components/AddItemDialog'
+import { LateAddFinder } from '../add-item/components/LateAddFinder'
 import { ADD_ITEM_SHORTCUT } from '../add-item/hooks/useAddItemShortcut'
+import { type AddFound, useLateAdds } from '../add-item/hooks/useLateAdds'
 import type { AddItemWindows } from '../add-item/types'
-import type { AddToScheduleInput } from '../types'
 
 interface AddScheduleItemModalProps extends AddItemWindows {
   /** The presentation, or the control room's queue, it adds to. */
@@ -15,7 +16,7 @@ interface AddScheduleItemModalProps extends AddItemWindows {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   /** Adds what was found, and says so when it can't. */
-  onAdd: (input: AddToScheduleInput) => void
+  onAdd: AddFound
   /** Where the new item goes, shown under the search. */
   placement?: ReactNode
   /**
@@ -41,6 +42,7 @@ export function AddScheduleItemModal({
   ...windows
 }: AddScheduleItemModalProps) {
   const { t } = useTranslation('common')
+  const { waiting, add, addLater, settle } = useLateAdds(onAdd)
 
   return (
     <>
@@ -60,11 +62,23 @@ export function AddScheduleItemModal({
         <AddItemDialog
           scheduleId={scheduleId}
           windows={windows}
-          onAdd={onAdd}
+          onAdd={add}
+          onAddLater={addLater}
           onClose={() => onOpenChange(false)}
           placement={placement}
         />
       )}
+      {waiting
+        .filter(({ found }) => !found)
+        .map((late) => (
+          <LateAddFinder
+            key={late.id}
+            late={late}
+            scheduleId={scheduleId}
+            windows={windows}
+            onSettled={settle}
+          />
+        ))}
     </>
   )
 }

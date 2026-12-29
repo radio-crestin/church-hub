@@ -461,8 +461,11 @@ export function SchedulePresenter({
 
   const addFound = useAddFoundItem(scheduleId, refetch)
   const handleAdd = useCallback(
-    (input: AddToScheduleInput) =>
-      addFound({ ...input, afterItemId: quickInsertAfterId ?? undefined }),
+    (input: AddToScheduleInput, name: string) =>
+      addFound(
+        { ...input, afterItemId: quickInsertAfterId ?? undefined },
+        name,
+      ),
     [addFound, quickInsertAfterId],
   )
 
@@ -1342,7 +1345,7 @@ export function SchedulePresenter({
           setShowScenePicker(false)
         }}
         onSceneSelect={(obsSceneName) => {
-          void handleAdd({ slideType: 'scene', obsSceneName })
+          void handleAdd({ slideType: 'scene', obsSceneName }, obsSceneName)
           setShowScenePicker(false)
           setQuickInsertAfterId(null)
         }}
