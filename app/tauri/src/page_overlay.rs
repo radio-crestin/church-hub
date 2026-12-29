@@ -6,8 +6,9 @@
 //! first child below the rest, so that is an empty one.
 //! Open this when an embedded page sits in the wrong place on Linux.
 
-use gtk::glib;
-use gtk::prelude::*;
+use gtk::gdk::ffi as gdk_ffi;
+use gtk::glib::translate::ToGlibPtr;
+use gtk::{cairo::ffi as cairo_ffi, gdk, prelude::*};
 
 use crate::page_area::LogicalRect;
 
@@ -26,6 +27,11 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
         overlay.connect_get_child_position(|_, page| {
             let (width, height) = page.size_request();
             (width > 0 && height > 0).then(|| gtk::Rectangle::new(0, 0, width, height))
+        });
+        overlay.connect_realize(|overlay| {
+            if let Some(window) = overlay.window() {
+                draw_all_of(&window.toplevel());
+            }
         });
         window_box.remove(&page);
         overlay.add(&gtk::DrawingArea::new());
@@ -73,7 +79,6 @@ pub async fn add_page_under(
                 .and_then(|page| {
                     page.with_webview(move |webview| {
                         let widget = webview.inner().upcast();
-                        draw_only_above(&widget);
                         lay_over(&widget, rect);
                         lower(&widget);
                     })?;
@@ -104,58 +109,31 @@ fn reorder(page: &gtk::Widget, index: i32) {
     {
         Some(overlay) => {
             overlay.reorder_overlay(page, index);
-            draw_whole_window(page);
+            page.queue_draw();
         }
         None => eprintln!("[webview] the page is on no overlay"),
     }
 }
 
-/// Draws all of the page's window in its next frames. After a change of order GTK
-/// draws only the part that changed, and through OpenGL it counts that part from
-/// the window's bottom (GTK 3.24): a strip of the page put under would stay.
-fn draw_whole_window(page: &gtk::Widget) {
-    const FRAMES: u32 = 5;
-    let Some(window) = page.toplevel() else {
-        return;
-    };
-    window.queue_draw();
-    let drawn = std::cell::Cell::new(0);
-    window.add_tick_callback(move |window, _| {
-        window.queue_draw();
-        drawn.set(drawn.get() + 1);
-        if drawn.get() < FRAMES {
-            glib::ControlFlow::Continue
-        } else {
-            glib::ControlFlow::Break
-        }
-    });
-}
-
-/// A page under the app's draws nothing, and goes on: with two pages drawn in one
-/// window through OpenGL, GTK leaves a strip of the lower one on the screen. It
-/// is still asked to draw, or its web process would wait for that.
-fn draw_only_above(page: &gtk::Widget) {
-    page.connect_draw(|page, picture| {
-        if lies_under_app_page(page) {
-            picture.rectangle(0.0, 0.0, 0.0, 0.0);
-            picture.clip();
-        }
-        glib::Propagation::Proceed
-    });
-}
-
-/// The app's page is the one with no size of its own (lay_over).
-fn lies_under_app_page(page: &gtk::Widget) -> bool {
-    let overlay = page
-        .parent()
-        .and_then(|p| p.downcast::<gtk::Overlay>().ok());
-    overlay.is_some_and(|overlay| {
-        let above = overlay
-            .children()
-            .into_iter()
-            .skip_while(|child| child != page);
-        above.skip(1).any(|child| child.size_request() == (-1, -1))
-    })
+/// Every redraw of the window draws all of it. Without a graphics card WebKitGTK
+/// (2.52, AcceleratedBackingStore::Buffer::paint) draws a part of a page counted
+/// from the page's bottom: where a page under the app's drew, a strip of it would
+/// be seen, the app's page being drawn over another part.
+fn draw_all_of(window: &gdk::Window) {
+    unsafe extern "C" fn widen(
+        window: *mut gdk_ffi::GdkWindow,
+        part: *mut cairo_ffi::cairo_region_t,
+    ) {
+        let mut whole = cairo_ffi::cairo_rectangle_int_t {
+            x: 0,
+            y: 0,
+            width: gdk_ffi::gdk_window_get_width(window),
+            height: gdk_ffi::gdk_window_get_height(window),
+        };
+        cairo_ffi::cairo_region_union_rectangle(part, &mut whole);
+    }
+    // SAFETY: GDK calls it with its own window and region, on the main thread.
+    unsafe { gdk_ffi::gdk_window_set_invalidate_handler(window.to_glib_none().0, Some(widen)) };
 }
 
 /// Places an in-app page over the app's page.

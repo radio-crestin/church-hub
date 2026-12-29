@@ -156,7 +156,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     // Drawn again there, it takes the keys.
     shows_green(&page)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    draws_unseen(&page, &site, &other, 1)?;
     send(&page, Input::Text { text: "!".into() })?;
     site.hears(&format!("field {written}!"))?;
     println!("ok: moved to another window it goes on as it was");
@@ -209,7 +209,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     system::set_sound(&page, false).map_err(text)?;
     layers::cover(&page)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    draws_unseen(&page, &site, &other, 2)?;
     println!("ok: it comes up and goes under again");
 
     if can_go_back(&page)? {
@@ -364,6 +364,26 @@ fn can_go_back(page: &Webview) -> Result<bool, String> {
     })
     .map_err(text)?;
     answer.recv_timeout(Duration::from_secs(10)).map_err(text)
+}
+
+/// Nothing of the page is seen when it draws under the app's page, which it goes
+/// on doing there (a clock, a video).
+#[cfg(target_os = "linux")]
+fn draws_unseen(
+    page: &Webview,
+    site: &Site,
+    window: &WebviewWindow,
+    times: usize,
+) -> Result<(), String> {
+    page.eval(
+        "(function draw(left) {
+            document.body.style.background = left % 2 ? '#eee' : '#fff'
+            left ? requestAnimationFrame(() => draw(left - 1)) : say('drew anew')
+        })(5)",
+    )
+    .map_err(text)?;
+    site.hears_again("drew anew", times)?;
+    on_window::waits_for(window, false)
 }
 
 /// The page's picture has its green button in the top left quarter. The first
