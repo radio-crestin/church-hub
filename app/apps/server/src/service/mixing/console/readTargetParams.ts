@@ -11,6 +11,7 @@ import { mixParamOfAddress } from './mixParamOfAddress'
 import { stripPath } from './mixValueAddress'
 import { modelParamInfos } from './modelParamInfos'
 import { fromConsoleValue } from './paramValue'
+import { readKeepingChanges } from './readKeepingChanges'
 import { readConsoleValues } from './readStripValues'
 import { setupOfParam } from './setupOfParam'
 import type { ConsoleKind, MixParam, MixParamValue, MixTarget } from '../types'
@@ -98,7 +99,9 @@ export async function readTargetParams(
     .map((p) => p.address)
     .filter((address) => !session.values.has(address))
   if (missing.length > 0) {
-    const read = await readConsoleValues(session.driver, kind, missing)
+    const read = await readKeepingChanges(session, () =>
+      readConsoleValues(session.driver, kind, missing),
+    )
     for (const [address, value] of read) session.values.set(address, value)
   }
   const infos = params.map((meta): MixParamInfo => {

@@ -27,6 +27,7 @@ import {
   SESSION_MODES,
   type SessionMode,
   saveDroppedFile,
+  setSessionThinking,
   spawnTerminal,
   switchSessionMode,
   TERMINAL_AGENTS,
@@ -40,7 +41,7 @@ import {
 type HandleCors = (req: Request, res: Response) => Response
 
 const ID =
-  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files|mode|answer))?$/
+  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files|mode|thinking|answer))?$/
 
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   const body = await req.json().catch(() => null)
@@ -186,6 +187,10 @@ async function answer(
     return Response.json({
       data: await switchSessionMode(id, mode as SessionMode, caller),
     })
+  }
+  if (req.method === 'POST' && action === 'thinking') {
+    const { level } = await readBody(req)
+    return Response.json({ data: await setSessionThinking(id, level, caller) })
   }
   if (req.method === 'POST' && action === 'answer') {
     const { requestId, answers } = await readBody(req)

@@ -1146,6 +1146,7 @@
       "adminOnly": "Doar un administrator care poate folosi terminalele de pe acest calculator poate schimba asta.",
       "codexSetsApproval": "Fișierul de setări al lui Codex de pe acest calculator stabilește când întreabă (approval_policy), așa că în Terminal nu rulează comenzi. În Conversație întreabă întâi, ca de obicei. Ca să întrebe și în Terminal, șterge acea linie din config.toml al lui Codex.",
       "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "loadFailed": "Nu s-a putut încărca. Reîncarcă pagina ca să încerci din nou.",
       "modes": {
         "ask": {
           "label": "Întreabă întâi",
@@ -1158,6 +1159,33 @@
         "off": {
           "label": "Niciodată",
           "description": "Nu rulează comenzi: folosește doar uneltele Church Hub."
+        }
+      }
+    },
+    "thinking": {
+      "title": "Cât gândesc agenții",
+      "description": "Nivelul cu care pornește un agent nou în Mixer › Agenți. Unul deja deschis îl are pe al lui, lângă Conversație și Terminal.",
+      "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "levels": {
+        "low": {
+          "label": "Scăzut",
+          "description": "Răspunde cel mai repede. Pentru cereri mici și clare."
+        },
+        "medium": {
+          "label": "Mediu",
+          "description": "Mai rapid decât Ridicat, dar își verifică mai puțin lucrul."
+        },
+        "high": {
+          "label": "Ridicat",
+          "description": "Se gândește bine și își verifică lucrul. Cel mai potrivit pentru mixaj."
+        },
+        "xhigh": {
+          "label": "Foarte ridicat",
+          "description": "Se gândește și mai mult. Răspunde mai târziu și îți consumă mai repede abonamentul."
+        },
+        "max": {
+          "label": "Maxim",
+          "description": "Se gândește cât poate de mult, pentru cele mai grele probleme. Cel mai lent."
         }
       }
     },
@@ -1530,7 +1558,7 @@
       "stage": "intrări canale instrumente",
       "people": "cântăreț muzician predicator formație trupă echipă",
       "equipment": "microfon microfoane instrument",
-      "agents": "AI terminal asistent",
+      "agents": "AI terminal asistent gândire gândesc efort nivel gândește",
       "playbooks": "ghid pași duminică",
       "memory": "notițe amintește",
       "analysis": "AI Python Rust auz ascultă",
@@ -2781,7 +2809,7 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "hint": "Oprit până îl pornește cineva aici. Apoi telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Pornește-l doar dacă ai încredere în toți cei din rețeaua bisericii.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
       "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
     },
@@ -2803,6 +2831,20 @@
       "conversation": "Conversație",
       "terminal": "Terminal",
       "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "thinking": {
+      "label": "Cât gândește: {{level}}",
+      "failed": "Nivelul de gândire nu s-a schimbat: {{reason}}",
+      "confirm": {
+        "title": "Reporniți {{label}} cu nivelul de gândire {{level}}?",
+        "resumes": "În Terminal, nivelul se aplică doar la o pornire nouă. Agentul continuă aceeași conversație, dar ce face chiar acum se oprește.",
+        "forgets": "În Terminal, nivelul se aplică doar la o pornire nouă, iar Codex ar uita ce ați discutat aici. Ca să păstrați discuția, anulați și scrieți /model în terminal; meniul acesta va arăta tot nivelul vechi.",
+        "start": "Repornește"
+      },
+      "others": {
+        "label": "Pentru agenți noi: Setări",
+        "description": "Ce alegeți mai sus e doar pentru agentul pe care îl vedeți."
+      }
     },
     "conversation": {
       "label": "Conversația cu {{agent}}",

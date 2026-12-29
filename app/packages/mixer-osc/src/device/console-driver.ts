@@ -14,6 +14,11 @@ export interface ConsoleDriver extends DeviceDriver {
   readonly meterState: MeterState
   readonly rtaState: RtaState
   getSnapshotScnNodes(nodes: string[]): Promise<string[]>
+  /**
+   * Settles once the mixer's changes are heard, so what is read after it misses none; `again` when the mixer was gone
+   * and is back. Only a WING needs it: the others are asked again every 2 s for their changes, over the same socket.
+   */
+  listen?(again: boolean): Promise<void>
 
   /** The strips' levels and gain reductions, streamed only while someone watches them. */
   startMeters(): void
