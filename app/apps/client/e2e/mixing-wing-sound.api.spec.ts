@@ -269,6 +269,11 @@ test.describe("Mixing: a Behringer WING's sound over USB", () => {
   }) => {
     const before = patching()
     const from = wing.writes.length
+    const logged = async () => {
+      const res = await request.get('/api/mixing/changes?limit=1')
+      return (await res.json()).data.changes[0]?.id
+    }
+    const last = await logged()
     const heard = await runTool<{
       listeningTo: { what: string; usb?: number; point: string }[]
       missing: string[]
@@ -290,5 +295,7 @@ test.describe("Mixing: a Behringer WING's sound over USB", () => {
     }
     expect(writesSince(from).length).toBeGreaterThan(0)
     expect(patching()).toEqual(before)
+    // Nothing changed in the end, so Changes doesn't list it.
+    expect(await logged()).toBe(last)
   })
 })
