@@ -132,9 +132,21 @@ export function decodeOscMessage(buf: Buffer): OscMessage | null {
 }
 
 interface PendingRequest {
+  isAnswer: (msg: OscMessage) => boolean;
   resolve: (msg: OscMessage) => void;
   reject: (err: Error) => void;
   timer: ReturnType<typeof setTimeout>;
+}
+
+/**
+ * Whether a message answers a request with these arguments. A WING's node (`/ch/1`) is asked two things at one address:
+ * its contents (`*`), told as text, and what it is made of (bytes), told as bytes. When one answer is late or lost, the
+ * other's isn't taken for it.
+ */
+function answers([asked]: OscArg[], { args: [answer] }: OscMessage): boolean {
+  if (asked === '*') return !Buffer.isBuffer(answer);
+  if (Buffer.isBuffer(asked)) return Buffer.isBuffer(answer) || answer === 'NODE NOT FOUND';
+  return true;
 }
 
 export class OscClient {
@@ -157,9 +169,10 @@ export class OscClient {
       if (!msg) return;
 
       const pending = this.pendingRequests.get(msg.address);
-      const answered = pending !== undefined && pending.length > 0;
-      if (pending && pending.length > 0) {
-        const req = pending.shift()!;
+      const req = pending?.find(({ isAnswer }) => isAnswer(msg));
+      const answered = req !== undefined;
+      if (pending && req) {
+        pending.splice(pending.indexOf(req), 1);
         clearTimeout(req.timer);
         if (pending.length === 0) {
           this.pendingRequests.delete(msg.address);
@@ -216,7 +229,7 @@ export class OscClient {
         reject(new Error(`OSC request timeout: ${address}`));
       }, timeoutMs);
 
-      const req: PendingRequest = { resolve, reject, timer };
+      const req: PendingRequest = { isAnswer: (msg) => answers(args, msg), resolve, reject, timer };
 
       if (!this.pendingRequests.has(address)) {
         this.pendingRequests.set(address, []);

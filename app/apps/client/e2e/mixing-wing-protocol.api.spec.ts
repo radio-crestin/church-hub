@@ -1,4 +1,4 @@
-import { WingDriver } from '@church-hub/mixer-osc'
+import { OscClient, WingDriver } from '@church-hub/mixer-osc'
 import {
   startWingEmulator,
   type WingEmulator,
@@ -337,6 +337,22 @@ test.describe('The driver and a simulated WING', () => {
     wing.move('ch/3/fdr', -4)
     await expect.poll(() => changes.get('/ch/03/mix/fader')).toBe(-4)
     expect(missed).toBe(1)
+  })
+
+  test('a strip asked for its contents and its controls at once: each answer goes to its own question, whichever comes first', async () => {
+    ;({ wing, driver, changes } = await connected())
+    const osc = new OscClient(wing.ip, wing.port)
+    await osc.bind()
+    try {
+      const contents = osc.request('/ch/13', 5000, '*')
+      const controls = osc.request('/ch/13', 5000, Buffer.from([0xdd]))
+      // Its contents go out only once its controls were said.
+      wing.onRead = async () => void (await controls)
+      expect((await contents).args[0]).toContain('fdr=')
+      expect(Buffer.isBuffer((await controls).args[0])).toBe(true)
+    } finally {
+      osc.close()
+    }
   })
 
   test("an effect's controls are the ones the WING says it has", async () => {
