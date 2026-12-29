@@ -40,6 +40,8 @@ test.beforeAll(async ({ request }) => {
   test.setTimeout(300_000)
   await hub.start()
   stopRelay = await startSignalingRelay(undefined, PUBLIC_APP_URL)
+  // Another spec may have turned it off, which the computer keeps to.
+  await setRemoteAccess(request, true)
   userId = await createUser(request, [
     'songs.view',
     'control_room.view',
