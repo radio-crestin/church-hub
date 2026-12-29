@@ -1,0 +1,331 @@
+//! Windows (WebView2): what a web page on the screens needs of its web view.
+//! Clicks, keys and pictures go through the browser's own DevTools protocol,
+//! which reaches that page alone: no window comes forward, nothing touches the
+//! computer's pointer or keyboard.
+
+use super::messages::{Input, Key};
+use super::picture::Taken;
+use crate::screen_capture::frame::{PixelFormat, Pixels};
+use base64::Engine;
+use serde_json::{json, Value};
+use tauri::Webview;
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+};
+use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, ProcessFailedEventHandler};
+use windows::core::{Interface, HSTRING};
+use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+};
+
+/// Runs `act` with the page's controller, on the main thread. A browser that
+/// refuses is written down: the page then stays as it was.
+fn with_page(
+    page: &Webview,
+    act: impl FnOnce(&ICoreWebView2Controller) -> windows::core::Result<()> + Send + 'static,
+) -> tauri::Result<()> {
+    page.with_webview(move |page| {
+        if let Err(e) = act(&page.controller()) {
+            println!("[web-page] WebView2: {e}");
+        }
+    })
+}
+
+/// The page lies in a window of its own inside the app's.
+fn order(page: &Webview, below: bool) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        let mut window = HWND::default();
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe {
+            controller.ParentWindow(&mut window)?;
+            SetWindowPos(
+                window,
+                Some(if below { HWND_BOTTOM } else { HWND_TOP }),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            )
+        }
+    })
+}
+
+pub fn cover(page: &Webview) -> tauri::Result<()> {
+    order(page, true)
+}
+
+pub fn uncover(page: &Webview) -> tauri::Result<()> {
+    order(page, false)
+}
+
+fn mute(controller: &ICoreWebView2Controller, muted: bool) -> windows::core::Result<()> {
+    // SAFETY: a live controller, on the thread that made it.
+    unsafe {
+        controller
+            .CoreWebView2()?
+            .cast::<ICoreWebView2_8>()?
+            .SetIsMuted(muted)
+    }
+}
+
+pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
+    with_page(page, move |controller| mute(controller, !on))
+}
+
+/// Silent until the screens show it, without the browser's own dialogs, menus
+/// and keys; `on_gone` when its process ends.
+pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        mute(controller, true)?;
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe {
+            let page = controller.CoreWebView2()?;
+            let settings = page.Settings()?;
+            settings.SetAreDefaultScriptDialogsEnabled(false)?;
+            settings.SetAreDefaultContextMenusEnabled(false)?;
+            settings.SetAreDevToolsEnabled(false)?;
+            settings.SetIsStatusBarEnabled(false)?;
+            let ended = ProcessFailedEventHandler::create(Box::new(move |_, failure| {
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                if let Some(failure) = failure {
+                    failure.ProcessFailedKind(&mut kind)?;
+                }
+                if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                    || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                {
+                    on_gone();
+                }
+                Ok(())
+            }));
+            let mut token = 0;
+            page.add_ProcessFailed(&ended, &mut token)
+        }
+    })
+}
+
+pub fn can_go_back(page: &Webview, tell: impl FnOnce(bool) + Send + 'static) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        let mut can = windows::core::BOOL::default();
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe { controller.CoreWebView2()?.CanGoBack(&mut can)? };
+        tell(can.as_bool());
+        Ok(())
+    })
+}
+
+/// Asks the page's DevTools; `answer` gets what they say, None on a refusal.
+fn ask(
+    page: &ICoreWebView2,
+    method: &str,
+    params: &Value,
+    answer: impl FnOnce(Option<Value>) + 'static,
+) -> windows::core::Result<()> {
+    let handler =
+        CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |result, text| {
+            answer(result.ok().and_then(|()| serde_json::from_str(&text).ok()));
+            Ok(())
+        }));
+    // SAFETY: a live page, on the thread that made it; both strings outlive the call.
+    unsafe {
+        page.CallDevToolsProtocolMethod(
+            &HSTRING::from(method),
+            &HSTRING::from(params.to_string()),
+            &handler,
+        )
+    }
+}
+
+/// The page's picture, no wider than `width` (0: as wide as it is).
+pub fn take_picture(
+    page: &Webview,
+    width: u32,
+    take: impl FnOnce(Option<Taken>) + Send + 'static,
+) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        let mut bounds = RECT::default();
+        // SAFETY: a live controller, on the thread that made it.
+        let browser = unsafe {
+            controller.Bounds(&mut bounds)?;
+            controller.CoreWebView2()?
+        };
+        let scale = if width == 0 {
+            1.0
+        } else {
+            (f64::from(width) / f64::from((bounds.right - bounds.left).max(1))).min(1.0)
+        };
+        let how = json!({ "format": "jpeg", "quality": 80, "optimizeForSpeed": true });
+        ask(&browser, "Page.captureScreenshot", &how, move |answer| {
+            // Unpacked on a thread of its own: this one draws every window.
+            std::thread::spawn(move || take(answer.and_then(|said| to_picture(&said, scale))));
+        })
+    })
+}
+
+fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
+    let jpeg = base64::engine::general_purpose::STANDARD
+        .decode(answer.get("data")?.as_str()?)
+        .ok()?;
+    let picture = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+        .ok()?
+        .to_rgba8();
+    let picture = if scale < 1.0 {
+        let to = |size: u32| ((f64::from(size) * scale).round() as u32).max(1);
+        let (width, height) = (to(picture.width()), to(picture.height()));
+        image::imageops::thumbnail(&picture, width, height)
+    } else {
+        picture
+    };
+    Some(Taken {
+        width: picture.width(),
+        height: picture.height(),
+        pixels: Pixels::Cpu {
+            stride: picture.width() as usize * 4,
+            data: picture.into_raw(),
+            format: PixelFormat::Rgba,
+        },
+    })
+}
+
+pub fn send_input(page: &Webview, input: Input) -> tauri::Result<()> {
+    with_page(page, move |controller| {
+        let mut bounds = RECT::default();
+        let mut zoom = 1.0;
+        let mut scale = 1.0;
+        // SAFETY: a live controller, on the thread that made it.
+        let browser = unsafe {
+            controller.Bounds(&mut bounds)?;
+            controller.ZoomFactor(&mut zoom)?;
+            controller
+                .cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3>()?
+                .RasterizationScale(&mut scale)?;
+            controller.CoreWebView2()?
+        };
+        // DevTools count in the page's own pixels, before its zoom.
+        let size = |from: i32, to: i32| f64::from(to - from) / scale / zoom;
+        let (width, height) = (
+            size(bounds.left, bounds.right),
+            size(bounds.top, bounds.bottom),
+        );
+        for (method, params) in calls_for(input, width, height) {
+            ask(&browser, method, &params, |_| {})?;
+        }
+        Ok(())
+    })
+}
+
+/// The DevTools calls that do `input` on a page of `width` by `height`.
+fn calls_for(input: Input, width: f64, height: f64) -> Vec<(&'static str, Value)> {
+    const MOUSE: &str = "Input.dispatchMouseEvent";
+    const KEY: &str = "Input.dispatchKeyEvent";
+    let mouse =
+        |kind: &str, x: f64, y: f64| json!({ "type": kind, "x": x * width, "y": y * height });
+    let button = |kind: &str, x: f64, y: f64, clicks: u32| {
+        let mut event = mouse(kind, x, y);
+        event["button"] = json!("left");
+        event["clickCount"] = json!(clicks);
+        event
+    };
+    match input {
+        Input::Move { x, y } => vec![(MOUSE, mouse("mouseMoved", x, y))],
+        Input::Down { x, y, clicks } => vec![
+            (MOUSE, mouse("mouseMoved", x, y)),
+            (MOUSE, button("mousePressed", x, y, clicks)),
+        ],
+        Input::Up { x, y, clicks } => vec![(MOUSE, button("mouseReleased", x, y, clicks))],
+        Input::Wheel { x, y, dx, dy } => {
+            let mut event = mouse("mouseWheel", x, y);
+            event["deltaX"] = json!(dx);
+            event["deltaY"] = json!(dy);
+            vec![(MOUSE, event)]
+        }
+        Input::Text { text } => vec![("Input.insertText", json!({ "text": text }))],
+        Input::Key {
+            key,
+            shift,
+            command,
+        } => {
+            let command = command || key == Key::SelectAll;
+            // DevTools' bits: 2 is Ctrl, 8 is Shift.
+            let modifiers = u32::from(command) * 2 + u32::from(shift) * 8;
+            let (name, code, text) = key_of(key);
+            let mut down = json!({
+                "type": if text.is_empty() { "rawKeyDown" } else { "keyDown" },
+                "key": name,
+                "code": if key == Key::SelectAll { "KeyA" } else { name },
+                "windowsVirtualKeyCode": code,
+                "modifiers": modifiers,
+            });
+            let mut up = down.clone();
+            up["type"] = json!("keyUp");
+            if !text.is_empty() {
+                down["text"] = json!(text);
+            }
+            if key == Key::SelectAll {
+                down["commands"] = json!(["selectAll"]);
+            }
+            vec![(KEY, down), (KEY, up)]
+        }
+    }
+}
+
+/// A key's name on the web, its Windows code, and the text it writes.
+fn key_of(key: Key) -> (&'static str, u32, &'static str) {
+    match key {
+        Key::Enter => ("Enter", 13, "\r"),
+        Key::Tab => ("Tab", 9, ""),
+        Key::Backspace => ("Backspace", 8, ""),
+        Key::Delete => ("Delete", 46, ""),
+        Key::ArrowLeft => ("ArrowLeft", 37, ""),
+        Key::ArrowUp => ("ArrowUp", 38, ""),
+        Key::ArrowRight => ("ArrowRight", 39, ""),
+        Key::ArrowDown => ("ArrowDown", 40, ""),
+        Key::Home => ("Home", 36, ""),
+        Key::End => ("End", 35, ""),
+        Key::PageUp => ("PageUp", 33, ""),
+        Key::PageDown => ("PageDown", 34, ""),
+        Key::SelectAll => ("a", 65, ""),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_click_lands_where_it_was_made() {
+        let input = Input::Down {
+            x: 0.5,
+            y: 0.25,
+            clicks: 1,
+        };
+        let calls = calls_for(input, 1280.0, 720.0);
+        assert_eq!(calls[1].1["x"], json!(640.0));
+        assert_eq!(calls[1].1["y"], json!(180.0));
+        assert_eq!(calls[1].1["type"], json!("mousePressed"));
+    }
+
+    #[test]
+    fn text_is_written_whole_and_keys_go_down_and_up() {
+        let text = Input::Text {
+            text: "Pâine și vin".into(),
+        };
+        assert_eq!(
+            calls_for(text, 1.0, 1.0)[0].1["text"],
+            json!("Pâine și vin")
+        );
+        let enter = Input::Key {
+            key: Key::Enter,
+            shift: false,
+            command: false,
+        };
+        let kinds: Vec<_> = calls_for(enter, 1.0, 1.0)
+            .iter()
+            .map(|(_, event)| event["type"].clone())
+            .collect();
+        assert_eq!(kinds, [json!("keyDown"), json!("keyUp")]);
+    }
+}

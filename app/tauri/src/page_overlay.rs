@@ -1,7 +1,9 @@
 //! Linux: in-app pages lie over the app's page, where it left room for them.
 //! Tauri packs every webview of a window into its vertical GTK box, which would
 //! share the window's height between them and ignore their position. So the box
-//! holds one overlay: the app's page fills it, and the others are placed on it.
+//! holds one overlay: the app's page fills it, and the others are placed on it,
+//! or under it (a web page the screens don't show yet). GTK's overlay keeps its
+//! first child below the rest, so that is an empty one.
 //! Open this when an embedded page sits in the wrong place on Linux.
 
 use gtk::prelude::*;
@@ -19,7 +21,8 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
         };
         let overlay = gtk::Overlay::new();
         window_box.remove(&page);
-        overlay.add(&page);
+        overlay.add(&gtk::DrawingArea::new());
+        overlay.add_overlay(&page);
         window_box.pack_start(&overlay, true, true, 0);
         overlay.show_all();
     })
@@ -45,6 +48,52 @@ pub async fn add_page(
     rx.await
         .map_err(|e| e.to_string())?
         .map_err(|e| format!("Failed to create child webview: {e}"))
+}
+
+/// Adds a page under the app's page, at `rect`, in one turn of the main loop:
+/// it is never seen above it.
+pub async fn add_page_under(
+    window: &tauri::Window,
+    page: tauri::webview::WebviewBuilder<tauri::Wry>,
+    rect: LogicalRect,
+) -> Result<tauri::Webview, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let added = target
+                .add_child(page, rect.position(), rect.size())
+                .and_then(|page| {
+                    page.with_webview(move |webview| {
+                        let widget = webview.inner().upcast();
+                        lay_over(&widget, rect);
+                        lower(&widget);
+                    })?;
+                    Ok(page)
+                });
+            let _ = tx.send(added);
+        })
+        .map_err(|e| e.to_string())?;
+    rx.await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Failed to add the web page: {e}"))
+}
+
+/// Puts a page under every other one of its window.
+pub fn lower(page: &gtk::Widget) {
+    reorder(page, 0);
+}
+
+/// Puts a page over every other one of its window.
+pub fn raise(page: &gtk::Widget) {
+    reorder(page, -1);
+}
+
+fn reorder(page: &gtk::Widget, index: i32) {
+    match page.parent().and_then(|p| p.downcast::<gtk::Overlay>().ok()) {
+        Some(overlay) => overlay.reorder_overlay(page, index),
+        None => eprintln!("[webview] the page is on no overlay"),
+    }
 }
 
 /// Places an in-app page over the app's page.

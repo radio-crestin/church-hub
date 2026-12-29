@@ -69,6 +69,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg"] }
 base64 = "0.22"
 # The share's video stream to the sidecar (src/screen_capture/stream/).
 tungstenite = "0.28"
+# The token the app links to its sidecar with (src/web_page/link.rs).
+uuid = { version = "1", features = ["v4"] }
 
 # "Open Church Hub when the computer starts" (Settings); desktop only.
 # ~2.5: 2.6+ needs tauri 2.12, the app is on 2.11.
@@ -87,6 +89,8 @@ bytemuck = { version = "1.25.2", features = ["derive"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 gdkx11 = "0.18"
+# Web pages on the projector (src/web_page/linux.rs): the version wry builds.
+webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
 libc = "0.2"
 # On a Wayland desktop: keys that work from any program (src/linux_desktop/
 # system_keys/), a shared screen or window and its stream (src/screen_capture/
@@ -102,8 +106,11 @@ futures-util = { version = "0.3", default-features = false }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSObject", "NSProcessInfo", "NSString", "NSValue"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKNavigationDelegate", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSObject", "NSProcessInfo", "NSRange", "NSString", "NSValue"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKNavigationDelegate", "WKPreferences", "WKSnapshotConfiguration", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
+# Web pages on the projector (src/web_page/macos.rs): their clicks, keys and
+# pictures. The version wry builds.
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSScreen", "NSView", "NSWindow"] }
 # Screen sharing on macOS: ScreenCaptureKit captures (IOSurface frames), Metal
 # draws them on the projector windows without a copy, VideoToolbox encodes
 # them to H.264 for the browser screens.
@@ -131,7 +138,9 @@ libc = "0.2"
 # windows-capture builds.
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2"
-windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_MediaFoundation", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging"] }
+# Web pages on the projector (src/web_page/windows.rs). The version wry builds.
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_MediaFoundation", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging"] }
 
 # New messages as the system's notifications (features/chat/notify) on Windows
 # and Linux; macOS sends its own (src/notifications/), and the phone apps tell
