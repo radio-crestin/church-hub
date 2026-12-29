@@ -1,3 +1,4 @@
+import { isBackward } from './isBackward'
 import { isUndoable } from './isUndoable'
 import { isOnMixer } from '../mixers/utils/isOnMixer'
 import type { MixChange } from '../types'
@@ -7,6 +8,13 @@ export interface UndoRedoTargets {
   undo: MixChange | null
   /** The newest undo, while nothing new was made after it. */
   redo: MixChange | null
+}
+
+export interface UndoRedoScope {
+  /** The connected console. */
+  mixerId: string | null
+  /** Whether this person has `mixing.setup`. */
+  canSetup: boolean
 }
 
 /**
@@ -19,7 +27,7 @@ export interface UndoRedoTargets {
  */
 export function undoRedoTargets(
   log: MixChange[],
-  { mixerId, canSetup }: { mixerId: string | null; canSetup: boolean },
+  { mixerId, canSetup }: UndoRedoScope,
 ): UndoRedoTargets {
   const refused = new Set(
     log
@@ -33,16 +41,13 @@ export function undoRedoTargets(
       !refused.has(change.groupId) &&
       isOnMixer(change, mixerId),
   )
-  const byId = new Map(changes.map((change) => [change.id, change]))
-  const isBackward = (change: MixChange) =>
-    change.source === 'undo' &&
-    change.undoOf !== null &&
-    byId.get(change.undoOf)?.source !== 'undo'
   const applied = changes.filter((change) => change.status === 'applied')
   const undo =
-    applied.find((change) => !isBackward(change) && isUndoable(change)) ?? null
+    applied.find(
+      (change) => !isBackward(change, changes) && isUndoable(change),
+    ) ?? null
   const newest = applied.find((change) => change.undoneBy === null) ?? null
   const redo =
-    newest && isBackward(newest) && isUndoable(newest) ? newest : null
+    newest && isBackward(newest, changes) && isUndoable(newest) ? newest : null
   return { undo, redo }
 }

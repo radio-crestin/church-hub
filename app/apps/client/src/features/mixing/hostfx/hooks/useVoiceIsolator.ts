@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import type { PlanText } from '../../types'
 import { hostFxKey } from '../constants'
 
@@ -18,6 +18,6 @@ export function useVoiceIsolator() {
   return useQuery({
     queryKey: hostFxKey('voiceIsolator'),
     queryFn: () =>
-      callMixingTool<VoiceIsolatorStatus>('host_fx_voice_isolator'),
+      readMixingTool<VoiceIsolatorStatus>('host_fx_voice_isolator'),
   })
 }

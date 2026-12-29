@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { type AgentArea, agentQueryKey } from '../constants'
-import { callMixingTool } from '../service/callMixingTool'
+import { readMixingTool } from '../service/readMixingTool'
 import { countHeldRead } from '../utils/heldReads'
 
 /**
@@ -27,7 +27,7 @@ export function useMixingTool<T>(
       const shown = queryClient.getQueryData<T>(queryKey)
       return shown !== undefined && countHeldRead(queryClient, queryKey, 0) > 0
         ? shown
-        : callMixingTool<T>(name, input)
+        : readMixingTool<T>(name, input)
     },
     enabled,
     retry: (count, error) =>

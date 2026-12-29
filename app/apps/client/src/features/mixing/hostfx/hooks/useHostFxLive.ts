@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { HostFxLive } from '../types'
 
@@ -8,7 +8,7 @@ import type { HostFxLive } from '../types'
 export function useHostFxLive(enabled: boolean) {
   return useQuery({
     queryKey: hostFxKey('live'),
-    queryFn: () => callMixingTool<HostFxLive>('host_fx_slots'),
+    queryFn: () => readMixingTool<HostFxLive>('host_fx_slots'),
     enabled,
   })
 }

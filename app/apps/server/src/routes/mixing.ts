@@ -16,6 +16,7 @@ import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
 import { callerOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
+import { maySave } from '../db/writeTurns'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -32,6 +33,7 @@ import {
   readTargetParams,
   type TrackedApply,
 } from '../service/mixing'
+import { withLoggedGroups } from '../service/mixing/changes/log/loggedGroups'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
@@ -44,6 +46,7 @@ import {
   listParameters,
 } from '../service/mixing/tools'
 import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
+import { CHANGE_GROUPS_HEADER, namedGroups } from '../utils/changeGroupsHeader'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -195,7 +198,15 @@ export async function handleMixingRoutes(
   if (refused) return refused
   try {
     const caller = callerOf(req, context, false)
-    const response = await answer(req, url, caller, checkPermission)
+    const work = () => answer(req, url, caller, checkPermission)
+    if (!maySave(req.method)) {
+      const response = await work()
+      return response && handleCors(req, response)
+    }
+    const { answer: response, groups } = await withLoggedGroups(work)
+    if (groups.length > 0) {
+      response?.headers.set(CHANGE_GROUPS_HEADER, namedGroups(groups))
+    }
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

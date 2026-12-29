@@ -12,7 +12,10 @@ import { switchOffMixer } from '../virtual/switchOffMixer'
 
 const valueOf = (change: MixChange) => change.change as MixerValue
 
-function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
+function refusalOf(
+  change: MixChange,
+  { force, confirmRemoval }: UndoOptions,
+): UndoRefusal | null {
   const changeId = change.id
   if (change.status !== 'applied' || change.before === null) {
     return { changeId, reason: 'not_undoable' }
@@ -22,8 +25,9 @@ function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
   }
   const now = readMixerValue(valueOf(change))
   if (now === null) return { changeId, reason: 'mixer_removed' }
-  // One added and set up since goes with all of that: only when it is asked for again (`force`).
-  return now !== change.after && !force
+  // One added and set up since goes with all of that: only when it is asked for again (`force`), or was agreed to.
+  const agreed = force || (confirmRemoval && change.before === '')
+  return now !== change.after && !agreed
     ? { changeId, reason: 'changed_since' }
     : null
 }
@@ -46,7 +50,7 @@ export async function undoMixerChanges(
     agent: options.agent ?? null,
   }
   for (const change of [...changes].reverse()) {
-    const refusal = refusalOf(change, options.force)
+    const refusal = refusalOf(change, options)
     if (refusal) {
       refused.push(refusal)
       continue
