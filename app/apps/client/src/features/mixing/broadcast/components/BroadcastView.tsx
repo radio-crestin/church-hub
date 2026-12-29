@@ -67,7 +67,7 @@ export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
     >
       <h1 className="sr-only">{name}</h1>
       <MixerBar>
-        <BroadcastSwitch mixer={name} />
+        <BroadcastSwitch name={name} isListedOn={mixer?.virtual?.enabled} />
         {/* Off, nothing is on air to choose. */}
         {running && saved.data && status.data && (
           <OnAirControls saved={saved.data} status={status.data} />

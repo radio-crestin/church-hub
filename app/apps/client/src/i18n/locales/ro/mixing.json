@@ -4192,7 +4192,6 @@
   },
   "broadcast": {
     "place": {
-      "enable": "Mixajul transmisiunii",
       "starting": "Pornește…",
       "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
