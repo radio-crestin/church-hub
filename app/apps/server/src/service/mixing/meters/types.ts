@@ -22,7 +22,7 @@ export type StripLevel = number | [number, number]
 export interface GainReduction {
   gate?: number
   comp?: number
-  /** The automixer's gain on a channel (X Air, Routing & FX › Meters). */
+  /** The automixer's gain on a channel (X Air, Mixer › More › All meters). */
   automix?: number
 }
 

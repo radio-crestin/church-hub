@@ -7,7 +7,7 @@ import {
 } from 'drizzle-orm/sqlite-core'
 
 /**
- * Multitrack recordings (Mixing › Recordings): one row per recording, its
+ * Multitrack recordings (Mixer › Recordings): one row per recording, its
  * tracks and routing as JSON; the audio is one WAV per track under
  * `<data>/mixing/recordings/<id>/`. Created by the add-mixing-recordings
  * migration, with the tables below.

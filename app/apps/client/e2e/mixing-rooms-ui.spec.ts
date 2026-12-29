@@ -8,6 +8,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { resetPracticeMixer } from './helpers/practice-mixer'
+import { openRoomPart } from './helpers/room-parts'
 
 /**
  * Mixing › Rooms (CH-294): the room list beside the open room, a new room
@@ -124,13 +125,13 @@ test.describe('Mixing: the Rooms view', () => {
 
     // The 3D view loads on demand and draws the room's box, or, on a
     // computer whose browser gives no WebGL, says so in place.
-    await page.getByTestId('room-tab-view3d').click()
+    await openRoomPart(page, 'plan', 'view3d')
     if (await hasWebGl2(page)) {
       await expect(page.getByTestId('room-3d').locator('canvas')).toBeVisible()
     } else {
       await expect(page.getByTestId('room-3d-unavailable')).toBeVisible()
     }
-    await page.getByTestId('room-tab-plan').click()
+    await openRoomPart(page, 'plan', 'floor')
 
     // A speaker: added at the front, selected, its model typed.
     await page.getByTestId('room-add-speaker').click()
@@ -287,7 +288,7 @@ test.describe('Mixing: the Rooms view', () => {
     expect(hit?.width).toBeGreaterThanOrEqual(44)
     expect(hit?.height).toBeGreaterThanOrEqual(44)
 
-    await page.getByTestId('room-tab-view3d').click()
+    await openRoomPart(page, 'plan', 'view3d')
     // The theme part needs a drawn canvas: without WebGL there is only the
     // notice, which the next test covers.
     test.skip(!(await hasWebGl2(page)), 'this browser gives no WebGL 2')
@@ -348,7 +349,7 @@ test.describe('Mixing: the Rooms view', () => {
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-list-youth-room').click()
 
-    await page.getByTestId('room-tab-view3d').click()
+    await openRoomPart(page, 'plan', 'view3d')
     const notice = page.getByTestId('room-3d-unavailable')
     await expect(notice).toContainText('graphics acceleration')
     await expect(page.getByTestId('room-3d')).toHaveCount(0)
@@ -372,7 +373,7 @@ test.describe('Mixing: the Rooms view', () => {
     })
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-list-youth-room').click()
-    await page.getByTestId('room-tab-pictures').click()
+    await openRoomPart(page, 'plan', 'pictures')
     await expect(page.getByTestId('room-pictures-empty')).toBeVisible()
 
     await page.getByTestId('room-pictures-file').setInputFiles(PICTURE)

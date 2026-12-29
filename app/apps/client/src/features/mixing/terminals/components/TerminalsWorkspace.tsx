@@ -19,6 +19,7 @@ import { useNewTerminal } from '../hooks/useNewTerminal'
 import { useOpenFirst } from '../hooks/useOpenFirst'
 import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useShowAgentOf } from '../hooks/useShowAgentOf'
+import { useStartableAgents } from '../hooks/useStartableAgents'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
@@ -30,13 +31,16 @@ import type { TerminalAgent, TerminalInfo } from '../types'
  * to Mixing, for who may see them. Sessions keep running when this closes and
  * come back when it opens, here or on another screen; when none runs, one
  * opens by itself (useOpenFirst). Each is a tab in the row right above it,
- * where + asks which kind to start (CH-413). The workspace's right pane sits
- * beside it: Changes lists what the shown agent changed.
+ * where + asks which kind to start (CH-413). The same conversation shows large
+ * on Agents and beside the faders.
  */
 export function TerminalsWorkspace({
+  isInPane,
   onOpenChanges,
 }: {
-  /** Opens what the agent changed on the mixer (the pane on the right). */
+  /** Beside the faders, in a pane that frames it already. */
+  isInPane: boolean
+  /** Opens what the agent changed on the mixer (the Changes pane). */
   onOpenChanges: () => void
 }) {
   const { t } = useTranslation('mixing')
@@ -75,7 +79,8 @@ export function TerminalsWorkspace({
     if (terminal) select(terminal.id, takeOver)
   }
   // Nobody asked for the one that opens by itself: on a phone, no keyboard either.
-  const opening = useOpenFirst((agent) => void start(agent, !touch))
+  const opening = useOpenFirst((agent) => void start(agent, !touch), isInPane)
+  const { checked, preferred } = useStartableAgents()
   useShowAgentOf(current)
 
   // Another session shows, chosen here or elsewhere (also while this page was
@@ -131,7 +136,11 @@ export function TerminalsWorkspace({
       )}
       <div
         data-testid="mixing-terminals-window"
-        className="flex min-h-88 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
+        className={`flex flex-1 flex-col overflow-hidden bg-panel ${
+          isInPane
+            ? 'min-h-0'
+            : 'min-h-88 rounded-xl border border-line lg:min-h-0'
+        }`}
       >
         {(current || canRun) && (
           <TerminalsRow
@@ -152,6 +161,7 @@ export function TerminalsWorkspace({
         {!current && list.isSuccess && (
           <NoTerminals
             opening={opening}
+            lacksAgent={isInPane && canRun && checked && !preferred}
             onNew={canRun ? () => setChoosing(true) : undefined}
           />
         )}

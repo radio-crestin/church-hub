@@ -183,11 +183,10 @@ test.describe('Mixing › Agents: a conversation', () => {
     ).toHaveAttribute('data-status', 'failed')
 
     // A mixing tool reads as Mixing; its change, the agent's own, is in the
-    // Changes pane on the right, which See what it changed brings back.
+    // Changes pane on the right, which See what it changed opens.
     // Channel 5 starts centred with nobody's hand on it, whatever ran before
     // on this practice mixer, so the agent's pan is a change it may make.
     const changes = page.getByTestId('mixing-pane-changes')
-    await expect(changes).toBeVisible()
     const centred = await request.post('/api/mixing/tools/mixing_channels', {
       data: { channels: [{ target: 'channel:5', pan: 0 }] },
     })
@@ -200,13 +199,15 @@ test.describe('Mixing › Agents: a conversation', () => {
     await expect(mixing).toHaveAttribute('data-status', 'done')
     const agentChange = await agentChangeSince(request, since)
     expect(agentChange).toMatchObject({ status: 'applied', after: -20 })
+    await expect(changes).toHaveCount(0)
+    await mixing.getByTestId('mixing-conversation-open-changes').click()
     await expect(
       changes.getByTestId(`mixing-change-${agentChange.id}`),
     ).toBeVisible()
+    // Closed, the guides are back in its place.
     await changes.getByRole('button', { name: 'Close Changes' }).click()
-    await expect(changes).toBeHidden()
-    await mixing.getByTestId('mixing-conversation-open-changes').click()
-    await expect(changes).toBeVisible()
+    await expect(changes).toHaveCount(0)
+    await expect(page.getByTestId('mixing-pane-guides')).toBeVisible()
 
     // A question: its choices as buttons, then Answer.
     await write(page, 'a question please')

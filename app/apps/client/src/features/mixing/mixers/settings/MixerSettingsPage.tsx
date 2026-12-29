@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Navigate, useNavigate } from '@tanstack/react-router'
 import { SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,10 +20,16 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useSavedConsoles } from '../../hooks/useSavedConsoles'
 import { PreferencesSection } from '../../routing-fx/preferences/PreferencesSection'
+import { RoutingSection } from '../../routing-fx/routing/RoutingSection'
 import { useMixers } from '../hooks/useMixers'
 
-/** Settings › Mixing › Devices › one: its connection, name, headphones, backups and own preferences, and taking it off the list. */
-export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
+/** Settings › Mixing › Devices › one: its connection, name, headphones, backups, what its outs carry and own preferences, and taking it off the list. */
+export function MixerSettingsPage({
+  mixerId: asked,
+}: {
+  /** Its id, or `connected`: the console in use. */
+  mixerId: string
+}) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
   const { status, canSetup } = useMixingConsole()
@@ -31,12 +37,17 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
   const { connect } = useSavedConsoleActions()
   const { disconnect } = useConsoleConnection()
   const { data: mixers } = useMixers()
+  const mixerId =
+    asked === 'connected'
+      ? data?.consoles.find((mixer) => mixer.active)?.id
+      : asked
   const virtual = mixers?.find(
     (mixer) => mixer.kind === 'virtual' && mixer.id === mixerId,
   )
   const saved = data?.consoles.find((mixer) => mixer.id === mixerId)
   if (virtual) return <VirtualMixerSettingsPage mixer={virtual} />
   if (!data || !mixers) return null
+  if (!mixerId) return <Navigate to="/settings/mixing/devices" replace />
   if (!saved) {
     return (
       <SettingsSubpage title={t('settingsPages.rail.devices')}>
@@ -116,6 +127,15 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
           <BackupComparison />
         </MixComparisonProvider>
       </SettingsSection>
+      {isConnected && saved.kind === 'xair' && (
+        <SettingsSection
+          title={t('routingFx.sections.routing')}
+          description={t('routingFx.descriptions.routing')}
+          testId="mixer-routing"
+        >
+          <RoutingSection />
+        </SettingsSection>
+      )}
       {isConnected && saved.kind === 'xair' && (
         <SettingsSection
           title={t('routingFx.sections.preferences')}

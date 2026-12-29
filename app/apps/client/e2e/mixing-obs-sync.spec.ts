@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import { createUser, loginToken } from './helpers/mixing-user'
 
 /**
  * What a person sees of the OBS camera sync (CH-296): Settings › Livestream
- * › OBS leads to Mixing › Stream › Cameras, where the scenes and their
+ * › OBS leads to Cameras beside it, where the scenes and their
  * cameras sit in a grid; "Flash on this screen" runs the whole test in the
  * app (OBS records while it flashes and beeps), the result shows each
  * camera's delay, Apply sets OBS and Undo puts it back.
@@ -48,13 +49,13 @@ test.describe('OBS camera sync page', () => {
     })
   })
 
-  test('Settings › Livestream › OBS opens the camera sync in Mixing', async ({
+  test('Settings › Livestream › OBS opens Cameras, beside it', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/settings/livestream/obs')
     await page.getByTestId('obs-settings-open-camera-sync').click()
-    await expect(page).toHaveURL(/\/mixing\?view=stream/)
+    await expect(page).toHaveURL(/\/settings\/livestream\/cameras$/)
     const place = page.getByTestId('mixing-place-cameras')
     await expect(place).toBeVisible()
     // Scenes down, cameras across; the scene on air is marked.
@@ -74,12 +75,44 @@ test.describe('OBS camera sync page', () => {
     await expect(place).toContainText('Mixer (X32 USB), offset 0 ms')
   })
 
+  test('who only mixes finds Cameras under Livestream, and nothing that isn’t theirs to open', async ({
+    browser,
+    request,
+    baseURL,
+  }) => {
+    const userId = await createUser(request, ['mixing.view'])
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    await context.addCookies([
+      {
+        name: 'user_auth',
+        value: await loginToken(baseURL as string, userId),
+        url: baseURL as string,
+      },
+    ])
+    try {
+      const page = await context.newPage()
+      await page.goto('/settings/livestream')
+      await expect(page.getByTestId('settings-overview-cameras')).toBeVisible()
+      await expect(page.getByTestId('settings-overview-youtube')).toHaveCount(0)
+      await expect(
+        page.getByTestId('livestream-settings-open-page'),
+      ).toHaveCount(0)
+      await page.getByTestId('settings-overview-cameras').click()
+      await expect(page.getByTestId('mixing-place-cameras')).toBeVisible()
+    } finally {
+      await context.close()
+      await request.delete(`/api/users/${userId}`)
+    }
+  })
+
   test('the flash screen runs the test, Apply sets OBS and Undo puts it back', async ({
     page,
   }) => {
     test.setTimeout(90_000)
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/livestream/cameras')
     const place = page.getByTestId('mixing-place-cameras')
     const matched = place.getByTestId('obs-sound-sync')
     const before = await matched.innerText()
@@ -161,7 +194,7 @@ test.describe('OBS camera sync page', () => {
     page,
   }) => {
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/livestream/cameras')
     const place = page.getByTestId('mixing-place-cameras')
     await place
       .getByTestId('obs-sync-scene-Intro')

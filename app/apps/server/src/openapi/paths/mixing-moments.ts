@@ -56,7 +56,7 @@ export const changeFilterParameters = [
     name: 'session',
     in: 'query',
     description:
-      "Comma-separated terminal ids (Mixing › Agents): what those sessions' agents changed.",
+      "Comma-separated terminal ids (Mixer › Agents): what those sessions' agents changed.",
     schema: { type: 'string' },
   },
 ]

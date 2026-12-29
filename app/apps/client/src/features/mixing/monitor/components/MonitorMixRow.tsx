@@ -13,14 +13,14 @@ interface MonitorMixRowProps {
   active: boolean
   listeners: number
   onListen: () => void
-  /** Routing actions (Route to USB, Release), for those who may change the console. */
+  /** Beside Listen, or in its place: what makes it ready to be heard. */
   actions?: ReactNode
   /** The routing plan, opened under the row. */
   children?: ReactNode
 }
 
 /**
- * One mix in Monitor audio: its name, where it is on USB and who listens,
+ * One mix in Listen: its name, what it is and who listens,
  * and its Listen toggle (Ableton's Cue): pressed (blue) while this device
  * hears it.
  */

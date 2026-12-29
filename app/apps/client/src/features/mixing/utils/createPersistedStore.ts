@@ -1,4 +1,5 @@
 import { createLogger } from '~/utils/logger'
+import { saveShared } from '~/utils/sharedStorage'
 
 const logger = createLogger('app:mixing')
 
@@ -6,6 +7,11 @@ export interface PersistedStore<T> {
   get: () => T
   set: (next: T) => void
   subscribe: (onChange: () => void) => () => void
+}
+
+interface PersistedStoreOptions {
+  /** Changed in one window, it changes in the app's others too (its key is one of sharedStorage's). Not for what each window shows of its own, such as the open mixer. */
+  isSameInWindows?: boolean
 }
 
 /**
@@ -16,6 +22,7 @@ export interface PersistedStore<T> {
 export function createPersistedStore<T>(
   key: string,
   parse: (raw: unknown) => T,
+  { isSameInWindows = false }: PersistedStoreOptions = {},
 ): PersistedStore<T> {
   const listeners = new Set<() => void>()
   let value: T | undefined
@@ -39,6 +46,17 @@ export function createPersistedStore<T>(
     }
   }
 
+  const tellListeners = () => {
+    for (const listener of listeners) listener()
+  }
+
+  if (isSameInWindows)
+    window.addEventListener('storage', (event) => {
+      if (event.key !== key) return
+      value = read()
+      tellListeners()
+    })
+
   return {
     get: () => {
       value ??= read()
@@ -47,7 +65,9 @@ export function createPersistedStore<T>(
     set: (next) => {
       value = next
       try {
-        localStorage.setItem(key, JSON.stringify(next))
+        const saved = JSON.stringify(next)
+        if (isSameInWindows) saveShared(key, saved)
+        else localStorage.setItem(key, saved)
       } catch (error) {
         // Storage unavailable: the setting holds until the page is left.
         logger.warn('Saving a Mixing setting failed', {
@@ -55,7 +75,7 @@ export function createPersistedStore<T>(
           error: String(error),
         })
       }
-      for (const listener of listeners) listener()
+      tellListeners()
     },
     subscribe: (onChange) => {
       listeners.add(onChange)

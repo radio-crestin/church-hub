@@ -6,7 +6,7 @@ import { usePlayingMixerId } from '~/features/mixing/mixers/virtual/hooks/usePla
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { usePermissions } from '~/provider/permissions-provider'
 
-/** Where the stream's own sound is mixed: Mixing › Stream › Broadcast mix, sent into OBS or this stream. */
+/** Where the stream's own sound is mixed: Mixer, on the stream's mix, sent into OBS or this stream. */
 export function BroadcastMixSection() {
   const { t } = useTranslation('livestream')
   const playing = usePlayingMixerId()

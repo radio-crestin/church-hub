@@ -8,7 +8,7 @@ import type { MixingPane } from '../../types'
 interface WorkspacePaneProps {
   pane: MixingPane
   title: string
-  /** Left out on a phone, where the pane is a tab and the tabs switch it. */
+  /** Left out where the pane is a part of its page (the guides on Agents). */
   onClose?: () => void
   /** The pane's own icon buttons, before Close. */
   actions?: ReactNode
@@ -16,9 +16,8 @@ interface WorkspacePaneProps {
 }
 
 /**
- * A pane of the Mixing workspace (the browser, Detail, Changes, the agent):
- * its title, its own buttons and Close over its body, filling the place the workspace gives
- * it. Where that is, and how big, is the operator's (Edit layout).
+ * A pane beside one of Mixer's pages: its title, its own buttons and Close
+ * over its body, filling the place the workspace, or a phone's sheet, gives it.
  */
 export function WorkspacePane({
   pane,
@@ -44,6 +43,7 @@ export function WorkspacePane({
           <HeaderIconButton
             label={t('panes.close', { pane: title })}
             onClick={onClose}
+            data-testid="mixing-pane-close"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
           </HeaderIconButton>

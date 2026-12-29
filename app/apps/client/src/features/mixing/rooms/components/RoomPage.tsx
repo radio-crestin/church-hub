@@ -10,7 +10,8 @@ import { RingoutTab } from './ringout/RingoutTab'
 import { View3dTab } from './view3d/View3dTab'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
-import { ROOM_TABS, type RoomTab } from '../constants'
+import { PhoneLineCheckCard } from '../../signal/components/PhoneLineCheckCard'
+import { ROOM_TABS, type RoomPart, type RoomTab } from '../constants'
 import type { Room, RoomItem } from '../types'
 
 interface RoomPageProps {
@@ -20,16 +21,25 @@ interface RoomPageProps {
   onDeleted: () => void
 }
 
-/** One room: its header, then its plan, 3D view, pictures, acoustics, measurement and ring-out in tabs. */
+const TABS = Object.keys(ROOM_TABS) as RoomTab[]
+
+const partsOf = (tab: RoomTab): readonly RoomPart[] => ROOM_TABS[tab]
+
+/**
+ * One room: its header, then what it is for, in tabs: its plan (from above, in
+ * 3D, in pictures), measuring it and the results, stopping feedback, and
+ * checking the mics and their cables with a phone.
+ */
 export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
   const { t } = useTranslation('mixing')
-  const [tab, setTab] = useState<RoomTab>('plan')
+  const [part, setPart] = useState<RoomPart>('floor')
+  const tab = TABS.find((each) => partsOf(each).includes(part)) ?? 'plan'
   const [selected, setSelected] = useState<RoomItem | null>(null)
   const [editing, setEditing] = useState(false)
   const [measurementId, setMeasurementId] = useState<string | null>(null)
 
   const added = (item: RoomItem) => {
-    setTab('plan')
+    setPart('floor')
     setSelected(item)
   }
 
@@ -55,13 +65,24 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
       )}
       <SegmentedTabs
         label={t('rooms.tabs.label')}
-        options={ROOM_TABS}
+        options={TABS}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => setPart(partsOf(next)[0])}
         optionLabel={(option) => t(`rooms.tabs.${option}`)}
         testId="room-tab"
       />
-      {tab === 'plan' && (
+      {partsOf(tab).length > 1 && (
+        <SegmentedTabs
+          label={t(`rooms.tabs.${tab}`)}
+          options={partsOf(tab)}
+          value={part}
+          onChange={setPart}
+          optionLabel={(option) => t(`rooms.parts.${option}`)}
+          testId="room-part"
+          size="sm"
+        />
+      )}
+      {part === 'floor' && (
         <PlanTab
           room={room}
           selected={selected}
@@ -70,27 +91,28 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
           canSetup={canSetup}
         />
       )}
-      {tab === 'pictures' && <PicturesTab room={room} canSetup={canSetup} />}
-      {tab === 'measurement' && (
+      {part === 'pictures' && <PicturesTab room={room} canSetup={canSetup} />}
+      {part === 'measurement' && (
         <MeasurementTab
           room={room}
           canSetup={canSetup}
           onOpenResults={(id) => {
             setMeasurementId(id)
-            setTab('acoustics')
+            setPart('acoustics')
           }}
         />
       )}
-      {tab === 'ringout' && <RingoutTab room={room} />}
-      {tab === 'view3d' && (
+      {part === 'ringout' && <RingoutTab room={room} />}
+      {part === 'cables' && <PhoneLineCheckCard />}
+      {part === 'view3d' && (
         <View3dTab
           room={room}
           onEditRoom={() => setEditing(true)}
-          onShowPlan={() => setTab('plan')}
+          onShowPlan={() => setPart('floor')}
           canSetup={canSetup}
         />
       )}
-      {tab === 'acoustics' && (
+      {part === 'acoustics' && (
         <AcousticsTab
           room={room}
           picked={measurementId}

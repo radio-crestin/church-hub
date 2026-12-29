@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { useToast } from '~/ui/toast'
+import { PluginActions } from './PluginActions'
 import { InlineTextForm } from '../../agents/components/InlineTextForm'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { usePluginCatalog } from '../hooks/usePluginCatalog'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
 
 /**
- * An administrator's plug-ins: the ones installed from Church Hub (which it
- * can remove) and the folders searched (adding the ones other plug-ins are in).
+ * An administrator's plug-ins, once they are allowed: install and scan, the
+ * ones installed from Church Hub (which it can remove) and the folders
+ * searched (adding the ones other plug-ins are in).
  */
 export function PluginSettings() {
   const { t } = useTranslation('mixing')
@@ -34,6 +36,7 @@ export function PluginSettings() {
       description={t('hostFx.plugins.manageHint')}
       testId="hostfx-manage-plugins"
     >
+      <PluginActions />
       <h3 className="text-[13px] font-medium text-fg">
         {t('hostFx.plugins.ours')}
       </h3>
@@ -76,7 +79,9 @@ export function PluginSettings() {
                       {
                         onSuccess: () =>
                           showToast(
-                            t('hostFx.plugins.removed', { name: plugin.name }),
+                            t('hostFx.plugins.removed', {
+                              name: plugin.name,
+                            }),
                             'success',
                           ),
                         onError: fail,

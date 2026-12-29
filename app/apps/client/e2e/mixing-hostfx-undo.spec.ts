@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -81,6 +82,7 @@ test.describe('Mixing: Host FX in Changes', () => {
     const changeId = await newestChangeId(request)
 
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const row = page.getByTestId(`mixing-change-${changeId}`)
     await expect(row).toContainText('Changes Chain · Vocal Plate · Decay', {
       timeout: 15_000,
@@ -110,6 +112,7 @@ test.describe('Mixing: Host FX in Changes', () => {
     })
     const changeId = await newestChangeId(request)
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const row = page.getByTestId(`mixing-change-${changeId}`)
     await expect(row).toContainText('Changes Chain · Vocal Plate · Ocolire', {
       timeout: 15_000,

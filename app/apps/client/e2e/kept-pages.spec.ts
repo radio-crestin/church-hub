@@ -1123,6 +1123,8 @@ test.describe('on a phone', () => {
     await test.step('Mixing, with its tools in the bar', async () => {
       await connectFreshPracticeMixer(request)
       try {
+        // The faders fill a phone's screen: a short one scrolls to them whole.
+        await page.setViewportSize({ width: 390, height: 520 })
         await page.goto('/mixing')
         await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
         await stays('/mixing')

@@ -12,7 +12,7 @@
     "music": "Music",
     "songKey": "Song keys",
     "automations": "Automations",
-    "mixing": "Mixing",
+    "mixing": "Mixer",
     "liveTranslation": "Live translation",
     "kiosk": "Kiosk",
     "settings": "Settings",
@@ -140,16 +140,6 @@
       "homeScreen": "Tap Share, then “Add to Home Screen”.",
       "dock": "Choose File › Add to Dock."
     }
-  },
-  "mixingViews": {
-    "label": "Mixing views",
-    "shortcut": "{{view}} ({{key}})",
-    "mixer": "Mixer",
-    "console": "Routing & FX",
-    "stream": "Stream",
-    "recordings": "Recordings",
-    "rooms": "Rooms",
-    "agents": "Agents"
   },
   "recording": {
     "playing": "Recording playing",

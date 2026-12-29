@@ -88,7 +88,7 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: `${MX}/console/clear-solo`,
     permission: 'mixing.control',
   },
-  // Monitor audio only listens: routing a mix to USB goes through its tools (mixing.control).
+  // Listen only listens: routing a mix to USB goes through its tools (mixing.control).
   { method: 'GET', path: `${MX}/monitor`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/monitor/stream`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/changes`, permission: 'mixing.view' },

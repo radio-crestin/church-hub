@@ -72,7 +72,7 @@ Rules for this playbook:
 **Check:** obs-connected
 **Opens:** stream
 **Agent:** Ask whether the service is streamed or recorded for online. If not, say so and skip. If so, `obs_status`; when OBS isn't connected, `obs_connect` (with the user's host, port and password, or the saved ones). Check the mixer audio reaches OBS once, not twice (`warnings` in `obs_status`). In Church Hub's virtual mixer, ask the user to set the stream bus target to -17 LUFS integrated with a -2 dBTP limiter, and offer a camera sync test (`obs_sync_start`) if picture and sound drift.
-**User:** Give OBS's connection details if asked, and set the stream target in Mixing › Stream.
+**User:** Give OBS's connection details if asked, and set the stream target in Mixer, on the stream's mix, under More › Output.
 
 ### 9. Save the starting scene
 **Mixer:** console

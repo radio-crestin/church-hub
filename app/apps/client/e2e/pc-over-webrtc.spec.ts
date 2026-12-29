@@ -20,7 +20,7 @@ import { SIGNALING_RELAY_URL } from '../playwright.config'
  * through the PC's room on churchhub-backend's /signal routes, signs in with
  * its device token as its own user, and runs the full app on the PC's live
  * API and WebSocket events: a song saved on the PC reaches the phone at
- * once (with the PC out of reach, web-app-without-pc.spec.ts). Monitor audio
+ * once (with the PC out of reach, web-app-without-pc.spec.ts). Listen
  * is heard there too, over that same connection (CH-425). The PC
  * refuses a token it doesn't know, and a revoked device's session.
  */
@@ -232,7 +232,7 @@ test.describe
       })
     })
 
-    test('Monitor audio from the church mixer is heard over the internet: joined, left, joined again', async ({
+    test('Listen from the church mixer is heard over the internet: joined, left, joined again', async ({
       browser,
       request,
     }) => {
@@ -263,9 +263,7 @@ test.describe
           await page
             .getByTestId('monitor-listen-main')
             .click({ timeout: 60_000 })
-          await expect(page.getByTestId('monitor-now-label')).toHaveText(
-            'Main L/R',
-          )
+          await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
           await expectHeard(page)
           await page.getByTestId('monitor-stop').click()
           await expectNothingHeard(page)

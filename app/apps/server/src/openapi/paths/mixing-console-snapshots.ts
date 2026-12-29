@@ -27,7 +27,7 @@ const refused = {
   '409': notConnected,
 }
 
-/** The X Air's own 64 snapshot slots (Mixing › Routing & FX › Console snapshots). */
+/** The X Air's own 64 snapshot slots (Mixer › Configuration › Console snapshots). */
 export const mixingConsoleSnapshotsPaths = {
   '/api/mixing/console-snapshots': {
     get: {

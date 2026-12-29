@@ -38,8 +38,8 @@ Rules for the whole run:
 
 ### 5. Fix, or propose
 **Agent:** For each, worst first, as your first message says:
-- **Make it** with the mixer's own tool, its `reason` with the numbers ("Cut 2 dB at 315 Hz on Ana's mic: it booms under the guitars; mixcheck mud +5.8 dB"). Then say in three or four lines what you changed, and that each change is in Mixing › Agents › Changes to undo.
-- **Or propose it** with `proposal_save`, `playbookId` "mix-review" and the step: `reason`, `evidence` ("mixcheck mud +5.8 dB; masked by Keys 38 % of the speech bands, -2 dB at 1.2 kHz on Keys takes it to 19 %"), `changes` and `mixer`. Then `ask_user` with what you found in three or four lines, and that the proposals are in Mixing › Agents › Proposals to apply one by one, all at once, or dismiss.
+- **Make it** with the mixer's own tool, its `reason` with the numbers ("Cut 2 dB at 315 Hz on Ana's mic: it booms under the guitars; mixcheck mud +5.8 dB"). Then say in three or four lines what you changed, and that each change is in Mixer › Agents › Changes to undo.
+- **Or propose it** with `proposal_save`, `playbookId` "mix-review" and the step: `reason`, `evidence` ("mixcheck mud +5.8 dB; masked by Keys 38 % of the speech bands, -2 dB at 1.2 kHz on Keys takes it to 19 %"), `changes` and `mixer`. Then `ask_user` with what you found in three or four lines, and that the proposals are in Mixer › Agents › Proposals to apply one by one, all at once, or dismiss.
 **User:** Listen. Undo a change you don't like in Changes; or, approving each change, apply the proposals you want and dismiss the rest.
 
 ### 6. Check and remember

@@ -178,16 +178,13 @@ export interface DiscoveredConsole {
 }
 
 /** The workspace's views (docs/design/mixing.md). */
-export type MixingView =
-  | 'mixer'
-  | 'console'
-  | 'recordings'
-  | 'rooms'
-  | 'stream'
-  | 'agents'
+export type MixingView = 'mixer' | 'agents' | 'recordings' | 'rooms'
 
-/** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
-export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
+/** The panes around Mixer's pages: a channel's own under the faders, and at the right the changes, the agent's conversation, or, on Agents, what waits for an OK and the guides. */
+export type MixingPane = 'detail' | 'changes' | 'agent' | 'guides'
+
+/** What opens over the faders now and then (useMixerDialog). */
+export type MixerDialog = 'meters' | 'snapshots' | 'configuration'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'

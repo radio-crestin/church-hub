@@ -4,7 +4,7 @@ import { NOTE_KINDS } from '../../notes'
 
 /** What every sound-note tool tells agents. */
 export const NOTES =
-  'Sound notes are a conversation between the user and you about how a strip, a singer, a song or a moment sounds ("heard"), how it should sound ("wanted") and what was set and why ("changed"), each with its moment and event; the app shows them on the strip and in the Changes view. Read them before touching a vocal; what the user wrote wins over your own notes.'
+  'Sound notes are a conversation between the user and you about how a strip, a singer, a song or a moment sounds ("heard"), how it should sound ("wanted") and what was set and why ("changed"), each with its moment and event; the app shows them on the strip and in Changes. Read them before touching a vocal; what the user wrote wins over your own notes.'
 
 export const stripField = z
   .string()

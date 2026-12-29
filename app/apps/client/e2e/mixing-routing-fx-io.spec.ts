@@ -6,10 +6,11 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { changeRowsSince, lastChangeId } from './helpers/change-rows'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 
 /**
- * Routing & FX › In/Out and Preferences on an XR18 (the UDP emulator): the
+ * The mixer's own page in Settings › Mixing › Devices on an XR18 (the UDP emulator), In/Out and Preferences: the
  * outs it has, a USB send's source and tap and the phones' source changed
  * from their lists and landed on the console, an out a room's speaker uses
  * marked as used, and a link and a solo preference switched and read back.
@@ -48,7 +49,7 @@ async function consoleParam(request: APIRequestContext, address: string) {
   return params.find((p) => p.address === address)?.value
 }
 
-test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
+test.describe('Mixing: a mixer’s In/Out and Preferences', () => {
   test.beforeAll(async ({ request }) => {
     emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
     emulator.mixer.send('/ch/03/config/name', 'Piano')
@@ -84,10 +85,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
   }) => {
     const before = await lastChangeId(request)
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=console&part=routing')
-    await expect(
-      page.getByTestId('mixing-routing-fx').getByTestId('mixer-tag'),
-    ).toContainText('Console')
+    await openMixerSettings(page)
     await expect(page.getByTestId('mixing-routing-main')).toContainText(
       'Phones',
     )
@@ -135,6 +133,8 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     )
 
     // Changes names each out as In/Out does, never by its address.
+    await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('USB 3 tap point')
     await expect(changes).toContainText('USB 3 source')
@@ -204,6 +204,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
 
     // Logged as the list says it, not as the console's codes (OFF → LRPFL).
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('Linked channels: EQ')
     await expect(changes).toContainText('Nothing → Main LR, solo before fader')
@@ -239,7 +240,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=console&part=routing')
+    await openMixerSettings(page)
     const source = page.getByTestId('mixing-console-routing-aux-01-src')
     await expect(source).toBeVisible()
     const box = await source.boundingBox()

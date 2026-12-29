@@ -23,7 +23,7 @@ export function refuseOverRecordings(
     const held = Object.keys(point.before).filter((a) => written.has(a))
     if (held.length === 0) continue
     throw new MixingConflictError(
-      `${point.label} changed ${held.join(', ')} and hasn't put it back yet: put it back or leave it as it is (Mixing › Recordings) first.`,
+      `${point.label} changed ${held.join(', ')} and hasn't put it back yet: put it back or leave it as it is (Mixer › Recordings) first.`,
       text('busy.restorePending', {
         holder: point.holder,
         list: held.join(', '),
