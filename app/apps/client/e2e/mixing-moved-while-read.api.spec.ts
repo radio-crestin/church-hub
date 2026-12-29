@@ -191,23 +191,50 @@ for (const { name, kind, start } of MIXERS) {
   })
 }
 
-test('WING that never says what its controls are: slow to connect, and still read once', async ({
+test('WING that never says what its controls are: slow to connect, and not read a second time meanwhile', async ({
   request,
 }) => {
   const wing = await startWingEmulator({ nameless: true })
-  const read: string[] = []
+  let pings = 0
+  // The last of the strips it reads.
   wing.onRead = (node) => {
-    read.push(node)
+    if (node === 'dca/16') pings ||= wing.pings
   }
   try {
     const connected = await request.post('/api/mixing/connect', {
       data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
     })
     expect((await connected.json()).data.state).toBe('connected')
-    // Its strips, then all of it for the backup a connection keeps: an effect is only in that one.
-    await expect.poll(() => read).toContain('fx/16')
-    expect(read.filter((node) => node === 'ch/1')).toHaveLength(2)
+    // Asked who it is as it is connected and before it is read; one more is a heartbeat, whose answer reads it again.
+    expect(pings).toBe(2)
   } finally {
+    await request.post('/api/mixing/disconnect')
+    await wing.close()
+  }
+})
+
+test('WING whose network drops while it is read: connected only once every strip was read', async ({
+  request,
+}) => {
+  const wing = await startWingEmulator()
+  const channels = Array.from({ length: 40 }, (_, i) => i + 1)
+  for (const n of channels) wing.move(`ch/${n}/fdr`, -5)
+  let back: ReturnType<typeof setTimeout> | undefined
+  wing.onRead = (node) => {
+    if (node !== 'ch/12' || back) return
+    wing.leave()
+    // Longer than it is asked for a strip: 3 times, a second apart.
+    back = setTimeout(() => wing.comeBack('now'), 4000)
+  }
+  try {
+    await request.post('/api/mixing/connect', {
+      data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
+    })
+    await isNow(request, 'connected')
+    expect(back, 'its network dropped').toBeDefined()
+    expect(await levels(request, channels)).toEqual(channels.map(() => -5))
+  } finally {
+    clearTimeout(back)
     await request.post('/api/mixing/disconnect')
     await wing.close()
   }

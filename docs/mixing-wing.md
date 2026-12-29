@@ -20,7 +20,7 @@ Everything above the drivers speaks one language: Church Hub's addresses (`/ch/0
 
 A WING tells only **one** OSC app about changes (the last that subscribed), so Church Hub uses its own protocol for them, which several apps can share, and falls back to the OSC subscription when that connection is refused (its remote lock). No levels come then: the status says so (`noLevels`), and the mixer's name on the desk and its settings page tell the person.
 
-Its changes are heard **before** its strips are read (`ConsoleDriver.listen`), on the first connection and each time it was gone: then over a new connection of its own, since the old one may be dead without having said so, and over the subscription until that one has said its parameters' numbers. On every mixer, what is heard or written while a read runs is newer than that read and stays (`readKeepingChanges`).
+Its changes are heard **before** its strips are read (`ConsoleDriver.listen`), on the first connection and each time it was gone: then over a new connection of its own, since the old one may be dead without having said so, and over the subscription until that one has said its parameters' numbers. A read that a strip never answered is made again before the WING counts as connected: every WING has all its strips. On every mixer, what is heard or written while a read runs is newer than that read and stays (`readKeepingChanges`).
 
 ## Names
 

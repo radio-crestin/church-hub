@@ -39,6 +39,8 @@ export class WingEmulator {
   readonly writes: { path: string; value: string | number }[] = []
   /** Every request over OSC, by its address. */
   readonly asked: string[] = []
+  /** How many times it was asked who it is (`/?`), as Church Hub does every few seconds. */
+  pings = 0
   /** Meter packets sent, by the number they were asked with. */
   readonly metersSent = new Map<number, number>()
   /** A channel's level in dBFS, by its number: the others rest at the noise floor. */
@@ -175,9 +177,9 @@ export class WingEmulator {
     this.clients.clear()
   }
 
-  /** Its network is up again as an app next asks who it is: nothing sent before that reached it. */
-  comeBack(): void {
-    this.network = 'coming'
+  /** Its network is up again: now, or as an app next asks who it is, so that nothing sent before that reached it. */
+  comeBack(when: 'now' | 'asked' = 'asked'): void {
+    this.network = when === 'now' ? 'up' : 'coming'
   }
 
   private leaf(path: string): Leaf {
@@ -205,7 +207,10 @@ export class WingEmulator {
     if (this.network !== 'up') return
     const reply = (to: string, values: Arg[]) =>
       this.osc.send(oscMessage(to, values), from.port, from.address)
-    if (address === '/?') return reply('/?', [this.identity()])
+    if (address === '/?') {
+      this.pings++
+      return reply('/?', [this.identity()])
+    }
     if (/^\/\*[bsS]$/.test(address)) {
       this.subscriber = {
         ip: from.address,
