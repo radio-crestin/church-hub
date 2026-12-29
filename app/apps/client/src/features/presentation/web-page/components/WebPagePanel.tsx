@@ -1,5 +1,5 @@
 import { Globe, List } from 'lucide-react'
-import { useState } from 'react'
+import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type OnScreensControls, OnScreensStrip } from './OnScreensStrip'
@@ -49,6 +49,7 @@ export function WebPagePanel({
   return (
     <div
       data-testid="web-page-panel"
+      onMouseDown={keepKeyboard}
       className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
     >
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
@@ -120,6 +121,14 @@ export function WebPagePanel({
       )}
     </div>
   )
+}
+
+/**
+ * A button pressed with the mouse leaves the keyboard where it is: what one
+ * goes on typing in the page after "+" is no shortcut of the app's.
+ */
+function keepKeyboard(event: MouseEvent) {
+  if ((event.target as Element).closest('button')) event.preventDefault()
 }
 
 /** The keyboard goes back to the app. */

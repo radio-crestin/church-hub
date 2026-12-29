@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { WebPageInput, WebPageKey } from '../types'
@@ -17,11 +17,20 @@ const press = (key: WebPageKey): WebPageInput => ({
  */
 export function WebPageTypingField({
   send,
+  clicks,
 }: {
   send: (input: WebPageInput) => void
+  /** Clicks made in the page: after one, what is written may go elsewhere. */
+  clicks: number
 }) {
   const { t } = useTranslation('presentation')
   const writtenRef = useRef('')
+  const formRef = useRef<HTMLFormElement>(null)
+  const startAnew = () => {
+    writtenRef.current = ''
+    formRef.current?.reset()
+  }
+  useEffect(startAnew, [clicks])
 
   const write = (value: string) => {
     const before = [...writtenRef.current]
@@ -36,11 +45,11 @@ export function WebPageTypingField({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault()
         send(press('Enter'))
-        writtenRef.current = ''
-        event.currentTarget.reset()
+        startAnew()
       }}
     >
       <label className="block">

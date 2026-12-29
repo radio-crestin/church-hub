@@ -120,7 +120,7 @@ export function WebPageStage({
     <div
       data-testid="web-page-stage"
       data-has-keys={hasKeys || undefined}
-      className={`absolute inset-0 overflow-hidden rounded-lg bg-black ${controls ? 'touch-none' : ''}`}
+      className={`absolute inset-0 overflow-hidden rounded-lg bg-black shadow-[0_0_0_1px_var(--color-line)] ${controls ? 'touch-none' : ''}`}
       onPointerDown={controls ? press : undefined}
       onPointerMove={controls ? move : undefined}
       onPointerUp={controls ? release : undefined}

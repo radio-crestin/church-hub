@@ -623,7 +623,9 @@ function SortableItemWrapper({
           {/* Song rows deliberately carry no second line: the title, its gama
               and the slides underneath are the whole story while running a
               program. */}
-          <div className="text-xs text-fg-hint">
+          <div
+            className={`text-xs text-fg-hint ${item.itemType === 'web_page' ? 'truncate' : ''}`}
+          >
             {mediaText?.detail}
             {item.itemType === 'bible_passage' && (
               <>

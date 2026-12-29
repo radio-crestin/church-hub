@@ -1,16 +1,20 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 import { useWebPages } from './useWebPages'
 import { useCanPresent } from '../../hooks/useCanPresent'
 import { usePresentationState } from '../../hooks/usePresentationState'
-import { useWorkedWebPageId, workOnWebPage } from '../store/workedWebPage'
+import {
+  followScreens,
+  followWaiting,
+  useWorkedWebPageId,
+} from '../store/workedWebPage'
 import type { WorkedWebPage } from '../types'
 
 /**
- * The web page the control room's preview is for, or null: the one on the
- * screens or on its way there, else the one the operator opened. A page taken
- * off by hiding stays there, as it was left; other content put up in its place
- * takes the preview.
+ * The web page the control room's preview is for, or null: the one the
+ * operator opened, else the one on the screens or on its way there. A page
+ * taken off by hiding stays there, as it was left; other content put up in its
+ * place takes the preview.
  */
 export function useWorkedWebPage(): WorkedWebPage | null {
   const canPresent = useCanPresent()
@@ -23,14 +27,13 @@ export function useWorkedWebPage(): WorkedWebPage | null {
   const isOther = !!content && content.type !== 'web_page' && !state?.isHidden
   const waitingId = data?.pages.find(({ isWaiting }) => isWaiting)?.id
 
-  const wasPresented = useRef<string | null>(null)
+  // Also when a page is let go of: the preview goes back to the screens'.
+  useEffect(
+    () => followScreens({ presentedId, shownId, isOther }),
+    [presentedId, shownId, isOther, workedId],
+  )
   useEffect(() => {
-    if (shownId) workOnWebPage(shownId)
-    else if (isOther && wasPresented.current === workedId) workOnWebPage(null)
-    wasPresented.current = presentedId
-  }, [presentedId, shownId, isOther, workedId])
-  useEffect(() => {
-    if (waitingId) workOnWebPage(waitingId)
+    if (waitingId) followWaiting(waitingId)
   }, [waitingId])
 
   const page = data?.pages.find(({ id }) => id === workedId)

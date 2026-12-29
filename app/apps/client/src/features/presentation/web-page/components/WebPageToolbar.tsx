@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Eye,
+  Loader2,
   Lock,
   Minus,
   MousePointer2,
@@ -119,13 +120,22 @@ function WebPageAddress({ page }: { page: OpenWebPage }) {
         }
       }}
     >
-      {page.url.startsWith('https:') && (
-        <Lock
+      {act.isPending ? (
+        <Loader2
           size={14}
           strokeWidth={1.75}
-          className="shrink-0 text-fg-label"
+          className="shrink-0 animate-spin text-fg-label"
           aria-hidden
         />
+      ) : (
+        page.url.startsWith('https:') && (
+          <Lock
+            size={14}
+            strokeWidth={1.75}
+            className="shrink-0 text-fg-label"
+            aria-hidden
+          />
+        )
       )}
       <input
         type="text"

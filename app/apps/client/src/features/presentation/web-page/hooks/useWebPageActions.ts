@@ -37,7 +37,10 @@ export function useWebPageActions() {
   const act = useMutation({
     mutationFn: ({ id, ...action }: { id: string } & WebPageAction) =>
       actOnWebPage(id, action),
-    onSuccess: refresh,
+    onSuccess: (_, { action }) => {
+      if (action === 'close') workOnWebPage(null)
+      return refresh()
+    },
     onError,
   })
   return { open, act }

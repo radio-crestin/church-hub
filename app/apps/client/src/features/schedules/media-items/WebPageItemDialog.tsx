@@ -31,10 +31,10 @@ export function WebPageItemDialog({
 }: WebPageItemDialogProps) {
   const { t } = useTranslation(['common', 'presentation'])
   const [address, setAddress] = useState(initial?.url ?? '')
-  const [ownTitle, setOwnTitle] = useState(initial?.title ?? '')
+  const [typedTitle, setTypedTitle] = useState(initial?.title ?? null)
   const { data } = useWebPages()
   const trial = useTriedWebPage(address)
-  const title = ownTitle || trial.title
+  const title = typedTitle || trial.title
   const canSave = trial.url !== null
 
   return (
@@ -97,12 +97,12 @@ export function WebPageItemDialog({
         <Field label={t('presentation:webPage.name')}>
           <input
             type="text"
-            value={ownTitle}
+            value={typedTitle ?? trial.title}
             placeholder={trial.title}
             maxLength={200}
-            onChange={(event) => setOwnTitle(event.target.value)}
+            onChange={(event) => setTypedTitle(event.target.value)}
             data-testid="web-page-item-title"
-            className="h-10 w-full rounded-[10px] bg-field px-3 text-base text-fg outline-none placeholder:text-fg focus:ring-1 focus:ring-inset focus:ring-focus lg:text-sm"
+            className="h-10 w-full rounded-[10px] bg-field px-3 text-base text-fg outline-none placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus lg:text-sm"
           />
         </Field>
       )}
@@ -117,7 +117,7 @@ export function WebPageItemDialog({
               type="button"
               onClick={() => {
                 setAddress(page.url)
-                setOwnTitle(page.title)
+                setTypedTitle(page.title)
               }}
               className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-hover touch:min-h-11"
             >

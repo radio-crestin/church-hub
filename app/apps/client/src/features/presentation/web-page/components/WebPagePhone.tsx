@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackButton } from '~/ui/button'
@@ -28,7 +28,7 @@ import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import { workOnWebPage } from '../store/workedWebPage'
-import type { WorkedWebPage } from '../types'
+import type { WebPageInput, WorkedWebPage } from '../types'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
@@ -53,7 +53,15 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const [isTyping, setIsTyping] = useState(false)
   const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
   const controls = canControl && page.status === 'ready'
-  const send = useWebPageInput(page.id, controls)
+  const sendToPage = useWebPageInput(page.id, controls)
+  const [clicks, setClicks] = useState(0)
+  const send = useCallback(
+    (input: WebPageInput) => {
+      if (input.kind === 'down') setClicks((count) => count + 1)
+      sendToPage(input)
+    },
+    [sendToPage],
+  )
   const { previewScreen } = usePreviewScreen()
   const size = useScreenSize(previewScreen) ?? { width: 16, height: 9 }
   const { id, zoom, muted } = page
@@ -193,7 +201,9 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           </p>
         )
       )}
-      {controls && isTyping && <WebPageTypingField send={send} />}
+      {controls && isTyping && (
+        <WebPageTypingField send={send} clicks={clicks} />
+      )}
       <WebPagePhoneBar page={page} onHide={onHide} isHiding={isHiding} />
     </div>
   )

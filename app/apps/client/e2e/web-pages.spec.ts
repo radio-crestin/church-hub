@@ -50,9 +50,9 @@ async function create(request: APIRequestContext, path: string, data: object) {
   return (await answerOf<{ id: number }>(await request.post(path, { data }))).id
 }
 
-const addWebPage = (request: APIRequestContext) =>
+const addWebPage = (request: APIRequestContext, itemConfig = CAMP) =>
   create(request, `/api/schedules/${programId}/items`, {
-    media: { itemType: 'web_page', itemConfig: CAMP },
+    media: { itemType: 'web_page', itemConfig },
   })
 
 const showWelcome = (request: APIRequestContext) =>
@@ -69,8 +69,8 @@ async function onScreens(request: APIRequestContext) {
 const openedPage = () =>
   app.commands.findLast(({ type }) => type === 'open')?.page ?? ''
 
-const rowOf = (page: Page) =>
-  page.getByTestId('schedule-item').filter({ hasText: CAMP.title })
+const rowOf = (page: Page, { title } = CAMP) =>
+  page.getByTestId('schedule-item').filter({ hasText: title })
 
 async function centreOf(locator: Locator) {
   const box = await locator.boundingBox()
@@ -118,14 +118,15 @@ test('a page is added by its address, tried first, and never shown by that', asy
 
   await address.fill('camp.test/2027')
   await expect(error).toBeHidden()
-  await expect(dialog.getByTestId('web-page-item-title')).toHaveAttribute(
-    'placeholder',
-    CAMP.title,
-  )
+  // The page's own name, to keep or to write on.
+  const name = dialog.getByTestId('web-page-item-title')
+  await expect(name).toHaveValue(CAMP.title)
+  await name.press('End')
+  await name.pressSequentially(' 27')
   await expect(dialog.getByTestId('web-page-picture')).toBeVisible()
   await save.click()
   await expect(dialog).toBeHidden()
-  await expect(rowOf(page)).toBeVisible()
+  await expect(rowOf(page)).toContainText(`${CAMP.title} 27`)
   expect(await onScreens(request)).toBe('announcement')
 
   // What was only tried is closed again.
@@ -199,6 +200,98 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   await page.keyboard.press('Escape')
   await expect.poll(() => onScreens(request)).toBeNull()
   await expect(panel.getByText('Only you see this page')).toBeVisible()
+})
+
+test('a page got ready keeps the preview, whatever page goes on the screens', async ({
+  page,
+  request,
+}) => {
+  const photos = { url: 'https://camp.test/photos', title: 'Camp photos' }
+  await addWebPage(request)
+  await addWebPage(request, photos)
+  await page.goto(`/schedules/${programId}`)
+  app.loadsAtOnce = false
+  await rowOf(page).click()
+  const panel = page.getByTestId('web-page-panel')
+  await expect(panel.getByTestId('web-page-title')).toHaveText(CAMP.title)
+  const camp = openedPage()
+  await panel.getByTestId('web-page-show').click()
+
+  // While the first is on its way to the screens, the operator opens another.
+  await page.goBack()
+  await rowOf(page, photos).click()
+  await expect(panel.getByTestId('web-page-title')).toHaveText(photos.title)
+  const next = openedPage()
+  expect(next).not.toBe(camp)
+  app.load(next)
+  app.load(camp)
+  app.loadsAtOnce = true
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  await expect(panel.getByTestId('on-screens-strip')).toContainText(CAMP.title)
+  await expect(panel.getByTestId('web-page-title')).toHaveText(photos.title)
+
+  // What is clicked and typed now is never the page's the church sees.
+  const stage = panel.getByTestId('web-page-stage')
+  await expect(stage.getByTestId('web-page-view')).toBeVisible()
+  await expect(async () => {
+    await stage.click()
+    await page.keyboard.type('a')
+    expect(app.inputsOf(next).some(({ kind }) => kind === 'text')).toBe(true)
+  }).toPass()
+  expect(app.inputsOf(camp)).toEqual([])
+
+  // Its picture below gives the preview back to it.
+  await panel
+    .getByRole('button', { name: 'Back to what is on the screens' })
+    .click()
+  await expect(panel.getByTestId('web-page-title')).toHaveText(CAMP.title)
+  await expect(panel.getByRole('button', { name: 'Hide' })).toBeVisible()
+})
+
+test('after a button of the preview, one goes on typing in the page', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await page.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  const panel = page.getByTestId('web-page-panel')
+  await expect(async () => {
+    await panel.getByTestId('web-page-stage').click()
+    expect(app.inputsOf(openedOn(app)).length).toBeGreaterThan(0)
+  }).toPass()
+  const shown = openedOn(app)
+  for (const name of ['Larger', 'Reload', 'Turn its sound off']) {
+    await panel.getByRole('button', { name }).click()
+    // The app's own shortcut to take a page off the screens.
+    await page.keyboard.type('b')
+  }
+  await expect
+    .poll(() => app.inputsOf(shown).filter(({ kind }) => kind === 'text'))
+    .toHaveLength(3)
+  expect(await onScreens(request)).toBe('web_page')
+})
+
+test('a long address takes no more room in a presentation than a short one', async ({
+  page,
+  request,
+}) => {
+  const form = {
+    url: `https://long.example.org/form?${'group=youth&'.repeat(12)}`,
+    title: 'Sign-up form',
+  }
+  await addWebPage(request)
+  await addWebPage(request, form)
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`/schedules/${programId}`)
+    await expect(rowOf(page, form)).toBeVisible()
+    const short = await rowOf(page).boundingBox()
+    const long = await rowOf(page, form).boundingBox()
+    expect(long?.height).toBe(short?.height)
+  }
 })
 
 test('a page got ready from a presentation is its step: Next goes on after it', async ({
@@ -319,6 +412,15 @@ test.describe('on a phone', () => {
       )
       .toBe('hi')
     expect(await onScreens(request)).toBe('announcement')
+
+    // Another field tapped: the box starts empty, and rubs nothing out there.
+    app.commands.length = 0
+    await phone.getByTestId('web-page-stage').click()
+    await expect(phone.getByTestId('web-page-typing')).toHaveValue('')
+    await phone.getByTestId('web-page-typing').pressSequentially('x')
+    await expect
+      .poll(() => app.inputsOf(openedOn(app)).map(({ kind }) => kind))
+      .toEqual(['down', 'up', 'text'])
 
     const bar = page.getByTestId('web-page-controls')
     const showAt = await centreOf(bar.getByTestId('web-page-show'))
