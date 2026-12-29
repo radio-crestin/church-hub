@@ -10,6 +10,7 @@
 //   `--settings` it was started with say that tool asks;
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
+// - "effort": says the level it thinks at: `--effort`, or what it was told since;
 // - "files": says which files and pictures it was given;
 // - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
 // - "review": as a Mix review would: reads which tools it has, pans channel
@@ -134,6 +135,7 @@ const ask = (request) =>
     out({ type: 'control_request', request_id: requestId, request })
   })
 let interrupted = null
+let effort = flag('--effort')
 
 async function answer(text, content) {
   const uiCall = questionUiCall(text, () => church().url)
@@ -287,6 +289,11 @@ async function answer(text, content) {
     done()
     return
   }
+  if (/\beffort\b/.test(text)) {
+    say(`Effort: ${effort}`)
+    done()
+    return
+  }
   if (/\bslow\b/.test(text)) {
     say('Working on it…')
     await new Promise((resolve) => {
@@ -431,6 +438,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     return
   }
   if (message.type === 'control_request') {
+    if (message.request.subtype === 'apply_flag_settings') {
+      effort = message.request.settings.effortLevel
+    }
     if (message.request.subtype === 'interrupt') {
       out({
         type: 'control_response',

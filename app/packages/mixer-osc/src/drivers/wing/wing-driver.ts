@@ -282,8 +282,14 @@ export class WingDriver implements ConsoleDriver {
       describe: (node) => this.describe(node),
       onChange: (path, value) => this.report(path, value, onChange),
     })
-    this.live.start()
+    void this.live.listen(false)
     return () => this.stopMonitoring()
+  }
+
+  async listen(again: boolean): Promise<void> {
+    // Another model may have been loaded while it was gone.
+    if (again) this.models.clear()
+    await this.live?.listen(again)
   }
 
   stopMonitoring(): void {

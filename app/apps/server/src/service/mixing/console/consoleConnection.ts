@@ -5,6 +5,7 @@ import {
   sessionStrips,
 } from './consoleSession'
 import { MixingNotConnectedError } from './mixingErrors'
+import { readKeepingChanges } from './readKeepingChanges'
 import { readStripValues } from './readStripValues'
 import { reportValue } from './reportValue'
 import { mixerTraits } from '../family/mixerTraits'
@@ -93,14 +94,21 @@ function toIdentity(info: Record<string, string>): ConsoleIdentity {
   }
 }
 
-/** The console answered: read every strip again (it may have changed while away), then report it connected. */
+/**
+ * The console answered: read every strip again (it may have changed while
+ * away), then report it connected. Its changes are heard before the read
+ * begins, so none made from then on is missed.
+ */
 async function bringOnline(
   current: ConsoleSession,
   info: Record<string, string>,
 ): Promise<void> {
   let values: Awaited<ReturnType<typeof readStripValues>>
   try {
-    values = await readStripValues(current.driver, current.address.kind)
+    await current.driver.listen?.(status.state === 'reconnecting')
+    values = await readKeepingChanges(current, () =>
+      readStripValues(current.driver, current.address.kind),
+    )
   } catch (error) {
     mixingLogger.warn('Reading the mixer failed', { error: String(error) })
     if (current === session) markLost(current)
@@ -177,15 +185,21 @@ export async function connectConsole(
   // Another connect or a disconnect came while this one waited.
   if (current !== session) return status
   current.driver.startMonitoring((change) => reportValue(current, change))
+  // Its first beat: another, while this one still reads the console, would read it again.
+  current.beating = true
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
-  const info = await current.driver.getInfo()
-  if (current !== session) return status
-  if (info.error) {
-    setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
-  } else {
-    await bringOnline(current, info)
+  try {
+    const info = await current.driver.getInfo()
+    if (current !== session) return status
+    if (info.error) {
+      setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
+    } else {
+      await bringOnline(current, info)
+    }
+    return status
+  } finally {
+    current.beating = false
   }
-  return status
 }
 
 export async function disconnectConsole(): Promise<MixingStatus> {

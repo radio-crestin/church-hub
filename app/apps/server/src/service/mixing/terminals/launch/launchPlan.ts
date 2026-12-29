@@ -12,6 +12,7 @@ import type {
 } from '../../agents/permissions/agentPermissionModes'
 import { codexSetsApproval } from '../../agents/permissions/codexSetsApproval'
 import { OTHERS_CODE_TOOLS } from '../../agents/permissions/othersCodeTools'
+import type { ThinkingLevel } from '../../agents/thinking/thinkingLevels'
 import {
   CLAUDE_ASK_FILE,
   CLAUDE_MCP_FILE,
@@ -38,6 +39,8 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
+  /** How long the agent thinks; null for a shell. */
+  thinking: ThinkingLevel | null
   /** Proposals-only: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
   review: boolean
 }
@@ -85,6 +88,9 @@ function codexArgs(ctx: LaunchContext): string[] {
     ...resume,
     ...agentPermissionArgs('codex', modes, untrusted),
     ...codexConfig({ ...ctx, modes }, !untrusted),
+    ...(ctx.thinking
+      ? ['-c', `model_reasoning_effort=${toml(ctx.thinking)}`]
+      : []),
   ]
 }
 
@@ -182,6 +188,7 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
           ctx.sessionDir,
           '--allowedTools',
           `mcp__${MCP_SERVER_NAME}`,
+          ...(ctx.thinking ? ['--effort', ctx.thinking] : []),
           ...claudeSessionArgs(ctx),
           ...(ctx.mode === 'conversation' ? CLAUDE_HEADLESS : []),
         ]

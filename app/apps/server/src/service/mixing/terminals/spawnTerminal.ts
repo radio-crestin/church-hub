@@ -17,6 +17,7 @@ import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
+import { readThinkingLevels } from '../agents/thinking/readThinkingLevels'
 import { mixReviewPrompt } from '../playbooks/mixReviewPrompt'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
@@ -61,6 +62,8 @@ export function spawnTerminal(
       sessionDir,
       mode: request.agent === 'shell' ? 'terminal' : request.mode,
       agentSessionId: request.agent === 'claude-code' ? randomUUID() : null,
+      thinking:
+        request.agent === 'shell' ? null : readThinkingLevels()[request.agent],
       history: [],
       fromTerminal: false,
       cols: request.cols,

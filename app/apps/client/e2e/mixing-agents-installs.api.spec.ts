@@ -133,10 +133,11 @@ test('a backup from before an administrator turned them off turns nothing on aga
     data: { claudeCode: 'off', codex: 'off' },
   })
   expect(never.ok()).toBe(true)
-  const off = await admin.put('/api/mixing/terminals/settings', {
-    data: { otherDevices: false },
+  // Off where nobody chose, so what this computer chose is on.
+  const allowed = await admin.put('/api/mixing/terminals/settings', {
+    data: { otherDevices: true },
   })
-  expect(off.ok()).toBe(true)
+  expect(allowed.ok()).toBe(true)
   const marker = await admin.post('/api/settings/app_settings', {
     data: { key: 'e2e_after_backup', value: 'x' },
   })
@@ -151,7 +152,7 @@ test('a backup from before an administrator turned them off turns nothing on aga
     .not.toContain('"x"')
   expect((await setting()).allowed).toBe(false)
   const terminals = await admin.get('/api/mixing/terminals')
-  expect((await terminals.json()).data.otherDevices).toBe(false)
+  expect((await terminals.json()).data.otherDevices).toBe(true)
   const hearing = await call<{ allowed: boolean }>(
     admin,
     'app_hearing_settings',
