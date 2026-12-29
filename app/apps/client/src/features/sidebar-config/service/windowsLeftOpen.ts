@@ -75,6 +75,8 @@ export async function reopenWindowsLeftOpen(): Promise<void> {
 /** The main window's: opens what the app's other windows ask for. Resolves to what stops it. */
 export const openAskedWindows = (): Promise<UnlistenFn> =>
   listen<WindowLeftOpen>(OPEN_PAGE_EVENT, ({ payload }) => {
+    // Only a page of the app: anything else could change the address it opens.
+    if (!payload.to.startsWith('/')) return
     openLastingWindow(payload).catch((error) =>
       logger.error(
         `Opening ${payload.pageId} for another window failed`,
