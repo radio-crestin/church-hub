@@ -1,6 +1,7 @@
 import { obsMark } from './obsMark'
 import { readOldSounds } from './oldSounds'
 import { OBS_STRAIGHT } from '../../broadcast/output/obsFeedNames'
+import { ifInObs } from '../inventory/ifInObs'
 import { readSettings } from '../inventory/readSettings'
 import type { ObsRequester } from '../obsRequester'
 
@@ -16,11 +17,16 @@ function isOwnOldSound(inputName: string, input: unknown): boolean {
   return old.ports.some((own) => port === own || port === own + 1)
 }
 
-/** Whether this Church Hub made the sound, of those in OBS named as Church Hub's. */
+/**
+ * Whether this Church Hub made the sound, of those in OBS named as Church Hub's. One that is no longer in OBS, which
+ * lists it a moment longer, is nobody else's.
+ */
 export async function isOwnSound(
   obs: ObsRequester,
   inputName: string,
 ): Promise<boolean> {
-  const { church_hub: mark, input } = await readSettings(obs, inputName)
+  const settings = await ifInObs(readSettings(obs, inputName))
+  if (!settings) return true
+  const { church_hub: mark, input } = settings
   return mark ? mark === obsMark().church_hub : isOwnOldSound(inputName, input)
 }

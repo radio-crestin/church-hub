@@ -213,10 +213,13 @@ test('asked for its own sound in OBS, it says another Church Hub’s is there an
   const before = soundInObs()
   const api = await second.adminRequest()
   await connect(api)
-  for (const source of ['mixer', 'church-hub']) {
-    const res = await api.post('/api/mixing/tools/obs_sound_set', {
-      data: { source },
-    })
+  for (const [tool, data] of [
+    ['obs_sound_set', { source: 'mixer' }],
+    ['obs_sound_set', { source: 'church-hub' }],
+    // The cameras' test mutes sounds and moves their offsets.
+    ['obs_sync_start', {}],
+  ] as const) {
+    const res = await api.post(`/api/mixing/tools/${tool}`, { data })
     expect(res.status(), await res.text()).toBe(409)
     expect(await res.text()).toContain('obsSound.otherChurchHub')
   }
