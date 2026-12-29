@@ -4,6 +4,7 @@ import type {
   ShellCommand,
   ShellReport,
 } from '../../../server/src/service/web-pages/shellMessages'
+import type { WebPageInput } from '../../../server/src/service/web-pages/types'
 
 /** What the test servers and their stand-in desktop app link with. */
 export const SHELL_TOKEN = 'e2e-shell-token'
@@ -18,8 +19,10 @@ export class FakeWebPageApp {
   /** What a page is called once it loaded. */
   title = 'Summer camp'
   loadsAtOnce = true
-  /** Every page's picture, a JPEG; none is sent without it. */
+  /** Every page's picture now, a JPEG; none is sent without it. */
   picture: Buffer | null = null
+  /** What to do with what is done in a page, for a page that answers it. */
+  onInput?: (input: WebPageInput) => void
   private socket: WebSocket | null = null
   private baseURL = ''
 
@@ -30,6 +33,7 @@ export class FakeWebPageApp {
     socket.onmessage = ({ data }) => {
       const command = JSON.parse(String(data)) as ShellCommand
       this.commands.push(command)
+      if (command.type === 'input') this.onInput?.(command.input)
       if (command.type !== 'open') return
       if (this.loadsAtOnce) this.load(command.page)
       if (this.picture) this.sendPicture(command.page, command.token)
@@ -52,10 +56,11 @@ export class FakeWebPageApp {
       `/api/web-pages/${page}/ingest?token=${token}&video=0`,
     )
     const JPEG = 3
-    const message = new Uint8Array([JPEG, ...(this.picture as Buffer)])
+    const send = () =>
+      socket.send(new Uint8Array([JPEG, ...(this.picture as Buffer)]))
     let timer: ReturnType<typeof setInterval>
     socket.onopen = () => {
-      timer = setInterval(() => socket.send(message), 200)
+      timer = setInterval(send, 200)
     }
     socket.onclose = () => clearInterval(timer)
   }
