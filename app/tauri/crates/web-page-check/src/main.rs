@@ -61,10 +61,9 @@ const OFF_SCREEN: f64 = if cfg!(target_os = "linux") {
 };
 
 fn main() {
-    tauri::Builder::default()
+    #[allow(unused_mut)]
+    let mut app = tauri::Builder::default()
         .setup(|app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
             let app = app.handle().clone();
             std::thread::spawn(move || match check(&app) {
                 Ok(()) => app.exit(0),
@@ -75,8 +74,12 @@ fn main() {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("the check did not start");
+    // Before it starts: it never comes forward, nor in the Dock.
+    #[cfg(target_os = "macos")]
+    app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
+    app.run(|_, _| {});
 }
 
 fn text(error: impl std::fmt::Display) -> String {
@@ -202,6 +205,7 @@ fn open_window(
 ) -> Result<WebviewWindow, String> {
     let page = WebviewUrl::External(site.address("/app").parse().map_err(text)?);
     let window = WebviewWindowBuilder::new(app, label, page)
+        .incognito(true)
         .inner_size(SIZE.width, height)
         .position(OFF_SCREEN, OFF_SCREEN)
         .decorations(false)
@@ -222,6 +226,10 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
         .initialization_script_for_all_frames(NO_DIALOGS_SCRIPT)
         // This one page is this computer's.
         .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
+    #[cfg(target_os = "macos")]
+    let page = system::profile(page);
+    #[cfg(not(target_os = "macos"))]
+    let page = page.incognito(true);
     let window = window.as_ref().window();
     #[cfg(target_os = "linux")]
     {
