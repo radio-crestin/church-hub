@@ -50,9 +50,9 @@ async function pretendYouTube(page: Page) {
 }
 
 /**
- * v0.1.121's video, with the best of v0.1.120, which no church got. Each scene is filmed in both languages: what it presses is
- * found by its test id, never by its words. The Romanian lines are Codex's
- * (the release-notes skill).
+ * v0.1.121's video, with the best of v0.1.120, which no church got. Each scene
+ * is filmed in both languages: what it presses is found by its test id, never
+ * by its words. The Romanian lines are Codex's (the release-notes skill).
  */
 export const videoScript: VideoScript = {
   version: '0.1.121',
@@ -198,6 +198,8 @@ export const videoScript: VideoScript = {
       },
       film: async ({ page, api, hand, start, language }) => {
         await connectDemoMixer(api)
+        // The film starts at the first thing drawn, so not after the wait below.
+        await page.goto('/mixing')
         await mixing(api, 'recording_start', {
           name: language === 'ro' ? 'Repetiție' : 'Rehearsal',
           routing: 'keep',

@@ -2,9 +2,9 @@
  * Loaded into a spec's sidecar (`bun --preload`, ExtraServer's `preload`),
  * never part of the app. It counts the outbound fetches and WebSockets the
  * sidecar makes and starts sidecar-probe.worker.ts, which writes them with
- * the process's CPU time and resident memory to SIDECAR_PROBE_FILE every
- * second: the resource budgets spec measures the sidecar the same way on
- * macOS, Windows and Linux (no /proc, no ps).
+ * the process's CPU time and memory (heldMemoryMb) to SIDECAR_PROBE_FILE
+ * every second: the resource budgets spec needs no /proc and no ps on macOS,
+ * Windows and Linux.
  */
 if (!process.env.SIDECAR_PROBE_FILE) {
   throw new Error('sidecar-probe.preload needs SIDECAR_PROBE_FILE')

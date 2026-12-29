@@ -187,6 +187,18 @@ async function runCycle(
     // The windows' own start (first fetches, fonts) is not their idle use.
     await sleep(WINDOWS_START_MS)
     await measure('windows idle', windows)
+    // A mixing tool's first call loads the whole tool catalogue, about 45 MB
+    // of the sidecar: no page may call one just by being open (CH-444).
+    for (const { name, counts } of windows) {
+      expect
+        .soft(
+          Object.keys(counts.byKind).filter((kind) =>
+            kind.includes('/api/mixing/tools/'),
+          ),
+          `windows idle: ${name} calls no mixing tool`,
+        )
+        .toEqual([])
+    }
 
     for (const n of [1, 2, 3]) {
       const marker = `CantareBuget${cycleNumber}x${n}`

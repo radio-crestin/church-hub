@@ -230,6 +230,55 @@ test.describe('What opens around the faders', () => {
     }
   })
 
+  test('the bar comes to rest at every width, also where a button just fits', async ({
+    page,
+  }) => {
+    // Were a part wider in the bar than out of it, it would fit and not fit
+    // by turns, and the buttons would jump for as long as the page is open.
+    await page.goto('/mixing')
+    await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
+    const { changes, restless } = await page
+      .getByTestId('mixing-control-bar')
+      .evaluate(async (bar) => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done))
+        const inBar = () =>
+          [...bar.querySelectorAll<HTMLElement>('[data-bar-part]')]
+            .filter((part) => getComputedStyle(part).visibility === 'visible')
+            .map((part) => part.dataset.barPart)
+            .join()
+        const restless: string[] = []
+        const at = async (width: number) => {
+          bar.style.width = `${width}px`
+          await frame()
+          await frame()
+          const seen = new Set<string>()
+          for (let i = 0; i < 3; i++) {
+            seen.add(inBar())
+            await frame()
+          }
+          if (seen.size > 1)
+            restless.push(`${width}px: ${[...seen].join(' / ')}`)
+          return [...seen].sort().join('/')
+        }
+        // Every 20 px, and pixel by pixel where what it shows changes.
+        let changes = 0
+        const widest = bar.clientWidth
+        let before = await at(widest)
+        for (let width = widest - 20; width > 400; width -= 20) {
+          const now = await at(width)
+          if (now !== before) {
+            changes++
+            for (let near = width + 19; near > width; near--) await at(near)
+          }
+          before = now
+        }
+        return { changes, restless }
+      })
+    expect(restless).toEqual([])
+    // Copy and Paste, Changes, the configuration and Agent each went in More.
+    expect(changes).toBeGreaterThan(2)
+  })
+
   test('on a tablet every button takes a finger, and what opens is a sheet over the faders', async ({
     browser,
   }) => {
