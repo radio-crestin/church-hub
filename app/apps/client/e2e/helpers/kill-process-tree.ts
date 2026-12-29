@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process'
 
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH'
+  }
+}
+
 /**
  * Kills a process spawnTracked started and everything it started in turn, at
  * once and synchronously (it runs in a worker's exit handler): its process
@@ -13,8 +22,9 @@ export function killProcessTree(pid: number): void {
         timeout: 10_000,
       })
     } catch (error) {
-      // 128: no such process.
-      if ((error as { status?: number }).status !== 128) throw error
+      // taskkill has one code for a process long gone and another for one
+      // that ends as it is being killed: what counts is that it is gone.
+      if (isRunning(pid)) throw error
     }
     return
   }
