@@ -1,6 +1,18 @@
+import { spawnSync } from 'node:child_process'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { availableParallelism, cpus } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
+import { freePort } from './helpers/free-port'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { cameToItsEnd, testsPerFile } from '../scripts/e2e-shard/testsPerFile'
 import { missingTests } from '../scripts/full-run/missingTests'
 import {
@@ -11,6 +23,7 @@ import {
 import { takePart } from '../scripts/full-run/takePart'
 import { watchMachine } from '../scripts/full-run/watchMachine'
 import { linesPerFile } from '../scripts/test-run/linesPerFile'
+import { CLIENT_DIR } from '../scripts/test-run/repoPaths'
 
 /**
  * A task's tests (`bun run test:affected`) and the full suite before a
@@ -174,5 +187,154 @@ test.describe('a run in parts', () => {
     }
     expect(testsPerFile(report).get('a.spec.ts')).toBe(6)
     expect(testsPerFile(report, cameToItsEnd).get('a.spec.ts')).toBe(4)
+  })
+})
+
+/** A test's body that notes when it ran, so the order and the overlaps can be read afterwards. */
+const NOTE = `
+import { appendFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import type { TestInfo } from '@playwright/test'
+export async function note({}, { file, title }: TestInfo) {
+  const from = Date.now()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  appendFileSync(process.env.NOTES as string, JSON.stringify({ file: basename(file), name: title, from, to: Date.now() }) + '\\n')
+}
+`
+
+const RUN = `
+import { listSpecTests } from './scripts/e2e-shard/listSpecTests'
+import { PARTS_DIR } from './scripts/full-run/partsDir'
+import { runInParts } from './scripts/full-run/runInParts'
+import { CLIENT_DIR } from './scripts/test-run/repoPaths'
+import { mkdirSync } from 'node:fs'
+mkdirSync(PARTS_DIR + 'blobs', { recursive: true })
+const listed = listSpecTests(CLIENT_DIR, ['--test-list', 'listed.txt'])
+const some = ['some.spec.ts › one', 'some.spec.ts › three']
+const passed = await runInParts({
+  listed,
+  seconds: new Map([...listed.keys()].map((file) => [file, 40])),
+  linesOf: (file) => (file === 'some.spec.ts' ? some : [file]),
+  limits: { least: 2, share: 2, most: 2 },
+  firstPort: Number(process.env.FIRST_PORT),
+  ownLanes: 2,
+  retries: 0,
+  args: [],
+})
+process.exit(passed ? 0 : 1)
+`
+
+test.describe('a small suite run in parts', () => {
+  const TIMED = ['mixing-meter-latency.spec.ts', 'resource-budgets.spec.ts']
+  const ALONE = 'slides-under-heavy-work.api.spec.ts'
+  let dir: string
+  test.beforeEach(() => {
+    dir = makeTempDir('church-hub-e2e-run-in-parts-')
+  })
+  test.afterEach(() => removeTempDir(dir))
+
+  /** Runs `specs` (file → its tests' code) with the real scripts, in a folder of their own. */
+  async function runSuite(specs: Record<string, string>) {
+    mkdirSync(join(dir, 'e2e'))
+    for (const part of ['scripts', 'e2e/helpers', 'e2e/shard-durations.json'])
+      cpSync(join(CLIENT_DIR, part), join(dir, part), { recursive: true })
+    symlinkSync(
+      join(CLIENT_DIR, '../../node_modules'),
+      join(dir, 'node_modules'),
+      'junction',
+    )
+    writeFileSync(
+      join(dir, 'playwright.config.ts'),
+      "export default { testDir: './e2e', projects: [{ name: 'api' }] }",
+    )
+    writeFileSync(join(dir, 'e2e/note.ts'), NOTE)
+    for (const [file, code] of Object.entries(specs))
+      writeFileSync(
+        join(dir, 'e2e', file),
+        `import { test } from '@playwright/test'\nimport { note } from './note'\n${code}\n`,
+      )
+    writeFileSync(
+      join(dir, 'listed.txt'),
+      Object.keys(specs)
+        .flatMap((file) =>
+          file === 'some.spec.ts'
+            ? ['some.spec.ts › one', 'some.spec.ts › three']
+            : [file],
+        )
+        .join('\n'),
+    )
+    writeFileSync(join(dir, 'run.ts'), RUN)
+    const notes = join(dir, 'notes.jsonl')
+    // Not this run's own worker and reports.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) =>
+          !/^TEST_(WORKER|PARALLEL)_INDEX$|^PLAYWRIGHT_\w+_OUTPUT_/.test(key),
+      ),
+    )
+    const run = spawnSync('bun', ['run.ts'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...env, NOTES: notes, FIRST_PORT: String(await freePort()) },
+    })
+    const ran = existsSync(notes)
+      ? readFileSync(notes, 'utf8')
+          .trim()
+          .split('\n')
+          .map(
+            (line) =>
+              JSON.parse(line) as {
+                file: string
+                name: string
+                from: number
+                to: number
+              },
+          )
+      : []
+    return { code: run.status, output: run.stdout + run.stderr, ran }
+  }
+
+  test('each test asked for runs once, and those that time the app only after all the others', async () => {
+    const { code, output, ran } = await runSuite({
+      [ALONE]: "test('heavy', note)",
+      [TIMED[0] as string]: "test('meters', note)",
+      [TIMED[1] as string]: "test('budget', note)",
+      'a.spec.ts': "test('one', note); test('two', note)",
+      'b.spec.ts': "test('one', note)",
+      'c.spec.ts': "test('one', note)",
+      'some.spec.ts':
+        "test('one', note); test('two', note); test('three', note)",
+    })
+    expect(code, output).toBe(0)
+    expect(ran.map(({ file, name }) => `${file} ${name}`).sort()).toEqual([
+      'a.spec.ts one',
+      'a.spec.ts two',
+      'b.spec.ts one',
+      'c.spec.ts one',
+      'mixing-meter-latency.spec.ts meters',
+      'resource-budgets.spec.ts budget',
+      'slides-under-heavy-work.api.spec.ts heavy',
+      'some.spec.ts one',
+      'some.spec.ts three',
+    ])
+    const of = (files: string[]) =>
+      ran.filter(({ file }) => files.includes(file))
+    const others = ran.filter(({ file }) => ![...TIMED, ALONE].includes(file))
+    const lastEnd = (tests: typeof ran) => Math.max(...tests.map((t) => t.to))
+    const firstStart = (tests: typeof ran) =>
+      Math.min(...tests.map((t) => t.from))
+    expect(firstStart(of(TIMED))).toBeGreaterThanOrEqual(lastEnd(others))
+    expect(firstStart(of([ALONE]))).toBeGreaterThanOrEqual(lastEnd(of(TIMED)))
+  })
+
+  test('a part whose Playwright dies fails the run and names its spec', async () => {
+    const { code, output } = await runSuite({
+      'a.spec.ts': "test('one', note)",
+      'dies.spec.ts':
+        "test('one', () => process.kill(process.ppid, 'SIGKILL')); test('two', note)",
+    })
+    expect(code, output).toBe(1)
+    expect(output).toContain('dies.spec.ts reported 0 of its 2 tests')
+    expect(output).not.toContain('a.spec.ts reported')
   })
 })
