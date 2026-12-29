@@ -37,7 +37,10 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
 </script>"#;
 
 /// Stands for the app's own page, which hides what lies under it.
-const APP_PAGE: &str = "<!doctype html><title>App</title><body style='background: #1030a0'>";
+const APP_PAGE: &str = r"<!doctype html><title>App</title><body style='background: #1030a0'>
+<script>
+  onkeydown = ({ key }) => fetch('/said', { method: 'POST', body: `app key ${key}` })
+</script>";
 
 /// What a browser would open in a window of its own: a drop-down list and a new
 /// tab. And a frame of this computer, by the name a page may never go to.
@@ -122,9 +125,13 @@ impl Site {
 
     /// Whether the page says `what` in time; else what it said instead.
     pub fn hears(&self, what: &str) -> Result<(), String> {
+        self.hears_again(what, 1)
+    }
+
+    pub fn hears_again(&self, what: &str, times: usize) -> Result<(), String> {
         let until = Instant::now() + Duration::from_secs(30);
         while Instant::now() < until {
-            if self.has_heard(what) {
+            if self.said.lock().iter().filter(|said| *said == what).count() >= times {
                 return Ok(());
             }
             std::thread::sleep(Duration::from_millis(50));

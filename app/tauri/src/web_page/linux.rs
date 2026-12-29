@@ -7,6 +7,7 @@ use gdk::ffi as gdk_ffi;
 use gtk::cairo::ImageSurface;
 use gtk::glib::translate::ToGlibPtr;
 use gtk::{gdk, gio, glib, prelude::*};
+use std::cell::RefCell;
 use tauri::Webview;
 use webkit2gtk::{
     AuthenticationRequestExt, ColorChooserRequestExt, FileChooserRequestExt, NetworkError,
@@ -30,6 +31,7 @@ pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
 pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri::Result<()> {
     page.with_webview(move |page| {
         let page = page.inner();
+        end_unused_keys(page.upcast_ref());
         page.set_is_muted(true);
         // A video's full screen is the page's own area, never its window's:
         // that may be the operator's.
@@ -258,6 +260,35 @@ fn pointer(page: &gtk::Widget, x: f64, y: f64, what: Pointer) {
             });
         }
     }
+}
+
+/// WebKitGTK hands a key the page has no use for back to the page's window,
+/// which gives it to the app's own page, and takes the next key sent to the page
+/// for it: a word's first letter was lost. In every window the page is in, such
+/// a key goes back to the page alone, where it ends.
+fn end_unused_keys(page: &gtk::Widget) {
+    let watched = RefCell::new(None::<(glib::WeakRef<gtk::Widget>, glib::SignalHandlerId)>);
+    let watch = move |page: &gtk::Widget| {
+        if let Some((window, handler)) = watched.take() {
+            if let Some(window) = window.upgrade() {
+                window.disconnect(handler);
+            }
+        }
+        let Some(window) = page.toplevel().filter(|it| it.is::<gtk::Window>()) else {
+            return;
+        };
+        let own = page.downgrade();
+        let handler = window.connect_key_press_event(move |_, key| match own.upgrade() {
+            Some(page) if key.window() == page.window() => {
+                page.event(key);
+                glib::Propagation::Stop
+            }
+            _ => glib::Propagation::Proceed,
+        });
+        watched.replace(Some((window.downgrade(), handler)));
+    };
+    watch(page);
+    page.connect_hierarchy_changed(move |page, _| watch(page));
 }
 
 fn press(page: &gtk::Widget, key: gdk::keys::Key, state: gdk::ModifierType) {

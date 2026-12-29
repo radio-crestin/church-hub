@@ -306,7 +306,6 @@ fn press(view: &WKWebView, key: Key, shift: bool, command: bool) {
         }
         return;
     }
-    let Some(window) = view.window() else { return };
     let (code, character) = key_of(key);
     let characters = NSString::from_str(character);
     let mut flags = NSEventModifierFlags::empty();
@@ -318,7 +317,9 @@ fn press(view: &WKWebView, key: Key, shift: bool, command: bool) {
             NSPoint::new(0.0, 0.0),
             flags,
             NSProcessInfo::processInfo().systemUptime(),
-            window.windowNumber(),
+            // Of no window: WebKit sends a key the page has no use for through
+            // the app once more, and the app's own page would get it there.
+            0,
             None,
             &characters,
             &characters,

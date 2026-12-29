@@ -162,6 +162,28 @@ fn check(app: &AppHandle) -> Result<(), String> {
     press(&page, Key::Enter, false)?;
     site.hears("key Enter")?;
     println!("ok: keys");
+
+    // Nothing of the page has the keyboard: it has no use for the key, which
+    // is not the app's then either, nor takes the next one with it.
+    #[cfg(not(windows))]
+    other.as_ref().set_focus().map_err(text)?;
+    click(0.25, 1)?;
+    press(&page, Key::Backspace, false)?;
+    site.hears_again("key Backspace", 2)?;
+    click(0.75, 1)?;
+    for letter in ["d", "a"] {
+        send(
+            &page,
+            Input::Text {
+                text: letter.into(),
+            },
+        )?;
+    }
+    site.hears("field da")?;
+    if site.has_heard("app key Backspace") {
+        return Err("a key the page had no use for went to the app".into());
+    }
+    println!("ok: a key it has no use for goes nowhere else");
     let (x, y) = (0.5, 0.75);
     send(
         &page,
