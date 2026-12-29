@@ -6,7 +6,7 @@ import type { MixStrip } from '../types'
 function groupsOf(bitmap: string | number | undefined): number[] {
   const bits = Number(bitmap ?? 0)
   const groups: number[] = []
-  for (let bit = 0; bit < 8; bit++) {
+  for (let bit = 0; bit < 16; bit++) {
     if (bits & (1 << bit)) groups.push(bit + 1)
   }
   return groups

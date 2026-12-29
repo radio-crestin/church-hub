@@ -12,11 +12,14 @@ import { NAMED_MODEL, type WingBlock, type WingField } from './wing-field.js'
 import { WingLive } from './wing-live.js'
 import { WingMeters, wingMeterAddress } from './wing-meters.js'
 import {
+  fromWingModelToken,
+  isWingModelAddress,
   knowsWingModel,
   learnWingModel,
   type WingModelParam,
   wingModelParamAt,
   wingModelParams,
+  wingModelToken,
 } from './wing-models.js'
 import {
   getWingNodePaths,
@@ -190,7 +193,7 @@ export class WingDriver implements ConsoleDriver {
   ): Promise<ParameterValue> {
     assertWritable(this.field(address).meta, options)
     await this.write(address, value)
-    await pause(this.isModel(address) ? MODEL_SETTLE_MS : WRITE_SETTLE_MS)
+    await pause(isWingModelAddress(address) ? MODEL_SETTLE_MS : WRITE_SETTLE_MS)
     return this.getParameter(address)
   }
 
@@ -229,13 +232,15 @@ export class WingDriver implements ConsoleDriver {
     const fields = [...parseScene(lines)].flatMap(([node, tokens]) =>
       wingNodeFields(node.slice(1)).flatMap(({ meta }, i) => {
         const token = tokens[i]
-        return token === undefined || token === ABSENT_TOKEN
-          ? []
-          : [{ address: meta.address, value: scnTokenToHuman(token, meta) }]
+        if (token === undefined || token === ABSENT_TOKEN) return []
+        const value = wingModelParamAt(meta.address)
+          ? fromWingModelToken(token)
+          : scnTokenToHuman(token, meta)
+        return [{ address: meta.address, value }]
       }),
     )
-    const models = fields.filter(({ address }) => this.isModel(address))
-    const others = fields.filter(({ address }) => !this.isModel(address))
+    const models = fields.filter(({ address }) => isWingModelAddress(address))
+    const others = fields.filter(({ address }) => !isWingModelAddress(address))
     await this.writeAll(models)
     if (models.length > 0) await pause(MODEL_SETTLE_MS)
     await this.writeAll(others)
@@ -417,7 +422,7 @@ export class WingDriver implements ConsoleDriver {
         const raw = values.get(`${base}/${param.key}`)
         return raw === undefined
           ? ABSENT_TOKEN
-          : String(modelWord(param, modelValue(param, raw)))
+          : wingModelToken(param, modelValue(param, raw))
       })
       return formatScnLine({ node: `/${node}`, values: tokens })
     }
@@ -450,7 +455,7 @@ export class WingDriver implements ConsoleDriver {
       type.kind === 'bitmap' ? String(await this.ask(field.path)) : undefined
     const wire = field.toWing(validateValue(value, type), type, held)
     this.send(field.path, wire, isFloat(field))
-    if (this.isModel(address)) this.models.delete(address)
+    if (isWingModelAddress(address)) this.models.delete(address)
   }
 
   private async writeAll(
@@ -479,16 +484,8 @@ export class WingDriver implements ConsoleDriver {
 
   // --- Models ---
 
-  /** Whether the address says which model a block holds (`/ch/01/dyn/mode`, `/fx/3/type`). */
-  private isModel(address: string): boolean {
-    return (
-      /^\/fx\/\d+\/type$/.test(address) ||
-      /\/(gate|dyn|eq|tool)\/mode$/.test(address)
-    )
-  }
-
   private noteModel(address: string, value: string | number): void {
-    if (this.isModel(address)) this.models.set(address, String(value))
+    if (isWingModelAddress(address)) this.models.set(address, String(value))
   }
 
   private modelIn(
@@ -626,7 +623,7 @@ export class WingDriver implements ConsoleDriver {
         continue
       const value = field.fromWing(raw, field.meta.type)
       const retyped =
-        this.isModel(address) && this.models.get(address) !== value
+        isWingModelAddress(address) && this.models.get(address) !== value
       this.noteModel(address, value)
       onChange(this.reported(address, value))
       // Another model: its parameters are others, with other numbers.
@@ -714,10 +711,6 @@ const modelScale = ({ log, min, max, steps }: WingModelParam) =>
         max,
         step: Number(((max - min) / Math.max(1, steps - 1)).toFixed(4)) || 1,
       } as const)
-
-/** A value of a model's parameter as people read it: a choice as its word. */
-const modelWord = (param: WingModelParam, value: string | number) =>
-  param.choice ? (param.choices?.[Number(value)] ?? value) : value
 
 /** A model's value as the WING takes it: a switch as 0 or 1, any other choice as its word. */
 function modelWire(

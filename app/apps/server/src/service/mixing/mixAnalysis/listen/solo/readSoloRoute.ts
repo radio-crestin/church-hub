@@ -8,13 +8,13 @@ import type { RoutingSnapshot } from '../../../routing/types'
 import { USB_CHANNELS } from '../../../routing/usbChannels'
 import { activeSoloLoop } from '../../../soloLoop/activeSoloLoop'
 import { tapClaims } from '../../taps/tapClaims'
-import { x32TapAddresses } from '../../taps/x32TapAddresses'
 import { usbSends } from '../../usbSends'
 import { keptSends } from '../keptSends'
+import { listenAddresses } from '../planListen'
 
 /** What a solo route reads besides the routing. */
 export const soloRouteAddresses = (kind: RoutingSnapshot['kind']) =>
-  kind === 'x32' ? x32TapAddresses() : []
+  listenAddresses(kind)
 
 /** How the solo bus reaches this computer on a routing already read, planned around everything else that uses the USB. */
 export function soloRouteOn(

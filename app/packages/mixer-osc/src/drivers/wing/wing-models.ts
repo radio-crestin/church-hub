@@ -5,6 +5,7 @@
 
 import type { WingDefinition } from './wing-definitions.js'
 import { NAMED_MODEL, type WingBlock } from './wing-field.js'
+import { unquote } from '../../scene/scn-format.js'
 import type { FxParamDef } from '../xair/xair-fx.js'
 
 export interface WingModelParam extends FxParamDef {
@@ -82,6 +83,23 @@ export function wingModelParams(
     ? []
     : (learned.get(`${block}:${model}`) ?? [])
 }
+
+/** A numbered parameter's value in a scene line: a number as it is, a choice as its word in quotes ("8" is one of a ratio's). */
+export const wingModelToken = (
+  param: WingModelParam,
+  value: string | number,
+): string =>
+  param.choice
+    ? `"${typeof value === 'number' ? (param.choices?.[value] ?? value) : value}"`
+    : String(value)
+
+/** What a scene line's token of a numbered parameter says: a choice's word, or a number. */
+export const fromWingModelToken = (token: string): string | number =>
+  token.startsWith('"') ? unquote(token) : Number(token)
+
+/** Whether the address says which model a block holds (`/ch/01/dyn/mode`, `/fx/3/type`). */
+export const isWingModelAddress = (address: string): boolean =>
+  /^\/fx\/\d+\/type$|\/(gate|dyn|eq|tool)\/mode$/.test(address)
 
 const PAR = /^(.*\/)par\/(\d\d)$/
 const BLOCK_OF = /\/(gate|dyn|eq|tool)\/$/

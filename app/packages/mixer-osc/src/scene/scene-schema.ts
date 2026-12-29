@@ -3,6 +3,7 @@
 import type { ParameterMetadata } from '../device/device-driver.js';
 import { getX32Parameters } from '../drivers/x32/x32-parameters.js';
 import { getXairParameters } from '../drivers/xair/xair-parameters.js';
+import { getWingNodePaths, getWingParameters } from '../drivers/wing/wing-parameters.js';
 import { getX32NodePaths } from '../drivers/x32/x32-nodes.js';
 import { getXairNodePaths } from '../drivers/xair/xair-nodes.js';
 
@@ -110,14 +111,18 @@ export class SceneSchema {
 
 const schemas = new Map<string, SceneSchema>();
 
+const SCHEMAS = {
+  x32: () => new SceneSchema(getX32Parameters(), getX32NodePaths()),
+  xair: () => new SceneSchema(getXairParameters(), getXairNodePaths()),
+  wing: () => new SceneSchema(getWingParameters(), getWingNodePaths()),
+};
+
 /** The scene schema for a device type (`mock` mixers use the X32 layout). */
 export function getSceneSchema(deviceType: string): SceneSchema {
-  const key = deviceType === 'xair' ? 'xair' : 'x32';
+  const key = deviceType === 'xair' || deviceType === 'wing' ? deviceType : 'x32';
   let schema = schemas.get(key);
   if (!schema) {
-    schema = key === 'xair'
-      ? new SceneSchema(getXairParameters(), getXairNodePaths())
-      : new SceneSchema(getX32Parameters(), getX32NodePaths());
+    schema = SCHEMAS[key]();
     schemas.set(key, schema);
   }
   return schema;
@@ -133,7 +138,7 @@ const STRIP_LABELS: Record<string, string> = {
 const CATEGORY_LABELS: Record<string, string> = {
   config: 'Name & color', input: 'Input', gate: 'Gate', dynamics: 'Dynamics', eq: 'EQ',
   insert: 'Insert', mix: 'Fader & pan', sends: 'Sends', groups: 'Groups', automix: 'Automix',
-  fx: 'Effect', geq: 'Graphic EQ', console: 'Console', routing: 'Routing',
+  fx: 'Effect', geq: 'Graphic EQ', peq: 'Pre-send EQ', tool: 'Tone filter', console: 'Console', routing: 'Routing',
 };
 
 const FIELD_LABELS: Record<string, Record<string, string>> = {
@@ -168,6 +173,8 @@ export function stripLabel(strip: string): string {
   if (strip === 'main/st' || strip === 'lr') return 'Main LR';
   if (strip === 'main/m') return 'Main Mono';
   if (strip === 'rtn/aux') return 'Aux Return';
+  const main = /^main\/(\d)$/.exec(strip)?.[1];
+  if (main) return `Main ${main}`;
   if (strip === 'config') return 'Console';
   if (strip === 'outputs' || strip === 'routing') return 'Routing';
   const [top, index] = strip.split('/');
@@ -208,6 +215,9 @@ function fieldLabelOf(strip: string, rest: string, field: string, address: strin
   if (head === 'par') return `Param ${Number(field) || field}`;
   if ((head === 'gate' || head === 'dyn') && segments[1] === 'filter') return FIELD_LABELS.filter![field] ?? humanize(field);
   if (head === 'eq' && segments[1]) return `Band ${segments[1]} ${FIELD_LABELS.eq![field] ?? field}`;
+  // A WING's sends to its matrices (`mix/mx3`) and mains (`mix/m2`).
+  const wingSend = head === 'mix' ? /^(mx|m)(\d)$/.exec(segments[1] ?? '') : null;
+  if (wingSend) return `${wingSend[1] === 'mx' ? 'Matrix' : 'Main'} ${wingSend[2]} send ${FIELD_LABELS.send![field] ?? field}`;
   if (head === 'mix' && segments[1]) {
     const target = strip.startsWith('bus/') || strip.startsWith('main/') ? 'Matrix' : 'Bus';
     return `${target} ${Number(segments[1])} send ${FIELD_LABELS.send![field] ?? field}`;

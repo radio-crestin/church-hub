@@ -1,15 +1,16 @@
 import { connectedSession } from './consoleConnection'
 import { parameterMeta } from './consoleParameters'
-import { consoleResets } from './consoleResets'
 import { type ConsoleSession, flushStrips, recordValue } from './consoleSession'
 import { emitConsoleValue } from './consoleValueListeners'
 import { currentValue } from './currentValue'
-import { fxChoiceWire } from './fxChoiceWire'
 import { loggedValue } from './loggedValue'
 import { mixParamOfAddress } from './mixParamOfAddress'
+import { modelBlocks, modelResets } from './modelBlocks'
+import { modelChoiceWire } from './modelChoiceWire'
+import { type ModelSetting, modelSettings } from './modelSettings'
 import { readOwn } from './readOwn'
 import { resolveMixValue } from './resolveMixValue'
-import { type FxSetting, xairFxSettings } from './xairFxSettings'
+import { mixerFamily } from '../family/mixerFamily'
 import type { AppliedMixValue, MixValue } from '../types'
 
 export interface ApplyMixResult {
@@ -26,10 +27,10 @@ export interface ApplyMixResult {
  * its parameter by its one name and what the console had before, for an
  * undo. Its echo from the console is known as Church Hub's own (OwnWrites),
  * never someone else's change, and so are the values the console resets
- * because of it as it takes it (consoleResets: a new effect's defaults).
- * Loading another effect into an X Air slot also logs the settings it
- * resets, from the old effect's to the new one's, so an undo puts the old
- * effect back as it was set.
+ * because of it as it takes it (modelResets: a new effect's defaults).
+ * Loading another model into a block (an X Air's or a WING's effect, a
+ * WING's compressor) also logs the settings it resets, from the old one's to
+ * the new one's, so an undo puts the old one back as it was set.
  */
 export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
   const session = connectedSession()
@@ -43,11 +44,13 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
         try {
           const before = await currentValue(session, address)
           const retyped = String(before) !== String(wire)
-          const resets = retyped ? consoleResets(address) : []
-          const settings = resets.length
-            ? await xairFxSettings(session, address, String(before))
+          const resets = retyped
+            ? modelResets(session.address.kind, address)
             : []
-          const value = fxChoiceWire(session, address, wire)
+          const settings = resets.length
+            ? await modelSettings(session, address, String(before))
+            : []
+          const value = modelChoiceWire(session, address, wire)
           session.ownWrites.announce([address, ...resets])
           const written = await session.driver
             .setParameter(address, value)
@@ -73,22 +76,31 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
   }
 }
 
+/** Whether a model's setting exists in the one its block holds now; on an X Air the slot answers for it whatever it holds. */
+function holds(session: ConsoleSession, address: string): boolean {
+  const { placeOf, paramsOf, namedModelOf } = modelBlocks(session.address.kind)
+  if (mixerFamily(session.address.kind) !== 'wing') return true
+  const named = namedModelOf(address)
+  if (named) return session.values.get(named.typeAddress) === named.model
+  const place = placeOf(address)
+  if (!place) return true
+  const model = String(session.values.get(place.typeAddress))
+  return place.index <= paramsOf(place.typeAddress, model).length
+}
+
 /** The settings a new effect reset, each from the old effect's value to the new one's, as the console has it now. */
 async function resetsOf(
   session: ConsoleSession,
-  settings: FxSetting[],
+  settings: ModelSetting[],
 ): Promise<AppliedMixValue[]> {
   const resets: AppliedMixValue[] = []
   for (const { address, value: before } of settings) {
     const meta = parameterMeta(session.address.kind, address)
-    const after = loggedValue(
-      session,
-      address,
-      meta,
-      await readOwn(session, address),
-    )
+    const after = holds(session, address)
+      ? loggedValue(session, address, meta, await readOwn(session, address))
+      : null
     resets.push({
-      change: { ...mixParamOfAddress(address), value: after },
+      change: { ...mixParamOfAddress(address), value: after ?? before },
       asked: null,
       before,
       after,

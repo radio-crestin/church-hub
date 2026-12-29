@@ -1,0 +1,508 @@
+import {
+  startWingEmulator,
+  type WingEmulator,
+} from '@church-hub/mixer-osc/testing'
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import {
+  clearMixerAutomations,
+  saveMixerAutomation,
+} from './helpers/automations'
+import { runTool, tryTool } from './helpers/mixing-tool'
+
+/**
+ * A Behringer WING through the app (T-438), on a WING simulated from
+ * Behringer's protocol document: found and connected like the other mixers,
+ * its strips read, the same changes, tools, undo, backups and automations,
+ * and moves on the desk followed. No real WING has been tried.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+type Request = APIRequestContext
+
+interface Strip {
+  id: string
+  kind: string
+  number: number
+  name: string
+  color: string
+  on: boolean
+  level: number
+  dcas: number[]
+  muteGroups: number[]
+}
+
+interface Change {
+  id: number
+  groupId: string
+  source: string
+  reason: string | null
+  change: { target: { kind: string; number?: number }; param: string }
+  before: unknown
+  after: unknown
+}
+
+let wing: WingEmulator
+let songId: number
+
+const data = async (request: Request, path: string) => {
+  const res = await request.get(path)
+  expect(res.status(), await res.text()).toBe(200)
+  return (await res.json()).data
+}
+const channel = async (request: Request, number: number): Promise<Strip> =>
+  (await data(request, '/api/mixing/state')).channels[number - 1]
+const apply = (request: Request, changes: unknown[]) =>
+  request.post('/api/mixing/apply', { data: { changes } })
+const changes = async (request: Request): Promise<Change[]> =>
+  (await data(request, '/api/mixing/changes?limit=60')).changes
+const undoGroup = (request: Request, groupId: string) =>
+  request.post(`/api/mixing/changes/groups/${groupId}/undo`, { data: {} })
+const params = (request: Request, target: string) =>
+  data(request, `/api/mixing/params?target=${target}`) as Promise<
+    {
+      param: string
+      description: string
+      value: unknown
+      unit: string | null
+      type: { kind: string; min?: number; max?: number; values?: string[] }
+    }[]
+  >
+const ch = (number: number) => ({ kind: 'channel', number })
+
+test.describe('Mixing: a Behringer WING', () => {
+  test.beforeAll(async ({ request }) => {
+    wing = await startWingEmulator({ name: 'Main hall', model: 'wing-compact' })
+    wing.move('ch/1/name', 'Pastor')
+    wing.move('ch/1/col', 9)
+    wing.move('ch/1/fdr', -3)
+    wing.move('ch/1/tags', '#D12,#M7')
+    wing.move('ch/40/name', 'Playback')
+    wing.move('main/2/name', 'Stream')
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-wing', seconds: 600 },
+    })
+    const song = await request.post('/api/songs', {
+      data: {
+        title: `E2E WING song ${Date.now()}`,
+        slides: [{ content: 'Only slide', sortOrder: 0 }],
+      },
+    })
+    songId = (await song.json()).data.id
+    await clearMixerAutomations(request)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await clearMixerAutomations(request)
+    await request.delete(`/api/songs/${songId}`)
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-wing', seconds: 0 },
+    })
+    await request.post('/api/mixing/disconnect')
+    await wing.close()
+  })
+
+  test('is found at its address and connected, with what it has', async ({
+    request,
+  }) => {
+    const found = await request.post('/api/mixing/discover', {
+      data: { host: '127.0.0.1', port: wing.port },
+    })
+    expect((await found.json()).data).toEqual([
+      {
+        kind: 'wing',
+        host: '127.0.0.1',
+        port: wing.port,
+        name: 'Main hall',
+        model: 'WING Compact',
+        firmware: '3.1.0',
+      },
+    ])
+    // An agent that doesn't know which mixer it is asks the address.
+    const active = await runTool<{ status: { state: string } }>(
+      request,
+      'osc_connect_device',
+      { deviceType: 'auto', ip: '127.0.0.1', port: wing.port },
+    )
+    expect(active.status.state).toMatch(/connect/)
+    await expect
+      .poll(async () => (await data(request, '/api/mixing/status')).state)
+      .toBe('connected')
+    const status = await data(request, '/api/mixing/status')
+    expect(status.console).toMatchObject({
+      kind: 'wing',
+      model: 'WING Compact',
+      name: 'Main hall',
+    })
+    expect(status.traits).toMatchObject({
+      family: 'wing',
+      effects: 16,
+      muteGroups: 8,
+      extraMains: 3,
+      hostFx: false,
+    })
+
+    const state = await data(request, '/api/mixing/state')
+    expect(
+      [
+        state.channels,
+        state.returns,
+        state.buses,
+        state.fxSends,
+        state.matrices,
+        state.extraMains,
+        state.dcas,
+      ].map((strips) => strips.length),
+    ).toEqual([40, 8, 16, 0, 8, 3, 16])
+    expect(state.channels[0]).toMatchObject({
+      id: 'ch/01',
+      name: 'Pastor',
+      color: 'Red',
+      on: true,
+      level: -3,
+      dcas: [12],
+      muteGroups: [7],
+    })
+    expect(state.channels[39].name).toBe('Playback')
+    expect(state.main).toMatchObject({ id: 'main/1', kind: 'main' })
+    expect(state.extraMains[0]).toMatchObject({
+      id: 'main/2',
+      kind: 'extramain',
+      number: 2,
+      name: 'Stream',
+    })
+  })
+
+  test('takes the changes of every mixer, logged and undone as one', async ({
+    request,
+  }) => {
+    const res = await apply(request, [
+      { target: ch(1), param: 'level', value: -10 },
+      { target: ch(1), param: 'on', value: false },
+      { target: ch(1), param: 'eq/2/g', value: -4 },
+      { target: ch(1), param: 'preamp/hpon', value: true },
+      { target: ch(1), param: 'grp/dca', value: 0b11 },
+      {
+        target: { kind: 'send', channel: 1, bus: 5 },
+        param: 'level',
+        value: -6,
+      },
+      { target: { kind: 'extramain', number: 2 }, param: 'level', value: -12 },
+      { target: { kind: 'dca', number: 16 }, param: 'level', value: -2 },
+      { target: { kind: 'main' }, param: 'eq/8/type', value: 'HCut' },
+    ])
+    expect(res.status(), await res.text()).toBe(200)
+    expect(wing.value('ch/1/fdr')).toBeCloseTo(-10, 1)
+    expect(wing.value('ch/1/mute')).toBe(1)
+    expect(wing.value('ch/1/eq/1g')).toBeCloseTo(-4, 1)
+    expect(wing.value('ch/1/flt/lc')).toBe(1)
+    expect(wing.value('ch/1/tags')).toBe('#M7,#D1,#D2')
+    expect(wing.value('ch/1/send/5/lvl')).toBeCloseTo(-6, 1)
+    expect(wing.value('main/2/fdr')).toBeCloseTo(-12, 1)
+    expect(wing.value('dca/16/fdr')).toBeCloseTo(-2, 1)
+    expect(wing.value('main/1/eq/heq')).toBe('CUT')
+    expect(await channel(request, 1)).toMatchObject({
+      level: -10,
+      on: false,
+      dcas: [1, 2],
+      muteGroups: [7],
+    })
+
+    const [last] = await changes(request)
+    expect((await undoGroup(request, last?.groupId as string)).status()).toBe(
+      200,
+    )
+    expect(wing.value('ch/1/fdr')).toBeCloseTo(-3, 1)
+    expect(wing.value('ch/1/mute')).toBe(0)
+    expect(wing.value('ch/1/tags')).toBe('#M7,#D12')
+    expect(wing.value('main/1/eq/heq')).toBe('SHV')
+  })
+
+  test('what it has not is refused, and nothing of the request is written', async ({
+    request,
+  }) => {
+    const before = wing.writes.length
+    for (const change of [
+      { target: { kind: 'fxsend', number: 1 }, param: 'level', value: -5 },
+      { target: ch(41), param: 'level', value: -5 },
+      { target: { kind: 'extramain', number: 5 }, param: 'level', value: -5 },
+      { target: ch(1), param: 'level', value: 12 },
+      {
+        target: { kind: 'console' },
+        param: '/config/routing/CARD/1-8',
+        value: 'AN1-8',
+      },
+    ]) {
+      const res = await apply(request, [
+        { target: ch(2), param: 'level', value: -30 },
+        change,
+      ])
+      expect(res.status(), JSON.stringify(change)).toBe(400)
+    }
+    expect(wing.writes).toHaveLength(before)
+  })
+
+  test("a move on the desk shows and is logged as the console's", async ({
+    request,
+  }) => {
+    wing.move('ch/3/fdr', -20)
+    wing.move('ch/3/name', 'Choir')
+    wing.move('bus/4/mute', 1)
+    await expect
+      .poll(async () => (await channel(request, 3)).level, { timeout: 15_000 })
+      .toBe(-20)
+    expect((await channel(request, 3)).name).toBe('Choir')
+    await expect
+      .poll(async () =>
+        (await changes(request))
+          .filter((change) => change.source === 'console')
+          .map(({ change }) => `${change.target.kind}:${change.target.number}`),
+      )
+      .toEqual(expect.arrayContaining(['channel:3', 'bus:4']))
+  })
+
+  test("the agents' mixing tools work on it by the same names", async ({
+    request,
+  }) => {
+    await runTool(request, 'mixing_channels', {
+      channels: [{ target: 'channel:5', name: 'Lead', level: -8, on: true }],
+    })
+    await runTool(request, 'mixing_eq', {
+      target: 'channel:5',
+      on: true,
+      bands: [{ band: 6, type: 'HShv', f: 9000, g: 3 }],
+    })
+    await runTool(request, 'mixing_compressor', {
+      target: 'channel:5',
+      on: true,
+      ratio: '4.0',
+      thr: -24,
+    })
+    await runTool(request, 'mixing_gate', {
+      target: 'channel:5',
+      on: true,
+      thr: -50,
+    })
+    await runTool(request, 'mixing_fx', {
+      number: 9,
+      type: 'DE-S2',
+    })
+    await runTool(request, 'osc_set_parameter', {
+      address: '/ch/05/mix/12/level',
+      value: -9,
+    })
+    expect(wing.value('ch/5/name')).toBe('Lead')
+    expect(wing.value('ch/5/eq/on')).toBe(1)
+    expect(wing.value('ch/5/eq/heq')).toBe('SHV')
+    expect(wing.value('ch/5/eq/hg')).toBeCloseTo(3, 1)
+    expect(wing.value('ch/5/dyn/ratio')).toBe('4.0')
+    expect(wing.value('ch/5/dyn/thr')).toBeCloseTo(-24, 1)
+    expect(wing.value('ch/5/gate/thr')).toBeCloseTo(-50, 1)
+    expect(wing.value('fx/9/mdl')).toBe('DE-S2')
+    expect(wing.value('ch/5/send/12/lvl')).toBeCloseTo(-9, 1)
+    const read = await runTool<{ value: unknown }[]>(
+      request,
+      'osc_get_parameter',
+      { address: '/ch/05/dyn/thr' },
+    )
+    expect(read[0]?.value).toBe(-24)
+  })
+
+  test('a compressor swapped for another model shows its own controls, and undo brings the old one back as it was', async ({
+    request,
+  }) => {
+    await apply(request, [
+      { target: ch(6), param: 'dyn/thr', value: -31 },
+      { target: ch(6), param: 'dyn/ratio', value: '6.0' },
+    ])
+    const own = await params(request, 'channel:6')
+    const names = (list: typeof own) =>
+      list.map(({ param }) => param).filter((param) => /^dyn\//.test(param))
+    expect(names(own)).toContain('dyn/thr')
+    expect(names(own).some((param) => param.startsWith('dyn/par/'))).toBe(false)
+
+    const swap = await apply(request, [
+      { target: ch(6), param: 'dyn/mode', value: '76LA' },
+    ])
+    expect(swap.status(), await swap.text()).toBe(200)
+    const loaded = await params(request, 'channel:6')
+    expect(names(loaded)).not.toContain('dyn/thr')
+    const input = loaded.find(({ description }) => description === 'Input')
+    expect(input).toMatchObject({ unit: 'dB', type: { min: -48, max: 0 } })
+    const ratio = loaded.find(({ description }) => description === 'Ratio')
+    expect(ratio?.type.values).toEqual(['4', '8', '12', '20', 'ALL'])
+    const set = await apply(request, [
+      { target: ch(6), param: ratio?.param, value: 'ALL' },
+      { target: ch(6), param: input?.param, value: -12.5 },
+    ])
+    expect(set.status(), await set.text()).toBe(200)
+    expect(wing.value('ch/6/dyn/ratio')).toBe('ALL')
+    expect(wing.value('ch/6/dyn/in')).toBeCloseTo(-12.5, 1)
+    // The standard compressor's threshold isn't there to be set.
+    const refused = await apply(request, [
+      { target: ch(6), param: 'dyn/thr', value: -10 },
+    ])
+    expect((await refused.json()).data?.failed ?? true).toBeTruthy()
+
+    const swapped = (await changes(request)).find(
+      ({ change }) => change.param === 'dyn/mode',
+    )
+    const undone = await undoGroup(request, swapped?.groupId as string)
+    expect(undone.status(), await undone.text()).toBe(200)
+    expect(wing.value('ch/6/dyn/mdl')).toBe('COMP')
+    expect(wing.value('ch/6/dyn/thr')).toBeCloseTo(-31, 1)
+    expect(wing.value('ch/6/dyn/ratio')).toBe('6.0')
+  })
+
+  test('a backup is taken whole, compared and restored, effects and all', async ({
+    request,
+  }) => {
+    await apply(request, [
+      { target: { kind: 'fx', number: 1 }, param: 'type', value: 'HALL' },
+    ])
+    const decay = (await params(request, 'fx:1')).find(
+      ({ description }) => description === 'Decay',
+    )
+    expect(decay?.unit).toBe('s')
+    await apply(request, [
+      { target: { kind: 'fx', number: 1 }, param: decay?.param, value: 3 },
+      { target: ch(8), param: 'name', value: 'Bass' },
+      { target: ch(8), param: 'dyn/mode', value: 'LA' },
+    ])
+    const [hall, held] = [wing.value('fx/1/dcy'), wing.value('ch/8/dyn/peak')]
+    const taken = await request.post('/api/mixing/scenes', {
+      data: { kind: 'snapshot', name: 'WING set' },
+    })
+    expect(taken.status(), await taken.text()).toBe(201)
+    const scene = (await taken.json()).data
+    expect(scene).toMatchObject({ family: 'wing', missing: 0 })
+    expect(scene.nodeCount).toBeGreaterThan(4000)
+
+    await apply(request, [
+      { target: { kind: 'fx', number: 1 }, param: 'type', value: 'ST-DL' },
+      { target: ch(8), param: 'name', value: 'Other' },
+      { target: ch(8), param: 'dyn/mode', value: 'COMP' },
+      { target: ch(8), param: 'level', value: -40 },
+    ])
+    const restored = await request.post(
+      `/api/mixing/scenes/${scene.id}/restore`,
+      { data: {} },
+    )
+    expect(restored.status(), await restored.text()).toBe(200)
+    expect((await restored.json()).data).toMatchObject({ partial: false })
+    expect(wing.value('fx/1/mdl')).toBe('HALL')
+    expect(wing.value('fx/1/dcy')).toEqual(hall)
+    expect(wing.value('ch/8/name')).toBe('Bass')
+    expect(wing.value('ch/8/dyn/mdl')).toBe('LA')
+    expect(wing.value('ch/8/dyn/peak')).toEqual(held)
+    expect(wing.value('ch/8/fdr')).toBe(-144)
+    // Now nothing differs.
+    const again = await request.post(`/api/mixing/scenes/${scene.id}/restore`, {
+      data: { dryRun: true },
+    })
+    expect((await again.json()).data.planned).toEqual([])
+    await request.delete(`/api/mixing/scenes/${scene.id}`)
+  })
+
+  test("automations set it, skip what it hasn't, and never its patching or +48V", async ({
+    request,
+  }) => {
+    await apply(request, [
+      { target: ch(10), param: 'level', value: 0 },
+      { target: ch(11), param: 'on', value: true },
+    ])
+    const phantom = wing.value('io/in/LCL/10/vph')
+    const from = wing.writes.length
+    await saveMixerAutomation(request, {
+      trigger: { kind: 'song', songIds: [songId] },
+      values: [
+        { target: ch(10), param: 'level', value: -14 },
+        { target: ch(11), param: 'on', value: false },
+        { target: { kind: 'extramain', number: 3 }, param: 'level', value: -7 },
+        // Of an X Air: a WING has no FX sends.
+        { target: { kind: 'fxsend', number: 2 }, param: 'level', value: -3 },
+      ],
+    })
+    const shown = await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    expect(shown.ok()).toBe(true)
+    await expect.poll(() => Number(wing.value('ch/10/fdr'))).toBeCloseTo(-14, 1)
+    expect(wing.value('ch/11/mute')).toBe(1)
+    await expect.poll(() => Number(wing.value('main/3/fdr'))).toBeCloseTo(-7, 1)
+    expect(wing.writes.slice(from).map(({ path }) => path)).toEqual([
+      'ch/10/fdr',
+      'ch/11/mute',
+      'main/3/fdr',
+    ])
+    // The song is over: what it set goes back.
+    await request.post('/api/presentation/stop')
+    await expect.poll(() => Number(wing.value('ch/10/fdr'))).toBeCloseTo(0, 1)
+    expect(wing.value('ch/11/mute')).toBe(0)
+
+    for (const setup of [
+      {
+        target: { kind: 'headamp', number: 10 },
+        param: 'phantom',
+        value: true,
+      },
+      { target: ch(10), param: 'config/srcgrp', value: 'USB' },
+      {
+        target: { kind: 'console' },
+        param: '/routing/local/01/grp',
+        value: 'USB',
+      },
+    ]) {
+      const res = await request.post('/api/automations/mixer', {
+        data: {
+          mixer: null,
+          atEnd: 'restore',
+          enabled: true,
+          trigger: { kind: 'always' },
+          values: [setup],
+        },
+      })
+      if (res.ok()) await clearMixerAutomations(request)
+    }
+    expect(wing.value('io/in/LCL/10/vph')).toBe(phantom)
+    expect(wing.value('ch/10/in/conn/grp')).toBe('LCL')
+    expect(wing.value('io/out/LCL/1/grp')).toBe('OFF')
+  })
+
+  test('is lost and found again, with what changed meanwhile', async ({
+    request,
+  }) => {
+    const { port } = wing
+    await wing.close()
+    await expect
+      .poll(async () => (await data(request, '/api/mixing/status')).state, {
+        timeout: 20_000,
+      })
+      .toBe('reconnecting')
+    wing = await startWingEmulator({ port, name: 'Main hall' })
+    wing.move('ch/1/fdr', -33)
+    await expect
+      .poll(async () => (await data(request, '/api/mixing/status')).state, {
+        timeout: 20_000,
+      })
+      .toBe('connected')
+    expect((await channel(request, 1)).level).toBe(-33)
+    // Its own connection is back too: a move shows.
+    wing.move('ch/2/fdr', -17)
+    await expect
+      .poll(async () => (await channel(request, 2)).level, { timeout: 20_000 })
+      .toBe(-17)
+  })
+
+  test('is saved like any other mixer', async ({ request }) => {
+    const { consoles } = await data(request, '/api/mixing/consoles')
+    expect(consoles ?? (await data(request, '/api/mixing/consoles'))).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'wing', port: wing.port }),
+      ]),
+    )
+    const tools = await tryTool(request, 'osc_get_scene', { strip: 'ch/01' })
+    expect(tools.status, tools.body).toBe(200)
+  })
+})

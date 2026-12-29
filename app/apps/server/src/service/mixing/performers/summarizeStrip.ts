@@ -1,5 +1,5 @@
 import { stripFields } from './stripFields'
-import { insertSlotField } from '../console-setup/planner/stripPaths'
+import type { MixerFamily } from '../family/mixerFamily'
 
 /**
  * A channel's settings in a few readable lines (low cut, EQ moves,
@@ -8,7 +8,7 @@ import { insertSlotField } from '../console-setup/planner/stripPaths'
  */
 export function summarizeStrip(
   lines: string[],
-  kind: 'x32' | 'xair',
+  kind: MixerFamily,
   channel: number,
   busName: (bus: number) => string,
 ): string[] {
@@ -17,10 +17,11 @@ export function summarizeStrip(
   if (field.size === 0) return []
   const show = (key: string) => field.get(key)?.display ?? '?'
   const on = (key: string) => field.get(key)?.value === 'ON'
-  const eqBands = [1, 2, 3, 4, 5, 6]
-    .filter((b) => field.has(`eq/${b}/type`))
+  const eqBands = [1, 2, 3, 4, 5, 6, 7, 8]
+    .filter((b) => field.has(`eq/${b}/f`))
     .flatMap((b) => {
-      const type = show(`eq/${b}/type`)
+      // A WING's middle bands are always bells: they have no type.
+      const type = field.get(`eq/${b}/type`)?.display ?? 'PEQ'
       const gain = Number.parseFloat(String(field.get(`eq/${b}/g`)?.value ?? 0))
       const cut = /cut/i.test(type)
       if (!cut && Math.abs(gain) < 0.05) return []
@@ -48,12 +49,18 @@ export function summarizeStrip(
         ? `EQ: ${eqBands.join(' · ')}`
         : 'EQ flat',
     on('dyn/on')
-      ? `Comp: ${show('dyn/thr')}, ratio ${show('dyn/ratio')}, attack ${show('dyn/attack')}, release ${show('dyn/release')}, makeup ${show('dyn/mgain')}`
+      ? !field.has('dyn/thr')
+        ? `Comp: ${show('dyn/mode')}`
+        : `Comp: ${show('dyn/thr')}, ratio ${show('dyn/ratio')}, attack ${show('dyn/attack')}, release ${show('dyn/release')}, makeup ${show('dyn/mgain')}`
       : 'Comp off',
     on('gate/on')
-      ? `Gate: ${show('gate/mode')} ${show('gate/thr')}, range ${show('gate/range')}`
+      ? !field.has('gate/thr')
+        ? `Gate: ${show('gate/mode')}`
+        : `Gate: ${show('gate/mode')} ${show('gate/thr')}, range ${show('gate/range')}`
       : 'Gate off',
-    ...(on('insert/on') ? [`Insert: ${show(insertSlotField(kind))}`] : []),
+    ...(on('insert/on')
+      ? [`Insert: ${show(kind === 'x32' ? 'insert/sel' : 'insert/fxslot')}`]
+      : []),
     sends.length ? `Sends: ${sends.join(', ')}` : 'No sends',
   ]
 }

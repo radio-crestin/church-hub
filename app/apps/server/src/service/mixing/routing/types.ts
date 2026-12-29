@@ -1,7 +1,8 @@
+import type { MixerFamily } from '../family/mixerFamily'
 import type { PlanText } from '../planText/planText'
 
 /** How a console routes USB: an X32 (and the practice mixer) by card blocks of 8, an X Air send by send. */
-export type RoutingKind = 'x32' | 'xair'
+export type RoutingKind = MixerFamily
 
 /** The console's USB routing as read, address → value; what it didn't answer is left out. */
 export interface RoutingSnapshot {

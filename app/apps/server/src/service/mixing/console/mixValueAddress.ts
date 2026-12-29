@@ -10,16 +10,18 @@ const LABELS: Record<string, string> = {
   bus: 'Bus',
   fxsend: 'FX send',
   matrix: 'Matrix',
+  extramain: 'Main',
   dca: 'DCA',
   fx: 'Effect',
 }
 
-function checkRange(what: string, n: number, max: number) {
-  if (!Number.isInteger(n) || n < 1 || n > max) {
+function checkRange(what: string, n: number, count: number, first = 1) {
+  const last = first + count - 1
+  if (!Number.isInteger(n) || n < first || n > last) {
     throw new MixingInputError(
-      max === 0
+      count === 0
         ? `This mixer has no ${what.toLowerCase()}`
-        : `${what} ${n} is not on this mixer (1-${max})`,
+        : `${what} ${n} is not on this mixer (${first}-${last})`,
     )
   }
 }
@@ -32,6 +34,7 @@ export function stripPath(kind: ConsoleKind, target: StripTarget): string {
       LABELS[target.kind] ?? target.kind,
       target.number,
       layout.counts[target.kind],
+      layout.first?.[target.kind],
     )
   }
   return layout.stripId(target)

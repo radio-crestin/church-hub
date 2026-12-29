@@ -2,7 +2,7 @@ import { pad2, soloSwitchAddress, soloSwitches } from '@church-hub/mixer-osc'
 
 import type { Parts, PracticeMix } from './practiceInputs'
 import { strengthOf } from './strengthOf'
-import { soloModelOf } from '../../listen/soloModelOf'
+import { mixerFamily } from '../../family/mixerFamily'
 import type { RoutingSnapshot } from '../../routing/types'
 import { dcaList } from '../../soloLoop/dcaList'
 
@@ -13,7 +13,7 @@ const channelsOf = (kind: Kind) =>
 
 /** What the practice card needs to play the solo bus: every solo switch, PFL or AFL, the mute, and the DCA groups. */
 export const soloAddresses = (kind: Kind): string[] => [
-  ...soloSwitches(soloModelOf(kind)).map((s) => soloSwitchAddress(s.sw)),
+  ...soloSwitches(mixerFamily(kind)).map((s) => soloSwitchAddress(s.sw)),
   '/config/solo/chmode',
   '/config/solo/mute',
   ...channelsOf(kind).map((n) => `/ch/${pad2(n)}/grp/dca`),
@@ -26,7 +26,7 @@ export function practiceSolo(
   mix: PracticeMix,
 ): (side: 'L' | 'R') => Parts {
   if (strengthOf.on(values['/config/solo/mute'])) return () => ({})
-  const soloed = soloSwitches(soloModelOf(kind)).filter((s) =>
+  const soloed = soloSwitches(mixerFamily(kind)).filter((s) =>
     strengthOf.on(values[soloSwitchAddress(s.sw)]),
   )
   if (soloed.length === 0) return mix.main

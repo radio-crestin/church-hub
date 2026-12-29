@@ -8,10 +8,10 @@ import type { ConsoleSession } from './consoleSession'
 import { MixingInputError } from './mixingErrors'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { stripPath } from './mixValueAddress'
+import { modelParamInfos } from './modelParamInfos'
 import { fromConsoleValue } from './paramValue'
 import { readConsoleValues } from './readStripValues'
 import { setupOfParam } from './setupOfParam'
-import { xairFxParamInfos } from './xairFxParamInfos'
 import type { ConsoleKind, MixParam, MixParamValue, MixTarget } from '../types'
 
 /** A parameter of a target as the Detail pane and the assistant read it. */
@@ -114,8 +114,6 @@ export async function readTargetParams(
       value: raw === undefined ? null : fromConsoleValue(meta, raw),
     }
   })
-  // An X Air effect's parameters are named and scaled by the effect it holds.
-  return target.kind === 'fx' && kind === 'xair'
-    ? await xairFxParamInfos(infos, session)
-    : infos
+  // A loaded model's parameters (an effect's, a WING's compressor's) are named and scaled by it.
+  return modelParamInfos(infos, session)
 }

@@ -2,8 +2,9 @@ import { blockChannels } from './blockChannels'
 import { blockOf } from './blockOf'
 import { compactList } from './compactList'
 import { planXairUsbReturn } from './planXairUsbReturn'
-import type { RoutingChange, RoutingSnapshot } from './types'
+import type { RoutingChange, RoutingKind, RoutingSnapshot } from './types'
 import { PLAYBACK_CHANNELS } from './usbChannels'
+import { planWingPlayback } from './wing/planWingPlayback'
 import { x32InputSet } from './x32InputSet'
 import { MixingInputError } from '../console/mixingErrors'
 import { type PlanText, text } from '../planText/planText'
@@ -16,6 +17,12 @@ export interface PlaybackRouting {
   channelsOnUsb: number[]
   /** Blocks switched whole, other strips that hear the same USB channel, a return that played another USB pair. */
   notes: PlanText[]
+}
+
+const NAMES: Record<RoutingKind, string> = {
+  x32: 'an X32',
+  xair: 'an X Air',
+  wing: 'a WING',
 }
 
 /** An X Air channel 1-16, or the aux return for 17-18. */
@@ -36,7 +43,7 @@ export function planPlaybackInputs(
   const bad = channels.filter((c) => !Number.isInteger(c) || c < 1 || c > max)
   if (bad.length) {
     throw new MixingInputError(
-      `Channels must be 1-${max} on ${kind === 'xair' ? 'an X Air' : 'an X32'}: ${bad.join(', ')}`,
+      `Channels must be 1-${max} on ${NAMES[kind]}: ${bad.join(', ')}`,
     )
   }
   const changes: RoutingChange[] = []
@@ -45,6 +52,7 @@ export function planPlaybackInputs(
     if (!changes.some((c) => c.address === change.address)) changes.push(change)
   }
   const unique = [...new Set(channels)].sort((a, b) => a - b)
+  if (kind === 'wing') return planWingPlayback(snapshot, unique)
   if (kind === 'xair') {
     const strips = unique.map((c) => (c <= 16 ? c : 17))
     const conflicts: PlanText[] = []

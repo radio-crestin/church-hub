@@ -5,8 +5,8 @@ import { soloLoopChannels } from '../../../soloLoop/soloLoopChannels'
 import { soloLoopUsbSends } from '../../../soloLoop/soloLoopUsbSends'
 import { type SoloLoop } from '../../../soloLoop/types'
 import type { UsbSend } from '../../types'
+import { planListen } from '../planListen'
 import { planX32Listen } from '../planX32Listen'
-import { planXairListen } from '../planXairListen'
 import type { ListenWant, PlannedListen } from '../types'
 import { X32_MONITOR_L, X32_MONITOR_R } from '../x32Monitor'
 
@@ -31,7 +31,7 @@ const SIDES = ['left', 'right'] as const
 
 /**
  * How to get the solo bus on USB as the console stands. An X32 has it on the card beside its aux outputs ("AUX1-6/Mon"),
- * so a free card block is enough and no cable is; an X Air sends no solo over USB, so it takes the solo loop, on the
+ * so a free card block is enough and no cable is; an X Air sends no solo over USB, nor is a WING known to, so it takes the solo loop, on the
  * sends that carry it already, else on a free one.
  */
 export function soloRoute(
@@ -58,7 +58,7 @@ export function soloRoute(
   }
   const channels = soloLoopChannels(loop)
   if (channels.length === 0) {
-    if (snapshot.kind === 'xair')
+    if (snapshot.kind !== 'x32')
       missing.push(
         'This mixer sends no solo over USB, and no solo loop is set (its phones output cabled into one or two inputs). When that cable is there, solo_loop_find finds its inputs.',
       )
@@ -91,20 +91,19 @@ export function soloRoute(
       },
     }
   }
-  const plan = planXairListen(
-    snapshot,
+  const plan = planListen(snapshot, {
     sends,
-    channels.map(
+    wants: channels.map(
       (channel, i): ListenWant => ({
         label: `the solo bus, ${SIDES[i]}`,
         channel,
         source: channel - 1,
-        taps: ['AIN'],
+        taps: [snapshot.kind === 'wing' ? 'SOCKET' : 'AIN'],
       }),
     ),
     kept,
     names,
-  )
+  })
   return plan.sends.length > 0
     ? { way: 'loop', plan }
     : { way: null, plan: { ...plan, missing: [...missing, ...plan.missing] } }

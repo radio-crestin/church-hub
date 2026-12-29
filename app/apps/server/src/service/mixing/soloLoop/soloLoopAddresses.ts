@@ -17,9 +17,12 @@ export function soloLoopAddresses(
       `${ch}/grp/dca`,
       ...soloLoopSends(kind).map((send) => `${ch}/mix/${send.index}/level`),
       ...(kind === 'xair' ? [`${ch}/preamp/rtnsw`] : []),
+      ...(kind === 'wing'
+        ? ['srcgrp', 'altgrp', 'altsrc'].map((f) => `${ch}/config/${f}`)
+        : []),
     ]
   })
-  if (kind === 'xair') return strip
+  if (kind === 'xair' || kind === 'wing') return strip
   return [
     ...strip,
     '/config/routing/routswitch',

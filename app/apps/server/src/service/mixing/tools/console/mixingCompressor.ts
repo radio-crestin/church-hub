@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   mixerArg,
+  modelParamsArg,
   reasonArg,
   sideChainFilterSchema,
   stripKeyArg,
@@ -18,7 +19,13 @@ export const mixingCompressorTool = defineTool({
   input: z.object({
     target: stripKeyArg,
     on: z.boolean().optional(),
-    mode: z.string().optional().describe('COMP or EXP'),
+    mode: z
+      .string()
+      .optional()
+      .describe('COMP or EXP; a WING: a model (COMP, 76LA, LA, SBUS…)'),
+    params: modelParamsArg.describe(
+      'WING: the parameters of a loaded model that has no thr, ratio… of the names above, by number (1-based) as osc_list_parameters names them (section "ch/01/dyn/par"); load the model first, or in the same call with `mode`',
+    ),
     det: z.string().optional().describe('Detector: PEAK or RMS'),
     env: z.string().optional().describe('Envelope: LIN or LOG'),
     thr: z.number().optional().describe('Threshold, dB'),
@@ -26,7 +33,7 @@ export const mixingCompressorTool = defineTool({
       .string()
       .optional()
       .describe(
-        'As the console names it: 1.1, 1.5, 2.0, 3.0, 4.0, 7.0, 10, 20, 100',
+        'As the console names it: 1.1, 1.5, 2.0, 3.0, 4.0, 7.0, 10, 20, 100 (a WING spells some otherwise: osc_list_parameters)',
       ),
     knee: z.number().optional(),
     mgain: z.number().optional().describe('Make-up gain, dB'),

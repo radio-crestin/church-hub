@@ -22,6 +22,7 @@ import {
 import {
   type Codec,
   groupTagCodec,
+  NAMED_MODEL,
   numberCodec,
   numberedCodec,
   switchCodec,
@@ -176,7 +177,13 @@ class Section {
   /** The settings of whichever model a block holds, in the order the WING lists them: named and scaled once it is known. */
   modelParams(name: string, path: string, description: string) {
     for (let n = 1; n <= WING_MODEL_PARAMS; n++) {
-      const type = PERCENT
+      // Any value of any model: its own scale is known once the WING says what the block holds.
+      const type: ParameterType = {
+        kind: 'linf',
+        min: -100000,
+        max: 100000,
+        step: 0.001,
+      }
       this.add(
         `${name}/${pad2(n)}`,
         `${path}/#${n}`,
@@ -643,6 +650,15 @@ function buildFields(): WingField[] {
     }
   }
 
+  for (const n of each(8)) {
+    strip(`routing/aux-in/${pad2(n)}`, `io/in/AUX/${n}`, `Aux input ${n}`).word(
+      'srcmode',
+      'mode',
+      'source',
+      ['M', 'ST', 'M/S'],
+    )
+  }
+
   const mutes = strip('config/mute', 'mgrp', 'Mute group')
   for (const n of each(WING_COUNTS.muteGroup)) {
     mutes.switch(String(n), `${n}/mute`, `${n} muted`)
@@ -651,6 +667,7 @@ function buildFields(): WingField[] {
     .word('chmode', 'chtap', 'channel mode', ['PFL', 'AFL'])
     .word('busmode', 'bustap', 'bus mode', ['PFL', 'AFL'])
     .word('mainmode', 'maintap', 'main mode', ['PFL', 'AFL'])
+    .word('mtxmode', 'mtxtap', 'matrix mode', ['PFL', 'AFL'])
     .word('source', 'mon', 'plays on', ['PH', 'SPK', 'PH+SPK'])
     .switch('mute', 'mute', 'muted')
   strip('config/solo', 'cfg/mon/1', 'Solo').level('level', '$lvl', 'level')
@@ -747,6 +764,21 @@ export const wingNodeFields = (node: string): WingField[] =>
 /** The parameters one of the WING's holds: a strip's tags are its DCA and its mute groups. */
 export const wingFieldsAt = (path: string): WingField[] =>
   catalogue().byPath.get(path) ?? []
+
+/** The model a parameter belongs to (`/ch/01/dyn/thr` is the WING's own compressor's), or null for one that is always there. */
+export function wingNamedModelOf(
+  address: string,
+): { typeAddress: string; model: string } | null {
+  const field = catalogue().byAddress.get(address)
+  if (!field?.block) return null
+  return {
+    typeAddress: address.replace(
+      new RegExp(`/${field.block}/.*$`),
+      `/${field.block}/mode`,
+    ),
+    model: NAMED_MODEL[field.block],
+  }
+}
 
 /** The nodes of a WING's scene: everything but its status (`/-stat`: what is soloed now). */
 export function getWingNodePaths(): string[] {

@@ -4,6 +4,7 @@ import {
   currentSession,
   getMixingStatus,
 } from '../../console/consoleConnection'
+import { mixerFamily } from '../../family/mixerFamily'
 import { defineTool } from '../../mcp/defineTool'
 import { liveOutputs } from '../../rooms/outputs/liveOutputs'
 import { outputCatalogue } from '../../rooms/outputs/outputCatalogue'
@@ -17,11 +18,11 @@ import { getActiveConsole } from '../getActiveConsole'
 export const roomListOutputsTool = defineTool({
   name: 'room_list_outputs',
   description:
-    "The outputs a speaker can be driven from, to fill room_set_speaker's output: the mixes whose EQ and level tune it (X Air: Main L/R, Bus 1-6; X32: Main L/R/C, Bus 1-16, Matrix 1-6) and the physical sockets (X Air: main and aux outs; X32: local XLR out 1-16, aux out 1-6, P16 1-16) with what feeds each, e.g. \"Out 9 ← Bus 3 'Monitor L'\". With the console connected its routing and bus names are read live (live: true); without one it lists the default catalogue of mixerType, else of the saved console's kind, else an X32's (live: false). Propose an output per speaker from it and ask the user to confirm; store the option's ref (it holds both the mix and the socket). Also lists the room's speakers that share one mix (measured and tuned together).",
+    "The outputs a speaker can be driven from, to fill room_set_speaker's output: the mixes whose EQ and level tune it (X Air: Main L/R, Bus 1-6; X32: Main L/R/C, Bus 1-16, Matrix 1-6; WING: Main L/R, Bus 1-16, Matrix 1-8) and the physical sockets (X Air: main and aux outs; X32: local XLR out 1-16, aux out 1-6, P16 1-16; WING: local out 1-8, aux out 1-8) with what feeds each, e.g. \"Out 9 ← Bus 3 'Monitor L'\". With the console connected its routing and bus names are read live (live: true); without one it lists the default catalogue of mixerType, else of the saved console's kind, else an X32's (live: false). Propose an output per speaker from it and ask the user to confirm; store the option's ref (it holds both the mix and the socket). Also lists the room's speakers that share one mix (measured and tuned together).",
   input: z.object({
     deviceId: deviceIdArg,
     mixerType: z
-      .enum(['x32', 'xair'])
+      .enum(['x32', 'xair', 'wing'])
       .optional()
       .describe(
         'Without a connected console: list the default catalogue of this kind',
@@ -43,12 +44,12 @@ export const roomListOutputsTool = defineTool({
     const saved = getActiveConsole().console
     const outputs = session
       ? await liveOutputs(
-          session.address.kind === 'xair' ? 'xair' : 'x32',
+          mixerFamily(session.address.kind),
           model ?? getMixingStatus().console?.model,
           saved?.id,
         )
       : outputCatalogue(
-          mixerType ?? (saved?.kind === 'xair' ? 'xair' : 'x32'),
+          mixerType ?? (saved ? mixerFamily(saved.kind) : 'x32'),
           model,
         )
     const room = requireRoom(roomId)

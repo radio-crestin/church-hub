@@ -1921,6 +1921,7 @@
       "mainMono": "Main M/C",
       "bus": "Bus {{n}}",
       "matrix": "Matrix {{n}}",
+      "extraMain": "Main {{n}}",
       "aux": "Aux {{n}}",
       "fxSide": "FX {{n}}{{side}}",
       "monitor": "Monitor {{side}}",
@@ -2067,6 +2068,11 @@
       "outputTapMoved": "{{output}} fed {{what}} at {{before}}; for the capture it takes it at {{tap}}, so whoever listens to it hears that ({{undoBy}} puts it back)."
     },
     "conflict": {
+      "notOnMixer": {
+        "hostFx": "Host FX aren't available on a {{mixer}} yet.",
+        "roomMeasurement": "Measuring the room and ringing it out aren't available on a {{mixer}} yet.",
+        "consoleSetup": "Setting the whole mixer up isn't available on a {{mixer}} yet."
+      },
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
       "playsInto": "{{holder}} already plays into USB return {{list}}.",
       "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",

@@ -6,7 +6,7 @@ import { emitConsoleValue } from './consoleValueListeners'
 import { isMixParameter } from './isMixParameter'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { emitOutsideChange } from './outsideChanges'
-import { sceneFamily } from '../scenes/sceneFamily'
+import { mixerFamily } from '../family/mixerFamily'
 
 /**
  * A value the console reported (/xremote): stored, and passed on as an
@@ -22,7 +22,7 @@ export function reportValue(session: ConsoleSession, reported: ParameterValue) {
   if (own) return
   const meta = parameterMeta(session.address.kind, reported.address)
   if (
-    !isMixParameter(reported.address, meta, sceneFamily(session.address.kind))
+    !isMixParameter(reported.address, meta, mixerFamily(session.address.kind))
   ) {
     return
   }

@@ -29,11 +29,13 @@ export interface ListenWant {
   /** The speaker or socket it goes to, when it was asked for by one: "Monitor 1 (Out 3)". */
   goesTo?: string
   channel?: number
-  /** X32: the output source (4-19 Bus 1-16, 26-57 direct outs); X Air: the send source (26-31 Bus 1-6). */
+  /** X32: the output source (4-19 Bus 1-16, 26-57 direct outs); X Air: the send source (26-31 Bus 1-6); WING: the number in `group`. */
   source: number
+  /** WING: a mix's group of sources (MAIN, BUS, MTX). */
+  group?: string
   /** The taps it may be taken at, best first; the first is what it is set to when a send has to be set. */
   taps: string[]
-  /** X32: only this output's own feed (`/outputs/main/09`), its tap included. */
+  /** X32, WING: only this output's own feed (`/outputs/main/09`, `/routing/local/03`), its tap included. */
   output?: string
   /** It comes through the solo bus: soloed before (PFL) or after (AFL) its fader, or as the console is set to. */
   solo?: 'pfl' | 'afl' | 'as-set'

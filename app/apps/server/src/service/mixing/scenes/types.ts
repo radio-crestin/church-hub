@@ -1,3 +1,4 @@
+import { MIXER_FAMILIES, type MixerFamily } from '../family/mixerFamily'
 import type { MixParamValue, MixValue } from '../types'
 
 /**
@@ -15,7 +16,7 @@ export type SceneKind = 'snapshot' | 'backup' | 'configuration' | 'default'
 export type SceneOrigin = 'manual' | 'capture' | 'connect' | 'import'
 
 /** Which scene layout its lines follow: an X32/M32 (and the practice mixer) or an X Air. */
-export type SceneFamily = 'x32' | 'xair'
+export type SceneFamily = MixerFamily
 
 /** The longest name a snapshot, backup or locator takes. */
 export const MAX_SCENE_NAME = 120
@@ -24,7 +25,7 @@ export const MAX_SCENE_NAME = 120
 export const MAX_SCENE_FILE_BYTES = 1024 * 1024
 
 /** The scene families Church Hub reads and writes. */
-export const SCENE_FAMILIES: SceneFamily[] = ['x32', 'xair']
+export const SCENE_FAMILIES: SceneFamily[] = MIXER_FAMILIES
 
 /**
  * Setup in a scene that isn't the sound: routing, phantom power, the

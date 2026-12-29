@@ -4,6 +4,7 @@ import { getActiveConsole } from '../tools/getActiveConsole'
 const KIND_NAMES = {
   x32: 'Behringer X32 / Midas M32',
   xair: 'Behringer X Air (XR12/16/18) / Midas MR18',
+  wing: 'Behringer WING (full-size, Compact or Rack)',
   practice: 'Practice mixer (an offline X32 built into Church Hub)',
 }
 
