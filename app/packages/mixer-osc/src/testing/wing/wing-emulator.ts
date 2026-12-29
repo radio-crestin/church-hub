@@ -23,6 +23,8 @@ export interface WingEmulatorOptions {
   firmware?: string
   /** Refuses its own connection, as a WING with its remote lock on. */
   locked?: boolean
+  /** Locked, it lets an app in and ends the connection only this many ms later, having told it nothing. */
+  refusesAfter?: number
   /** It never says what its parameters are (`,b dd` stays unanswered). */
   nameless?: boolean
 }
@@ -41,6 +43,8 @@ export class WingEmulator {
   readonly asked: string[] = []
   /** How many times it was asked who it is (`/?`), as Church Hub does every few seconds. */
   pings = 0
+  /** How many times an app opened its own connection, let in or not. */
+  accepted = 0
   /** Meter packets sent, by the number they were asked with. */
   readonly metersSent = new Map<number, number>()
   /** A channel's level in dBFS, by its number: the others rest at the noise floor. */
@@ -334,7 +338,15 @@ export class WingEmulator {
   // --- Its own connection ---
 
   private accept(socket: net.Socket): void {
-    if (this.options.locked || this.network !== 'up') {
+    this.accepted++
+    const { locked, refusesAfter } = this.options
+    if (locked && refusesAfter && this.network === 'up') {
+      this.forgotten.add(socket)
+      socket.on('error', () => socket.destroy())
+      setTimeout(() => socket.destroy(), refusesAfter)
+      return
+    }
+    if (locked || this.network !== 'up') {
       socket.destroy()
       return
     }

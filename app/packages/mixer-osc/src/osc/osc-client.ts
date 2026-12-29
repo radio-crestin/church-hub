@@ -23,8 +23,8 @@ const MOST_ASKS = 40;
 const ANSWERS_MS = 150;
 
 /**
- * Nodes as the mixer has them: one without a line isn't on it. Not `isWhole`: the network dropped, a change may have got
- * lost with it, and the read may have stopped there.
+ * Nodes as the mixer has them: one without a line isn't on it. Not `isWhole`: the network dropped, or the mixer's changes
+ * went unheard for a moment; one may have got lost, and the read may have stopped there.
  */
 export interface NodesRead {
   lines: string[];

@@ -11,6 +11,8 @@ import type { OscClient } from '../../osc/osc-client.js'
 const SUBSCRIBE_MS = 4000
 const RETRY_MS = 2000
 const RETRY_MAX_MS = 30_000
+/** A connection opened after one was lost may be refused late too: open this long, it is taken as accepted. */
+const ACCEPTED_MS = 5000
 /** Nodes asked for at once: the WING answers each in one packet. */
 const ASKED_AT_ONCE = 8
 const NAMELESS = 'it does not say its parameters'
@@ -26,6 +28,8 @@ export interface WingLiveOptions {
   describe(node: string): Promise<WingDefinition[]>
   /** A parameter changed, by the WING's path (`ch/1/fdr`). */
   onChange(path: string, value: string | number): void
+  /** Changes may have been told to nobody: its own connection ended, and no subscription stood in for it. */
+  onMissed(): void
 }
 
 /**
@@ -144,6 +148,7 @@ export class WingLive {
   /** The subscription is let go once the changes on its own connection have their names. */
   private async settle(connection: WingNativeConnection): Promise<void> {
     if (!this.named) await this.learnNames(connection)
+    if (this.failures > 0) await new Promise((r) => setTimeout(r, ACCEPTED_MS))
     if (this.connection !== connection) return
     this.failures = 0
     if (this.named) this.unsubscribe()
@@ -153,12 +158,14 @@ export class WingLive {
   private lost(reason: string): void {
     this.options.meters.use(null)
     this.connection = null
+    const wasAlone = this.subscription === null
     this.subscribe(reason)
     const wait = Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** this.failures++)
     if (this.retry) clearTimeout(this.retry)
     this.retry = setTimeout(() => {
       this.opening = this.connect()
     }, wait)
+    if (wasAlone) this.options.onMissed()
   }
 
   private async learnNames(connection: WingNativeConnection): Promise<void> {

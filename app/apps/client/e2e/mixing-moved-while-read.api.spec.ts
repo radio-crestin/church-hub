@@ -2,6 +2,7 @@ import { OscClient } from '@church-hub/mixer-osc'
 import {
   startWingEmulator,
   startXr18Emulator,
+  type WingEmulatorOptions,
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
@@ -42,7 +43,7 @@ const once = (node: string, run: () => Promise<void>) => {
 
 async function wingDesk(
   port?: number,
-  options: { locked?: boolean; nameless?: boolean } = {},
+  options: WingEmulatorOptions = {},
 ): Promise<Desk> {
   const wing = await startWingEmulator({ port, ...options })
   if (port) {
@@ -113,6 +114,12 @@ const MIXERS = [
     name: 'WING that refuses its own connection',
     kind: 'wing',
     start: (port?: number) => wingDesk(port, { locked: true }),
+  },
+  {
+    name: 'WING that refuses its own connection late',
+    kind: 'wing',
+    start: (port?: number) =>
+      wingDesk(port, { locked: true, refusesAfter: 300 }),
   },
   {
     name: 'WING that never says what its controls are',
@@ -193,6 +200,23 @@ for (const { name, kind, start } of MIXERS) {
     }
   })
 }
+
+test('WING that ends its own connection once it was read: a fader moved just before shows', async ({
+  request,
+}) => {
+  const wing = await startWingEmulator({ locked: true, refusesAfter: 2000 })
+  try {
+    const connected = await request.post('/api/mixing/connect', {
+      data: { kind: 'wing', host: '127.0.0.1', port: wing.port },
+    })
+    expect((await connected.json()).data.state).toBe('connected')
+    wing.move('ch/5/fdr', -5)
+    await expect.poll(() => levels(request, [5])).toEqual([-5])
+  } finally {
+    await request.post('/api/mixing/disconnect')
+    await wing.close()
+  }
+})
 
 test('WING that never says what its controls are: slow to connect, and not read a second time meanwhile', async ({
   request,
