@@ -159,7 +159,7 @@ test('a phone over the tunnel watches a terminal only while other devices are al
     expect(await closed).toBe(true)
     await phone.close()
   } finally {
-    await otherDevices(page, true)
+    await otherDevices(page, false)
     await page.request.delete(`/api/mixing/terminals/${id}`)
     await page.request.put('/api/remote-access', { data: { enabled: false } })
     await page.request.delete(`/api/users/${data.user.id}`)

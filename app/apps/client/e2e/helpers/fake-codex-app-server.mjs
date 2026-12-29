@@ -8,6 +8,7 @@
 // - "review": as a Mix review would, through the Church Hub MCP server its
 //   `-c mcp_servers…` overrides name (with only that one server, it says
 //   "strict"): pans channel 5, or proposes it where that is refused;
+// - "effort": says the level that came with the turn;
 // - anything else: an agent message, streamed in two deltas.
 // - "hear <captureId>": calls audio_hear on track 1, then proposes a fix with
 //   what was heard as the evidence.
@@ -148,7 +149,7 @@ async function install(name, turnId) {
     : "Then I won't install it."
 }
 
-async function turn(text, turnId) {
+async function turn(text, turnId, effort) {
   notify('turn/started', { threadId, turn: { id: turnId } })
   // "review" first: a Mix review's prompt also asks with ask_user.
   if (/\bask\b/.test(text) && !/\breview\b/.test(text)) {
@@ -201,7 +202,7 @@ async function turn(text, turnId) {
       itemId,
       delta: 'Codex heard: ',
     })
-    const said = reply ?? text
+    const said = reply ?? (/\beffort\b/.test(text) ? `Effort: ${effort}` : text)
     notify('item/agentMessage/delta', { threadId, turnId, itemId, delta: said })
     notify('item/completed', {
       threadId,
@@ -215,6 +216,8 @@ async function turn(text, turnId) {
   })
 }
 
+/** The threads that run here: a turn in any other is refused, as the real one does. */
+const loaded = new Set()
 createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return
   const message = JSON.parse(line)
@@ -237,21 +240,36 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         return
       }
       appendFileSync(log, `${JSON.stringify(message.params)}\n`)
+      loaded.add(threadId)
       out({ id: message.id, result: { thread: { id: threadId } } })
       return
     case 'thread/resume':
       appendFileSync(resumes, `${JSON.stringify(message.params)}\n`)
-      out({
-        id: message.id,
-        result: { thread: { id: message.params.threadId } },
-      })
+      // Bringing one back takes a moment.
+      setTimeout(() => {
+        loaded.add(message.params.threadId)
+        out({
+          id: message.id,
+          result: { thread: { id: message.params.threadId } },
+        })
+      }, 1500)
       return
     case 'turn/start': {
+      if (!loaded.has(message.params.threadId)) {
+        out({
+          id: message.id,
+          error: {
+            code: -32600,
+            message: `thread not found: ${message.params.threadId}`,
+          },
+        })
+        return
+      }
       const text =
         message.params.input.find((part) => part.type === 'text')?.text ?? ''
       const turnId = id('turn')
       out({ id: message.id, result: { turn: { id: turnId } } })
-      void turn(text, turnId)
+      void turn(text, turnId, message.params.effort)
       return
     }
   }
