@@ -435,6 +435,34 @@ test.describe
       await api.delete(`/api/users/${reader.id}`)
     })
 
+    test('a name and password typed in an address are never kept, however it is saved', async () => {
+      const { id } = await post<{ id: number }>('/api/schedules', {
+        title: 'E2E Signed In Address',
+      })
+      const saved = async () =>
+        answerOf<{ items: { id: number; itemConfig: { url: string } }[] }>(
+          await api.get(`/api/schedules/${id}`),
+        )
+      const withSignIn = {
+        url: `https://choir:made-up-word@${CAMP}`,
+        title: 'Camera',
+      }
+      // Straight into the presentation: nobody opened it before.
+      await post(`/api/schedules/${id}/items`, {
+        media: { itemType: 'web_page', itemConfig: withSignIn },
+      })
+      const [added] = (await saved()).items
+      expect(added?.itemConfig.url).toBe(`https://${CAMP}`)
+
+      const changed = await api.put(
+        `/api/schedules/${id}/items/${added?.id}/config`,
+        { data: { itemConfig: withSignIn } },
+      )
+      expect(changed.ok()).toBe(true)
+      expect(JSON.stringify(await saved())).not.toContain('made-up-word')
+      await api.delete(`/api/schedules/${id}`)
+    })
+
     test('a presentation shows its web page when a person moves to it', async () => {
       const program = await addProgram({ autoplaySeconds: null })
       await post(`/api/schedules/${program}/run`)

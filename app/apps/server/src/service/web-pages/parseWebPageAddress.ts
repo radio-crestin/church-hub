@@ -2,6 +2,7 @@ import dns from 'node:dns/promises'
 
 import { isOwnHost } from './isOwnHost'
 import type { WebPageError } from './types'
+import { withoutSignIn } from './withoutSignIn'
 
 const LOOKUP_WITHIN_MS = 3_000
 
@@ -41,11 +42,9 @@ async function leadsHere(hostname: string): Promise<boolean> {
 export async function parseWebPageAddress(
   text: string,
 ): Promise<ParsedAddress> {
-  const url = toUrl(text)
-  if (!url) return { error: 'address' }
-  // A name and password in an address would be shown on every list.
-  url.username = ''
-  url.password = ''
+  const typed = toUrl(text)
+  if (!typed) return { error: 'address' }
+  const url = withoutSignIn(typed)
   if (isOwnHost(url.hostname) || (await leadsHere(url.hostname))) {
     return { error: 'own' }
   }
