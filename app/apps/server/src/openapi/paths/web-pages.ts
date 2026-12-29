@@ -206,7 +206,7 @@ export const webPagePaths = {
   '/api/web-pages/{id}/navigate': (() => {
     const path = action(
       'Go to another address',
-      'The page stays the same one: on the screens, they follow it. Where the address doesn’t answer (`unreachable`), it stays where it was.',
+      'The page stays the same one: on the screens, they follow it. Where the address doesn’t answer (`unreachable`), it stays where it was; asked to go elsewhere meanwhile, it goes only there.',
       { address: { type: 'string', example: 'example.org' } },
     )
     return {

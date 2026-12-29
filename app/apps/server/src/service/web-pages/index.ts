@@ -6,6 +6,7 @@ export {
   moveWebPage,
   openWebPage,
   setWebPageZoom,
+  startMove,
 } from './openWebPages'
 export { parseWebPageAddress } from './parseWebPageAddress'
 export { isShellLinked, isShellToken } from './shellLink'

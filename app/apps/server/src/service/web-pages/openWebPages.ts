@@ -1,5 +1,12 @@
 import { canReachSite } from './canReachSite'
 import { isOwnHost, ownHosts } from './isOwnHost'
+import {
+  callAnew,
+  followNames,
+  namesOf,
+  type PageNames,
+  titleOf,
+} from './pageNames'
 import { toShell } from './shellLink'
 import type { ShellReport } from './shellMessages'
 import type { WebPage, WebPageConfig, WebPageError } from './types'
@@ -32,6 +39,9 @@ export interface OpenWebPage {
   asked: boolean
   siteAnswers: boolean
   loaded: boolean
+  /** How often it was sent somewhere: the last time stands. */
+  moves: number
+  names: PageNames
   timer: ReturnType<typeof setTimeout>
 }
 
@@ -142,7 +152,12 @@ export function openWebPage(
   if (before) {
     if (before.openedWith === config.url && before.page.status !== 'failed') {
       before.usedAt = Date.now()
-      update(before, { scheduleId })
+      before.names = callAnew(before.names, config)
+      const { url, title } = before.page
+      update(before, {
+        scheduleId,
+        title: titleOf(before.names, url, title),
+      })
       return before.page
     }
     // Its address was changed. The page on the screens stays there until
@@ -173,6 +188,8 @@ export function openWebPage(
     asked: false,
     siteAnswers: false,
     loaded: false,
+    moves: 0,
+    names: namesOf(config),
     timer: setTimeout(() => fail(entry, 'stopped'), LOADS_WITHIN_MS),
   }
   open.set(page.id, entry)
@@ -185,7 +202,7 @@ export function openWebPage(
   }
   canReachSite(config.url).then((answers) => {
     if (open.get(page.id) !== entry) return
-    if (!answers) return fail(entry, 'unreachable')
+    if (!answers && !entry.siteAnswers) return fail(entry, 'unreachable')
     entry.siteAnswers = true
     readyWhenLoaded(entry)
   })
@@ -217,6 +234,7 @@ export function takeShellReport(report: ShellReport) {
   if (report.gone) return fail(entry, 'stopped')
   if (report.notLoaded) {
     if (entry.page.status === 'loading') return fail(entry, 'unreachable')
+    entry.names.headedFor = null
     return update(entry, { error: 'unreachable' })
   }
   const { url, title, canGoBack } = report
@@ -226,15 +244,30 @@ export function takeShellReport(report: ShellReport) {
   }
   update(entry, {
     ...(url !== undefined && { url }),
-    ...(title && { title }),
+    ...(title !== undefined && {
+      title: titleOf(entry.names, url ?? entry.page.url, title),
+    }),
     ...(canGoBack !== undefined && { canGoBack }),
     // It went on somewhere: what didn't load before is over.
     ...(url !== undefined && url !== entry.page.url && { error: null }),
   })
+  entry.names = followNames(entry.names, entry.page, !!report.loaded)
   if (report.loaded) {
     entry.loaded = true
     readyWhenLoaded(entry)
   }
+}
+
+/**
+ * A move of an open page that takes a while to get ready. The answer says
+ * whether it is still the last one asked for: a later one stands.
+ */
+export function startMove(id: string): () => boolean {
+  const entry = open.get(id)
+  if (!entry) return () => false
+  entry.moves += 1
+  const move = entry.moves
+  return () => open.get(id) === entry && entry.moves === move
 }
 
 /** Goes on from an open page: what didn't load before is over. */
@@ -244,6 +277,12 @@ export function moveWebPage(
 ) {
   const entry = open.get(id)
   if (!entry) return
+  entry.moves += 1
+  // Where it goes now was asked, whatever the address before it answers.
+  if (command.type === 'navigate') {
+    entry.siteAnswers = true
+    entry.names.headedFor = command.url
+  }
   if (entry.page.error) update(entry, { error: null })
   toShell({ ...command, page: id })
 }

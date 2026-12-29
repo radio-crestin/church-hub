@@ -31,6 +31,7 @@ export type ShellCommand = { page: string } & (
 export interface ShellReport {
   page: string
   url?: string
+  /** Empty when the page has none. */
   title?: string
   canGoBack?: boolean
   loaded?: boolean

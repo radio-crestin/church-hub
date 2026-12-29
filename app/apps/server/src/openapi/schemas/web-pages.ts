@@ -20,7 +20,11 @@ export const webPageSchemas = {
         format: 'uri',
         description: 'Where it is now: links followed in it move it on',
       },
-      title: { type: 'string' },
+      title: {
+        type: 'string',
+        description:
+          'As a person called its address, while it is there; else its own title, or its site’s name when it has none',
+      },
       status: { type: 'string', enum: ['loading', 'ready', 'failed'] },
       error: {
         type: 'string',

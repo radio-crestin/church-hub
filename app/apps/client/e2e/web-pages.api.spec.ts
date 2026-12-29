@@ -3,6 +3,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import {
+  countdownConfig,
+  forgetCountdownSetting,
+  leaveSeconds,
+  turnCountdown,
+} from './helpers/countdown'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { FakeWebPageApp, SHELL_TOKEN } from './helpers/fake-web-page-app'
@@ -26,6 +32,17 @@ type ClientPage = WebPage & { isWaiting: boolean }
 /** `.test` never leads anywhere; the test servers take it for a site that answers. */
 const CAMP = 'camp.test/2027'
 const DEAD = 'dead.test'
+const SLOW = 'slow.test'
+const CAMP_ITEM = {
+  media: {
+    itemType: 'web_page',
+    itemConfig: { url: `https://${CAMP}`, title: 'Summer camp' },
+  },
+}
+const note = (text: string) => ({
+  slideType: 'announcement',
+  slideContent: `<p>${text}</p>`,
+})
 const TAURI_DIR = fileURLToPath(new URL('../../../tauri', import.meta.url))
 
 test.describe
@@ -171,6 +188,87 @@ test.describe
       const url = 'https://camp.test/rooms'
       app.report({ page: page.id, url, loaded: true })
       await expect.poll(() => read(page.id)).toMatchObject({ url, error: null })
+    })
+
+    test('sent somewhere slow, the page stays with what was asked for last', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      await post(`/api/web-pages/${page.id}/show`)
+      const act = (action: string, data: object = {}) =>
+        post<ClientPage>(`/api/web-pages/${page.id}/${action}`, data)
+      const moves = () =>
+        app
+          .of(page.id)
+          .filter(({ type }) => ['navigate', 'back', 'reload'].includes(type))
+
+      const slow = act('navigate', { address: SLOW })
+      await read(page.id)
+      await act('navigate', { address: 'camp.test/rooms' })
+      await slow
+      expect(moves()).toEqual([
+        expect.objectContaining({ url: 'https://camp.test/rooms' }),
+      ])
+
+      const slowAgain = act('navigate', { address: SLOW })
+      await read(page.id)
+      await act('back')
+      await slowAgain
+      expect(moves().map(({ type }) => type)).toEqual(['navigate', 'back'])
+
+      // With nothing asked for after it, it goes there.
+      await act('navigate', { address: SLOW })
+      expect(moves().at(-1)).toMatchObject({ url: `https://${SLOW}/` })
+    })
+
+    test('a page used before is offered by its own name, and by the address it had', async () => {
+      const usedLast = async () => {
+        await post(`/api/web-pages/${page.id}/show`)
+        const { used } = await answerOf<{ used: unknown[] }>(
+          await api.get('/api/web-pages'),
+        )
+        return used[0]
+      }
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const camp = { url: `https://${CAMP}`, title: 'Summer camp' }
+      expect(await usedLast()).toEqual(camp)
+
+      // A link in it leads elsewhere: that name is not the camp's.
+      const url = 'https://songs.test/psalms'
+      app.report({ page: page.id, url, title: 'Psalms', loaded: true })
+      await expect.poll(() => read(page.id)).toMatchObject({ title: 'Psalms' })
+      expect(await usedLast()).toEqual(camp)
+
+      // Another address typed: that one, by its site when it has no title.
+      const film = 'https://films.test/camp.mp4'
+      await post(`/api/web-pages/${page.id}/navigate`, { address: film })
+      app.report({ page: page.id, url: film, title: '', loaded: true })
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ title: 'films.test' })
+      expect(await usedLast()).toEqual({ url: film, title: 'films.test' })
+    })
+
+    test('a name a person gave stands for that address alone', async () => {
+      const named = { address: CAMP, title: 'Camp sign-up' }
+      const page = await post<ClientPage>('/api/web-pages/open', named)
+      await waitUntilReady(page.id)
+      expect(await read(page.id)).toMatchObject({ title: 'Camp sign-up' })
+      app.report({
+        page: page.id,
+        url: 'https://camp.test/photos',
+        title: 'Photos',
+        loaded: true,
+      })
+      await expect.poll(() => read(page.id)).toMatchObject({ title: 'Photos' })
+      await post(`/api/web-pages/${page.id}/show`)
+      const { used } = await answerOf<{ used: unknown[] }>(
+        await api.get('/api/web-pages'),
+      )
+      expect(used[0]).toEqual({
+        url: `https://${CAMP}`,
+        title: 'Camp sign-up',
+      })
     })
 
     test('no page of this computer can be opened, however it is written', async ({
@@ -424,6 +522,30 @@ test.describe
       await api.delete(`/api/schedules/${program}`)
     })
 
+    test('a countdown at zero waits for a person before the web page', async () => {
+      await turnCountdown(api, true)
+      const itemConfig = countdownConfig({ atZero: 'continue' })
+      const program = await addProgram({ autoplaySeconds: null }, [
+        { media: { itemType: 'countdown', itemConfig } },
+        CAMP_ITEM,
+      ])
+      await post(`/api/schedules/${program}/run`)
+      await leaveSeconds(api, 0.5)
+      await expect
+        .poll(async () => (await screens()).temporaryContent?.countdown?.ended)
+        .toBe('zero')
+      // What its zero does is done by the time it is saved, but for the next
+      // slide: longer than that takes to go up.
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(await pageOnScreens()).toBeNull()
+      expect((await screens()).temporaryContent?.countdown?.ended).toBe('zero')
+
+      await post(`/api/schedules/${program}/steps/1/present`)
+      await expect.poll(pageOnScreens).not.toBeNull()
+      await api.delete(`/api/schedules/${program}`)
+      await forgetCountdownSetting(api)
+    })
+
     test('without the desktop app there is none, and one shown comes off', async () => {
       const page = await open(CAMP)
       await waitUntilReady(page.id)
@@ -477,23 +599,15 @@ test.describe
       return { id, headers: { Cookie: `user_auth=${token}` } }
     }
 
-    async function addProgram(automation: object) {
+    async function addProgram(
+      automation: object,
+      items: object[] = [note('Welcome'), CAMP_ITEM, note('Goodbye')],
+    ) {
       const { id } = await post<{ id: number }>('/api/schedules', {
         title: 'E2E Web Page Program',
         automation,
       })
-      const note = (text: string) => ({
-        slideType: 'announcement',
-        slideContent: `<p>${text}</p>`,
-      })
-      const camp = { url: `https://${CAMP}`, title: 'Summer camp' }
-      for (const item of [
-        note('Welcome'),
-        { media: { itemType: 'web_page', itemConfig: camp } },
-        note('Goodbye'),
-      ]) {
-        await post(`/api/schedules/${id}/items`, item)
-      }
+      for (const item of items) await post(`/api/schedules/${id}/items`, item)
       return id
     }
   })

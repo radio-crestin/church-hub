@@ -18,6 +18,7 @@ import {
   parseWebPageAddress,
   setWebPageZoom,
   showWebPage,
+  startMove,
   takeOffAndClose,
   type WebPage,
 } from '../service/web-pages'
@@ -116,10 +117,14 @@ async function actOnPage(
       moveWebPage(page.id, { type: action })
       break
     case 'navigate': {
+      const isLastMove = startMove(page.id)
       const { url, error } = await parseWebPageAddress(String(body.address))
       if (error !== undefined) return json({ error }, 422)
       // The page stays where it is, on the screens too.
-      if (!(await canReachSite(url))) return json({ error: 'unreachable' }, 422)
+      const answers = await canReachSite(url)
+      // Another move was asked for meanwhile: that one stands.
+      if (!isLastMove()) break
+      if (!answers) return json({ error: 'unreachable' }, 422)
       moveWebPage(page.id, { type: 'navigate', url })
       break
     }

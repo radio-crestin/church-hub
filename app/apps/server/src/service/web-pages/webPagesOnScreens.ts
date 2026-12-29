@@ -59,8 +59,8 @@ function pageOnScreens(state: PresentationState): string | null {
 function present(page: WebPage, step: WebPageStep): PresentationState {
   waitFor(null)
   endScreenShareSession()
-  const openedWith = findOpenWebPage(page.id)?.openedWith ?? page.url
-  rememberWebPage({ url: openedWith, title: page.title })
+  const given = findOpenWebPage(page.id)?.names.given
+  if (given) rememberWebPage(given)
   logger.info(`Web page ${page.id} goes on the screens`)
   return updatePresentationState({
     temporaryContent: {
