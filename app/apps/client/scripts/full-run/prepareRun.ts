@@ -7,8 +7,8 @@ import { CLIENT_DIR } from '../test-run/repoPaths'
 
 /**
  * Clears what an earlier run left, whose reports must never pass for this
- * one's, and makes once what each part would make for itself, all at the
- * same time.
+ * one's, and makes once what a Playwright run makes in its globalSetup, for
+ * all its parts (run-prepared.ts).
  */
 export function prepareRun(): void {
   for (const leftover of ['test-results', 'e2e-junit.xml', 'e2e-report.json'])

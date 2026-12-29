@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline'
 
 import { PARTS_DIR } from './partsDir'
 import { WORKERS_DECIDED } from '../../e2e/helpers/e2e-workers'
+import { RUN_PREPARED } from '../../e2e/helpers/run-prepared'
 import { CLIENT_DIR } from '../test-run/repoPaths'
 
 export interface PartRun {
@@ -66,6 +67,7 @@ export function runPart({
         ...process.env,
         CI: '1',
         [WORKERS_DECIDED]: '1',
+        [RUN_PREPARED]: '1',
         TEST_PORT: String(port),
         PLAYWRIGHT_BLOB_OUTPUT_FILE: `${PARTS_DIR}blobs/part-${number}.zip`,
       },

@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 
 import { isShort, type LaneLimits, nextLaneCount } from './nextLaneCount'
 import { runPart, stopParts } from './runPart'
-import { takePart } from './takePart'
+import { LEAST_SECONDS, takePart } from './takePart'
 import { TIMED_SPECS } from './timedSpecs'
 import { watchMachine } from './watchMachine'
 import { PORTS_PER_SERVER } from '../../e2e/helpers/server-ports'
@@ -58,6 +58,8 @@ export async function runLanes({
   const last = rounds.flat(2)
   const queue = slowestFirst.filter((file) => !last.includes(file))
   const { least, share, most } = limits
+  const total = queue.reduce((sum, file) => sum + (seconds.get(file) ?? 0), 0)
+  const leastPart = Math.min(LEAST_SECONDS, total / share)
   const free = Array.from({ length: most }, (_, lane) => lane)
   const used = new Set<number>()
   const open = new Map<number, Promise<void>>()
@@ -126,7 +128,7 @@ export async function runLanes({
       if (lane === undefined) return
       const work = async () => {
         while (queue.length > 0 && open.size <= lanes)
-          await run(lane, takePart(queue, seconds, lanes))
+          await run(lane, takePart(queue, seconds, lanes, leastPart))
         open.delete(lane)
         free.unshift(lane)
       }
