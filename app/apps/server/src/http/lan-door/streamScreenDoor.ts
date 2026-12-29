@@ -1,0 +1,74 @@
+import type { RequestContext } from '../../middleware/types'
+import { isScreenShareActive } from '../../service/screen-share'
+import { getSlideTemplate } from '../../service/slide-templates/getSlideTemplates'
+import {
+  isOnStream,
+  listStreamScreens,
+  readStreamView,
+  streamShowsNext,
+} from '../../service/stream-screens'
+import type { FetchServer } from '../fetchServer'
+
+/** Who a livestream screen is, to the routes that serve it a file. */
+export const STREAM_SCREEN_CONTEXT: RequestContext = {
+  authType: 'user',
+  permissions: ['displays.view'],
+}
+
+const SCREEN = /^\/api\/screens\/(\d+)$/
+const TEMPLATE = /^\/api\/slide-templates\/(\d+)$/
+const NEXT_VERSE = /^\/api\/bible\/next-verse\/\d+$/
+const MEDIA = /^\/api\/media\/backgrounds\/([^/]+)$/
+const THEME_MEDIA = /^\/api\/media\/theme-backgrounds\/[^/]+$/
+const SHARE = /^\/api\/screen-share\/stream(\.mjpg)?$/
+
+const answer = (data: unknown) =>
+  data
+    ? Response.json({ data })
+    : Response.json({ error: 'Not on the livestream' }, { status: 404 })
+
+/**
+ * What a livestream screen (OBS on another computer) reads with no
+ * encryption: a response, or `serve` for a file its own route serves. Null:
+ * not one of its requests. Read only, and only what is on the stream: this
+ * list is all there is (docs/direct-link.md).
+ */
+export function streamScreenDoor(
+  req: Request,
+  url: URL,
+  server: FetchServer,
+): Response | 'serve' | 'upgraded' | null {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null
+  const { pathname } = url
+  const isAsked =
+    pathname === '/ws' ||
+    pathname === '/api/presentation/state' ||
+    pathname === '/api/presentation/highlights' ||
+    [SCREEN, TEMPLATE, NEXT_VERSE, MEDIA, THEME_MEDIA, SHARE].some((path) =>
+      path.test(pathname),
+    )
+  if (!isAsked) return null
+  const screens = listStreamScreens()
+  if (screens.length === 0) return null
+
+  if (pathname === '/ws') {
+    const data = { clientId: '', streamScreen: true as const }
+    return server.upgrade(req, { data }) ? 'upgraded' : null
+  }
+  const screenId = pathname.match(SCREEN)?.[1]
+  if (screenId) {
+    return answer(screens.find(({ id }) => id === Number(screenId)))
+  }
+  if (pathname === '/api/presentation/state') return answer(readStreamView())
+  if (pathname === '/api/presentation/highlights') {
+    return answer(readStreamView().slideHighlights)
+  }
+  const templateId = pathname.match(TEMPLATE)?.[1]
+  if (templateId) return answer(getSlideTemplate(Number(templateId)))
+  if (NEXT_VERSE.test(pathname))
+    return streamShowsNext(screens) ? 'serve' : null
+  const mediaId = pathname.match(MEDIA)?.[1]
+  if (mediaId) return isOnStream(decodeURIComponent(mediaId)) ? 'serve' : null
+  if (SHARE.test(pathname)) return isScreenShareActive() ? 'serve' : null
+  return 'serve'
+}

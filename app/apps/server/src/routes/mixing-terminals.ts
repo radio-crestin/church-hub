@@ -116,6 +116,7 @@ async function answer(
   const caller: TerminalCaller = {
     ...callerOf(req, context, false),
     local: isLocalhost(req),
+    ...(context?.openSignIn && { openSignIn: true }),
   }
   switch (route) {
     case 'GET /api/mixing/terminals':

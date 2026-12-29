@@ -2,6 +2,7 @@ import { createLogger } from '../../utils/logger'
 import { registerStandInListener } from '../../utils/peerAddress'
 import { getServerPort } from '../../utils/serverPort'
 import { getTestLanPort, TEST_LAN_PEER } from '../../utils/testLanListener'
+import { openDirectLink } from '../direct-link'
 import { getExternalInterfaces } from '../network/getExternalInterfaces'
 
 const logger = createLogger('lan-access')
@@ -39,9 +40,12 @@ function listen(key: string, hostname: string, port: number): void {
  * 127.0.0.1). Called again for each new link, it adds an address the
  * computer has got since. A server started with LAN access on listens on
  * every interface already; the e2e suite's opens its stand-in port instead.
+ * Beside them opens the direct link, which everything but the app's own
+ * files goes through (http/lan-door).
  */
 export function openLanListeners(): void {
   if (!server) return
+  void openDirectLink()
   const standIn = getTestLanPort()
   if (standIn) {
     registerStandInListener(standIn, TEST_LAN_PEER)

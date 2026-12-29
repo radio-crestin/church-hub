@@ -1,0 +1,142 @@
+import { createSocket, type RemoteInfo } from 'node:dgram'
+
+import { type LinkIdentity, linkIdentity } from './linkIdentity'
+import { type LinkPeer, openLinkPeer } from './linkPeer'
+import { buildStun } from './stun/buildStun'
+import {
+  STUN_BINDING_REQUEST,
+  STUN_BINDING_SUCCESS,
+  STUN_USE_CANDIDATE,
+  STUN_USERNAME,
+  STUN_XOR_MAPPED_ADDRESS,
+} from './stun/constants'
+import { readStun, type StunMessage } from './stun/readStun'
+import { xorMappedAddress } from './stun/xorMappedAddress'
+import { createLogger } from '../../utils/logger'
+
+const logger = createLogger('direct-link')
+
+/**
+ * A connected browser says it is still there every few seconds; one silent
+ * this long is gone (its page closed, its Wi-Fi off).
+ */
+const SILENT_MS = 30_000
+
+interface Device {
+  /** Where its datagrams go: the address it last chose, as phones roam. */
+  address: string
+  port: number
+  seenAt: number
+  peer: Promise<LinkPeer | null>
+}
+
+const addressOf = ({ address, port }: { address: string; port: number }) =>
+  `${address}:${port}`
+
+/** The front's port, open. */
+export interface Front {
+  close(): void
+}
+
+/**
+ * The one UDP port a device on the church network calls this computer on,
+ * with no introduction, internet or name to look up (docs/direct-link.md).
+ * It answers the device's ICE checks itself (as "ICE lite") and gives each
+ * device a connection of its own, told apart by the name it calls with.
+ */
+export async function openFront(
+  hostname: string,
+  port: number,
+): Promise<Front> {
+  const identity: LinkIdentity = await linkIdentity()
+  const socket = createSocket('udp4')
+  /** By the name each device's browser made up for this connection. */
+  const devices = new Map<string, Device>()
+  /** Which device's datagrams come from an address. */
+  const callers = new Map<string, string>()
+
+  const forget = (name: string) => {
+    devices.delete(name)
+    for (const [address, caller] of callers) {
+      if (caller === name) callers.delete(address)
+    }
+  }
+
+  const meet = (name: string, from: RemoteInfo): Device => {
+    const device: Device = {
+      address: from.address,
+      port: from.port,
+      seenAt: Date.now(),
+      peer: openLinkPeer((packet) =>
+        socket.send(packet, device.port, device.address),
+      ).catch((error) => {
+        logger.warning(`A device couldn't connect: ${error}`)
+        forget(name)
+        return null
+      }),
+    }
+    devices.set(name, device)
+    void device.peer.then((peer) => peer?.onClosed(() => forget(name)))
+    return device
+  }
+
+  const answerCheck = (check: StunMessage, from: RemoteInfo) => {
+    if (check.type !== STUN_BINDING_REQUEST) return
+    const username = check.attributes.get(STUN_USERNAME)?.toString() ?? ''
+    const [called, name] = username.split(':')
+    if (called !== identity.ufrag || !name) return
+    if (!check.isSignedWith(identity.pwd)) return
+    const mapped = xorMappedAddress(from.address, from.port)
+    socket.send(
+      buildStun(
+        STUN_BINDING_SUCCESS,
+        check.transactionId,
+        [[STUN_XOR_MAPPED_ADDRESS, mapped]],
+        identity.pwd,
+      ),
+      from.port,
+      from.address,
+    )
+    const device = devices.get(name) ?? meet(name, from)
+    device.seenAt = Date.now()
+    callers.set(addressOf(from), name)
+    // The way the browser settled on, of the several it may try.
+    if (check.attributes.has(STUN_USE_CANDIDATE)) {
+      device.address = from.address
+      device.port = from.port
+    }
+  }
+
+  socket.on('message', (packet, from) => {
+    const check = readStun(packet)
+    if (check) return answerCheck(check, from)
+    const device = devices.get(callers.get(addressOf(from)) ?? '')
+    if (!device) return
+    device.address = from.address
+    device.port = from.port
+    void device.peer.then((peer) => peer?.receive(packet))
+  })
+  // A device gone while it was answered (ICMP unreachable) is no failure.
+  socket.on('error', (error) => logger.warning(`Direct link: ${error}`))
+
+  const watch = setInterval(() => {
+    for (const { seenAt, peer } of devices.values()) {
+      if (Date.now() - seenAt < SILENT_MS) continue
+      void peer.then((gone) => gone?.close())
+    }
+  }, SILENT_MS / 3)
+
+  await new Promise<void>((resolve, reject) => {
+    socket.once('error', reject)
+    socket.bind(port, hostname, () => {
+      socket.off('error', reject)
+      resolve()
+    })
+  })
+  return {
+    close: () => {
+      clearInterval(watch)
+      socket.close()
+    },
+  }
+}

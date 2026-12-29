@@ -1,0 +1,86 @@
+import { isPlainRequest } from './isPlainRequest'
+import { streamScreenDoor } from './streamScreenDoor'
+import { buildUserAuthCookie, requestUserToken } from '../../middleware/auth'
+import { refuseUntrustedRequest } from '../../middleware/origins'
+import { bringToMove } from '../../service/device-sign-ins/movedSignIns'
+import { describeDirectLink } from '../../service/direct-link'
+import type { FetchServer } from '../fetchServer'
+
+const USER_LINK = /^\/api\/auth\/user\/([^/]+)$/
+const MOVE = /^\/api\/direct-link\/moves\/([\w-]+)$/
+
+/** What the door says to anything that has to come encrypted. */
+const refusal = () =>
+  Response.json(
+    {
+      error: 'encrypted_only',
+      message:
+        'Church Hub answers other devices only over an encrypted connection. Open its page in a browser, or update the app.',
+    },
+    { status: 403, headers: { 'Cache-Control': 'no-store' } },
+  )
+
+/** The page of a sign-in link, which signs in inside the encrypted link. */
+const toLinkPage = (token: string) =>
+  new Response(null, {
+    status: 302,
+    // No fragment here: the browser keeps the link's own (its chat keys).
+    headers: { Location: `/open-link/${token}`, 'Cache-Control': 'no-store' },
+  })
+
+/** A browser brings the sign-in it kept as a cookie, and lets go of it. */
+function takeCookie(req: Request, code: string): Response {
+  const token = requestUserToken(req)
+  if (!token || !bringToMove(code, token)) {
+    return Response.json({ error: 'No sign-in to move' }, { status: 404 })
+  }
+  return new Response(null, {
+    status: 204,
+    headers: { 'Set-Cookie': buildUserAuthCookie(req, '', 0) },
+  })
+}
+
+/**
+ * How far a request may go: `in` as any other, `file` to the app's own files
+ * only, `stream` as a livestream screen, or the door's answer.
+ */
+export type DoorAnswer = 'in' | 'file' | 'stream' | 'upgraded' | Response
+
+/**
+ * The door of the church network. Another device's request with no encryption
+ * gets the app's own files, the same for every church, and what its page needs
+ * to open the encrypted link; a livestream screen gets what it draws. All
+ * else, a sign-in first of all, is refused: it comes inside the link, over
+ * https, or not at all (docs/direct-link.md).
+ */
+export async function lanDoor(
+  req: Request,
+  url: URL,
+  server: FetchServer,
+): Promise<DoorAnswer> {
+  if (!isPlainRequest(req, server)) return 'in'
+  const untrusted = refuseUntrustedRequest(req)
+  if (untrusted) return untrusted
+
+  const { pathname } = url
+  const reads = req.method === 'GET' || req.method === 'HEAD'
+  if (reads && pathname === '/api/direct-link') {
+    return Response.json(
+      { data: { needed: true, link: await describeDirectLink() } },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+  const move = pathname.match(MOVE)?.[1]
+  if (move && req.method === 'POST') return takeCookie(req, move)
+  const linkToken = pathname.match(USER_LINK)?.[1]
+  if (linkToken && reads) return toLinkPage(linkToken)
+
+  const onStream = streamScreenDoor(req, url, server)
+  if (onStream === 'serve') return 'stream'
+  if (onStream) return onStream
+
+  const isApi = pathname.startsWith('/api/') || pathname.startsWith('/ws')
+  // The boot screen's page asks how far the start is, and nothing more.
+  if (reads && pathname === '/health') return 'in'
+  return reads && !isApi && pathname !== '/ping' ? 'file' : refusal()
+}

@@ -19,3 +19,18 @@ export function isLoopbackAddress(address: string): boolean {
   const normalized = address.toLowerCase().replace(/^::ffff:/, '')
   return normalized === '::1' || normalized.startsWith('127.')
 }
+
+const plain = new WeakSet<Request>()
+
+/** Notes that a request crossed the network readable by anyone on it. */
+export function setRequestPlain(req: Request) {
+  plain.add(req)
+}
+
+/**
+ * Whether a request came from another device with no encryption: what it
+ * sent, and what it would get, can be read on the way.
+ */
+export function isPlainNetworkRequest(req: Request): boolean {
+  return plain.has(req)
+}

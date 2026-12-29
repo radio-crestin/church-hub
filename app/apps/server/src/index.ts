@@ -58,6 +58,8 @@ import { startVideoPublisher } from './service/church-videos'
 import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { followCountdown } from './service/countdown'
+import { renewOpenSignIns } from './service/device-sign-ins'
+import { closeDirectLink } from './service/direct-link'
 import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
 import { serviceLately } from './service/heavy-work/serviceLately'
 import {
@@ -482,6 +484,9 @@ async function runFinalizeBoot(): Promise<void> {
   await seedDefaultBackgroundMedia()
   logTiming('seed_default_background_media', t)
 
+  // Sign-ins that crossed the church network before it was encrypted
+  renewOpenSignIns()
+
   // Initialize system API token
   t = performance.now()
   const { token: systemToken, isNew: isNewToken } =
@@ -751,6 +756,7 @@ async function shutdown(reason: ShutdownReason) {
     endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
     stopLiveSync(),
     closeRemoteAccess(),
+    closeDirectLink(),
     killAllTerminals(),
   ])
   try {

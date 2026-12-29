@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import process from 'node:process'
 
 import type { FetchServer } from './fetchServer'
+import { lanDoor, STREAM_SCREEN_CONTEXT } from './lan-door'
 import { tellCloudAccountChange } from './tellCloudAccountChange'
 import { setRequestActor } from '../db/actingUser'
 import type { RequestContext } from '../middleware'
@@ -31,6 +32,7 @@ import {
 import { handleDeviceLogin } from '../routes/auth-device-login'
 import { handleLocalUsers } from '../routes/auth-local-users'
 import { authenticateLogin, type LoginBody } from '../routes/auth-login'
+import { handleAuthMoveRoutes } from '../routes/auth-moves'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleAutomationRoutes } from '../routes/automations'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
@@ -44,6 +46,7 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
+import { handleDirectLinkRoute } from '../routes/direct-link'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
 import { handleLanAccessRoutes } from '../routes/lan-access'
@@ -505,6 +508,17 @@ export function createFetchHandler(): (
     return res
   }
 
+  /** The client app: its files in production, Vite's in development. */
+  async function serveClient(req: Request, url: URL): Promise<Response> {
+    if (canServeStaticFiles && clientDistPath) {
+      const file = await serveStaticFile(url, clientDistPath, req.headers)
+      if (file) return handleCors(req, file)
+    } else if (shouldProxyToVite) {
+      return proxyToVite(req)
+    }
+    return handleCors(req, new Response('Not Found', { status: 404 }))
+  }
+
   const route = async function handleRequest(
     req: Request,
     server: FetchServer,
@@ -512,6 +526,16 @@ export function createFetchHandler(): (
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
+
+    // Before everything: what crosses the church network readable by anyone
+    // on it goes no further than its door.
+    const door = await lanDoor(req, new URL(req.url), server)
+    if (door === 'upgraded') return undefined as unknown as Response
+    if (door === 'file') return serveClient(req, new URL(req.url))
+    if (door instanceof Response) {
+      logResponse(req, door.status, requestStartTime)
+      return handleCors(req, door)
+    }
 
     // A page a program on this computer serves (public: its link's secret
     // is the key). Before the origin check: its own requests come from no
@@ -598,6 +622,10 @@ export function createFetchHandler(): (
     // A user's sign-in link (public: it carries the user's token)
     const userLink = await handleUserLinkRoute(req, url, handleCors)
     if (userLink) return userLink
+
+    // A device moving its sign-in into the encrypted link (public)
+    const authMove = await handleAuthMoveRoutes(req, url)
+    if (authMove) return handleCors(req, authMove)
 
     // The camera sync's flash page for phones (public: the test's token is its key)
     const obsSyncPage = await handleObsSyncPageRoute(req, url, handleCors)
@@ -950,8 +978,16 @@ export function createFetchHandler(): (
     const analyticsConsent = handleAnalyticsConsentRead(req, url, handleCors)
     if (analyticsConsent) return analyticsConsent
 
+    // Whether this device has to come through the direct link (it came
+    // encrypted, or is this computer: no), and how to call it from now on.
+    if (req.method === 'GET' && url.pathname === '/api/direct-link') {
+      return handleCors(req, await handleDirectLinkRoute(req))
+    }
+
     // All other /api/* routes require authentication
-    if (url.pathname.startsWith('/api/')) {
+    if (door === 'stream') {
+      _context = STREAM_SCREEN_CONTEXT
+    } else if (url.pathname.startsWith('/api/')) {
       const authResult =
         url.pathname === MONITOR_STREAM_PATH
           ? await listenerSignIn(req, url)
@@ -8030,23 +8066,7 @@ export function createFetchHandler(): (
       )
     }
 
-    // Serve client app (static files in production, proxy to Vite in development)
-    if (canServeStaticFiles && clientDistPath) {
-      // Production: serve from bundled static files
-      const staticResponse = await serveStaticFile(
-        url,
-        clientDistPath,
-        req.headers,
-      )
-      if (staticResponse) {
-        return handleCors(req, staticResponse)
-      }
-    } else if (shouldProxyToVite) {
-      // Development: proxy to Vite dev server
-      return proxyToVite(req)
-    }
-
-    return handleCors(req, new Response('Not Found', { status: 404 }))
+    return serveClient(req, url)
   }
 
   return (req: Request, server: FetchServer) => {
