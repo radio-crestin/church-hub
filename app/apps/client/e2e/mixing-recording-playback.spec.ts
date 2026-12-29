@@ -150,6 +150,15 @@ test('the side menu plays and pauses it from any page, and its name opens it, ma
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await setAppLanguage(page, 'en')
+  // No backend answers here, which the menu says in a wider row once it
+  // notices, at any moment: left out, as the menu's width is measured.
+  await page.route('**/api/backend/status', async (route) => {
+    const response = await route.fetch()
+    const { data } = await response.json()
+    data.sync.unreachableSince = null
+    data.relay.unreachableSince = null
+    await route.fulfill({ response, json: { data } })
+  })
   await page.goto('/songs')
   await expect(page.getByTestId('sidebar-link-songs')).toBeVisible()
   await expect(section(page)).toHaveCount(0)

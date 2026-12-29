@@ -54,7 +54,7 @@ pub fn area_in_window(area: PageArea, host: LogicalRect, zoom: f64) -> LogicalRe
 }
 
 /// The host webview's place in its window, in logical pixels.
-fn host_rect<R: tauri::Runtime>(host: &tauri::Webview<R>) -> Result<LogicalRect, String> {
+pub fn host_rect<R: tauri::Runtime>(host: &tauri::Webview<R>) -> Result<LogicalRect, String> {
     let scale = host
         .window()
         .scale_factor()

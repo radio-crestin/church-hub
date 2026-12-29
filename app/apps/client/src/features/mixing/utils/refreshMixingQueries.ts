@@ -2,7 +2,12 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { readAgain } from './readAgain'
 import { refreshDiffs } from './refreshDiffs'
-import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
+import {
+  AGENT_AREAS,
+  type AgentArea,
+  agentQueryKey,
+  PLAYBACK_QUERY_KEY,
+} from '../agents/constants'
 import {
   LISTEN_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
@@ -106,7 +111,7 @@ export function refreshMixingQueries(
         refresh(agentQueryKey('pages', 'page', id))
       return
     case 'playback':
-      return refresh(agentQueryKey('recordings', 'playback_status'))
+      return refresh(PLAYBACK_QUERY_KEY)
     case 'waveform':
       for (const id of targets ?? [])
         refresh([...RECORDING_WAVEFORM_QUERY_KEY, id])

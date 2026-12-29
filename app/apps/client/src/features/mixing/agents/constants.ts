@@ -52,5 +52,8 @@ export const AGENT_PERMISSIONS_QUERY_KEY = [
   'permissions',
 ] as const
 
+/** What plays through the console, for any page (fetchPlayback): read again on the `playback` and `recordings` pings. */
+export const PLAYBACK_QUERY_KEY = agentQueryKey('recordings', 'playback')
+
 /** Where Codex says how to install or update it. */
 export const CODEX_INSTALL_URL = 'https://learn.chatgpt.com/docs/codex/cli'

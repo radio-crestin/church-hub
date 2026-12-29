@@ -2,57 +2,129 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
-## v0.1.120 — 2026-12-29
+## v0.1.122 — 2026-12-29
 
 ### What's new
 
 **New**
 
+- Put a web page in a presentation, next to songs and verses, and show it on the projector from the Church Hub app.
+- A web page never comes on the screens by itself. Hide, Esc or anything else you show takes it off at once.
+- Get the next web page ready in the preview while the church sees something else.
+- From your phone, move, click and type in the web page on the screens.
+- Add opens with one search for songs, Bible verses, web pages, videos, presentations and OBS scenes. The arrows choose, Enter adds.
+- Phones and screens opened in a browser show the web page too, without its sound.
+- Signing in with Google doesn't work inside a web page on the screens, nor do the page's own date, color and file pickers.
+- While Church Hub reads the mixer, the screen says so, and the faders can't be moved until they are right.
+- A small X Air mixer connects about twice as fast.
+
+**Fixed**
+
+- If the network drops while Church Hub connects to the mixer, the faders no longer stay in the wrong place.
+- After the mixer comes back, a fader no longer jumps from its old place when you move it.
+
+### Ce e nou
+
+**Noutăți**
+
+- Poți pune o pagină web într-o prezentare, lângă cântări și versete, și o poți arăta pe proiector din aplicația Church Hub.
+- O pagină web nu apare niciodată singură pe ecrane. Dispare imediat când apeși Ascunde sau Esc ori când arăți altceva.
+- Poți pregăti următoarea pagină web în previzualizare cât timp biserica vede altceva.
+- De pe telefon poți mișca cursorul, da clic și scrie în pagina web de pe ecrane.
+- Adaugă se deschide cu o singură căutare pentru cântări, versete, pagini web, videoclipuri, prezentări și scene OBS. Alegi cu săgețile și adaugi cu Enter.
+- Pagina web se vede și pe telefoane și pe ecranele deschise în browser, dar fără sunet.
+- Într-o pagină web de pe ecrane nu te poți conecta cu Google și nu merg ferestrele ei de ales data, culoarea sau un fișier.
+- Cât timp Church Hub citește mixerul, ecranul îți spune asta, iar faderele rămân blocate până sunt toate la locul lor.
+- Un mixer X Air mic se conectează cam de două ori mai repede.
+
+**Corectări**
+
+- Dacă se întrerupe rețeaua cât timp Church Hub se conectează la mixer, faderele nu mai rămân într-o poziție greșită.
+- După ce mixerul revine, un fader nu mai sare din poziția lui veche când îl miști.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"A web page on the screens","text":"Add it by its address, get it ready where only you see it, then show it."},{"title":"Control it from the preview","text":"Click, scroll and type in the preview, or from your phone. Everyone sees the same page."},{"title":"Add anything with one search","text":"Press Ctrl+K, type a song, a verse or a web address, and press Enter."}],"features":["Put a web page in a presentation, next to songs and verses, and show it on the projector from the Church Hub app.","A web page never comes on the screens by itself. Hide, Esc or anything else you show takes it off at once.","Get the next web page ready in the preview while the church sees something else.","From your phone, move, click and type in the web page on the screens.","Add opens with one search for songs, Bible verses, web pages, videos, presentations and OBS scenes. The arrows choose, Enter adds.","Phones and screens opened in a browser show the web page too, without its sound.","Signing in with Google doesn't work inside a web page on the screens, nor do the page's own date, color and file pickers.","While Church Hub reads the mixer, the screen says so, and the faders can't be moved until they are right.","A small X Air mixer connects about twice as fast."],"bugFixes":["If the network drops while Church Hub connects to the mixer, the faders no longer stay in the wrong place.","After the mixer comes back, a fader no longer jumps from its old place when you move it."],"videoSeconds":43},"ro":{"highlights":[{"title":"O pagină web pe ecrane","text":"O adaugi după adresă, o pregătești văzând-o doar tu, apoi o arăți tuturor."},{"title":"O folosești din previzualizare","text":"Dai clic, derulezi și scrii în previzualizare sau de pe telefon. Toți văd aceeași pagină."},{"title":"Adaugi orice dintr-o singură căutare","text":"Apasă Ctrl+K, scrie o cântare, un verset sau o adresă web și apasă Enter."}],"features":["Poți pune o pagină web într-o prezentare, lângă cântări și versete, și o poți arăta pe proiector din aplicația Church Hub.","O pagină web nu apare niciodată singură pe ecrane. Dispare imediat când apeși Ascunde sau Esc ori când arăți altceva.","Poți pregăti următoarea pagină web în previzualizare cât timp biserica vede altceva.","De pe telefon poți mișca cursorul, da clic și scrie în pagina web de pe ecrane.","Adaugă se deschide cu o singură căutare pentru cântări, versete, pagini web, videoclipuri, prezentări și scene OBS. Alegi cu săgețile și adaugi cu Enter.","Pagina web se vede și pe telefoane și pe ecranele deschise în browser, dar fără sunet.","Într-o pagină web de pe ecrane nu te poți conecta cu Google și nu merg ferestrele ei de ales data, culoarea sau un fișier.","Cât timp Church Hub citește mixerul, ecranul îți spune asta, iar faderele rămân blocate până sunt toate la locul lor.","Un mixer X Air mic se conectează cam de două ori mai repede."],"bugFixes":["Dacă se întrerupe rețeaua cât timp Church Hub se conectează la mixer, faderele nu mai rămân într-o poziție greșită.","După ce mixerul revine, un fader nu mai sare din poziția lui veche când îl miști."],"videoSeconds":44}} -->
+
+## v0.1.121 — 2026-12-29
+
+### What's new
+
+**New**
+
+- Mixer has one row in the menu and four tabs: Mixer, Agents, Recordings and Room. Move them, hide them, or open one in its own window.
+- The Behringer WING works like the other mixers: faders, mutes, sends, effects and scenes, with automations and agents too.
+- The WING is new here and was tried only on a simulated one: try it first outside a service. Effects on this computer, measuring the room and setting up the whole mixer aren't there for it yet.
+- In Mixer › Agents an agent is ready as soon as you open the page, + asks which kind you want, and you choose how much it thinks.
 - Listen to the mixer in a browser, on another phone or computer.
 - All the mixing settings are in one place, in Settings › Mixing, and the search in Settings finds them.
-- Settings is back in the menu's list, right below Mixing.
-- Right-click a page under Mixing in the menu to open it in a new window.
+- OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.
 - The recording that plays has play and pause in the menu, on every page.
 - The YouTube description and the video's chapters list only the Bible verses, each one once. Choose what they show in Settings › Livestream › YouTube.
-- OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.
-- In the Mixer, closed panels wait at the right edge and open with one press.
 - On Linux, slides open on the projector and Church Hub updates itself.
+- Above the faders you choose the hall's mix or the stream's, and find Undo, Listen, Changes and Agent by name.
+- Using the agents' terminals from other devices is off until an administrator allows it on the church's computer.
 
 **Fixed**
 
 - OBS no longer reconnects again and again when it sends the livestream through Church Hub.
+- Church Hub uses less of the computer's memory.
+- A fader moved while Church Hub connects to the mixer now shows where it really is.
+- The livestream's sound comes back by itself after a microphone is unplugged.
 - Recordings brought from AI Mixing play with their sound.
 - The link to the web player always opens your livestream; if the storage address is wrong, Church Hub says so and offers the right one.
 - When the camera or the microphone won't start, the livestream page says why and what to do.
 - Pressing Start again while you are live no longer stops the livestream.
 - What you were typing on a page is still there when you come back to it.
+- A web address shown in an agent's terminal opens on the first click.
 - The What's new window no longer blames your internet when a video isn't available yet.
 
 ### Ce e nou
 
 **Noutăți**
 
+- Mixer ocupă un singur rând în meniu și are patru file: Mixer, Agenți, Înregistrări și Sală. Le poți muta, ascunde sau deschide în ferestre separate.
+- Pe Behringer WING ai aceleași opțiuni ca pe celelalte console: fadere, oprirea sunetului, trimiteri, efecte și scene, dar și automatizări și agenți.
+- Abia am adăugat WING și l-am testat doar pe un simulator. Încearcă-l mai întâi în afara slujbei. Pentru WING nu poți încă să folosești efectele de pe acest calculator, să măsori acustica sălii sau să configurezi întreaga consolă.
+- În Mixer › Agenți, ai un agent gata de lucru cum deschizi pagina. Apeși pe + ca să alegi ce fel de agent vrei și decizi cât să se gândească.
 - Poți asculta sunetul din Mixer în browser, de pe alt telefon sau calculator.
 - Toate setările pentru mixaj sunt la un loc, în Setări › Mixer. Le găsești și prin căutarea din Setări.
-- Setări apare din nou în meniu, chiar sub Mixer.
-- În meniu, dă clic dreapta pe o pagină de sub Mixer ca să o deschizi într-o fereastră nouă.
+- OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.
 - Pe orice pagină, poți pune pe pauză sau relua din meniu înregistrarea pe care o asculți.
 - În descrierea de pe YouTube și în lista capitolelor apar doar versetele biblice, fiecare o singură dată. Alegi ce apare în Setări › Transmisiune live › YouTube.
-- OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.
-- În Mixer, panourile închise rămân pe marginea din dreapta și le deschizi cu o apăsare.
 - Pe Linux, slide-urile se deschid pe proiector, iar Church Hub se actualizează automat.
+- Deasupra faderelor alegi mixul pentru sală sau pentru transmisiune și găsești butoanele Anulează, Ascultă, Modificări și Agent.
+- Poți folosi terminalele agenților de pe alte dispozitive doar după ce un administrator permite asta pe calculatorul bisericii.
 
 **Corectări**
 
 - OBS nu se mai reconectează încontinuu când transmite live prin Church Hub.
+- Church Hub folosește mai puțină memorie pe calculator.
+- Dacă miști un fader în timp ce Church Hub se conectează la consolă, acum îl vezi în poziția corectă.
+- Sunetul transmisiunii revine singur după ce deconectezi un microfon de la calculator.
 - Înregistrările aduse din AI Mixing se redau acum cu sunet.
 - Linkul către playerul web deschide întotdeauna transmisiunea ta. Dacă adresa de stocare e greșită, Church Hub te anunță și îți propune adresa corectă.
 - Dacă nu pornește camera sau microfonul, pagina Transmisiune live îți spune de ce și ce poți face.
 - Dacă apeși din nou pe „Pornește transmisiunea” când ești deja în direct, transmisiunea nu se mai oprește.
 - Ce scriai pe o pagină rămâne acolo când revii.
+- O adresă web din terminalul unui agent se deschide de la primul clic.
 - Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil.
 
-<!-- church-hub-notes {"en":{"highlights":[{"title":"Automations, all on one page","text":"See everything Church Hub does by itself, turn it on or off, or add your own."},{"title":"A mixer inside your computer","text":"Mix this computer's microphones in Church Hub, with or without a mixing console."},{"title":"A new livestream page","text":"One big button starts and stops it, and the message to share is ready to copy."},{"title":"Pages wait as you left them","text":"Go back to a page and it opens at once, right where you were."},{"title":"Notes right on your recordings","text":"Zoom in, repeat a part, and put notes and markers on the timeline."},{"title":"The last song, one press away","text":"When no song is on the screens, one button opens the last one you showed."}],"features":["Listen to the mixer in a browser, on another phone or computer.","All the mixing settings are in one place, in Settings › Mixing, and the search in Settings finds them.","Settings is back in the menu's list, right below Mixing.","Right-click a page under Mixing in the menu to open it in a new window.","The recording that plays has play and pause in the menu, on every page.","The YouTube description and the video's chapters list only the Bible verses, each one once. Choose what they show in Settings › Livestream › YouTube.","OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.","In the Mixer, closed panels wait at the right edge and open with one press.","On Linux, slides open on the projector and Church Hub updates itself."],"bugFixes":["OBS no longer reconnects again and again when it sends the livestream through Church Hub.","Recordings brought from AI Mixing play with their sound.","The link to the web player always opens your livestream; if the storage address is wrong, Church Hub says so and offers the right one.","When the camera or the microphone won't start, the livestream page says why and what to do.","Pressing Start again while you are live no longer stops the livestream.","What you were typing on a page is still there when you come back to it.","The What's new window no longer blames your internet when a video isn't available yet."],"videoSeconds":62},"ro":{"highlights":[{"title":"Toate automatizările pe o pagină","text":"Vezi ce face automat Church Hub, activezi sau dezactivezi automatizările ori adaugi altele."},{"title":"Un Mixer chiar în calculator","text":"Mixezi microfoanele calculatorului în Church Hub, cu sau fără consolă."},{"title":"O pagină nouă pentru transmisiune","text":"Pornești și oprești transmisiunea dintr-un buton mare, iar mesajul de trimis e gata de copiat."},{"title":"Paginile rămân cum le-ai lăsat","text":"Când revii pe o pagină, se deschide imediat, exact unde ai rămas."},{"title":"Notițe direct pe înregistrări","text":"Mărești o porțiune, o asculți din nou și adaugi notițe și marcaje pe axa timpului."},{"title":"Ultima cântare, la o apăsare","text":"Când nu apare nicio cântare pe ecrane, deschizi ultima cântare afișată dintr-un buton."}],"features":["Poți asculta sunetul din Mixer în browser, de pe alt telefon sau calculator.","Toate setările pentru mixaj sunt la un loc, în Setări › Mixer. Le găsești și prin căutarea din Setări.","Setări apare din nou în meniu, chiar sub Mixer.","În meniu, dă clic dreapta pe o pagină de sub Mixer ca să o deschizi într-o fereastră nouă.","Pe orice pagină, poți pune pe pauză sau relua din meniu înregistrarea pe care o asculți.","În descrierea de pe YouTube și în lista capitolelor apar doar versetele biblice, fiecare o singură dată. Alegi ce apare în Setări › Transmisiune live › YouTube.","OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.","În Mixer, panourile închise rămân pe marginea din dreapta și le deschizi cu o apăsare.","Pe Linux, slide-urile se deschid pe proiector, iar Church Hub se actualizează automat."],"bugFixes":["OBS nu se mai reconectează încontinuu când transmite live prin Church Hub.","Înregistrările aduse din AI Mixing se redau acum cu sunet.","Linkul către playerul web deschide întotdeauna transmisiunea ta. Dacă adresa de stocare e greșită, Church Hub te anunță și îți propune adresa corectă.","Dacă nu pornește camera sau microfonul, pagina Transmisiune live îți spune de ce și ce poți face.","Dacă apeși din nou pe „Pornește transmisiunea” când ești deja în direct, transmisiunea nu se mai oprește.","Ce scriai pe o pagină rămâne acolo când revii.","Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil."],"videoSeconds":65}} -->
+<!-- church-hub-notes {"en":{"highlights":[{"title":"A simpler Mixer","text":"It opens on the faders, with four clear tabs, and works with the Behringer WING too."},{"title":"Automations, all on one page","text":"See everything Church Hub does by itself, turn it on or off, or add your own."},{"title":"A mixer inside your computer","text":"Mix this computer's microphones in Church Hub, with or without a mixing console."},{"title":"A new livestream page","text":"One big button starts and stops it, and the message to share is ready to copy."},{"title":"Pages wait as you left them","text":"Go back to a page and it opens at once, right where you were."},{"title":"Notes right on your recordings","text":"Zoom in, repeat a part, and put notes and markers on the timeline."}],"features":["Mixer has one row in the menu and four tabs: Mixer, Agents, Recordings and Room. Move them, hide them, or open one in its own window.","The Behringer WING works like the other mixers: faders, mutes, sends, effects and scenes, with automations and agents too.","The WING is new here and was tried only on a simulated one: try it first outside a service. Effects on this computer, measuring the room and setting up the whole mixer aren't there for it yet.","In Mixer › Agents an agent is ready as soon as you open the page, + asks which kind you want, and you choose how much it thinks.","Listen to the mixer in a browser, on another phone or computer.","All the mixing settings are in one place, in Settings › Mixing, and the search in Settings finds them.","OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.","The recording that plays has play and pause in the menu, on every page.","The YouTube description and the video's chapters list only the Bible verses, each one once. Choose what they show in Settings › Livestream › YouTube.","On Linux, slides open on the projector and Church Hub updates itself.","Above the faders you choose the hall's mix or the stream's, and find Undo, Listen, Changes and Agent by name.","Using the agents' terminals from other devices is off until an administrator allows it on the church's computer."],"bugFixes":["OBS no longer reconnects again and again when it sends the livestream through Church Hub.","Church Hub uses less of the computer's memory.","A fader moved while Church Hub connects to the mixer now shows where it really is.","The livestream's sound comes back by itself after a microphone is unplugged.","Recordings brought from AI Mixing play with their sound.","The link to the web player always opens your livestream; if the storage address is wrong, Church Hub says so and offers the right one.","When the camera or the microphone won't start, the livestream page says why and what to do.","Pressing Start again while you are live no longer stops the livestream.","What you were typing on a page is still there when you come back to it.","A web address shown in an agent's terminal opens on the first click.","The What's new window no longer blames your internet when a video isn't available yet."],"videoSeconds":70},"ro":{"highlights":[{"title":"Un Mixer mai simplu","text":"Vezi direct faderele, ai patru file clare și poți folosi și consola Behringer WING."},{"title":"Toate automatizările pe o pagină","text":"Vezi ce face automat Church Hub, activezi sau dezactivezi automatizările ori adaugi altele."},{"title":"Un Mixer chiar în calculator","text":"Mixezi microfoanele calculatorului în Church Hub, cu sau fără consolă."},{"title":"O pagină nouă pentru transmisiune","text":"Pornești și oprești transmisiunea dintr-un buton mare, iar mesajul de trimis e gata de copiat."},{"title":"Paginile rămân cum le-ai lăsat","text":"Când revii pe o pagină, se deschide imediat, exact unde ai rămas."},{"title":"Notițe direct pe înregistrări","text":"Mărești o porțiune, o asculți din nou și adaugi notițe și marcaje pe axa timpului."}],"features":["Mixer ocupă un singur rând în meniu și are patru file: Mixer, Agenți, Înregistrări și Sală. Le poți muta, ascunde sau deschide în ferestre separate.","Pe Behringer WING ai aceleași opțiuni ca pe celelalte console: fadere, oprirea sunetului, trimiteri, efecte și scene, dar și automatizări și agenți.","Abia am adăugat WING și l-am testat doar pe un simulator. Încearcă-l mai întâi în afara slujbei. Pentru WING nu poți încă să folosești efectele de pe acest calculator, să măsori acustica sălii sau să configurezi întreaga consolă.","În Mixer › Agenți, ai un agent gata de lucru cum deschizi pagina. Apeși pe + ca să alegi ce fel de agent vrei și decizi cât să se gândească.","Poți asculta sunetul din Mixer în browser, de pe alt telefon sau calculator.","Toate setările pentru mixaj sunt la un loc, în Setări › Mixer. Le găsești și prin căutarea din Setări.","OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.","Pe orice pagină, poți pune pe pauză sau relua din meniu înregistrarea pe care o asculți.","În descrierea de pe YouTube și în lista capitolelor apar doar versetele biblice, fiecare o singură dată. Alegi ce apare în Setări › Transmisiune live › YouTube.","Pe Linux, slide-urile se deschid pe proiector, iar Church Hub se actualizează automat.","Deasupra faderelor alegi mixul pentru sală sau pentru transmisiune și găsești butoanele Anulează, Ascultă, Modificări și Agent.","Poți folosi terminalele agenților de pe alte dispozitive doar după ce un administrator permite asta pe calculatorul bisericii."],"bugFixes":["OBS nu se mai reconectează încontinuu când transmite live prin Church Hub.","Church Hub folosește mai puțină memorie pe calculator.","Dacă miști un fader în timp ce Church Hub se conectează la consolă, acum îl vezi în poziția corectă.","Sunetul transmisiunii revine singur după ce deconectezi un microfon de la calculator.","Înregistrările aduse din AI Mixing se redau acum cu sunet.","Linkul către playerul web deschide întotdeauna transmisiunea ta. Dacă adresa de stocare e greșită, Church Hub te anunță și îți propune adresa corectă.","Dacă nu pornește camera sau microfonul, pagina Transmisiune live îți spune de ce și ce poți face.","Dacă apeși din nou pe „Pornește transmisiunea” când ești deja în direct, transmisiunea nu se mai oprește.","Ce scriai pe o pagină rămâne acolo când revii.","O adresă web din terminalul unui agent se deschide de la primul clic.","Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil."],"videoSeconds":75}} -->
+
+## v0.1.120 — 2026-12-29
+
+### What's new
+
+**New**
+
+- This version was never published. Everything made for it came with v0.1.121.
+
+### Ce e nou
+
+**Noutăți**
+
+- Această versiune nu a fost publicată niciodată. Tot ce am pregătit pentru ea a apărut în v0.1.121.
+
+<!-- church-hub-notes {"en":{"features":["This version was never published. Everything made for it came with v0.1.121."],"bugFixes":[]},"ro":{"features":["Această versiune nu a fost publicată niciodată. Tot ce am pregătit pentru ea a apărut în v0.1.121."],"bugFixes":[]}} -->
 
 ## v0.1.119 — 2026-12-26
 

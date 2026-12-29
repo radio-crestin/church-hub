@@ -1,6 +1,7 @@
 import type { ConfigurableItemType, ItemConfigs } from './types'
 import { parseCountdownConfig } from '../countdown/parseCountdownConfig'
 import { parseSlideDeck } from '../slides-deck/parseSlideDeck'
+import { parseWebPageConfig } from '../web-pages/parseWebPageConfig'
 
 /** A switch an older item may not have yet (off). */
 function isOptionalFlag(value: unknown): boolean {
@@ -21,6 +22,11 @@ export function parseItemConfig<T extends ConfigurableItemType>(
 ): ItemConfigs[T] {
   // A deck is rebuilt field by field, its HTML sanitized.
   if (type === 'slides') return parseSlideDeck(value) as ItemConfigs[T]
+  if (type === 'web_page') {
+    const page = parseWebPageConfig(value)
+    if (!page) throw new Error('Invalid web_page item settings')
+    return page as ItemConfigs[T]
+  }
   const c = value as Record<string, unknown> | null
   const valid = (() => {
     if (!c || typeof c !== 'object') return false

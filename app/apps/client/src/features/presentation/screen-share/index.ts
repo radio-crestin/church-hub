@@ -7,6 +7,7 @@ export {
 export {
   type ShareStreamSource,
   ShareStreamSourceContext,
+  useShareStreamSource,
 } from './context/ShareStreamSourceContext'
 export { supportsShareVideo } from './utils/playShareStream'
 export type {

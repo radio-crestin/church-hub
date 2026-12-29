@@ -7,13 +7,16 @@ export async function expectBarsWhole(page: Page): Promise<void> {
     await expect(async () => {
       const edge = await bar.boundingBox()
       if (!edge) throw new Error(`${id} is not visible`)
-      const boxes: { x: number; y: number; width: number }[] = []
-      for (const button of await bar
+      // All in one moment: measured one by one, one that goes in More
+      // meanwhile would be waited for until the time is up.
+      const boxes = await bar
         .locator('button:visible, [role=tab]:visible')
-        .all()) {
-        const box = await button.boundingBox()
-        if (box) boxes.push(box)
-      }
+        .evaluateAll((all) =>
+          all.map((button) => {
+            const { x, y, width } = button.getBoundingClientRect()
+            return { x, y, width }
+          }),
+        )
       // A virtual mixer's own row has the fewest: its switch, Mix, Backup and the profile.
       expect(boxes.length, id).toBeGreaterThanOrEqual(4)
       for (const box of boxes) {

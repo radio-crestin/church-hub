@@ -2,12 +2,14 @@ import TextAlign from '@tiptap/extension-text-align'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { FileText, Loader2, Megaphone, Plus, Save, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDefaultBibleTranslation } from '~/features/bible'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { useToast } from '~/ui/toast'
+import { isTouchScreen } from '~/utils/isTouchScreen'
 import {
   type LocalVerseteTineriEntry,
   VerseteTineriEditor,
@@ -92,6 +94,11 @@ export function InsertSlideModal({
     LocalVerseteTineriEntry[]
   >([])
 
+  // The text is what it is for; on a phone the keyboard would hide it.
+  const startsInText =
+    (editingItem?.slideType ?? initialTemplate) !== 'versete_tineri' &&
+    !isTouchScreen()
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -107,6 +114,7 @@ export function InsertSlideModal({
     // the slide it edits, before its view exists to take commands. Its page
     // back after another one, it is made again: with what was written in it.
     content,
+    autofocus: startsInText && 'end',
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML())
     },
@@ -122,13 +130,22 @@ export function InsertSlideModal({
   })
 
   // Dialog open/close handling - only initialize when modal opens (not on every editingItem reference change)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       dialogRef.current?.showModal()
+      // Until its text can be typed in: else its X, being the first, has the
+      // keyboard, and an Enter still held would shut it.
+      if (startsInText) dialogRef.current?.focus()
     } else {
       dialogRef.current?.close()
     }
   }, [isOpen])
+
+  // The editor's own autofocus comes a frame later, and is lost when the
+  // dialog isn't open by then.
+  useLayoutEffect(() => {
+    if (startsInText && editor && !editor.isDestroyed) editor.view.focus()
+  }, [editor])
 
   // Filled in when it opens
   useEffectOnChange(() => {
@@ -316,11 +333,19 @@ export function InsertSlideModal({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       data-testid="insert-slide-modal"
       onCancel={handleClose}
+      // Before the editor, where Ctrl+Enter breaks the line.
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
+        event.preventDefault()
+        event.stopPropagation()
+        if (!isPending && !event.repeat) void handleSave()
+      }}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
-      className="fixed inset-0 m-auto w-full max-w-xl p-0 rounded-xl border border-line bg-panel shadow-popover backdrop:bg-black/50"
+      className="fixed inset-0 m-auto w-full max-w-xl p-0 rounded-xl border border-line bg-panel shadow-popover outline-none backdrop:bg-black/50"
     >
       <div className="flex flex-col max-h-[80vh]">
         {/* Header */}
@@ -448,7 +473,17 @@ export function InsertSlideModal({
                   H2
                 </button>
               </div>
-              <div className="border border-line rounded-b-lg overflow-hidden">
+              <div
+                className="border border-line rounded-b-lg overflow-hidden"
+                // The editor keeps Escape from the dialog. It leads back out
+                // until something is written, which it never throws away.
+                onKeyDown={(event) => {
+                  const isWritten =
+                    !editor?.isEmpty &&
+                    content !== (editingItem?.slideContent ?? '')
+                  if (event.key === 'Escape' && !isWritten) handleClose()
+                }}
+              >
                 <EditorContent
                   editor={editor}
                   data-testid="insert-slide-content"
@@ -479,7 +514,7 @@ export function InsertSlideModal({
                 ? verseteTineriEntries.length === 0
                 : !content.trim())
             }
-            className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {isPending ? (
               <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -489,6 +524,12 @@ export function InsertSlideModal({
               <Plus size={16} strokeWidth={1.5} />
             )}
             {isEditMode ? t('insertSlide.save') : t('insertSlide.insert')}
+            <span aria-hidden className="contents">
+              <KeyboardShortcutBadge
+                shortcut="CommandOrControl+Enter"
+                className="text-white"
+              />
+            </span>
           </button>
         </div>
       </div>
