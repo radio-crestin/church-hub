@@ -153,7 +153,8 @@ async function main() {
   for (const [built, file, entitlements] of binaries) {
     const outfile = path.join(TAURI_DIR, 'bin', file)
     const source = path.join(builtDir, `${built}${extension}`)
-    if (isCopyOf(outfile, source, mac)) {
+    // A release's programs are always copied and signed anew.
+    if (!release && isCopyOf(outfile, source, mac)) {
       console.log(`\x1b[32m${built}:\x1b[0m ${outfile} (up to date)`)
       continue
     }
