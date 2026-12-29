@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { hasRoomInMemory, MEMORY_DISK } from './helpers/memory-disk'
 import { reapStaleRunDirs } from './helpers/reap-stale-run-dirs'
-import { e2eRunDir, RUN_DIR_PREFIX } from './helpers/run-dir'
+import { e2eMemoryRunDir, e2eRunDir, RUN_DIR_PREFIX } from './helpers/run-dir'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
@@ -15,51 +16,88 @@ import { makeTempDir, removeTempDir } from './helpers/temp-dir'
  */
 test('the suite keeps its temp folders in one run folder and reaps killed runs', async () => {
   const runDir = e2eRunDir()
+  // Where a temp folder may go: on the disk, or in memory while there is plenty.
+  const runDirs = [runDir, e2eMemoryRunDir()]
+  const made = () =>
+    runDirs.map((dir) => (existsSync(dir) ? readdirSync(dir).sort() : []))
 
-  await test.step('a temp folder lands in the run folder, under the OS temp dir', () => {
+  await test.step('a temp folder lands in the run folder, under the OS temp dir or in memory', () => {
     expect(dirname(runDir)).toBe(tmpdir())
-    expect(runDir.startsWith(join(tmpdir(), RUN_DIR_PREFIX))).toBe(true)
+    expect(basename(runDir).startsWith(RUN_DIR_PREFIX)).toBe(true)
     const dir = makeTempDir('church-hub-e2e-probe-')
     try {
-      expect(dirname(dir)).toBe(runDir)
+      expect(runDirs).toContain(dirname(dir))
     } finally {
       removeTempDir(dir)
     }
   })
 
   await test.step('an extra server makes its data folder only when used, and removes it on dispose', async () => {
-    const before = readdirSync(runDir)
+    const before = made()
     const server = new ExtraServer()
-    expect(readdirSync(runDir)).toEqual(before)
+    expect(made()).toEqual(before)
     const { dataDir } = server
-    expect(dirname(dataDir)).toBe(runDir)
+    expect(runDirs).toContain(dirname(dataDir))
     expect(existsSync(dataDir)).toBe(true)
     await server.dispose()
     expect(existsSync(dataDir)).toBe(false)
-    expect(readdirSync(runDir)).toEqual(before)
+    expect(made()).toEqual(before)
   })
 
-  await test.step('only an old run folder whose runner is gone is reaped', () => {
-    const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000)
-    const runFolder = (pid: number, ageOf?: Date) => {
-      const dir = join(tmpdir(), `${RUN_DIR_PREFIX}${pid}-t328${pid}`)
-      mkdirSync(join(dir, 'church-hub-e2e-abc123'), { recursive: true })
-      if (ageOf) utimesSync(dir, ageOf, ageOf)
-      return dir
-    }
-    // No pid reaches 2^22 on Linux, nor these on macOS and Windows.
-    const killed = runFolder(4_000_001, fourHoursAgo)
-    const killedRecently = runFolder(4_000_002)
-    const stillRunning = runFolder(process.pid, fourHoursAgo)
-    try {
-      reapStaleRunDirs()
-      expect(existsSync(killed)).toBe(false)
-      expect(existsSync(killedRecently)).toBe(true)
-      expect(existsSync(stillRunning)).toBe(true)
-      expect(existsSync(runDir)).toBe(true)
-    } finally {
-      for (const dir of [killed, killedRecently, stillRunning])
-        removeTempDir(dir)
-    }
-  })
+  for (const base of [tmpdir(), MEMORY_DISK].filter(existsSync))
+    await test.step(`of the runs whose runner is gone, an old one's folder and our own's are reaped from ${base}`, () => {
+      const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000)
+      const runFolder = (pid: number, ageOf?: Date, mark = 'another') => {
+        const dir = join(base, `${RUN_DIR_PREFIX}${pid}-t328${pid}-${mark}`)
+        mkdirSync(join(dir, 'church-hub-e2e-abc123'), { recursive: true })
+        if (ageOf) utimesSync(dir, ageOf, ageOf)
+        return dir
+      }
+      // No pid reaches 2^22 on Linux, nor these on macOS and Windows.
+      const killed = runFolder(4_000_001, fourHoursAgo)
+      const killedRecently = runFolder(4_000_002)
+      const stillRunning = runFolder(process.pid, fourHoursAgo)
+      // This checkout's, on these ports: a run killed a moment ago.
+      const ownMark = runDir.split('-').at(-1)
+      const ownKilled = runFolder(4_000_003, undefined, ownMark)
+      const ownRunning = runFolder(process.pid, undefined, ownMark)
+      const inUse = makeTempDir('church-hub-e2e-probe-')
+      try {
+        reapStaleRunDirs()
+        expect(existsSync(killed)).toBe(false)
+        expect(existsSync(ownKilled)).toBe(false)
+        expect(existsSync(killedRecently)).toBe(true)
+        expect(existsSync(ownRunning)).toBe(true)
+        expect(existsSync(stillRunning)).toBe(true)
+        expect(existsSync(inUse)).toBe(true)
+      } finally {
+        for (const dir of [
+          killed,
+          killedRecently,
+          stillRunning,
+          ownKilled,
+          ownRunning,
+          inUse,
+        ])
+          removeTempDir(dir)
+      }
+    })
+})
+
+test('a temp folder is kept in memory only while the machine has plenty', () => {
+  const GB = 1024 ** 3
+  const plenty = {
+    freeMemory: 32 * GB,
+    memoryDisk: { size: 32 * GB, free: 30 * GB },
+  }
+  expect(hasRoomInMemory(plenty)).toBe(true)
+  // Short of memory, whatever the memory disk could hold.
+  expect(hasRoomInMemory({ ...plenty, freeMemory: 4 * GB })).toBe(false)
+  // Windows and macOS have no memory disk; Docker's is tiny.
+  expect(hasRoomInMemory({ freeMemory: 32 * GB })).toBe(false)
+  const tiny = { size: 0.06 * GB, free: 0.06 * GB }
+  expect(hasRoomInMemory({ ...plenty, memoryDisk: tiny })).toBe(false)
+  // More than half full: the rest is for the other programs that use it.
+  const filling = { size: 32 * GB, free: 15 * GB }
+  expect(hasRoomInMemory({ ...plenty, memoryDisk: filling })).toBe(false)
 })
