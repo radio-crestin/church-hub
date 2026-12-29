@@ -441,6 +441,34 @@ test.describe('on a computer', () => {
     }
   })
 
+  test('text not saved is found again also when the page pressed in between is still on its way', async ({
+    page,
+  }) => {
+    // The Bible waits a moment for its books, the song still on screen.
+    await page.route('**/api/bible/**', () => {})
+    for (const { id, path, field } of [
+      { id: 'songs', path: '/songs/new', field: titleField(page) },
+      { id: 'schedules', path: '/schedules/new', field: programName(page) },
+    ]) {
+      await page.goto('/gallery')
+      await openPath(page, path)
+      await field.fill('Half a title')
+      await page.evaluate(async (id) => {
+        const press = (page: string) =>
+          document
+            .querySelector<HTMLElement>(`[data-testid="sidebar-link-${page}"]`)!
+            .click()
+        press('bible')
+        while (location.pathname !== '/bible') {
+          await new Promise(requestAnimationFrame)
+        }
+        press(id)
+      }, id)
+      await expect(page).toHaveURL(path)
+      await expect(field, path).toHaveValue('Half a title')
+    }
+  })
+
   test('every letter typed as soon as a page is back stays, however busy the computer is', async ({
     page,
   }) => {
@@ -449,6 +477,8 @@ test.describe('on a computer', () => {
     for (const { path, field } of [
       { path: '/songs/new', field: titleField(page) },
       { path: '/schedules/new', field: programName(page) },
+      // Not the field the page puts the cursor in as it starts.
+      { path: '/schedules/new', field: page.getByLabel('Description') },
       { path: '/chat', field: page.getByTestId('chat-input') },
       { path: '/bible', field: page.getByTestId('bible-search') },
     ]) {
@@ -639,6 +669,67 @@ test.describe('on a computer', () => {
     ).toHaveValue('Another name')
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
+  })
+
+  test('what is written in a program waits in its pop-ups and its title, to be gone on with', async ({
+    page,
+  }) => {
+    const program = `/schedules/${programId}`
+    const awayAndBack = async () => {
+      await page.goBack()
+      await expect(page.getByTestId('schedule-add-item')).toHaveCount(0)
+      await page.goForward()
+      await expect(page.getByTestId('schedule-add-item')).toBeVisible()
+    }
+    const open = page.locator('dialog:modal')
+    await page.goto('/gallery')
+    await openPath(page, program)
+
+    await test.step('an announcement', async () => {
+      await page.getByTestId('schedule-add-item').click()
+      await page.getByTestId('add-schedule-item-announcement').click()
+      const text = open
+        .getByTestId('insert-slide-content')
+        .locator('[contenteditable]')
+      await text.click()
+      await page.keyboard.type('Youth meeting')
+      await awayAndBack()
+      await expect(text).toHaveText('Youth meeting')
+      await text.click()
+      await page.keyboard.press('ControlOrMeta+End')
+      await page.keyboard.type(' on Friday')
+      await expect(text).toHaveText('Youth meeting on Friday')
+      await open.getByRole('button', { name: 'Cancel' }).click()
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+    })
+    await test.step('a song’s key', async () => {
+      await page.getByTestId('schedule-item-key-line').first().click()
+      const key = open.getByTestId('key-line-input')
+      await key.fill('Sol major')
+      await awayAndBack()
+      await expect(key).toHaveValue('Sol major')
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+      // The page scrolls again.
+      await expect(page.locator('body')).not.toHaveCSS('position', 'fixed')
+    })
+    await test.step('the program’s new name', async () => {
+      await page.getByTestId('schedule-title-edit').click()
+      const name = page.getByTestId('schedule-title-input')
+      await name.fill('Half')
+      await awayAndBack()
+      // Nothing selects it again, for the next letter to replace it all, as
+      // the page starts right after its first paint.
+      await page.waitForTimeout(500)
+      await page.keyboard.type('x')
+      await expect(name).toHaveValue(/^Half/)
+      await name.fill('Half')
+      await page.keyboard.press('End')
+      await page.keyboard.type(' a name')
+      await expect(name).toHaveValue('Half a name')
+      await page.keyboard.press('Escape')
+    })
   })
 
   test('a pop-up takes the cursor as it opens, and not again when its page is back', async ({

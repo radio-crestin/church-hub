@@ -31,12 +31,15 @@ export function RenameScheduleModal({
       return
     }
     dialogRef.current?.showModal()
-    // Focus input after modal opens, with the old name selected to type over
-    setTimeout(() => inputRef.current?.select(), 100)
+    // Focus input after modal opens
+    setTimeout(() => inputRef.current?.focus(), 100)
   }, [schedule])
 
   useEffectOnChange(() => {
-    if (schedule) setTitle(schedule.title)
+    if (!schedule) return
+    setTitle(schedule.title)
+    // The old name selected, to type over
+    setTimeout(() => inputRef.current?.select(), 100)
   }, [schedule])
 
   useEffect(() => {
