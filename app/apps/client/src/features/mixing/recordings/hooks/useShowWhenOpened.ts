@@ -22,6 +22,6 @@ export function useShowWhenOpened(player: RefObject<HTMLElement | null>) {
     const page = panel?.closest<HTMLElement>('[data-page-scroll]')
     if (!panel || !page) return
     panel.style.scrollMarginTop = `${stuckCover(page, panel) + GAP_PX}px`
-    panel.scrollIntoView({ block: 'start' })
+    // broken on purpose
   }, [opened])
 }
