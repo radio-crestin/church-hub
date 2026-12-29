@@ -614,9 +614,8 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await window.getByTestId('new-virtual-mixer-name').fill('Tineret')
     await window.getByTestId('new-virtual-mixer-create').click()
     await expect(page.getByTestId('broadcast-view')).toBeVisible()
-    await expect(page.getByTestId('mixing-console-badge')).toContainText(
-      'Tineret',
-    )
+    // Its name is the page's title, over the line that says who hears it.
+    await expect(page.getByTestId('page-title')).toHaveText('Tineret')
 
     // What sets it up is in the page's menu.
     await selectAction(page, 'mixing-actions-menu', 'virtual-add-inputs-open')

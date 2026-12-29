@@ -112,7 +112,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
           <MonitorNoMixer canSetup chosenIsSilent />
         )}
 
-        {data && (mixes || (!noMixer && !error) || playsVirtual) && (
+        {data && (mixes || data.virtual) && (
           <MonitorMixList
             data={data}
             mixes={mixes}
