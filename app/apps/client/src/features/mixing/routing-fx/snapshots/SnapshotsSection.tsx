@@ -12,6 +12,7 @@ import type { ConsoleSnapshotSlot } from './types'
 import { useConsoleSnapshotActions } from './useConsoleSnapshotActions'
 import { useConsoleSnapshots } from './useConsoleSnapshots'
 import { MixingNotice } from '../../components/MixingNotice'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 
 type Asking =
@@ -20,14 +21,15 @@ type Asking =
   | null
 
 /**
- * The X Air's own 64 snapshots, kept on the console: the saved ones with
+ * The console's own scenes. An X Air's 64 snapshots: the saved ones with
  * Load (a backup is kept, and Undo puts the mix back), Save here, Rename and
- * Delete; the empty ones folded away. Not Church Hub's configurations.
+ * Delete; the empty ones folded away. A WING's open show: its scenes, to
+ * load. Not Church Hub's configurations.
  */
 export function SnapshotsSection() {
   const { t } = useTranslation('mixing')
-  const { status } = useMixingConsole()
-  if (status?.console?.kind !== 'xair') {
+  const traits = useMixerTraits()
+  if (!traits?.ownScenes) {
     return (
       <EmptyState
         icon={Camera}
@@ -60,9 +62,11 @@ function SnapshotSlots() {
       </MixingNotice>
     )
   }
-  const { slots, lastLoaded } = snapshots.data
-  const saved = slots.filter((s) => s.name)
-  const empty = slots.filter((s) => !s.name)
+  const { slots, lastLoaded, show } = snapshots.data
+  // A WING's scenes are named and saved on it: here they are listed and loaded.
+  const isShow = show !== null
+  const saved = isShow ? slots : slots.filter((s) => s.name)
+  const empty = isShow ? [] : slots.filter((s) => !s.name)
   const firstEmpty = empty[0]?.slot ?? 1
   const close = () => setAsking(null)
 
@@ -80,7 +84,7 @@ function SnapshotSlots() {
               })
             : t('routingFx.snapshots.noneLoaded')}
         </p>
-        {canControl && (
+        {canControl && !isShow && (
           <Button
             variant="raised"
             className="h-11 md:h-8"
@@ -97,7 +101,11 @@ function SnapshotSlots() {
       <div className="rounded-xl border border-line bg-panel">
         {saved.length === 0 ? (
           <p className="px-3 py-3 text-sm text-fg-hint">
-            {t('routingFx.snapshots.noneSaved')}
+            {t(
+              isShow
+                ? 'routingFx.snapshots.noShow'
+                : 'routingFx.snapshots.noneSaved',
+            )}
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -106,7 +114,7 @@ function SnapshotSlots() {
                 key={slot.slot}
                 slot={slot}
                 isLast={lastLoaded?.slot === slot.slot}
-                canControl={canControl}
+                canControl={canControl && !isShow}
                 canLoad={canSetup}
                 loading={
                   !actions.load.isPending

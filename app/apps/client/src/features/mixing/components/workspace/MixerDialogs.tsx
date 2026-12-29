@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { useMixerDialog } from '../../hooks/useMixerDialog'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
 import { ConfigurationList } from '../../mixers/components/ConfigurationList'
 import { ConsoleSnapshotsRow } from '../../mixers/components/ConsoleSnapshotsRow'
@@ -14,6 +15,7 @@ export function MixerDialogs() {
   const { t } = useTranslation('mixing')
   const { dialog, closeDialog } = useMixerDialog()
   const { mixer } = useOpenMixer()
+  const isShow = useMixerTraits()?.ownScenes === 'show'
   if (dialog === 'meters')
     return (
       <HostFxDialog
@@ -28,8 +30,14 @@ export function MixerDialogs() {
   if (dialog === 'snapshots')
     return (
       <HostFxDialog
-        title={t('routingFx.sections.snapshots')}
-        description={t('routingFx.descriptions.snapshots')}
+        title={t(
+          isShow ? 'routingFx.sections.show' : 'routingFx.sections.snapshots',
+        )}
+        description={t(
+          isShow
+            ? 'routingFx.descriptions.show'
+            : 'routingFx.descriptions.snapshots',
+        )}
         onClose={closeDialog}
         testId="mixing-console-snapshots-dialog"
       >

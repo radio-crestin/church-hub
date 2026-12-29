@@ -40,7 +40,7 @@ export function FxRack({ number, disabled }: FxRackProps) {
   // Named and scaled by the effect it holds (an X Air's); the X32's come unnamed, so they stay on the console.
   const settings = params.data.filter(
     (info) =>
-      /^par\/\d+$/.test(info.param) &&
+      /^(?:par\/\d+|mix)$/.test(info.param) &&
       !(info.type.kind === 'linf' && info.type.min <= -100000),
   )
   // A delay's Time (ms) can be tapped in, as X AIR Edit's Tap does.

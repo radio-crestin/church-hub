@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { HostFxSlots } from './HostFxSlots'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { StripTarget } from '../../types'
 import { useHostFxRouting } from '../hooks/useHostFxRouting'
@@ -13,13 +14,14 @@ import { canFeedSlot, slotIsOnStrip } from '../utils/slotIsOnStrip'
 export function StripHostFx({ strip }: { strip: StripTarget }) {
   const { t } = useTranslation('mixing')
   const { isConnected, canSetup } = useMixingConsole()
-  const { data: routing } = useHostFxRouting(true)
+  const hasHostFx = useMixerTraits()?.hostFx !== false
+  const { data: routing } = useHostFxRouting(hasHostFx)
   const [isAdding, setIsAdding] = useState(false)
   const hasSlots = routing?.slots.some((slot) =>
     slotIsOnStrip(slot.request, strip),
   )
   const canAdd = isConnected && canSetup && canFeedSlot(strip)
-  if (!hasSlots && !canAdd) return null
+  if (!hasHostFx || (!hasSlots && !canAdd)) return null
   return (
     <section
       aria-label={t('hostFx.title')}

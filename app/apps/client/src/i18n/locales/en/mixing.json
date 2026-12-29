@@ -64,7 +64,8 @@
     },
     "listen": "Listen",
     "listenLabel": "Listen to {{name}} on the phones",
-    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back."
+    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back.",
+    "extramain": "Main {{number}}"
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -111,7 +112,8 @@
       "buses": "Buses",
       "fxsends": "FX sends",
       "matrices": "Matrices",
-      "dcas": "DCAs"
+      "dcas": "DCAs",
+      "extramains": "Mains"
     },
     "muteGroups": {
       "label": "Mute groups",
@@ -330,7 +332,8 @@
     "color": "Colour",
     "mix": {
       "pan": "Pan",
-      "lr": "To main"
+      "lr": "To main",
+      "width": "Width"
     },
     "grp": {
       "dca": "DCAs",
@@ -349,7 +352,8 @@
     "type": "Type",
     "eq": {
       "on": "EQ",
-      "mode": "EQ mode"
+      "mode": "EQ mode",
+      "mix": "EQ mix"
     },
     "gate": {
       "on": "Gate",
@@ -363,8 +367,12 @@
       "filter": {
         "on": "Key filter",
         "type": "Key filter type",
-        "f": "Key filter frequency"
-      }
+        "f": "Key filter frequency",
+        "q": "Key filter width (Q)"
+      },
+      "keytap": "Key taken from",
+      "accent": "Accent",
+      "ratio": "Ratio"
     },
     "dyn": {
       "on": "Compressor",
@@ -385,7 +393,15 @@
       "filter": {
         "on": "Key filter",
         "type": "Key filter type",
-        "f": "Key filter frequency"
+        "f": "Key filter frequency",
+        "q": "Key filter width (Q)"
+      },
+      "keytap": "Key taken from",
+      "xo": {
+        "type": "Works on",
+        "f": "Split frequency",
+        "q": "Split width (Q)",
+        "depth": "Split depth"
       }
     },
     "preamp": {
@@ -395,21 +411,36 @@
       "hpslope": "Low cut slope",
       "hpf": "Low cut",
       "rtntrim": "USB return trim",
-      "rtnsw": "USB return"
+      "rtnsw": "USB return",
+      "lpon": "High cut",
+      "lpf": "High cut",
+      "lpslope": "High cut slope"
     },
     "insert": {
       "on": "Insert",
       "pos": "Position",
       "sel": "Effect slot",
-      "fxslot": "Effect slot"
+      "fxslot": "Effect slot",
+      "post": {
+        "on": "Insert after the fader",
+        "fxslot": "Effect after the fader"
+      }
     },
     "delay": {
       "on": "Delay",
-      "time": "Delay time"
+      "time": "Delay time",
+      "mode": "Delay unit"
     },
     "config": {
       "insrc": "Input",
-      "rtnsrc": "USB return source"
+      "rtnsrc": "USB return source",
+      "srcgrp": "Input",
+      "srcin": "Input number",
+      "altgrp": "Spare input",
+      "altin": "Spare input number",
+      "altsrc": "Plays the spare input",
+      "mono": "Mono",
+      "icon": "Icon"
     },
     "automix": {
       "group": "Automix group",
@@ -425,7 +456,19 @@
       "buslink": "Bus {{pair}} stereo link",
       "channelSolo": "Ch {{channel}} solo",
       "solo": "Solo"
-    }
+    },
+    "eqBandBeforeSends": "EQ before the sends, band {{band}} {{what}}",
+    "modelPar": "{{device}}, setting {{number}}",
+    "peq": {
+      "on": "EQ before the sends"
+    },
+    "tool": {
+      "on": "Tone filter",
+      "mode": "Tone filter type",
+      "tilt": "Tilt"
+    },
+    "srcmode": "Source is",
+    "fxMix": "Mix"
   },
   "detail": {
     "setup": {
@@ -462,18 +505,45 @@
         "BL": "Blue",
         "MG": "Magenta",
         "CY": "Cyan",
-        "WH": "White"
+        "WH": "White",
+        "Indigo": "Indigo",
+        "Blue": "Blue",
+        "Violet": "Violet",
+        "Teal": "Teal",
+        "Green": "Green",
+        "Lime": "Lime",
+        "Yellow": "Yellow",
+        "Brown": "Brown",
+        "Red": "Red",
+        "Coral": "Coral",
+        "Magenta": "Magenta",
+        "Purple": "Purple",
+        "Amber": "Amber",
+        "Sky": "Sky",
+        "Orange": "Orange",
+        "Mint": "Mint",
+        "Grey": "Grey",
+        "White": "White"
       },
       "inverted": "{{color}}, inverted",
       "params": {
         "config": {
           "icon": "Icon",
-          "source": "Source"
+          "source": "Source",
+          "mono": "Mono"
         },
         "mix": {
           "mono": "Mono",
-          "mlevel": "Mono level"
+          "mlevel": "Mono level",
+          "width": "Width"
         }
+      },
+      "which": "Which one",
+      "spareSource": "Spare input",
+      "playsSpare": "Spare input",
+      "side": {
+        "left": "{{name}} L",
+        "right": "{{name}} R"
       }
     },
     "sidechain": {
@@ -484,7 +554,15 @@
       "frequency": "Frequency",
       "lowCut": "Low cut {{slope}} dB/oct",
       "highCut": "High cut {{slope}} dB/oct",
-      "band": "Band, Q {{q}}"
+      "band": "Band, Q {{q}}",
+      "tap": "From",
+      "type": {
+        "OFF": "Off",
+        "LP12": "Lows only",
+        "HP12": "Highs only",
+        "BP": "Band",
+        "NOTCH": "Notch"
+      }
     },
     "geq": {
       "label": "Graphic EQ"
@@ -539,12 +617,23 @@
       "PRE": "Pre",
       "POST": "Post",
       "OFF": "Off",
-      "SELF": "Itself"
+      "SELF": "Itself",
+      "FILT": "After the low cut",
+      "PFL": "Before the fader",
+      "AFL": "After the fader",
+      "TILT": "Tilt",
+      "MAX": "Maximizer",
+      "gate": "Gate",
+      "M": "Metres",
+      "FT": "Feet",
+      "MS": "Milliseconds",
+      "SMP": "Samples"
     },
     "eqMode": {
       "PEQ": "Parametric",
       "GEQ": "Graphic",
-      "TEQ": "True graphic"
+      "TEQ": "True graphic",
+      "STD": "Standard"
     },
     "eq": {
       "curve": "EQ curve",
@@ -565,7 +654,9 @@
     },
     "insert": {
       "none": "No effect in this slot.",
-      "effect": "Effect {{number}}"
+      "effect": "Effect {{number}}",
+      "before": "Before the fader",
+      "after": "After the fader"
     },
     "sends": {
       "paramLabel": "{{send}} · {{param}}",
@@ -576,7 +667,9 @@
         "type": "Tap point",
         "tap": "Tap point",
         "panFollow": "Pan follows",
-        "grpon": "Follows groups"
+        "grpon": "Follows groups",
+        "pre": "Before the fader",
+        "plink": "Follows pan"
       }
     },
     "info": {
@@ -675,6 +768,27 @@
         "sends": "Sends and out"
       },
       "selectFirst": "Select a strip by its name first"
+    },
+    "sourceGroup": {
+      "OFF": "Nothing",
+      "LCL": "Inputs on the mixer",
+      "AUX": "Aux inputs",
+      "A": "Stagebox A",
+      "B": "Stagebox B",
+      "C": "Stagebox C",
+      "SC": "StageConnect",
+      "USB": "Computer (USB)",
+      "CRD": "Card",
+      "MOD": "Module",
+      "PLAY": "USB player",
+      "AES": "AES inputs",
+      "USR": "User signals",
+      "OSC": "Test tone",
+      "BUS": "Buses",
+      "MAIN": "Mains",
+      "MTX": "Matrices",
+      "SEND": "Effect sends",
+      "MON": "Monitor (solo)"
     }
   },
   "scenes": {
@@ -3721,12 +3835,14 @@
     "sections": {
       "routing": "In/Out",
       "snapshots": "Console snapshots",
-      "preferences": "Preferences"
+      "preferences": "Preferences",
+      "show": "Mixer’s own scenes"
     },
     "descriptions": {
       "routing": "What each output, Ultranet and USB channel of the console carries.",
       "snapshots": "The 64 snapshots kept on the console itself.",
-      "preferences": "How the console links, solos and mutes."
+      "preferences": "How the console links, solos and mutes.",
+      "show": "The scenes of the show open on the mixer. They are saved and named there."
     },
     "routing": {
       "onlyXair": "In/Out is for X Air consoles (XR12, XR16, XR18, X18). An X32’s routing stays on the console for now.",
@@ -3783,6 +3899,42 @@
         "PRE": "Before fader",
         "POST": "After fader",
         "muted": "{{tap}}, follows mute"
+      },
+      "whichOf": "Which source for {{name}}",
+      "wing": {
+        "local": "Outputs on the mixer",
+        "localHelp": "What each XLR output on the back sends.",
+        "localOut": "Output {{n}}",
+        "aux": "Aux outputs",
+        "auxHelp": "What each aux output sends.",
+        "auxOut": "Aux {{n}}",
+        "aes": "AES output",
+        "aesHelp": "The digital output, left and right.",
+        "aesOut": "AES {{n}}",
+        "usb": "USB to computer",
+        "usbHelp": "The 48 channels it sends to this computer over USB, for recording or streaming.",
+        "usbOut": "USB {{n}}",
+        "rec": "Recording on its USB stick",
+        "recHelp": "What the mixer records by itself.",
+        "recOut": "Track {{n}}",
+        "stage-a": "Stagebox A",
+        "stage-aHelp": "The outputs of what is on AES50 A.",
+        "stage-aOut": "A {{n}}",
+        "stage-b": "Stagebox B",
+        "stage-bHelp": "The outputs of what is on AES50 B.",
+        "stage-bOut": "B {{n}}",
+        "stage-c": "Stagebox C",
+        "stage-cHelp": "The outputs of what is on AES50 C.",
+        "stage-cOut": "C {{n}}",
+        "stage-connect": "StageConnect",
+        "stage-connectHelp": "The channels it sends over StageConnect.",
+        "stage-connectOut": "Channel {{n}}",
+        "card": "Card",
+        "cardHelp": "The channels of a card put in the mixer.",
+        "cardOut": "Card {{n}}",
+        "module": "Module",
+        "moduleHelp": "The channels of an audio module put in the mixer.",
+        "moduleOut": "Module {{n}}"
       }
     },
     "effects": {
@@ -3880,7 +4032,8 @@
           "inOut": "In/Out",
           "globalConfig": "Console setup"
         }
-      }
+      },
+      "noShow": "No show with scenes is open on the mixer."
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",
@@ -4467,6 +4620,7 @@
     "gone": "This mixer is no longer in your list.",
     "removeDemoHint": "You can add a demo mixer again at any time.",
     "demoInUse": "{{demo}} is in use now instead of {{real}}.",
-    "backToReal": "Back to {{real}}"
+    "backToReal": "Back to {{real}}",
+    "wing": "WING (WING, Compact, Rack)"
   }
 }

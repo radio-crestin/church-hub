@@ -35,6 +35,7 @@ export function applyToMixState(state: MixState, value: MixValue): MixState {
     buses: state.buses.map(update),
     fxSends: state.fxSends.map(update),
     matrices: state.matrices.map(update),
+    extraMains: state.extraMains.map(update),
     dcas: state.dcas.map(update),
     main: update(state.main),
   }

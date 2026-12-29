@@ -16,7 +16,7 @@ const TAB_GROUPS: Record<
 > = {
   channels: ['channels', 'auxins'],
   groups: ['dcas'],
-  outputs: ['buses', 'matrices'],
+  outputs: ['buses', 'matrices', 'extramains'],
   effects: ['fxreturns', 'fxsends'],
 }
 

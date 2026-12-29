@@ -10,6 +10,7 @@ import { RingoutTab } from './ringout/RingoutTab'
 import { View3dTab } from './view3d/View3dTab'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { PhoneLineCheckCard } from '../../signal/components/PhoneLineCheckCard'
 import { ROOM_TABS, type RoomPart, type RoomTab } from '../constants'
 import type { Room, RoomItem } from '../types'
@@ -23,7 +24,8 @@ interface RoomPageProps {
 
 const TABS = Object.keys(ROOM_TABS) as RoomTab[]
 
-const partsOf = (tab: RoomTab): readonly RoomPart[] => ROOM_TABS[tab]
+/** Parts that write to the mixer's sound: only on one they work with. */
+const MEASURES: readonly RoomPart[] = ['measurement', 'ringout']
 
 /**
  * One room: its header, then what it is for, in tabs: its plan (from above, in
@@ -32,8 +34,14 @@ const partsOf = (tab: RoomTab): readonly RoomPart[] => ROOM_TABS[tab]
  */
 export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
   const { t } = useTranslation('mixing')
+  const traits = useMixerTraits()
+  const partsOf = (tab: RoomTab): readonly RoomPart[] =>
+    traits?.roomMeasurement === false
+      ? ROOM_TABS[tab].filter((part) => !MEASURES.includes(part))
+      : ROOM_TABS[tab]
+  const tabs = TABS.filter((tab) => partsOf(tab).length > 0)
   const [part, setPart] = useState<RoomPart>('floor')
-  const tab = TABS.find((each) => partsOf(each).includes(part)) ?? 'plan'
+  const tab = tabs.find((each) => partsOf(each).includes(part)) ?? 'plan'
   const [selected, setSelected] = useState<RoomItem | null>(null)
   const [editing, setEditing] = useState(false)
   const [measurementId, setMeasurementId] = useState<string | null>(null)
@@ -65,9 +73,9 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
       )}
       <SegmentedTabs
         label={t('rooms.tabs.label')}
-        options={TABS}
+        options={tabs}
         value={tab}
-        onChange={(next) => setPart(partsOf(next)[0])}
+        onChange={(next) => setPart(partsOf(next)[0] ?? 'floor')}
         optionLabel={(option) => t(`rooms.tabs.${option}`)}
         testId="room-tab"
       />

@@ -162,7 +162,7 @@ export function useMixingMenuItems(
       testId: 'broadcast-open-output',
     })
   }
-  if (showsStrips && isConnected && status?.console?.kind === 'xair') {
+  if (showsStrips && isConnected && status?.traits?.consoleMeters) {
     items.push({
       id: 'meters',
       label: t('bar.meters'),

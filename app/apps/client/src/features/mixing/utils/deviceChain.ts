@@ -34,6 +34,7 @@ const SETUP_PARAMS = new Set([
   'preamp/rtnsw',
   'preamp/rtntrim',
   'mix/lr',
+  'mix/width',
   'mix/st',
   'mix/mono',
   'mix/mlevel',
@@ -46,13 +47,15 @@ function deviceOf({ target, param }: MixParamInfo): DeviceKind | null {
   if (target.kind === 'send') return 'sends'
   const section = param.split('/')[0] ?? ''
   if (SETUP_PARAMS.has(param) || SETUP_SECTIONS.has(section)) return 'setup'
-  if (section === 'preamp' || section === 'delay') return 'input'
+  // `tool`: a WING's tone filter, beside its low and high cut.
+  if (section === 'preamp' || section === 'delay' || section === 'tool')
+    return 'input'
   if (section === 'gate') return 'gate'
   if (section === 'eq' || section === 'geq') return 'eq'
   if (section === 'dyn') return 'dyn'
   if (section === 'insert') return 'insert'
-  // A bus's or the main mix's sends to the matrices.
-  if (/^mix\/\d{2}\//.test(param)) return 'sends'
+  // A strip's sends to buses, matrices (`mx1`) and mains (`m2`), and the EQ a WING puts before them.
+  if (/^mix\/(?:\d{2}|mx?\d)\//.test(param) || section === 'peq') return 'sends'
   return null
 }
 
@@ -78,6 +81,10 @@ export function deviceChain(params: MixParamInfo[]): Device[] {
     return [{ kind, params: own, activator }]
   })
 }
+
+/** The controls of the model a gate, an EQ or a compressor holds, where the mixer swaps them (`dyn/par/01`); none for its usual one. */
+export const modelParams = (params: MixParamInfo[]): MixParamInfo[] =>
+  params.filter((info) => /^(?:gate|eq|dyn)\/par\/\d+$/.test(info.param))
 
 /** A device's parameter by name (`gate/thr`), for the block's own target. */
 export function findParam(

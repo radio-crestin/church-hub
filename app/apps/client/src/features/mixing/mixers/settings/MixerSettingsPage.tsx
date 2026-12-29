@@ -62,6 +62,7 @@ export function MixerSettingsPage({
   }
 
   const isConnected = saved.active && status?.state === 'connected'
+  const traits = isConnected ? status?.traits : null
   const isDemo = saved.kind === 'practice'
   const firmware = saved.active && status?.console?.firmware
 
@@ -127,7 +128,7 @@ export function MixerSettingsPage({
           <BackupComparison />
         </MixComparisonProvider>
       </SettingsSection>
-      {isConnected && saved.kind === 'xair' && (
+      {isConnected && traits?.outputs && (
         <SettingsSection
           title={t('routingFx.sections.routing')}
           description={t('routingFx.descriptions.routing')}
@@ -136,7 +137,7 @@ export function MixerSettingsPage({
           <RoutingSection />
         </SettingsSection>
       )}
-      {isConnected && saved.kind === 'xair' && (
+      {isConnected && traits?.preferences && (
         <SettingsSection
           title={t('routingFx.sections.preferences')}
           description={t('routingFx.descriptions.preferences')}

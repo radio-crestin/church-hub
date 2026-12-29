@@ -7,7 +7,7 @@ import { MixerBar } from './MixerBar'
 import { MuteGroups } from './MuteGroups'
 import { SpillNote } from './SpillNote'
 import { StripTabs } from './StripTabs'
-import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useMuteGroups } from '../../hooks/useMuteGroups'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
@@ -81,9 +81,8 @@ function MixerDesk({
   write,
 }: MixerDeskProps) {
   const { t } = useTranslation('mixing')
-  const { status } = useMixingConsole()
-  // An X Air reports its DCAs' levels (meter bank 8, the `console` set): watched only while the desk is shown.
-  const showsDcaMeters = status?.console?.kind === 'xair'
+  // An X Air and a WING report their DCAs' levels (the `console` set): watched only while the desk is shown.
+  const showsDcaMeters = useMixerTraits()?.consoleMeters === true
   useMeterWatch(['console'], null, showsDcaMeters)
   const dca = mix.dcas.find((strip) => strip.number === editing)
   const [chosenTab, setTab] = usePersistedStore(stripTabSetting)

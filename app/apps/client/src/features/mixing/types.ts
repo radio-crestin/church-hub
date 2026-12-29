@@ -1,6 +1,25 @@
 /** The client's view of /api/mixing (server: service/mixing/types.ts and its README). */
 
-export type ConsoleKind = 'x32' | 'xair' | 'practice'
+export type ConsoleKind = 'x32' | 'xair' | 'wing' | 'practice'
+
+/** The mixers that speak one protocol: the practice mixer is an X32. */
+export type MixerFamily = 'x32' | 'xair' | 'wing'
+
+/** What a mixer has that another may not (server: service/mixing/family/mixerTraits.ts): a page shows only that, and never asks which mixer it is. */
+export interface MixerTraits {
+  family: MixerFamily
+  effects: number
+  muteGroups: number
+  sends: number
+  extraMains: number
+  outputs: boolean
+  consoleMeters: boolean
+  preferences: boolean
+  ownScenes: 'slots' | 'show' | null
+  hostFx: boolean
+  roomMeasurement: boolean
+  consoleSetup: boolean
+}
 
 export type ConnectionState =
   | 'disconnected'
@@ -24,6 +43,8 @@ export interface MixingConsole extends ConsoleAddress {
 export interface MixingStatus {
   state: ConnectionState
   console: MixingConsole | null
+  /** What the chosen console has; null with none chosen. */
+  traits: MixerTraits | null
   error: 'no_answer' | 'connect_failed' | null
 }
 
@@ -35,6 +56,8 @@ export type StripKind =
   | 'bus'
   | 'fxsend'
   | 'matrix'
+  /** Main 2-4 of a WING; the first is `main`. */
+  | 'extramain'
   | 'dca'
   | 'main'
 
@@ -62,6 +85,8 @@ export interface MixState {
   buses: MixStrip[]
   fxSends: MixStrip[]
   matrices: MixStrip[]
+  /** A WING's Main 2-4. */
+  extraMains: MixStrip[]
   dcas: MixStrip[]
   main: MixStrip
 }
@@ -319,7 +344,7 @@ export interface MixScene {
   origin: 'manual' | 'capture' | 'connect' | 'import'
   /** The saved console it was read from. */
   consoleId: string | null
-  family: 'x32' | 'xair'
+  family: MixerFamily
   /** Empty: named by when and how it was made. */
   name: string
   nodeCount: number

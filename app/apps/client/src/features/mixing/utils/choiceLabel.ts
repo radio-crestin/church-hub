@@ -4,6 +4,14 @@ import { consoleColorLabel } from './consoleColorLabel'
 import { soloSourceLabel } from './soloSourceLabel'
 import { fxTypeName } from '../routing-fx/effects/fxTypes'
 
+const WING_STRIPS: Record<string, string> = {
+  CH: 'channel',
+  AUX: 'auxin',
+  BUS: 'bus',
+  MAIN: 'extramain',
+  MTX: 'matrix',
+}
+
 /** A source the console names by its socket, USB channel or strip ("In05", "U0102", "Ch03", "Bus2"), in words; null for any other. */
 function sourceLabel(value: string, t: TFunction): string | null {
   const socket = /^In(\d{2})$/.exec(value)
@@ -24,6 +32,13 @@ function sourceLabel(value: string, t: TFunction): string | null {
       number: Number(strip[2]),
     })
   }
+  // A WING's: "CH.3", "MTX.2".
+  const wing = /^(CH|AUX|BUS|MAIN|MTX)\.(\d{1,2})$/.exec(value)
+  if (wing) {
+    return t(`mixing:strip.${WING_STRIPS[wing[1] as string]}`, {
+      number: Number(wing[2]),
+    })
+  }
   return null
 }
 
@@ -35,7 +50,13 @@ export function choiceLabel(
 ): string {
   if (param === 'dyn/ratio') return `${Number(value)}:1`
   if (param === 'color') return consoleColorLabel(value, t)
+  // Which kind of source a WING's channel or output takes.
+  if (/\/(?:src|alt)?grp$/.test(param)) {
+    return t(`mixing:detail.sourceGroup.${value}`, { defaultValue: value })
+  }
   if (param.endsWith('filter/type')) {
+    if (/^(?:OFF|LP12|HP12|BP|NOTCH)$/.test(value))
+      return t(`mixing:detail.sidechain.type.${value}`)
     const cut = /^(LC|HC)(\d+)$/.exec(value)
     if (cut) {
       return t(
@@ -53,7 +74,8 @@ export function choiceLabel(
   }
   const source = sourceLabel(value, t)
   if (source) return source
-  if (param === 'preamp/hpslope') return t('mixing:detail.slope', { value })
+  if (param === 'preamp/hpslope' || param === 'preamp/lpslope')
+    return t('mixing:detail.slope', { value })
   if (param === 'eq/mode') {
     return t(`mixing:detail.eqMode.${value}`, { defaultValue: value })
   }
