@@ -176,6 +176,11 @@ export function useValueGesture({
       if (!disabled) move(defaultValue, true)
     },
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      // A shortcut (Undo) acts on what was just moved: that move ends before it.
+      if (event.ctrlKey || event.metaKey) {
+        endWheel()
+        endKeys()
+      }
       if (disabled) return
       const direction = {
         ArrowUp: 1,

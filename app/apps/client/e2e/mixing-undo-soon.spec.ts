@@ -1,6 +1,7 @@
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   type Route,
   test,
@@ -144,30 +145,36 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     })
   }
 
-  test('right after the mouse wheel moved a fader it puts it back for good', async ({
-    page,
-    request,
-  }) => {
-    const levelOf = async () => {
-      const res = await request.get('/api/mixing/state')
-      const { channels } = (await res.json()).data as {
-        channels: { number: number; level: number }[]
+  for (const how of ['button', 'keys'] as const) {
+    test(`right after the mouse wheel moved a fader it puts it back for good (${how})`, async ({
+      page,
+      request,
+    }) => {
+      const levelOf = async () => {
+        const res = await request.get('/api/mixing/state')
+        const { channels } = (await res.json()).data as {
+          channels: { number: number; level: number }[]
+        }
+        return channels.find(({ number }) => number === LEAD_VOX)?.level
       }
-      return channels.find(({ number }) => number === LEAD_VOX)?.level
-    }
-    const was = await levelOf()
-    const fader = page.getByTestId(`mixing-strip-ch/${LEAD_VOX}-fader`)
-    await fader.focus()
-    await fader.hover()
-    await page.mouse.wheel(0, 100)
-    await expect.poll(levelOf).not.toBe(was)
-    await undo(page).click()
-    await expect.poll(async () => (await log(request))[0]?.source).toBe('undo')
-    // A wheel's move ends 400 ms after its last step: nothing is written again then.
-    await page.waitForTimeout(700)
-    expect(await levelOf()).toBeCloseTo(was as number, 1)
-    expect((await log(request))[0]?.source).toBe('undo')
-  })
+      const was = await levelOf()
+      const fader = page.getByTestId(`mixing-strip-ch/${LEAD_VOX}-fader`)
+      await fader.focus()
+      await fader.hover()
+      await page.mouse.wheel(0, 100)
+      await expect.poll(levelOf).not.toBe(was)
+      // By keys the fader keeps the focus: they don't take it away, as a click does.
+      if (how === 'button') await undo(page).click()
+      else await page.keyboard.press(UNDO)
+      await expect
+        .poll(async () => (await log(request))[0]?.source)
+        .toBe('undo')
+      // A wheel's move ends 400 ms after its last step: nothing is written again then.
+      await page.waitForTimeout(700)
+      expect(await levelOf()).toBeCloseTo(was as number, 1)
+      expect((await log(request))[0]?.source).toBe('undo')
+    })
+  }
 
   test('while the change is on its way the button never names the older one, and takes back only what was made here', async ({
     page,
@@ -303,6 +310,40 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     await redo(page).click()
     await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
     expect(await isOn(request, KICK)).toBe(true)
+  })
+
+  test('several undone come back one by one, and Undo then goes on to the older ones', async ({
+    page,
+    request,
+  }) => {
+    const muted = async () =>
+      [
+        await isOn(request, KICK),
+        await isOn(request, 2),
+        await isOn(request, LEAD_VOX),
+      ].map((on) => !on)
+    const press = async (button: Locator, then: boolean[]) => {
+      await expect(button).toBeEnabled()
+      await button.click()
+      await expect.poll(muted).toEqual(then)
+    }
+    await mute(page, 2).click()
+    await expect.poll(muted).toEqual([true, true, false])
+    await mute(page, LEAD_VOX).click()
+    await expect.poll(muted).toEqual([true, true, true])
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Lead Vox · /)
+
+    await press(undo(page), [true, true, false])
+    await press(undo(page), [true, false, false])
+    await press(redo(page), [true, true, false])
+    await press(redo(page), [true, true, true])
+    await expect(redo(page)).toHaveAccessibleName('Nothing to redo')
+    await press(undo(page), [true, true, false])
+    await press(undo(page), [true, false, false])
+    await press(undo(page), [false, false, false])
+    await press(redo(page), [true, false, false])
+    await press(redo(page), [true, true, false])
+    await press(redo(page), [true, true, true])
   })
 
   test('an undo that would remove the mixer asks first; kept, nothing changes', async ({

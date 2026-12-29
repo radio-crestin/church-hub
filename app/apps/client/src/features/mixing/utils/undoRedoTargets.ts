@@ -6,7 +6,7 @@ import type { MixChange } from '../types'
 export interface UndoRedoTargets {
   /** The newest change a person, an agent or automation made (or a redo), not undone yet. */
   undo: MixChange | null
-  /** The newest undo, while nothing new was made after it. */
+  /** The newest undo not redone yet, while nothing new was made after it: one after another, as they were undone. */
   redo: MixChange | null
 }
 
@@ -46,8 +46,12 @@ export function undoRedoTargets(
     applied.find(
       (change) => !isBackward(change, changes) && isUndoable(change),
     ) ?? null
-  const newest = applied.find((change) => change.undoneBy === null) ?? null
+  // Back through the undos and redos made last: past them is a new change, over which nothing is redone.
+  const newest = applied.findIndex(({ source }) => source !== 'undo')
+  const ofUndoing = newest === -1 ? applied : applied.slice(0, newest)
   const redo =
-    newest && isBackward(newest, changes) && isUndoable(newest) ? newest : null
+    ofUndoing.find(
+      (change) => isBackward(change, changes) && isUndoable(change),
+    ) ?? null
   return { undo, redo }
 }
