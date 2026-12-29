@@ -76,15 +76,6 @@ const MODELS: Record<string, string> = {
   'wing-rack': 'WING Rack',
 }
 
-/** What a read got no answer to: questions, in a row and at most so, and nodes however often they were asked for. */
-interface Silent {
-  inARow: number
-  most: number
-  nodes: number
-}
-/** This many of the questions asked at once lost together is a drop, not a lost packet. */
-const DROP_ASKS = 3
-
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** A path's node: `ch/1/eq/1g` → `ch/1/eq`. */
@@ -246,14 +237,20 @@ export class WingDriver implements ConsoleDriver {
 
   /** It says so itself when it doesn't have a node: one that stays silent was lost on the way. */
   async readNodes(nodes: string[]): Promise<NodesRead> {
-    const silent: Silent = { inARow: 0, most: 0, nodes: 0 }
-    const lines = await this.linesOf(
-      nodes.map((node) => node.replace(/^\//, '')),
-      silent,
-    )
-    if (silent.nodes > 0)
-      throw new Error(`The WING did not answer for ${silent.nodes} nodes`)
-    return { lines, isWhole: silent.most < DROP_ASKS }
+    // Names what is under it, whatever the WING: its answer is nobody's change.
+    const network = this.osc().watchNetwork('/main')
+    const silent: string[] = []
+    try {
+      const paths = nodes.map((node) => node.replace(/^\//, ''))
+      const lines = await this.linesOf(paths, silent)
+      if (silent.length > 0)
+        throw new Error(`The WING did not answer for ${silent.length} nodes`)
+      // The network is there at the end too: a drop just before it shows by now.
+      await this.osc().ask('/?')
+      return { lines, isWhole: !network.hasDropped }
+    } finally {
+      network.stop()
+    }
   }
 
   getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
@@ -428,7 +425,7 @@ export class WingDriver implements ConsoleDriver {
   private async askNode(
     node: string,
     arg: OscArg,
-    silent?: Silent,
+    silent?: string[],
   ): Promise<OscArg | null> {
     for (let i = 0; i < NODE_TRIES; i++) {
       try {
@@ -437,24 +434,22 @@ export class WingDriver implements ConsoleDriver {
           NODE_ANSWER_MS,
           arg,
         )
-        if (silent) silent.inARow = 0
         return args[0] ?? null
       } catch (error) {
-        if (silent) silent.most = Math.max(silent.most, ++silent.inARow)
         logger.debug('A WING node did not answer', {
           node,
           error: String(error),
         })
       }
     }
-    if (silent) silent.nodes++
+    silent?.push(node)
     return null
   }
 
-  /** Scene lines for these nodes, from as few dumps as hold them; a node the WING didn't answer for has no line. */
+  /** Scene lines for these nodes, from as few dumps as hold them; a node the WING didn't answer for has no line, and is noted in `silent`. */
   private async linesOf(
     nodes: string[],
-    silent?: Silent,
+    silent?: string[],
   ): Promise<string[]> {
     const wanted = nodes.map((node) => ({ node, fields: wingNodeFields(node) }))
     const paths = wanted.flatMap(({ fields }) => fields.map(({ path }) => path))

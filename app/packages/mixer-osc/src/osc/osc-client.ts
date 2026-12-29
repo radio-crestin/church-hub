@@ -248,7 +248,7 @@ export class OscClient {
    */
   async readNodes(paths: string[]): Promise<NodesRead> {
     const { lines, stop } = this.collectNodes();
-    const network = this.watchNetwork();
+    const network = this.watchNetwork('/info');
     let missing = paths;
     try {
       for (let asks = 0, inVain = 0; missing.length > 0 && inVain < ABSENT_ASKS && !network.hasDropped; asks++) {
@@ -276,10 +276,10 @@ export class OscClient {
   }
 
   /**
-   * Asks `/info` all the time and counts how often in a row it went out with nothing heard since. Counted, not timed: a
-   * busy computer that hears late isn't a drop.
+   * Until `stop`, asks `ping`, which the mixer always answers, all the time, and counts how often in a row it went out
+   * with nothing heard since. Counted, not timed: a busy computer that hears late isn't a drop.
    */
-  private watchNetwork() {
+  watchNetwork(ping: string) {
     let unheard = 0;
     const network = {
       /** The most in a row since it was last put back to 0; 1 when all is well. */
@@ -294,7 +294,7 @@ export class OscClient {
       unheard = 0;
     });
     const timer = setInterval(() => {
-      this.send('/info');
+      this.send(ping);
       unheard++;
       network.longest = Math.max(network.longest, unheard);
       if (unheard > DROP_PINGS) network.hasDropped = true;
