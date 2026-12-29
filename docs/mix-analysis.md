@@ -15,7 +15,7 @@ taps).
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
 | `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, only while an administrator allows it (CH-327, below). |
-| `app_hearing_settings {allowed?, provider?, model?, codex?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Hearing; turning it on or choosing where clips go is an administrator's. |
+| `app_hearing_settings {allowed?, provider?, model?, codex?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Listening and analysis; turning it on or choosing where clips go is an administrator's. |
 
 All of them are MCP tools and also `POST /api/mixing/tools/{name}`, both in the OpenAPI spec.
 
@@ -146,7 +146,7 @@ Measures say what the numbers are; `audio_hear {captureId, track, question, from
 would notice. It cuts one capture track to a 16-bit mono WAV of at most 30 s (the audio process's `acoustics.render`
 with no operations) and has an audio model hear it with the agent's question.
 
-- **Off until an administrator turns it on**, in Settings › Mixing › Hearing (`app_hearing_settings`), because the
+- **Off until an administrator turns it on**, in Settings › Mixing › Listening and analysis (`app_hearing_settings`), because the
   audio leaves the computer. Only an administrator can turn it on or choose where clips go; anyone who may set up
   Mixing, agents included, can turn it off. While it is off, `audio_hear` is refused and nothing is sent.
 - **Where clips go:** Gemini with Settings › Live translation's key, Gemini through OpenRouter with its own key (sealed

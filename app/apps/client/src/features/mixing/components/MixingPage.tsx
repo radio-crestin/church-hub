@@ -24,7 +24,6 @@ import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { MIXING_VIEW_ICONS } from './nav/mixingViewIcons'
 import { StreamView } from './places/StreamView'
-import { SetupView } from './setup/SetupView'
 import { BarMark } from './workspace/BarMark'
 import { PANE_ICONS } from './workspace/barIcons'
 import { ControlBar } from './workspace/ControlBar'
@@ -45,16 +44,19 @@ import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
 import type { VirtualMixerDialog } from '../mixers/virtual/types'
+import { MonitorAudioModal } from '../monitor/components/MonitorAudioModal'
+import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContext'
 import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
-import type { MixingPane, MixingView, SetupSection } from '../types'
+import type { MixingPane, MixingView } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { mixerGroups } from '../utils/mixerGroups'
 import { stripTabSetting } from '../utils/mixingSettings'
@@ -65,19 +67,13 @@ import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
   view: MixingView
-  /** Setup's open section. */
-  section: SetupSection | undefined
   /** The virtual mixer the address names. */
   mixerId: string | undefined
   /** The recording open in Recordings. */
   recording: string | undefined
   onNavigate: (
     view: MixingView,
-    options?: {
-      section?: SetupSection
-      mixerId?: string
-      recording?: string
-    },
+    options?: { mixerId?: string; recording?: string },
   ) => void
 }
 
@@ -125,9 +121,8 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
   return shares.map((share) => `${(share / total) * 100}%`)
 }
 
-/** The panes the bar doesn't name: in Settings those that act on a strip, as there is none; on a virtual mixer Detail, its desk has its own. */
+/** The panes the bar doesn't name: on a virtual mixer Detail, its desk has its own. */
 const NONE: ReadonlySet<MixingPane> = new Set()
-const STRIP_PANES: ReadonlySet<MixingPane> = new Set(['browser', 'detail'])
 const DETAIL_PANE: ReadonlySet<MixingPane> = new Set(['detail'])
 
 /**
@@ -151,7 +146,9 @@ export function MixingPage(props: MixingPageProps) {
                 props.onNavigate('mixer', { mixerId: id ?? undefined })
               }
             >
-              <MixingWorkspace {...props} isWide={isWide} />
+              <AddMixerProvider>
+                <MixingWorkspace {...props} isWide={isWide} />
+              </AddMixerProvider>
             </OpenMixerProvider>
           </MixingPanesProvider>
         </MixComparisonProvider>
@@ -162,7 +159,6 @@ export function MixingPage(props: MixingPageProps) {
 
 function MixingWorkspace({
   view,
-  section,
   recording,
   onNavigate,
   isWide,
@@ -184,12 +180,11 @@ function MixingWorkspace({
   const isPhone = useIsPhone()
   const agentIsMixing = useAgentIsMixing()
   const { part } = useSearch({ from: '/mixing/' })
-  // An open section of Setup or Routing & FX is a page inside this one: on a
+  // An open section of Routing & FX is a page inside this one: on a
   // phone the top bar is its own, with the way back.
-  const sectionHasHeader =
-    tab === 'view' &&
-    ((view === 'settings' && !!section) || (view === 'console' && !!part))
+  const sectionHasHeader = tab === 'view' && view === 'console' && !!part
   const history = useUndoRedo(true)
+  const monitor = useMonitorModal()
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
@@ -211,8 +206,7 @@ function MixingWorkspace({
         setVirtualDialog(dialog && { mixer: openMixer.id, dialog })
       }
     : undefined
-  const hiddenPanes =
-    view === 'settings' ? STRIP_PANES : showsVirtual ? DETAIL_PANE : NONE
+  const hiddenPanes = showsVirtual ? DETAIL_PANE : NONE
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
   // The control bar's places for the view's own controls (ControlBarPortal)
@@ -228,8 +222,6 @@ function MixingWorkspace({
   // With Changes hidden too: undo needs what was moved on the console itself.
   useTimelineWatch()
   const selectedName = selected ? targetLabel(selected, mix, t) : ''
-  const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => {
       // On a phone, picking a view shows it, not the pane tab open before.
@@ -319,7 +311,7 @@ function MixingWorkspace({
               onDialog={onVirtualDialog}
             />
           )}
-          {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
+          {showsDesk && <MixerView />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && (
             <RecordingsView
@@ -331,7 +323,6 @@ function MixingWorkspace({
           {view === 'stream' && (
             <StreamView onBrowse={() => toggle('browser', true)} />
           )}
-          {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
             <UnsentMessagesContext.Provider value={unsentMessages}>
               <TerminalsView onOpenChanges={() => toggle('changes', true)} />
@@ -425,6 +416,9 @@ function MixingWorkspace({
               className="min-h-0 flex-1"
             />
           </div>
+          {monitor.isOpen && (
+            <MonitorAudioModal onClose={monitor.closeMonitor} />
+          )}
         </Page>
       </ControlBarSlotContext.Provider>
     </VirtualMixerContext>

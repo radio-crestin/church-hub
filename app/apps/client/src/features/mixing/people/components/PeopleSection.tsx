@@ -17,7 +17,7 @@ import type { PeopleTab } from '../types'
 const TABS: readonly PeopleTab[] = ['people', 'bands']
 
 /**
- * Settings › People and bands: who sings, plays and preaches, with their voice
+ * Settings › Mixing › People and bands: who sings, plays and preaches, with their voice
  * and saved sounds, and the bands with their sound, members and songs. The
  * one open is beside the list (in place of it on a phone).
  */

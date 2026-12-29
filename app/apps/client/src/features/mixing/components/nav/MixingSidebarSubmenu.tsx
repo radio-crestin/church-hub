@@ -22,7 +22,7 @@ interface MixingSidebarSubmenuProps
   onNavigate: () => void
 }
 
-/** Mixing's views in the sidebar, in their order (the keys 1-7): one place to switch them. */
+/** Mixing's views in the sidebar, in their order (the keys 1-6): one place to switch them. */
 export function MixingSidebarSubmenu({
   submenu,
   isCollapsed,
@@ -41,7 +41,7 @@ export function MixingSidebarSubmenu({
         const name = t(`mixingViews.${view}`)
         const target: SidebarPageTarget = {
           pageId,
-          // Its window's title: a view's name alone ("Settings") could be a page's.
+          // Its window's title: a view's name alone ("Recordings") could be a page's.
           label: `${pageLabel} · ${name}`,
           to: mixingViewPath(view),
           nativeWindowSettings: nativeWindowOf(config, pageId),

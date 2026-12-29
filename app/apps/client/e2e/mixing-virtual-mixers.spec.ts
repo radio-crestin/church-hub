@@ -243,11 +243,6 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     for (const [menu, item, window] of [
       ['mixing-actions-menu', 'broadcast-open-output', 'broadcast-output'],
       [
-        'mixing-actions-menu',
-        'virtual-mixer-open-settings',
-        'virtual-mixer-settings',
-      ],
-      [
         'broadcast-profile-menu',
         'broadcast-open-profiles',
         'broadcast-profiles',
@@ -489,8 +484,13 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       if (kind === 'console')
         await runTool(request, 'device_remove', { deviceId: id })
     }
+    // Asked of the whole network, nobody answers: the test never meets a real mixer.
+    await page.route('**/api/mixing/discover', (route) =>
+      route.fulfill({ json: { data: [] } }),
+    )
     await page.goto('/mixing/monitor')
     const mixer = page.getByTestId('monitor-virtual')
+    await expect(page.getByTestId('monitor-no-mixer')).toBeVisible()
     const listen = mixer.getByRole('button', { name: /Small hall/ })
     await listen.click()
     await expect(page.getByTestId('monitor-now-label')).toHaveText('Small hall')
@@ -512,29 +512,32 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
   }) => {
     const [mixer] = await others(request)
     await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
-    const desk = page.getByTestId('broadcast-view')
+    // Its settings are its page in Settings › Mixing, not a window here.
     await selectAction(
       page,
       'mixing-actions-menu',
       'virtual-mixer-open-settings',
     )
+    await expect(page).toHaveURL(`/settings/mixing/devices/${mixer?.id}`)
     const name = page.getByTestId('virtual-mixer-name')
     await name.fill('Youth hall')
     await name.press('Enter')
-    await expect(desk).toContainText('Youth hall')
+    await expect(
+      page.getByRole('heading', { name: 'Youth hall', level: 1 }),
+    ).toBeVisible()
 
     await page.getByTestId('virtual-mixer-remove').click()
     const question = page.getByTestId('virtual-mixer-remove-confirm')
     await expect(question).toContainText('Remove Youth hall?')
-    // The list loses the mixer, and its settings close, before the answer is here.
+    // The list loses the mixer, and its settings go, before the answer is here.
     await page.route('**/api/mixing/tools/device_remove', async (route) => {
       const response = await route.fetch()
-      await expect(page.getByTestId('virtual-mixer-settings')).toHaveCount(0)
+      await expect(page.getByTestId('virtual-mixer-name')).toHaveCount(0)
       await route.fulfill({ response })
     })
     await question.getByRole('button', { name: 'Remove' }).click()
     await expect.poll(() => others(request)).toEqual([])
-    await expect(desk).toHaveCount(0)
+    await expect(page).toHaveURL('/settings/mixing/devices')
 
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect

@@ -6,26 +6,32 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useAddMixer } from '../mixers/hooks/useAddMixer'
+import { useMixers } from '../mixers/hooks/useMixers'
 import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
 import { VirtualMixerList } from '../mixers/virtual/components/VirtualMixerList'
 import type { MixState } from '../types'
 
 interface ConsoleGateProps {
-  onOpenSetup: () => void
   /** The page's strips; `frozen` while this user can't change them or the mixer isn't answering. */
   children: (mix: MixState, frozen: boolean) => ReactNode
 }
 
 /**
  * Shows the console's strips once it answers, or what to do when it doesn't:
- * open a virtual mixer, make one or connect a console, wait while it connects, or check it while it isn't answering
+ * open a virtual mixer, make one or add a console, wait while it connects, or check it while it isn't answering
  * (the last strips stay, frozen).
  */
-export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
+export function ConsoleGate({ children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
+  const addMixer = useAddMixer()
   const { status, isLoading, mix, isConnected, canControl, canSetup } =
     useMixingConsole()
+  const { data: mixers } = useMixers()
   const state = status?.state ?? 'disconnected'
+  // The list below has only virtual mixers, and adding one takes the right to set up.
+  const hasNoChoice =
+    !canSetup && mixers?.every((mixer) => mixer.kind !== 'virtual')
 
   if (isLoading || (isConnected && !mix)) {
     return (
@@ -52,7 +58,9 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
     return (
       <EmptyState
         icon={SlidersHorizontal}
-        title={t('empty.disconnectedTitle')}
+        title={t(
+          hasNoChoice ? 'empty.noMixerTitle' : 'empty.disconnectedTitle',
+        )}
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         panel
         testId="mixing-no-console"
@@ -65,8 +73,8 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={onOpenSetup}
-                  data-testid="mixing-open-setup"
+                  onClick={addMixer}
+                  data-testid="mixing-add-mixer"
                 >
                   {t('empty.openSetup')}
                 </Button>

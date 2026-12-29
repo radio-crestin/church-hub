@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { Input } from './Input'
 
@@ -22,7 +22,12 @@ export function CommitInput({
   testId,
 }: CommitInputProps) {
   const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
+  // While drawing, not in an effect: a kept page runs its effects again when it comes back, over what was just typed.
+  const [saved, setSaved] = useState(value)
+  if (saved !== value) {
+    setSaved(value)
+    setText(value)
+  }
   const commit = () => {
     const next = text.trim()
     if (!next || next === value) return setText(value)

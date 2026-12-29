@@ -7,7 +7,6 @@ import { InitialiseConsole } from './InitialiseConsole'
 import { PrefsGroup } from './PrefsGroup'
 import { PREF_LABEL_KEYS } from './prefLabelKeys'
 import { ReadOnlyValue } from './ReadOnlyValue'
-import { UsbRecorder } from './UsbRecorder'
 import { useConfirmedWrite } from './useConfirmedWrite'
 import { ParamBits } from '../../components/detail/ParamBits'
 import { ParamControl } from '../../components/detail/ParamControl'
@@ -25,11 +24,7 @@ const SECTIONS = [
   'config/amixenable',
   'config/amixlock',
   '-prefs',
-  '-stat/tape',
 ] as const
-
-/** The X Airs with a USB stick recorder (the XR18 has none: Church Hub records over USB). */
-const HAS_RECORDER = new Set(['XR12', 'XR16'])
 
 /** /-prefs/midiconfig's bits, lowest first, as X AIR Edit's Audio/Midi page sends them. */
 const MIDI_BITS = [
@@ -57,13 +52,12 @@ const CONFIRM_KEYS: Record<string, string> = {
  * name ask first: the first two drop the console's sound (and Church Hub's
  * USB recording), the name renames its Wi-Fi network. Its LAN and Wi-Fi
  * addresses stay shown only: a change would cut Church Hub off from the
- * console mid-change (the console's own setup does it). An XR12's or
- * XR16's USB recorder has its transport here, and Initialise resets the
- * console once its name is typed (Undo puts the mix back).
+ * console mid-change (the console's own setup does it). Initialise resets
+ * the console once its name is typed (Undo puts the mix back).
  */
 export function PreferencesSection() {
   const { t } = useTranslation('mixing')
-  const { status, canSetup, canControl } = useMixingConsole()
+  const { status, canSetup } = useMixingConsole()
   const prefs = useConsoleSection(SECTIONS)
   const onWrite = useConsoleSectionWrite(SECTIONS)
   const confirmed = useConfirmedWrite(onWrite)
@@ -130,8 +124,6 @@ export function PreferencesSection() {
     )
   }
   const midi = byAddress(prefs.data, '/-prefs/midiconfig')
-  const tape = byAddress(prefs.data, '/-stat/tape/state')
-  const hasRecorder = HAS_RECORDER.has(status.console.model ?? '')
   const name = byAddress(prefs.data, '/-prefs/name')
   const confirmKey =
     confirmed.pending && CONFIRM_KEYS[confirmed.pending.info.address]
@@ -256,21 +248,6 @@ export function PreferencesSection() {
           testId="mixing-preferences-address"
         />
       </PrefsGroup>
-      {hasRecorder && tape && (
-        <PrefsGroup
-          title={t('routingFx.preferences.recorder.title')}
-          description={t('routingFx.preferences.recorder.help')}
-          testId="mixing-preferences-recorder"
-        >
-          <UsbRecorder
-            state={tape}
-            file={byAddress(prefs.data, '/-stat/tape/file')}
-            elapsed={byAddress(prefs.data, '/-stat/tape/etime')}
-            disabled={!canControl}
-            onWrite={onWrite}
-          />
-        </PrefsGroup>
-      )}
       <PrefsGroup
         title={t('routingFx.preferences.initialise.group')}
         description={t('routingFx.preferences.initialise.help')}

@@ -4,12 +4,11 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ClearSearchButton } from '~/ui/search'
+import { SettingsSearchResults } from './SettingsSearchResults'
 import type { SettingsNavGroupDef } from '../registry'
 import { highlightSetting } from '../search/highlightSetting'
-import {
-  type SettingsSearchResult,
-  searchSettings,
-} from '../search/searchSettings'
+import type { SettingsSearchResult } from '../search/searchSettings'
+import { settingsNamespaces } from '../search/settingsNamespaces'
 
 interface SettingsSearchProps {
   groups: SettingsNavGroupDef[]
@@ -27,10 +26,12 @@ export function SettingsSearch({
   query,
   onQueryChange,
 }: SettingsSearchProps) {
-  const { t, i18n } = useTranslation('settings')
+  const { t } = useTranslation('settings')
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const results = searchSettings(groups, query, t, i18n.getFixedT('en'))
+  const first = useRef<SettingsSearchResult>(undefined)
+  const isSearching = query.trim() !== ''
+  const namespaces = settingsNamespaces(groups)
 
   const open = async (result: SettingsSearchResult) => {
     await navigate({ to: result.to })
@@ -51,7 +52,7 @@ export function SettingsSearch({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && results[0]) open(results[0])
+            if (e.key === 'Enter' && first.current) open(first.current)
             if (e.key === 'Escape') onQueryChange('')
           }}
           placeholder={t('nav.search.placeholder')}
@@ -69,30 +70,16 @@ export function SettingsSearch({
         )}
       </div>
 
-      {query.trim() && (
-        <ul className="space-y-0.5" data-testid="settings-search-results">
-          {results.map((result) => (
-            <li key={`${result.to}|${result.label}`}>
-              <button
-                type="button"
-                onClick={() => open(result)}
-                className="w-full rounded-lg px-2.5 py-1.5 text-left text-fg-label transition-colors hover:bg-hover hover:text-fg"
-              >
-                <span className="block text-sm font-medium">
-                  {result.label}
-                </span>
-                <span className="block truncate text-xs text-fg-hint">
-                  {result.path}
-                </span>
-              </button>
-            </li>
-          ))}
-          {results.length === 0 && (
-            <li className="px-2.5 py-1.5 text-sm text-fg-hint">
-              {t('nav.search.noResults', { query: query.trim() })}
-            </li>
-          )}
-        </ul>
+      {isSearching && (
+        <SettingsSearchResults
+          // The hook that loads texts doesn't see its list of files grow.
+          key={namespaces.join()}
+          groups={groups}
+          namespaces={namespaces}
+          query={query}
+          first={first}
+          onOpen={open}
+        />
       )}
     </div>
   )

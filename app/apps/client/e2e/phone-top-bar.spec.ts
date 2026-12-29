@@ -341,8 +341,7 @@ const PAGES = {
     '/mixing',
     '/mixing?view=console',
     '/mixing?view=recordings',
-    '/mixing?view=settings',
-    '/mixing/monitor',
+    '/settings/mixing/devices',
   ],
   settings: [
     '/settings',
@@ -355,7 +354,7 @@ const PAGES = {
     '/settings/livestream',
     '/settings/livestream/scenes',
     '/settings/webhooks',
-    '/settings/mixing/hearing',
+    '/settings/mixing/analysis',
     '/settings/backup',
   ],
 }

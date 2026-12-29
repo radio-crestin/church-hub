@@ -1,7 +1,7 @@
-import { useMixingPanes } from './useMixingPanes'
+import { useMixingPanesHere } from './useMixingPanes'
 
-/** Opens the Changes pane, where a comparison picked elsewhere (the browser, Setup) shows. */
+/** Opens the Changes pane, where a comparison picked in the browser shows; a page without the panes shows it itself. */
 export function useOpenChangesPane() {
-  const { toggle } = useMixingPanes()
-  return () => toggle('changes', true)
+  const panes = useMixingPanesHere()
+  return () => panes?.toggle('changes', true)
 }

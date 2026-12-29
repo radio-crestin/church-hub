@@ -22,7 +22,6 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
-import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
 import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
 import type { VirtualMixerDialog } from '../../mixers/virtual/types'
@@ -43,7 +42,7 @@ interface BroadcastViewProps {
 
 /**
  * A virtual mixer's desk (Mixer, on a virtual mixer): where it is heard and how loud, the strips, and the selected strip's chain of effects
- * below. Over it, a row with its switch, the profile, what is on air, and Add input; what sets it up opens in windows, from the page's More menu. Its meters stream only while it
+ * below. Over it, a row with its switch, the profile, what is on air, and Add input; its output and profiles open in windows, from the page's More menu, which also leads to its settings. Its meters stream only while it
  * runs and the page is seen.
  */
 export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
@@ -137,13 +136,6 @@ export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
         <AddInputsDialog
           channels={config.channels}
           onClose={() => onDialog(null)}
-        />
-      )}
-      {dialog === 'settings' && mixer && (
-        <VirtualMixerSettingsDialog
-          mixer={mixer}
-          onClose={() => onDialog(null)}
-          onRemoved={() => onDialog(null)}
         />
       )}
       {dialog === 'output' && config && (

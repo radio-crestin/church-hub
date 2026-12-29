@@ -30,6 +30,8 @@ export interface MonitorStream {
 /** Why a stream ended or was refused, as a code the app says in the person's language. */
 export type MonitorEndCode =
   | 'noConsole'
+  /** Another console was connected, or this one disconnected, while it played. */
+  | 'consoleChanged'
   | 'noSoloLoop'
   | 'soloNotOnUsb'
   | 'noMix'
@@ -37,10 +39,16 @@ export type MonitorEndCode =
   | 'mixOff'
   | 'noPart'
   | 'noAudioDevice'
+  /** The mix is on a USB channel past those the computer's card has (Windows' own driver has 8). */
+  | 'channelNotOnCard'
+  /** The sound card is there and won't open: another program may hold it. */
+  | 'cardNotOpened'
   | 'audioProcess'
   | 'usbLost'
   | 'released'
   | 'lost'
+  /** The listener's account may not hear it any more. */
+  | 'refused'
 
 /** What a listener hears before its socket closes: the code, and the server's words for logs and agents. */
 export interface MonitorEnd {

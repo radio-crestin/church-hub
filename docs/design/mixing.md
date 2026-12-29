@@ -38,7 +38,7 @@ The control bar is the top row, always visible, and holds only what belongs to t
 - **Undo and Redo:** at hand whichever panes are open.
 - **Copy and Paste:** the selected channel's settings, onto another of its kind.
 - **Changes and Agent:** the panes used often, grey while open; a press opens or closes one. A dot on Agent, with "AI is mixing" in its tooltip, shows while an agent session has changes in flight; it doesn't pulse.
-- **More:** a menu, with names, for what is used now and then: a virtual mixer's Output and Mixer settings, the sound on this device, the browser, Detail and Arrange panels, and whatever the bar has no room for.
+- **More:** a menu, with names, for what is used now and then: a virtual mixer's Output and Mixer settings (its page in Settings › Mixing), the sound on this device, Mixing settings, the browser, Detail and Arrange panels, and whatever the bar has no room for.
 
 ### The mixer's own row
 Right over the faders, as wide as they are (`MixerBar`), with what belongs to the mixer that is open:
@@ -50,8 +50,8 @@ Right over the faders, as wide as they are (`MixerBar`), with what belongs to th
 On a phone the mixer and its configuration (under the title "Mixing") are in the page's top bar, and all the rest under its ⋮ menu: Undo, Redo, Copy and Paste, a virtual mixer's Add input, and which panes have a tab. The control bar is the row of views alone.
 
 ### Views
-The views are swapped from the sidebar, where Mixing opens a submenu of them, and with the number keys (`1` to `7`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
-- **The submenu** lists the views in their order (Mixer, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
+The views are swapped from the sidebar, where Mixing opens a submenu of them, and with the number keys (`1` to `6`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
+- **The submenu** lists the views in their order (Mixer, Routing & FX, Recordings, Rooms, Stream, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't. Mixing's settings are not a view: they are in Settings › Mixing.
 - **Its place:** Mixing is the sidebar's last page, at the end of Tools, after the church's own pages too, unless someone moves it.
 - **Opened and closed by hand:** only by the arrow at the right of Mixing's row, with the mouse, touch or Enter. It starts closed, and stays as it was left, on every page and after a restart, on that device. A press on Mixing goes to Mixing and leaves the list as it is; a mouse over it does nothing. Closed on Mixing, the row itself is selected.
 - **Showing or hiding it moves and covers nothing:** the views come after the last page of the sidebar, right under Mixing, and appear at once. Where someone moved Mixing up the list, they are a group of their own at the end, titled "Mixing views". In a short window they are reached by scrolling the sidebar, which never scrolls by itself; closed while scrolled down to, they leave their room until the list is scrolled back up.
@@ -65,13 +65,13 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. A note or a marker is only a dot on the timeline: its tooltip says it, a press opens it to change or delete it, and dots too close together are one. No list of them takes room under the tracks. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
-| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), with the preacher's channel in one row among them, **Playbooks** and **This device** (its strip size and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Settings | Preferences | Not a view: the link opens **Settings › Mixing**, in groups: Devices and recording, Band and stage, Agents, This device. A mixer is added from the mixer selector too, in the same window. |
 | Agents | (none) | Claude, Codex and Shell in terminals on this computer, each a tab in the control bar like an IDE's. One press switches; × (or `Delete`) closes, asking first while it runs. **+** starts the kind used last at once, and the arrow beside it offers the three kinds. No form, no folder: a terminal always works in Church Hub's own folder. `Ctrl+Shift+[` and `]` switch tabs and `Ctrl+Shift+T` starts one (`⇧⌘[`, `⇧⌘]`, `⌘T` on a Mac), even from inside a terminal, which takes every other key. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 
 ### Panes
-Changes and Agent open and close with their name in the control bar, the browser and Detail from its More menu; each closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. In Settings the menu doesn't name the browser and Detail: they act on a strip, and there is none to choose. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
+Changes and Agent open and close with their name in the control bar, the browser and Detail from its More menu; each closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
 - **Browser (right, over Changes):**
   - It lists snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
@@ -92,7 +92,7 @@ One channel is selected at a time, with a grey `bg-selected` fill, never a colou
 Arrow keys move the selection along the strips.
 
 ## Strips
-Strips scale instead of opening more screens. Their size is a setting of the device (Settings › This device), 64, 72 or 88px wide; a phone always shows compact strips:
+Strips scale instead of opening more screens. Their size is a setting of the device (Settings › Mixing › Layout), 64, 72 or 88px wide; a phone always shows compact strips:
 - **Compact (the phone):** the name, mute, the fader and the meter.
 - **Standard:** adds pan, solo, a sends summary and the gain-reduction meter.
 - **Tall (the Mixer view on a large screen):** adds the EQ curve thumbnail and the device chain's on/off buttons.
