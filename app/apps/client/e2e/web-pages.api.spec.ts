@@ -392,11 +392,11 @@ test('a web view of the desktop app holds nothing of the computer or the app', (
   const { security } = read('tauri.conf.json').app
   expect(security.assetProtocol?.enable ?? false).toBe(false)
 
-  // Pages with a web address get commands by web view, never by window: a web
-  // page lies in the projector's, or in the app's own.
+  // Commands go by web view, never by window: a web page lies in the
+  // projector's window, or in the app's own.
   for (const file of readdirSync(join(TAURI_DIR, 'capabilities'))) {
-    const { remote, windows, webviews = [] } = read(`capabilities/${file}`)
-    if (!remote) continue
+    const { platforms, windows, webviews = [] } = read(`capabilities/${file}`)
+    if (platforms?.includes('iOS')) continue
     expect(windows, file).toBeUndefined()
     const patterns = (webviews as string[]).map(
       (name) => new RegExp(`^${name.replaceAll('*', '.*')}$`),
@@ -406,6 +406,30 @@ test('a web view of the desktop app holds nothing of the computer or the app', (
       file,
     ).toEqual([])
   }
+})
+
+test('no other site can put Church Hub in a frame of its own', async ({
+  request,
+}) => {
+  for (const path of ['/', '/index.html', '/present']) {
+    const policy = (await request.get(path)).headers()[
+      'content-security-policy'
+    ]
+    const [, ...allowed] = policy
+      ?.match(/frame-ancestors[^;]*/)?.[0]
+      .split(' ') ?? ['']
+    expect(allowed, path).toContain("'self'")
+    // Only the app's own webviews and this computer: no site, no wildcard.
+    for (const source of allowed.filter((it) => it !== "'self'")) {
+      expect(source).toMatch(
+        /^(tauri|https?):\/\/(tauri\.)?localhost(:\*)?$|^http:\/\/127\.0\.0\.1:\*$/,
+      )
+    }
+  }
+  const { csp } = JSON.parse(
+    readFileSync(join(TAURI_DIR, 'tauri.conf.json'), 'utf8'),
+  ).app.security
+  expect(csp).toContain("frame-ancestors 'self';")
 })
 
 test('a server that starts again shows no page', async () => {

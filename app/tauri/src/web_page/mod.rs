@@ -34,7 +34,7 @@ pub use projector_windows::{projector_windows, DISPLAY_WINDOW_PREFIX};
 const LABEL_PREFIX: &str = "web-page-";
 
 /// The label of a page's web view. No capability names it, so no command of
-/// the app is ever open to a web page (capabilities/remote.json).
+/// the app is ever open to a web page (capabilities/).
 pub fn label(page: &str) -> String {
     format!("{LABEL_PREFIX}{page}")
 }
