@@ -814,6 +814,48 @@ test.describe('Mixing: a WING Church Hub meets for the first time', () => {
   const server = new ExtraServer()
   test.afterAll(() => server.dispose())
 
+  // One that refuses its own connection gives no scale by itself; the other gives them all.
+  for (const locked of [true, false]) {
+    test(`a strip pasted onto one just like it changes nothing, ${locked ? 'before' : 'once'} the scales are known`, async () => {
+      const own = await startWingEmulator({ name: 'All alike', locked })
+      try {
+        await server.start()
+        const api = await server.adminRequest()
+        await runTool(api, 'osc_connect_device', {
+          deviceType: 'wing',
+          ip: '127.0.0.1',
+          port: own.port,
+        })
+        if (!locked)
+          await expect
+            .poll(() => server.log.includes('WING parameters read'), {
+              timeout: 30_000,
+            })
+            .toBe(true)
+        const { applied } = await runTool<{ applied: Change[] }>(
+          api,
+          'mixing_copy_strip',
+          {
+            from: 'channel:1',
+            to: 'channel:2',
+            sections: ['input', 'gate', 'eq', 'comp', 'sends'],
+          },
+        )
+        expect(
+          applied.map(({ change, before, after }) => [
+            change.param,
+            before,
+            after,
+          ]),
+        ).toEqual([])
+        await api.post('/api/mixing/disconnect')
+      } finally {
+        await server.stop()
+        await own.close()
+      }
+    })
+  }
+
   test('Changes lists what was moved while away, and nothing nobody did', async () => {
     const own = await startWingEmulator({ name: 'Untouched' })
     const away = async (api: Request) =>

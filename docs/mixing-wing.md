@@ -35,7 +35,7 @@ A WING tells only **one** OSC app about changes (the last that subscribed), so C
 
 DCA and mute group membership is a tag in the strip's `tags` (`#D3`, `#M2`). The numbers, ranges and choices of a model's controls come from the mixer itself (`,b dd`), so a firmware with new models works too.
 
-Values are read on their control's own scale. The document gives two scales for a few controls and the WING its own once asked, and its texts round (13.6 is "14"), so numbers less than a step apart are one position (`diffLines`). A whole WING is some twelve thousand parameters: its catalogue, a read and a comparison are made in pieces of 8 ms (`pacer`).
+Values are read on their control's own scale. The document gives two scales for a few controls and the WING its own once asked, and its texts round (13.6 is "14"), so numbers less than a step apart are one position (`diffLines`). A value remembered from before is brought onto the scale when it is used (`knownValue`), and the scale is asked for before the first write (`learnScale`), so a write that moves nothing is logged as nothing. A whole WING is some twelve thousand parameters: its catalogue, a read and a comparison are made in pieces of 8 ms (`pacer`).
 
 ## What works, and what waits
 

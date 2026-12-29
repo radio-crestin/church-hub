@@ -43,6 +43,14 @@ export interface ConsoleDriver extends DeviceDriver {
    * effects). Mixers whose models are known beforehand have none to learn.
    */
   loadModel?(typeAddress: string): Promise<void>
+
+  /**
+   * Learns a parameter's scale from the mixer, before what it holds is compared with what it takes: a WING gives its
+   * scales itself. The others' are known beforehand.
+   */
+  learnScale?(address: string): Promise<void>
+  /** A value read earlier as a read now says it: a scene rounds it, and it may be older than the scale. */
+  onScale?(address: string, value: string | number): string | number
 }
 
 export type { FxParamDef }

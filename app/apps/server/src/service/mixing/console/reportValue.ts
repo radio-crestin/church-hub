@@ -4,6 +4,7 @@ import { parameterMeta } from './consoleParameters'
 import { type ConsoleSession, recordValue } from './consoleSession'
 import { emitConsoleValue } from './consoleValueListeners'
 import { isMixParameter } from './isMixParameter'
+import { knownValue } from './knownValue'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { emitOutsideChange } from './outsideChanges'
 import { mixerFamily } from '../family/mixerFamily'
@@ -14,7 +15,7 @@ import { mixerFamily } from '../family/mixerFamily'
  * write it.
  */
 export function reportValue(session: ConsoleSession, reported: ParameterValue) {
-  const before = session.values.get(reported.address) ?? null
+  const before = knownValue(session, reported.address) ?? null
   recordValue(session, reported)
   if (before === reported.value) return
   const own = session.ownWrites.isOwn(reported.address, reported.value)

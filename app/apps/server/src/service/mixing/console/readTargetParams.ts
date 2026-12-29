@@ -5,6 +5,7 @@ import { connectedSession } from './consoleConnection'
 import { consoleLayout } from './consoleLayout'
 import { consoleParameters } from './consoleParameters'
 import type { ConsoleSession } from './consoleSession'
+import { knownValue } from './knownValue'
 import { MixingInputError } from './mixingErrors'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { stripPath } from './mixValueAddress'
@@ -101,7 +102,7 @@ export async function readTargetParams(
     for (const [address, value] of read) session.values.set(address, value)
   }
   const infos = params.map((meta): MixParamInfo => {
-    const raw = session.values.get(meta.address)
+    const raw = knownValue(session, meta.address)
     const named = mixParamOfAddress(meta.address)
     return {
       ...named,

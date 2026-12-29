@@ -121,6 +121,8 @@ export class WingDriver implements ConsoleDriver {
   /** The model each swappable block holds (`/ch/01/dyn/mode` → `76LA`), as last read, written or reported. */
   private readonly models = new Map<string, string>()
   private groupTurn: Promise<void> = Promise.resolve()
+  /** The nodes asked for their scales before a write; null once the WING left one unanswered. */
+  private scaled: Set<string> | null = new Set()
 
   async connect({ ip, port }: ConnectionConfig): Promise<void> {
     this.address = { ip, port: port || WING_PORT }
@@ -150,6 +152,7 @@ export class WingDriver implements ConsoleDriver {
     this.client?.close()
     this.client = null
     this.models.clear()
+    this.scaled = new Set()
   }
 
   isConnected(): boolean {
@@ -343,6 +346,26 @@ export class WingDriver implements ConsoleDriver {
   /** Reads which model a block holds and, the first time it is met, what it is made of. */
   async loadModel(typeAddress: string): Promise<void> {
     await this.modelParamsOf(typeAddress)
+  }
+
+  /** Asks for the scale of a number before its first write, when the WING's own connection hasn't read it yet. */
+  async learnScale(address: string): Promise<void> {
+    const field = wingField(address)
+    if (!field || field.isScaled || !hasSteps(field)) return
+    const node = nodeOf(field.path)
+    if (!this.scaled || this.scaled.has(node)) return
+    this.scaled.add(node)
+    const definitions = await this.describe(node)
+    if (definitions.length > 0) return
+    logger.warn('The WING gave no scale, its values are kept as read', { node })
+    this.scaled = null
+  }
+
+  onScale(address: string, value: string | number): string | number {
+    const field = wingField(address)
+    return field?.isScaled && typeof value === 'number'
+      ? onWingStep(value, field.meta.type)
+      : value
   }
 
   /** The scenes of the show open on the WING, and which one it is in now. */
@@ -703,6 +726,10 @@ export class WingDriver implements ConsoleDriver {
 /** Whether the WING keeps the parameter as a float. */
 const isFloat = ({ meta: { type } }: WingField) =>
   type.kind === 'level' || type.kind === 'linf' || type.kind === 'logf'
+
+/** Whether its values are steps of a scale the document may give otherwise than the WING. */
+const hasSteps = ({ meta: { type } }: WingField) =>
+  type.kind === 'linf' || type.kind === 'logf'
 
 const blockOf = (typeAddress: string): WingBlock | undefined =>
   wingModelParamAt(typeAddress.replace(/\/(mode|type)$/, '/par/01'))?.block

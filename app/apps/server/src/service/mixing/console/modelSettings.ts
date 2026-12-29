@@ -1,5 +1,6 @@
 import { consoleParameters } from './consoleParameters'
 import type { ConsoleSession } from './consoleSession'
+import { knownValue } from './knownValue'
 import { modelBlocks, parAddress } from './modelBlocks'
 import { modelParamValue } from './modelParamInfos'
 import { fromConsoleValue } from './paramValue'
@@ -27,7 +28,7 @@ export async function modelSettings(
   const { holdsModel, paramsOf, namedModelOf } = modelBlocks(kind)
   if (!holdsModel(typeAddress)) return []
   const valueAt = async (address: string) =>
-    session.values.get(address) ?? (await readOwn(session, address))
+    knownValue(session, address) ?? (await readOwn(session, address))
   const settings: ModelSetting[] = []
   for (const def of paramsOf(typeAddress, model)) {
     const address = parAddress(typeAddress, def.index)
