@@ -25,8 +25,9 @@ const frontmatter = (fields: Record<string, string | null>) =>
  * - Claude Code: `church-hub.mcp.json` (Church Hub's MCP over HTTP, with the
  *   session's own token from the environment: it says which session calls), `church-hub.ask.json`
  *   (which of its tools ask, where the person is asked first), and the folder is a plugin
- *   whose `commands/` are the 30 know-how commands and whose `skills/` are
- *   the playbooks.
+ *   whose `commands/` are the 30 know-how commands, whose `skills/` are
+ *   the playbooks, and whose `hooks/` tell Church Hub with each message
+ *   which session it is on and how much it thinks (noteAgentState).
  * - Codex: `AGENTS.md` (the mixing instructions), the commands and the
  *   playbooks as skills in `.codex/skills/`.
  * A shell's session gets the same, so `claude` or `codex` typed in it works.
@@ -50,6 +51,20 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
       ask: OTHERS_CODE_TOOLS.map((tool) => `mcp__${MCP_SERVER_NAME}__${tool}`),
     },
   }
+  const tell = [
+    {
+      hooks: [
+        {
+          type: 'http',
+          url: new URL('/api/mixing/agents/session', mcpUrl).href,
+          headers: { Authorization: `Bearer $${TOKEN_ENV}` },
+          allowedEnvVars: [TOKEN_ENV],
+          timeout: 5,
+        },
+      ],
+    },
+  ]
+  const hooks = { hooks: { UserPromptSubmit: tell, Stop: tell } }
   const plugin = {
     name: MCP_SERVER_NAME,
     description: "Church Hub's mixing know-how: one command per job",
@@ -61,6 +76,10 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
     {
       path: '.claude-plugin/plugin.json',
       content: `${JSON.stringify(plugin, null, 2)}\n`,
+    },
+    {
+      path: 'hooks/hooks.json',
+      content: `${JSON.stringify(hooks, null, 2)}\n`,
     },
     ...KNOW_HOW_PROMPTS.map((command) => ({
       path: `commands/${command.name}.md`,

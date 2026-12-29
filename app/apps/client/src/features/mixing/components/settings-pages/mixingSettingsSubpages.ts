@@ -98,6 +98,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
         'mixing:agents.connect.clients.codex',
         'mixing:agents.connect.clients.claude-desktop',
         'mixing:agents.permissions.title',
+        'mixing:agents.thinking.title',
         'mixing:terminals.otherDevices.label',
         'mixing:setup.preacher.title',
       ],
