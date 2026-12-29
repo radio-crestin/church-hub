@@ -841,7 +841,7 @@
         "stopped": "Codurile vechi au fost oprite",
         "failed": "Codurile vechi nu au putut fi oprite. Încearcă din nou."
       },
-      "newCodeNote": "Ca să administrezi persoane și coduri de pe acest dispozitiv, deschide Church Hub aici cu un cod nou de pe calculatorul bisericii: Setări › Telefoane."
+      "newCodeNote": "Ca să administrezi persoane, coduri și linkuri de acces de pe acest dispozitiv, deschide Church Hub aici cu un cod nou de pe calculatorul bisericii: Setări › Telefoane."
     },
     "apiUrl": {
       "title": "Conexiune la server",

@@ -1,6 +1,7 @@
 import { setLoadingError } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
 import { setApiUrl } from '~/service/api-url'
+import { askToPair } from './askToPair'
 import { PAIR_PATH, parsePairingUrl } from './pairingUrl'
 
 /** Whether the phone app was opened on a church computer's code (`/pair#…`). */
@@ -31,18 +32,11 @@ export function openPairingLink(): void {
     )
     return
   }
-  setLoadingError(
-    startupText('pairPhone'),
-    startupText('pairPhoneHint'),
-    {
-      label: startupText('pairPhoneYes'),
-      onClick: () => {
-        setApiUrl(address)
-        startOnHome()
-      },
+  askToPair({
+    onYes: () => {
+      setApiUrl(address)
+      startOnHome()
     },
-    undefined,
-    false,
-    { label: startupText('pairPhoneNo'), onClick: startOnHome },
-  )
+    onNo: startOnHome,
+  })
 }

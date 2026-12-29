@@ -89,7 +89,7 @@ import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
 import { timeJoinStep } from './utils/timeJoinStep'
 
-const router = createRouter({
+export const router = createRouter({
   routeTree,
   // The build's base, or the web app's church address (`/<slug>`).
   basepath: appBasepath(),

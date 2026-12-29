@@ -72,8 +72,8 @@
   "codeUnknown": "This code doesn’t open a church computer here",
   "codeUnknownHint": "Scan the code again on the church computer: Settings › Phones.",
   "pairedUnreachableHint": "Check that the computer is on, with Church Hub open. If the church has no internet, connect this device to the church Wi-Fi. The page tries again by itself.",
-  "pairPhone": "Connect this phone to the church computer?",
-  "pairPhoneHint": "Continue only if you scanned its code or someone you trust sent you this link.",
-  "pairPhoneYes": "Connect",
-  "pairPhoneNo": "Not now"
+  "pairDevice": "Connect to the church computer?",
+  "pairDeviceHint": "Continue only if you scanned its code or someone you trust sent you this link.",
+  "pairDeviceYes": "Connect",
+  "pairDeviceNo": "Not now"
 }

@@ -8,7 +8,7 @@ import { markStep } from '../utils/markStep'
  * The app's code (the router and its first page), downloading while the
  * start still finds its server; it mounts once runApp lets it.
  */
-export function loadApp(): Promise<unknown> {
+export function loadApp(): Promise<typeof import('~/router')> {
   holdAppStart()
   markStep('app-requested')
   const app = import('~/router')

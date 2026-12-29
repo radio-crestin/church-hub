@@ -18,8 +18,9 @@ import { PUBLIC_APP_URL } from '../playwright.config'
  * A phone connected by the code on Settings › Phones (CH-443): it opens the
  * hub's page, encrypted end to end to the computer whose certificate the
  * code names, and is signed in. The day the church has no internet it opens
- * the same way, over the church's own network; it never connects to another
- * computer in its place.
+ * the same way, over the church's own network, to pages it never opened
+ * before too; it never connects to another computer in its place, nor to a
+ * new one unasked.
  */
 
 const PASSWORD = 'e2e-agents-123'
@@ -79,6 +80,20 @@ async function phone(browser: Browser) {
   return { context, page: await context.newPage() }
 }
 
+/** Opens a code on a browser that never connected there: one tap says yes. */
+async function openCode(page: Page, code: string): Promise<void> {
+  await page.goto(code)
+  await page.getByRole('button', { name: 'Connect' }).click()
+}
+
+/** Every page's code is on the device, for a day with no internet. */
+const pagesKept = (page: Page) =>
+  page.waitForFunction(
+    () => performance.getEntriesByName('church-hub:pages-kept').length > 0,
+    undefined,
+    { timeout: 90_000 },
+  )
+
 /** Who the phone's page is signed in as on the computer. */
 async function signedInAs(page: Page): Promise<number | null | undefined> {
   const { status, json } = await pageApi(page, 'GET', '/api/auth/me')
@@ -97,10 +112,11 @@ test('the code signs the phone in through the encrypted link; with no internet i
 
   const { context, page } = await phone(browser)
   try {
-    await page.goto(code)
+    await openCode(page, code)
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
     expect(page.url()).toMatch(/\/pc\/[a-z0-9]{12}\//)
     expect(page.url()).not.toContain('#t=')
+    const pc = /\/pc\/[a-z0-9]{12}\//.exec(page.url())?.[0]
     // The menu says who is signed in, not that nobody is.
     await page.getByTestId('phone-menu-button').click()
     await expect(
@@ -111,7 +127,7 @@ test('the code signs the phone in through the encrypted link; with no internet i
     const terminals = await pageApi(page, 'GET', '/api/mixing/terminals')
     expect(terminals.status).toBe(200)
 
-    await page.waitForFunction(() => navigator.serviceWorker.controller)
+    await pagesKept(page)
     await stopRelay()
     await hub.stop()
     try {
@@ -119,6 +135,14 @@ test('the code signs the phone in through the encrypted link; with no internet i
       await expect
         .poll(() => signedInAs(page), { timeout: 60_000 })
         .toBe(userId)
+      // A song opens, though none was opened here with the internet on.
+      const { json } = await pageApi(page, 'GET', '/api/songs?limit=1')
+      const [song] = (json?.data as { songs: { id: number; title: string }[] })
+        .songs
+      await page.goto(`${new URL(page.url()).origin}${pc}songs/${song.id}`)
+      await expect(page.getByText(song.title).first()).toBeVisible({
+        timeout: 60_000,
+      })
       // The hub's first page takes it there too.
       await page.goto(PUBLIC_APP_URL)
       await expect
@@ -146,7 +170,7 @@ test('a computer with another certificate is never connected to', async ({
 
   const { context, page } = await phone(browser)
   try {
-    await page.goto(code.href)
+    await openCode(page, code.href)
     await expect(
       page.getByText(/Can’t connect to the church computer/),
     ).toBeVisible({ timeout: 60_000 })
@@ -173,7 +197,7 @@ test('signed out, it stays signed out; signed in by password, it stays signed in
   })
   const page = await context.newPage()
   try {
-    await page.goto(code)
+    await openCode(page, code)
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
     await page.getByRole('button', { name: 'Account' }).click()
     await page
@@ -190,6 +214,49 @@ test('signed out, it stays signed out; signed in by password, it stays signed in
     await expect.poll(() => signedInAs(page)).toBe(userId)
     await page.reload()
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
+  } finally {
+    await context.close()
+  }
+})
+
+test('a link to a computer it never connected to asks first; “Not now” leaves the browser with its own church', async ({
+  page: computer,
+  browser,
+}) => {
+  const code = await codeOnComputer(computer)
+  // As a stranger's link: another computer, by its certificate.
+  const stranger = new URL(code)
+  const said = new URLSearchParams(stranger.hash.slice(1))
+  const key = said.get('key') as string
+  said.set('key', (key.startsWith('A') ? 'B' : 'A') + key.slice(1))
+  stranger.hash = said.toString()
+
+  const { context, page } = await phone(browser)
+  try {
+    await openCode(page, code)
+    await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
+    const own = page.url()
+
+    // Another page, as a link tapped elsewhere opens one.
+    const tapped = await context.newPage()
+    await tapped.goto(stranger.href)
+    await expect(
+      tapped.getByText('Connect to the church computer?'),
+    ).toBeVisible()
+    await tapped.getByRole('button', { name: 'Not now' }).click()
+    await expect
+      .poll(() => signedInAs(tapped), { timeout: 60_000 })
+      .toBe(userId)
+    expect(new URL(tapped.url()).pathname.split('/')[2]).toBe(
+      new URL(own).pathname.split('/')[2],
+    )
+
+    // Its own church's code again: nothing to ask.
+    await tapped.goto('about:blank')
+    await tapped.goto(code)
+    await expect
+      .poll(() => signedInAs(tapped), { timeout: 60_000 })
+      .toBe(userId)
   } finally {
     await context.close()
   }

@@ -134,7 +134,8 @@ const SHELL_PAGE_FILES = /^[^/]+\.(html|png|ico|webmanifest)$/
  * and manifest, and the entry script with the scripts and styles it loads
  * at once (read off the bundle). Everything else (the app's routes, the
  * browser server, sqlite-wasm, fonts, PDF and Word export, legacy imports)
- * is kept once a page used it (runtimeCaching), never downloaded ahead.
+ * is kept once a page used it (runtimeCaching), never downloaded ahead but
+ * for the pages' code on a device paired with its church (keepEveryPage).
  */
 function appShell(): { plugin: Plugin; keepShell: ManifestTransform } {
   const entryFiles = new Set<string>()
@@ -201,7 +202,9 @@ export function publicAppPlugins(): PluginOption[] {
         runtimeCaching: [
           {
             // The app's other files (hashed, never changed), kept once a
-            // page used them, the least used dropped first; not the seed
+            // page used them, the least used dropped first (one version has
+            // about 580, and a paired device keeps every page's: keepEveryPage);
+            // not the seed
             // fixtures (`.gz`), which the browser server keeps itself, nor
             // the themes' photos and videos (themeBackgroundsBuild.ts) and
             // the built-in gallery files (defaultBackgroundsBuild.ts), left
@@ -215,7 +218,7 @@ export function publicAppPlugins(): PluginOption[] {
             handler: 'CacheFirst',
             options: {
               cacheName: 'app-files',
-              expiration: { maxEntries: 200, purgeOnQuotaError: true },
+              expiration: { maxEntries: 800, purgeOnQuotaError: true },
             },
           },
           {

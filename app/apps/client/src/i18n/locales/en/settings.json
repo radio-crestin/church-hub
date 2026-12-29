@@ -835,7 +835,7 @@
         "stopped": "Old codes stopped",
         "failed": "The old codes couldn’t be stopped. Try again."
       },
-      "newCodeNote": "To manage people and codes from this device, open Church Hub here with a new code from the church computer: Settings › Phones."
+      "newCodeNote": "To manage people, codes and access links from this device, open Church Hub here with a new code from the church computer: Settings › Phones."
     },
     "apiUrl": {
       "title": "Server connection",

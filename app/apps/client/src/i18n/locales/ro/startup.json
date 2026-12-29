@@ -72,8 +72,8 @@
   "codeUnknown": "Acest cod nu deschide aici calculatorul bisericii",
   "codeUnknownHint": "Scanează din nou codul de pe calculatorul bisericii: Setări › Telefoane.",
   "pairedUnreachableHint": "Verifică dacă calculatorul e pornit și Church Hub e deschis. Dacă biserica nu are internet, conectează dispozitivul la Wi-Fi-ul bisericii. Pagina încearcă din nou singură.",
-  "pairPhone": "Conectezi telefonul la calculatorul bisericii?",
-  "pairPhoneHint": "Continuă doar dacă ai scanat codul lui sau ai primit linkul de la cineva în care ai încredere.",
-  "pairPhoneYes": "Conectează",
-  "pairPhoneNo": "Nu acum"
+  "pairDevice": "Te conectezi la calculatorul bisericii?",
+  "pairDeviceHint": "Continuă doar dacă ai scanat codul lui sau ai primit linkul de la cineva în care ai încredere.",
+  "pairDeviceYes": "Conectează",
+  "pairDeviceNo": "Nu acum"
 }
