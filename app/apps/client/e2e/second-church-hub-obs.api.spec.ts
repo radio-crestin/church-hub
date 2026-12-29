@@ -4,7 +4,11 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { forgetObsSound, mixingTool } from './helpers/mix-in-obs'
-import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
+import {
+  type MockInput,
+  type MockObs,
+  startMockObs,
+} from './helpers/mock-obs-websocket'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -76,6 +80,25 @@ function inItsDatabase(change: (db: DatabaseSync) => void) {
   } finally {
     db.close()
   }
+}
+
+/** The second Church Hub, closed, on a copy of the first one's data. */
+function copyFirstToSecond() {
+  for (const suffix of ['', '-wal', '-shm']) {
+    rmSync(`${second.databasePath}${suffix}`, { force: true })
+  }
+  const first = new DatabaseSync(TEST_DB_PATH, { readOnly: true })
+  first.prepare('VACUUM INTO ?').run(second.databasePath)
+  first.close()
+}
+
+const mixInput = () =>
+  obs.inputs().find(({ inputName }) => inputName === MIX) as MockInput
+
+/** The same sound as versions up to v0.1.122 made it. */
+function withoutMark(input: MockInput): MockInput {
+  const { [MARK]: _, ...inputSettings } = input.inputSettings
+  return { ...input, inputSettings }
 }
 
 test.beforeAll(async ({ request }) => {
@@ -172,20 +195,13 @@ test('the first Church Hub puts its mix in OBS', async ({ request }) => {
     .toEqual(['Live', 'Songs'])
 })
 
-for (const madeBy of ['this version', 'an older version'] as const) {
-  test(`a second, new Church Hub leaves the sound of the first one, made by ${madeBy}`, async () => {
-    if (madeBy === 'an older version') {
-      const input = obs.inputs().find(({ inputName }) => inputName === MIX)!
-      delete input.inputSettings[MARK]
-      obs.addInput(input)
-    }
-    const before = soundInObs()
-    const api = await second.adminRequest()
-    await looksAtObs(() => connect(api))
-    expect(soundInObs()).toEqual(before)
-    await api.post('/api/livestream/obs/disconnect')
-  })
-}
+test('a second, new Church Hub leaves the sound of the first one', async () => {
+  const before = soundInObs()
+  const api = await second.adminRequest()
+  await looksAtObs(() => connect(api))
+  expect(soundInObs()).toEqual(before)
+  await api.post('/api/livestream/obs/disconnect')
+})
 
 test('asked for its own sound in OBS, it says another Church Hub’s is there and changes nothing', async () => {
   const before = soundInObs()
@@ -207,40 +223,101 @@ test('asked for its own sound in OBS, it says another Church Hub’s is there an
   await api.post('/api/livestream/obs/disconnect')
 })
 
-test('a copy of the first one’s data leaves its sound too, on and off', async ({
-  request,
-}) => {
-  // The first one marks its sound (again, after the older version above).
-  await request.post('/api/livestream/obs/disconnect')
-  await connect(request)
-  await expect
-    .poll(
-      () =>
-        obs.inputs().find(({ inputName }) => inputName === MIX)?.inputSettings[
-          MARK
-        ],
-    )
-    .toBeTruthy()
-  await second.stop()
-  for (const suffix of ['', '-wal', '-shm']) {
-    rmSync(`${second.databasePath}${suffix}`, { force: true })
+for (const mix of ['playing', 'not playing'] as const) {
+  for (const madeBy of ['this version', 'an older version'] as const) {
+    test(`a copy of the first one’s data leaves its sound, made by ${madeBy} and ${mix}`, async ({
+      request,
+    }) => {
+      await second.stop()
+      copyFirstToSecond()
+      // The mixer is off, as on a weekday: nobody has the port OBS reads.
+      if (mix === 'not playing') {
+        expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+      }
+      await request.post('/api/livestream/obs/disconnect')
+      const marked = mixInput()
+      expect(marked.inputSettings[MARK]).toBeTruthy()
+      if (madeBy === 'an older version') obs.addInput(withoutMark(marked))
+
+      const before = soundInObs()
+      await looksAtObs(() => second.start())
+      expect(soundInObs()).toEqual(before)
+
+      const api = await second.adminRequest()
+      const plays = await api.post('/api/mixing/connect', {
+        data: { kind: 'practice' },
+      })
+      expect(plays.ok(), await plays.text()).toBe(true)
+      await looksAtObs(async () => {
+        await api.post('/api/livestream/obs/disconnect')
+        await connect(api)
+      })
+      expect(soundInObs()).toEqual(before)
+      await looksAtObs(async () => {
+        await mixingTool(api, 'broadcast_output', { target: 'none' })
+        await api.post('/api/livestream/obs/disconnect')
+        await connect(api)
+      })
+      expect(soundInObs()).toEqual(before)
+
+      await second.stop()
+      obs.addInput(marked)
+      if (mix === 'not playing') {
+        const again = await request.post('/api/mixing/connect', {
+          data: { kind: 'practice' },
+        })
+        expect(again.ok(), await again.text()).toBe(true)
+      }
+      await connect(request)
+    })
   }
-  const first = new DatabaseSync(TEST_DB_PATH, { readOnly: true })
-  first.prepare('VACUUM INTO ?').run(second.databasePath)
-  first.close()
+}
 
-  const before = soundInObs()
-  await looksAtObs(() => second.start())
-  expect(soundInObs()).toEqual(before)
+for (const where of ['the installed app', 'a copy in another folder']) {
+  test(`${where}, updated from an older version, ${where === 'the installed app' ? 'knows its own old sound' : 'claims no old sound'}`, async ({
+    request,
+  }) => {
+    await request.post('/api/livestream/obs/disconnect')
+    await second.stop()
+    copyFirstToSecond()
+    // As v0.1.122 left it, its mix switched to go nowhere while OBS was closed.
+    inItsDatabase((db) => {
+      db.exec('ALTER TABLE obs_config DROP COLUMN auto_connect_chosen')
+      db.exec(
+        "DELETE FROM app_settings WHERE key IN ('remember_old_obs_sounds_v1', 'obs_old_sounds')",
+      )
+      db.exec(
+        "UPDATE app_settings SET value = json_set(value, '$.config.output.target', 'none') WHERE key = 'mixing_broadcast'",
+      )
+    })
+    const marked = mixInput()
+    obs.addInput(withoutMark(marked))
+    const before = soundInObs()
 
-  const api = await second.adminRequest()
-  await looksAtObs(async () => {
-    await mixingTool(api, 'broadcast_output', { target: 'none' })
-    await api.post('/api/livestream/obs/disconnect')
-    await connect(api)
+    await looksAtObs(() =>
+      second.start(
+        where === 'the installed app'
+          ? {
+              TAURI_MODE: 'true',
+              CHURCH_HUB_DATA_DIR: '',
+              // Never this computer's own Church Hub's folder.
+              HOME: second.dataDir,
+              USERPROFILE: second.dataDir,
+              APPDATA: second.dataDir,
+            }
+          : {},
+      ),
+    )
+    if (where === 'the installed app') {
+      expect(obs.inputs().map(({ inputName }) => inputName)).not.toContain(MIX)
+    } else {
+      expect(soundInObs()).toEqual(before)
+    }
+    await second.stop()
+    obs.addInput(marked)
+    await connect(request)
   })
-  expect(soundInObs()).toEqual(before)
-})
+}
 
 test('the first one still takes its own sound out of OBS', async ({
   request,

@@ -1,4 +1,4 @@
-import { whoseSound } from './whoseSound'
+import { isOwnSound } from './isOwnSound'
 import {
   OBS_FEED_NAMES,
   OBS_STRAIGHT,
@@ -6,9 +6,9 @@ import {
 import type { ObsRequester } from '../obsRequester'
 
 /**
- * Whether another Church Hub on this computer made a sound in this OBS. Then
- * OBS's sound is that one's to set: this one changes none of it, neither by
- * itself nor when asked.
+ * Whether another Church Hub made a sound in this OBS, or one this one can't
+ * tell to be its own. Then OBS's sound is that one's to set: this one changes
+ * none of it, neither by itself nor when asked.
  */
 export async function anothersSound(obs: ObsRequester): Promise<boolean> {
   const { inputs } = await obs.request<{ inputs?: { inputName: string }[] }>(
@@ -16,7 +16,7 @@ export async function anothersSound(obs: ObsRequester): Promise<boolean> {
   )
   for (const { inputName } of inputs ?? []) {
     if (!OBS_FEED_NAMES.has(inputName) && inputName !== OBS_STRAIGHT) continue
-    if ((await whoseSound(obs, inputName)) === 'another') return true
+    if (!(await isOwnSound(obs, inputName))) return true
   }
   return false
 }

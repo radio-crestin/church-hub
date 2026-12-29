@@ -106,6 +106,7 @@ import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templ
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
+import { rememberOldObsSounds } from './remember-old-obs-sounds'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
@@ -1002,6 +1003,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Whether Church Hub connects to OBS at start is obeyed now (CH-451).
   runStep('connect_obs_at_start', 'Keeping OBS connected at start', () =>
     connectObsAtStart(rawDb),
+  )
+
+  // Which sounds in OBS are this Church Hub's, from before they were marked (CH-451).
+  runStep('remember_old_obs_sounds', 'Noting its own sounds in OBS', () =>
+    rememberOldObsSounds(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }
