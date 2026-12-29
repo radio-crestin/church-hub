@@ -23,6 +23,7 @@ export function callerOf(
     permissions: permissionsOf(context),
     admin: context?.authType === 'app',
     localAgent: context?.agent === true,
+    ...(context?.openSignIn && { openSignIn: true }),
     ...(context?.agentSession && {
       sessionId: context.agentSession,
       review: isReviewSession(context.agentSession),

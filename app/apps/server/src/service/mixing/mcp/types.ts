@@ -16,6 +16,8 @@ export interface ToolCaller {
   permissions: readonly Permission[]
   /** A super admin or the system token: the only callers that may allow installs. */
   admin: boolean
+  /** Its sign-in may have been copied (RequestContext.openSignIn): it runs no code here. */
+  openSignIn?: true
   /** An agent with this computer's agent token (taken only from this computer): it may read files on it. */
   localAgent: boolean
   /**

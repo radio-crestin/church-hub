@@ -47,7 +47,7 @@ A new field of what is shown stays out until it is added to `SHOWN` in `streamVi
 What crossed the network before the update may have been copied, so a sign-in is one of two kinds:
 
 - **Whole**: from a new code, or on the church computer itself. It does all its account may.
-- **Open** (`openSignIn`): from an old QR code, a network link, a network code, or a password on another device (passwords crossed the network readable before). It does the same, except that it never opens a terminal, and never makes or shows another sign-in.
+- **Open** (`openSignIn`): from an old QR code, a network link, a network code, or a password on another device (passwords crossed the network readable before). It does the same, except that it never opens a terminal, never runs other code on the computer (plug-ins: `refuseCopiedSignIn`), and never makes or shows another sign-in.
 
 | Token | What | Kept |
 | --- | --- | --- |

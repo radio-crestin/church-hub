@@ -39,7 +39,8 @@ export const hostFxSettingsTool = defineTool({
   }),
   permission: 'mixing.view',
   run: async ({ pluginsAllowed, interface: chosen }, caller) => {
-    const canAllow = caller.kind === 'user' && caller.admin
+    const canAllow =
+      caller.kind === 'user' && caller.admin && !caller.openSignIn
     if (pluginsAllowed === true)
       requireAdmin(caller, 'allow installed plug-ins')
     if (pluginsAllowed === false)

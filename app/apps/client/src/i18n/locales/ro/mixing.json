@@ -2634,6 +2634,7 @@
       "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
       "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
       "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}.",
+      "newCodeNeeded": "Dispozitivul s-a conectat cu un cod mai vechi, cu parolă sau de la adresa din Wi-Fi-ul bisericii. Ca să faci asta aici, scanează un cod nou de pe calculatorul bisericii: Setări › Telefoane.",
       "pluginFile": "„{{name}}” nu e un plugin: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
       "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plugin.",
       "pluginZipEmpty": "„{{name}}” nu conține niciun plugin .vst3 sau .clap.",

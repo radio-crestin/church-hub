@@ -2574,6 +2574,7 @@
       "noOutputForBus": "No P16, aux or XLR output is free to carry the bus: other slots use them, or the console didn't say what they play.",
       "noCardBlock": "No card block is free to carry the bus: each brings inputs back for a return, an insert or a playback.",
       "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}.",
+      "newCodeNeeded": "This device was signed in with an older code, with a password, or on the church Wi-Fi address. To do this here, scan a new code from the church computer: Settings › Phones.",
       "pluginFile": "\"{{name}}\" isn't a plug-in: choose a .vst3 or .clap file, or a .zip of them.",
       "pluginZip": "\"{{name}}\" can't be opened as a plug-in archive.",
       "pluginZipEmpty": "\"{{name}}\" has no .vst3 or .clap plug-in in it.",

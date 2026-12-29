@@ -115,7 +115,6 @@ const terminalCaller = (
 ): TerminalCaller => ({
   ...callerOf(req, context, false),
   local: isLocalhost(req),
-  ...(context?.openSignIn && { openSignIn: true }),
 })
 
 async function answer(

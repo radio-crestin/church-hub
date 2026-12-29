@@ -20,8 +20,17 @@ let api: APIRequestContext
 let lan = ''
 
 /** Another device's request, over https, with a sign-in. */
-const elsewhere = (token: string, path: string, method = 'GET') =>
-  rawRequest(lan, path, { method, headers: { 'X-User-Auth': token } })
+const elsewhere = (
+  token: string,
+  path: string,
+  method = 'GET',
+  input?: object,
+) =>
+  rawRequest(lan, path, {
+    method,
+    headers: { 'X-User-Auth': token, 'Content-Type': 'application/json' },
+    body: input && JSON.stringify(input),
+  })
 
 /** The church computer's own window, with a sign-in. */
 const here = (token: string, path: string) =>
@@ -98,6 +107,22 @@ test('after the update old sign-ins work as before but for terminals and codes, 
       }),
     )
     expect(shown.filter(Boolean)).toEqual([])
+  })
+
+  await test.step('nor does it run code on the church computer: no plug-in, no folder of them, no scan', async () => {
+    const tools = '/api/mixing/tools'
+    const refused = await Promise.all([
+      elsewhere(old, '/api/mixing/hostfx/plugins/install?name=a.vst3', 'POST'),
+      elsewhere(old, `${tools}/host_fx_plugin_folders`, 'POST', { add: '/' }),
+      elsewhere(old, `${tools}/host_fx_plugins`, 'POST', { rescan: true }),
+      elsewhere(old, `${tools}/host_fx_settings`, 'POST', {
+        pluginsAllowed: true,
+      }),
+    ])
+    for (const { status, body } of refused) {
+      expect(status, body).toBe(403)
+      expect(JSON.parse(body).data.text.key).toBe('refused.newCodeNeeded')
+    }
   })
 
   let renewed = ''
