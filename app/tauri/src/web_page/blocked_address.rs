@@ -25,7 +25,8 @@ fn is_own(address: IpAddr, own_hosts: &[String]) -> bool {
         || own_hosts
             .iter()
             .filter_map(|host| host.parse::<IpAddr>().ok())
-            .any(|host| host == address)
+            // ::ffff:192.168.1.20 is 192.168.1.20.
+            .any(|host| host.to_canonical() == address.to_canonical())
 }
 
 /// Whether a web page may not go to `url`. `own_hosts`: this computer's
@@ -73,6 +74,7 @@ mod tests {
             "http://[::ffff:127.0.0.1]/",
             "http://[::]/",
             "http://192.168.1.20:3000/",
+            "http://[::ffff:192.168.1.20]:3000/",
             "http://Church-PC.local:3000/",
         ] {
             assert!(blocked(url), "{url} is this computer");

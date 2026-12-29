@@ -87,9 +87,13 @@ fn compile_rules(
         r"\[::ffff:7f[0-9a-f]+:[0-9a-f]+\]",
         r"\[::ffff:[0-9a-f][0-9a-f]?:[0-9a-f]+\]",
     ];
-    let own = own_addresses.iter().map(|address| match address {
-        IpAddr::V4(v4) => v4.to_string().replace('.', r"\."),
-        IpAddr::V6(v6) => format!(r"\[{v6}\]"),
+    let own = own_addresses.iter().flat_map(|address| match address {
+        IpAddr::V4(v4) => {
+            let [.., high, low] = v4.to_ipv6_mapped().segments();
+            let mapped = format!(r"\[::ffff:{high:x}:{low:x}\]");
+            vec![v4.to_string().replace('.', r"\."), mapped]
+        }
+        IpAddr::V6(v6) => vec![format!(r"\[{v6}\]")],
     });
     let mut rules: Vec<_> = HERE
         .map(String::from)
