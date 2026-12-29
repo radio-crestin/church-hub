@@ -7,6 +7,9 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { startFakeX32 } from './helpers/fake-x32'
 import { type FlakyNetwork, startFlakyNetwork } from './helpers/flaky-network'
+import { forgetSimulatedMixers } from './helpers/forget-simulated-mixers'
+
+test.afterEach(({ request }) => forgetSimulatedMixers(request))
 
 /**
  * The network drops while Church Hub reads a mixer: from the first moment it

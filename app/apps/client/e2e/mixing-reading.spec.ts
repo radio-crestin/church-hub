@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFlakyNetwork } from './helpers/flaky-network'
+import { forgetSimulatedMixers } from './helpers/forget-simulated-mixers'
+
+test.afterEach(({ request }) => forgetSimulatedMixers(request))
 
 /**
  * While a mixer is read, Mixer says so: no faders at all the first time, and
