@@ -49,3 +49,10 @@ export function wingModelName(
     ? DYNAMICS[value]
     : undefined
 }
+
+/** Whether these values of a parameter (its choices, or what a change went from and to) are models a WING loads, each with controls of its own. */
+export const isModelChoice = (param: string, values: readonly unknown[]) =>
+  values.some(
+    (value) =>
+      typeof value === 'string' && wingModelName(param, value) !== undefined,
+  )

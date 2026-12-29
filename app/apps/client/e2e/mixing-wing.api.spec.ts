@@ -43,6 +43,7 @@ interface Change {
   after: unknown
   undoneBy: number | null
   resetOf: number | null
+  setting?: { model: string; name: string; unit: string }
 }
 
 let wing: WingEmulator
@@ -341,6 +342,13 @@ test.describe('Mixing: a Behringer WING', () => {
     expect(set.status(), await set.text()).toBe(200)
     expect(wing.value('ch/6/dyn/ratio')).toBe('ALL')
     expect(wing.value('ch/6/dyn/in')).toBeCloseTo(-12.5, 1)
+    // The log names each knob as its model does, and keeps to it whatever is loaded later.
+    const named = async () =>
+      (await changes(request)).find(
+        ({ source, change }) =>
+          source === 'operator' && change.param === input?.param,
+      )?.setting
+    expect(await named()).toEqual({ model: '76LA', name: 'Input', unit: 'dB' })
     // The standard compressor's threshold isn't there to be set.
     const refused = await apply(request, [
       { target: ch(6), param: 'dyn/thr', value: -10 },
@@ -355,6 +363,7 @@ test.describe('Mixing: a Behringer WING', () => {
     expect(wing.value('ch/6/dyn/mdl')).toBe('COMP')
     expect(wing.value('ch/6/dyn/thr')).toBeCloseTo(-31, 1)
     expect(wing.value('ch/6/dyn/ratio')).toBe('6.0')
+    expect(await named()).toEqual({ model: '76LA', name: 'Input', unit: 'dB' })
     // What was set on the other model went with it: undoing that now changes nothing.
     const { groupId } = (await changes(request)).find(
       ({ source, change }) =>
@@ -397,6 +406,18 @@ test.describe('Mixing: a Behringer WING', () => {
       { target: ch(8), param: 'dyn/mode', value: 'COMP' },
       { target: ch(8), param: 'level', value: -40 },
     ])
+    // The compare names a model's settings as the backup's model does.
+    const compared = await request.post(
+      `/api/mixing/scenes/${scene.id}/restore`,
+      { data: { dryRun: true } },
+    )
+    const settings = (
+      (await compared.json()).data.planned as Pick<
+        Change['change'] & Change,
+        'param' | 'setting'
+      >[]
+    ).filter(({ param }) => param.startsWith('dyn/par/'))
+    expect(settings.map(({ setting }) => setting?.name)).toContain('Peak')
     const restored = await request.post(
       `/api/mixing/scenes/${scene.id}/restore`,
       { data: {} },
@@ -586,6 +607,42 @@ test.describe('Mixing: a Behringer WING', () => {
     expect(wing.value('io/in/LCL/10/vph')).toBe(phantom)
     expect(wing.value('ch/10/in/conn/grp')).toBe('LCL')
     expect(wing.value('io/out/LCL/1/grp')).toBe('OFF')
+  })
+
+  test('a song may load another compressor: the old one comes back as it was set', async ({
+    request,
+  }) => {
+    const compressor = { target: ch(12), param: 'dyn/mode' }
+    await apply(request, [{ ...compressor, value: 'LA' }])
+    const gain = (await params(request, 'channel:12')).find(
+      ({ param, description }) =>
+        param.startsWith('dyn/par/') && description === 'Gain',
+    )
+    await apply(request, [
+      { ...compressor, value: 'COMP' },
+      { target: ch(12), param: 'dyn/thr', value: -27 },
+      { target: ch(12), param: 'dyn/ratio', value: '6.0' },
+    ])
+    await saveMixerAutomation(request, {
+      trigger: { kind: 'song', songIds: [songId] },
+      // The knob before its model: the model is loaded first all the same.
+      values: [
+        { target: ch(12), param: gain?.param as string, value: 40 },
+        { ...compressor, value: 'LA' },
+      ],
+    })
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    await expect.poll(() => wing.value('ch/12/dyn/mdl')).toBe('LA')
+    await expect.poll(() => Number(wing.value('ch/12/dyn/ingain'))).toBe(40)
+
+    await request.post('/api/presentation/stop')
+    await expect.poll(() => wing.value('ch/12/dyn/mdl')).toBe('COMP')
+    await expect
+      .poll(() => Number(wing.value('ch/12/dyn/thr')))
+      .toBeCloseTo(-27, 1)
+    await expect.poll(() => wing.value('ch/12/dyn/ratio')).toBe('6.0')
   })
 
   test('is lost and found again, with what changed meanwhile', async ({

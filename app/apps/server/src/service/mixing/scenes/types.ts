@@ -1,3 +1,4 @@
+import type { NamedSetting } from '../console/namedSetting'
 import { MIXER_FAMILIES, type MixerFamily } from '../family/mixerFamily'
 import type { MixParamValue, MixValue } from '../types'
 
@@ -67,6 +68,8 @@ export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
   before: MixParamValue | null
   after: MixParamValue | null
   count: number
+  /** A numbered setting (`dyn/par/02`) as the model a WING's block holds names it (the later one's, in a scene diff). */
+  setting?: NamedSetting
   /** Scene diffs: setup a restore leaves alone unless asked (routing, +48V, console settings). */
   setup?: SceneSetup
 }

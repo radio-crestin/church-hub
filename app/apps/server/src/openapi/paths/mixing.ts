@@ -68,6 +68,11 @@ const status = {
       type: ['string', 'null'],
       enum: ['no_answer', 'connect_failed', null],
     },
+    noLevels: {
+      type: 'boolean',
+      description:
+        'Only when true: the console refuses the connection its levels come over (a WING with its remote lock on). Its meters stay empty, and what is changed on it may not show while another app is connected to it.',
+    },
   },
 }
 

@@ -2,7 +2,12 @@ import {
   startWingEmulator,
   type WingEmulator,
 } from '@church-hub/mixer-osc/testing'
-import { expect, type Page, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { openStrip } from './helpers/mixing-panes'
@@ -26,6 +31,15 @@ async function openDesk(page: Page, tab: string) {
   await page.getByTestId(`mixing-strip-tab-${tab}`).click()
 }
 
+async function forgetMixer(request: APIRequestContext, at: number) {
+  const { consoles } = (
+    await (await request.get('/api/mixing/consoles')).json()
+  ).data as { consoles: { id: string; port: number }[] }
+  for (const { id, port } of consoles) {
+    if (port === at) await request.delete(`/api/mixing/consoles/${id}`)
+  }
+}
+
 test.describe('Mixing: a Behringer WING on the screens', () => {
   test.beforeAll(async ({ request }) => {
     await request.post('/api/mixing/disconnect')
@@ -46,13 +60,8 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    const { consoles } = (
-      await (await request.get('/api/mixing/consoles')).json()
-    ).data as { consoles: { id: string; port: number }[] }
     await request.post('/api/mixing/disconnect')
-    for (const { id, port } of consoles) {
-      if (port === wing.port) await request.delete(`/api/mixing/consoles/${id}`)
-    }
+    await forgetMixer(request, wing.port)
     await wing.close()
   })
 
@@ -164,10 +173,39 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
     await expect(model).toContainText('Input')
     await model.getByLabel('Ratio').selectOption({ label: 'ALL' })
     await expect.poll(() => wing.value('ch/1/dyn/ratio')).toBe('ALL')
+    // Undo names the knob and the models as the screen does, never by number or code.
+    const undo = page.getByTestId('mixing-undo')
+    await expect(undo).toHaveAccessibleName(/ · Compressor: Ratio, back to 4 /)
+    await chain
+      .getByTestId('mixing-detail-channel:1-dyn-mode')
+      .selectOption('LA')
+    await expect(undo).toHaveAccessibleName(
+      / · Compressor model, back to 76 Limiter Amp /,
+    )
+    // A model with a "Mode" of its own: only that one is called so.
+    const compressor = page.getByTestId('mixing-device-dyn')
+    await expect(compressor.getByLabel('Mode', { exact: true })).toHaveCount(1)
+    await expect(compressor.getByLabel('Model', { exact: true })).toHaveValue(
+      'LA',
+    )
     await chain
       .getByTestId('mixing-detail-channel:1-dyn-mode')
       .selectOption('COMP')
     await expect(chain.getByTestId('mixing-dyn-curve')).toHaveCount(1)
+    // Two inserts, each on by itself: the effect after the fader runs with the one before it off.
+    wing.move('ch/1/preins/ins', 'FX2')
+    wing.move('ch/1/postins/ins', 'FX1')
+    wing.move('ch/1/postins/on', 1)
+    await expect(
+      chain.getByTestId('mixing-insert-post-on-effect'),
+    ).toContainText('Effect 1')
+    for (const [effect, opacity] of [
+      ['mixing-insert-on-effect', '0.5'],
+      ['mixing-insert-post-on-effect', '1'],
+    ] as const) {
+      await expect(chain.getByTestId(effect)).toHaveCSS('opacity', opacity)
+    }
+    await expect(page.getByTestId('mixing-device-insert-on')).toHaveCount(0)
     // Host FX wait until a real WING was tried.
     await expect(page.getByTestId('mixing-detail-hostfx')).toHaveCount(0)
   })
@@ -203,6 +241,7 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?dialog=snapshots')
     const scenes = page.getByTestId('mixing-console-snapshots')
+    await expect(scenes).toContainText('Sunday')
     await expect(scenes).toContainText('Prayer')
     await expect(page.getByTestId('mixing-console-snapshots-save')).toHaveCount(
       0,
@@ -238,9 +277,43 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
       await page.goto('/mixing?view=rooms')
       await expect(page.getByTestId('room-tab-plan').first()).toBeVisible()
       await expect(page.getByTestId('room-tab-ringout')).toHaveCount(0)
+      await page.getByTestId('room-tab-measure').first().click()
+      await expect(
+        page.getByTestId('mixing-not-on-mixer-roomMeasurement'),
+      ).toContainText('WING')
     } finally {
       await runTool(request, 'room_delete', { roomId: room.id, confirm: true })
     }
+  })
+
+  test('an automation chooses among its 16 effects, and names what a compressor model has', async ({
+    page,
+    request,
+  }) => {
+    await runTool(request, 'mixing_compressor', {
+      target: 'channel:2',
+      mode: '76LA',
+    })
+    await setAppLanguage(page, 'en')
+    await page.goto('/automations')
+    await page.getByTestId('automation-new').click()
+    await page.getByTestId('automation-when-always').click()
+    await page.getByTestId('automation-another').click()
+    await page.getByTestId('automation-pick-effects').click()
+    await page.getByTestId('automation-pick-target').click()
+    await expect(page.getByRole('option')).toHaveCount(16)
+    await page.keyboard.press('Escape')
+    await page.getByTestId('automation-pick-effects').click()
+    await page.getByTestId('automation-pick-dynamics').click()
+    await page.getByTestId('automation-pick-target').click()
+    await page.getByRole('option', { name: 'Ch 2', exact: true }).click()
+    await page.getByTestId('automation-pick-param').click()
+    await expect(
+      page.getByRole('option', { name: 'Compressor: Gain', exact: true }),
+    ).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /setting \d/ })).toHaveCount(
+      0,
+    )
   })
 
   test('on a phone in Romanian it fits, and every name is translated', async ({
@@ -260,5 +333,32 @@ test.describe('Mixing: a Behringer WING on the screens', () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('one that refuses its levels says so on the desk', async ({
+    page,
+    request,
+  }) => {
+    const locked = await startWingEmulator({
+      name: 'Locked',
+      model: 'wing-compact',
+      locked: true,
+    })
+    try {
+      await runTool(request, 'osc_connect_device', {
+        deviceType: 'wing',
+        ip: '127.0.0.1',
+        port: locked.port,
+      })
+      await setAppLanguage(page, 'en')
+      await openDesk(page, 'channels')
+      await expect(page.getByTestId('mixing-no-levels-notice')).toContainText(
+        'meters stay empty',
+      )
+    } finally {
+      await request.post('/api/mixing/disconnect')
+      await forgetMixer(request, locked.port)
+      await locked.close()
+    }
   })
 })

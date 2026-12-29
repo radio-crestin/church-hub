@@ -76,6 +76,9 @@ export const parAddress = (typeAddress: string, index: number): string =>
 /** Every effect slot's parameters, on the X32 and the X Air (/fx/N/par/01..64). */
 const FX_PARAMS = 64
 
+/** What each of a WING's blocks can hold, found once among its twelve thousand parameters. */
+const wingResets = new Map<string, string[]>()
+
 /**
  * The addresses the console sets by itself when Church Hub writes this one:
  * loading another model into a block sets its parameters to that model's
@@ -90,12 +93,15 @@ export function modelResets(kind: ConsoleKind, address: string): string[] {
       parAddress(address, i + 1),
     )
   }
+  const known = wingResets.get(address)
+  if (known) return known
   const node = address.slice(0, address.lastIndexOf('/') + 1)
-  return consoleParameters(kind)
-    .map((p) => p.address)
+  const resets = consoleParameters(kind)
+    .filter((own) => own.address.startsWith(node))
+    .map((own) => own.address)
     .filter(
-      (own) =>
-        own.startsWith(node) &&
-        (placeOf(own) ?? namedModelOf(own))?.typeAddress === address,
+      (own) => (placeOf(own) ?? namedModelOf(own))?.typeAddress === address,
     )
+  wingResets.set(address, resets)
+  return resets
 }

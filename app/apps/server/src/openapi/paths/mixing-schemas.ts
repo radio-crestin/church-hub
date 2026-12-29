@@ -160,6 +160,16 @@ export const mixerTag = {
   },
 }
 
+export const namedSetting = {
+  type: 'object',
+  description:
+    'Only for a numbered setting (`dyn/par/02`) of a WING: what the model its block held calls it.',
+  properties: {
+    name: { type: 'string', example: 'Gain' },
+    unit: { type: 'string', example: 'dB', description: 'Empty for none.' },
+  },
+}
+
 export const mixChange = {
   type: 'object',
   properties: {
@@ -189,6 +199,7 @@ export const mixChange = {
       ...mixScalarOrNull,
       description: 'What the console read back; null for a skipped change.',
     },
+    setting: namedSetting,
     status: { type: 'string', enum: ['applied', 'skipped'] },
     skipReason,
     undoOf: {

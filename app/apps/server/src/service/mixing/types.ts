@@ -1,3 +1,4 @@
+import type { NamedSetting } from './console/namedSetting'
 import type { MixerTraits } from './family/mixerTraits'
 import type { MixerKind } from './mixers/types'
 
@@ -34,6 +35,8 @@ export interface MixingStatus {
   /** What the chosen console has, so a page shows only that; null with none chosen. */
   traits: MixerTraits | null
   error: ConnectionError | null
+  /** Only when true: it refuses the connection its levels come over (a WING's remote lock), so its meters stay empty and its changes may not show while another app is connected to it. */
+  noLevels?: true
 }
 
 /**
@@ -174,6 +177,8 @@ export interface MixValue {
   target: MixTarget
   param: MixParam
   value: MixParamValue
+  /** An automation's numbered setting of a WING: the model it was chosen for, so it is never written onto another's knob. */
+  setting?: NamedSetting
 }
 
 /** A value written by applyMix, with what the console had before: what an undo writes back. */
@@ -188,6 +193,8 @@ export interface AppliedMixValue {
 
 export type MixingEvent =
   | { type: 'status'; status: MixingStatus }
+  /** The connected console began or stopped refusing its levels (`noLevels`): the rest of its status is as it was. */
+  | { type: 'levels' }
   /** Strips whose name, colour, mute, level, pan or DCAs changed: from the console (another app, the desk) or from applyMix. */
   | { type: 'strips'; strips: MixStrip[] }
   /** Other parameters changed (EQ, dynamics, sends, effects): the targets they belong to, as mixTargetKey names them. */

@@ -74,10 +74,13 @@ export function deviceChain(params: MixParamInfo[]): Device[] {
   return ORDER.flatMap((kind) => {
     const own = byKind.get(kind)
     if (!own) return []
-    const activator =
-      own.find(
-        (info) => info.param === `${kind}/on` && info.target.kind !== 'send',
-      ) ?? null
+    // A WING's two inserts, before and after the fader, have a switch each in the panel: neither is the whole device's.
+    const isTwo = findParam(own, 'insert/post/on') !== undefined
+    const activator = isTwo
+      ? null
+      : (own.find(
+          (info) => info.param === `${kind}/on` && info.target.kind !== 'send',
+        ) ?? null)
     return [{ kind, params: own, activator }]
   })
 }

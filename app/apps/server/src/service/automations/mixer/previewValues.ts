@@ -16,13 +16,14 @@ export async function compareValues(
   driver: MixerDriver,
   values: MixValue[],
 ): Promise<MixPreview['values']> {
-  const taken = values.filter(driver.takes)
+  const taken = await driver.taken(values)
   const now = await driver.read(taken)
-  return taken.map(({ target, param, value }, i) => {
+  return taken.map(({ target, param, value, setting }, i) => {
     const before = now[i] ?? null
     return {
       target,
       param,
+      ...(setting && { setting }),
       before,
       after: value,
       changes: !sameValue(before, value),

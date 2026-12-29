@@ -88,7 +88,8 @@
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
-    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
+    "noLevels": "Mixerul refuză să trimită nivelurile, așa că indicatoarele rămân goale. Ce se modifică pe el s-ar putea să nu apară aici cât timp e conectată și altă aplicație. Verifică pe mixer dacă e pornită blocarea accesului de la distanță."
   },
   "mixer": {
     "fold": "Restrânge {{group}}",
@@ -477,7 +478,13 @@
       "tilt": "Înclinare"
     },
     "srcmode": "Sursa este",
-    "fxMix": "Amestec"
+    "fxMix": "Amestec",
+    "modelSetting": "{{device}}: {{name}}",
+    "model": {
+      "gate": "Modelul porții",
+      "eq": "Modelul EQ-ului",
+      "dyn": "Modelul compresorului"
+    }
   },
   "detail": {
     "setup": {
@@ -745,7 +752,8 @@
       },
       "fx": {
         "par": "Parametru de efect: rolul lui depinde de efect."
-      }
+      },
+      "model": "Model: ce poartă, EQ sau compresor lucrează aici. Fiecare are comenzile lui, iar când încarci altul, pornește de la reglajele lui"
     },
     "preset": {
       "named": "Presetare {{name}}",
@@ -798,7 +806,8 @@
       "MTX": "Matrice",
       "SEND": "Trimiteri efecte",
       "MON": "Monitor (solo)"
-    }
+    },
+    "model": "Model"
   },
   "scenes": {
     "title": {
@@ -4124,7 +4133,8 @@
       },
       "noShow": "Pe mixer nu e deschis niciun spectacol cu scene.",
       "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată.",
-      "loadSceneMessage": "Mixerul înlocuiește mixajul de acum cu această scenă. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi."
+      "loadSceneMessage": "Mixerul înlocuiește mixajul de acum cu această scenă. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi.",
+      "openShow": "Spectacolul deschis pe mixer: {{name}}"
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",

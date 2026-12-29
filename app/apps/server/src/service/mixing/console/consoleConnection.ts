@@ -40,6 +40,15 @@ function setStatus(next: Omit<MixingStatus, 'traits'>): void {
   emitMixingEvent({ type: 'status', status })
 }
 
+/** Not a new status: nothing that acts on a console connecting has to act again. */
+function noteLevels(current: ConsoleSession): void {
+  const noLevels = current.driver.noLevels === true
+  if (noLevels === (status.noLevels === true)) return
+  const { noLevels: _was, ...rest } = status
+  status = noLevels ? { ...rest, noLevels } : rest
+  emitMixingEvent({ type: 'levels' })
+}
+
 export function getMixingStatus(): MixingStatus {
   return status
 }
@@ -132,6 +141,7 @@ async function heartbeat(current: ConsoleSession): Promise<void> {
     }
     current.missedBeats = 0
     if (status.state !== 'connected') await bringOnline(current, info)
+    if (current === session) noteLevels(current)
   } catch (error) {
     mixingLogger.warn('Mixer heartbeat failed', { error: String(error) })
   } finally {

@@ -37,7 +37,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     source: entry.source,
     reason: entry.reason,
     paramKey: mixValueKey(entry.change.target, entry.change.param),
-    value: JSON.stringify(entry.change),
+    value: JSON.stringify({ ...entry.change, setting: entry.setting }),
     beforeValue: json(entry.before),
     afterValue: json(entry.after),
     status: entry.status,

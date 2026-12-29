@@ -73,21 +73,31 @@ function SnapshotSlots() {
   return (
     <div data-testid="mixing-console-snapshots" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          className="text-sm text-fg-label"
-          data-testid="mixing-console-snapshots-last"
-        >
-          {lastLoaded
-            ? t('routingFx.snapshots.lastLoaded', {
-                slot: lastLoaded.slot,
-                name: lastLoaded.name,
-              })
-            : t(
-                isShow
-                  ? 'routingFx.snapshots.noSceneLoaded'
-                  : 'routingFx.snapshots.noneLoaded',
-              )}
-        </p>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {show && (
+            <p
+              className="truncate text-sm font-medium text-fg"
+              data-testid="mixing-console-snapshots-show"
+            >
+              {t('routingFx.snapshots.openShow', { name: show })}
+            </p>
+          )}
+          <p
+            className="text-sm text-fg-label"
+            data-testid="mixing-console-snapshots-last"
+          >
+            {lastLoaded
+              ? t('routingFx.snapshots.lastLoaded', {
+                  slot: lastLoaded.slot,
+                  name: lastLoaded.name,
+                })
+              : t(
+                  isShow
+                    ? 'routingFx.snapshots.noSceneLoaded'
+                    : 'routingFx.snapshots.noneLoaded',
+                )}
+          </p>
+        </div>
         {canControl && !isShow && (
           <Button
             variant="raised"

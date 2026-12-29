@@ -87,7 +87,8 @@
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
-    "setupLocked": "Only someone with the right to set up the mixer can change it here."
+    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
+    "noLevels": "This mixer refuses to send its levels, so the meters stay empty. Changes made on it may not show here while another app is connected to it. Check whether its remote lock is on."
   },
   "mixer": {
     "fold": "Fold {{group}}",
@@ -469,7 +470,13 @@
       "tilt": "Tilt"
     },
     "srcmode": "Source is",
-    "fxMix": "Mix"
+    "fxMix": "Mix",
+    "modelSetting": "{{device}}: {{name}}",
+    "model": {
+      "gate": "Gate model",
+      "eq": "EQ model",
+      "dyn": "Compressor model"
+    }
   },
   "detail": {
     "setup": {
@@ -737,7 +744,8 @@
       },
       "fx": {
         "par": "Effect parameter: its meaning depends on the effect."
-      }
+      },
+      "model": "Model: which gate, EQ or compressor runs here. Each has its own controls, and loading another one starts it from its own settings"
     },
     "preset": {
       "named": "{{name}} preset",
@@ -790,7 +798,8 @@
       "MTX": "Matrices",
       "SEND": "Effect sends",
       "MON": "Monitor (solo)"
-    }
+    },
+    "model": "Model"
   },
   "scenes": {
     "title": {
@@ -4039,7 +4048,8 @@
       },
       "noShow": "No show with scenes is open on the mixer.",
       "noSceneLoaded": "No scene of this show is loaded.",
-      "loadSceneMessage": "The mixer replaces the live mix with this scene. Church Hub keeps a backup of the mix now, and Undo puts it back."
+      "loadSceneMessage": "The mixer replaces the live mix with this scene. Church Hub keeps a backup of the mix now, and Undo puts it back.",
+      "openShow": "Show open on the mixer: {{name}}"
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",

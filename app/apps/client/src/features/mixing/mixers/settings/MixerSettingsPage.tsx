@@ -89,6 +89,11 @@ export function MixerSettingsPage({
             {saved.active && status
               ? t(`state.${status.state}`)
               : t('mixersPage.notInUse')}
+            {isConnected && status?.noLevels && (
+              <span className="mt-1 block text-warning">
+                {t('notice.noLevels')}
+              </span>
+            )}
             {saved.active && status?.error && (
               <span className="mt-1 block">
                 {t(`setup.errors.${status.error}`)}

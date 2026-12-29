@@ -1,4 +1,4 @@
-import { Cable, SlidersHorizontal, WifiOff } from 'lucide-react'
+import { Cable, SlidersHorizontal, TriangleAlert, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -91,6 +91,15 @@ export function ConsoleGate({ children }: ConsoleGateProps) {
       {state === 'reconnecting' && (
         <MixingNotice icon={WifiOff} testId="mixing-frozen-notice">
           {t('notice.notAnswering')}
+        </MixingNotice>
+      )}
+      {isConnected && status?.noLevels && (
+        <MixingNotice
+          icon={TriangleAlert}
+          tone="warning"
+          testId="mixing-no-levels-notice"
+        >
+          {t('notice.noLevels')}
         </MixingNotice>
       )}
       {!canControl && (
