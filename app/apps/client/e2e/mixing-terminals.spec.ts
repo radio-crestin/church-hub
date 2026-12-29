@@ -5,7 +5,9 @@ import {
   test,
 } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
 import { mixingTab, openMixingTab } from './helpers/mixing-tabs'
 import { openAgent } from './helpers/open-agent'
 import { startShell as startShellByApi } from './helpers/terminal-shell'
@@ -248,6 +250,28 @@ test.describe('Mixing › Agents', () => {
       await page.keyboard.press(`${mod}+t`)
       await kind('shell').click()
       await expect(tabs).toHaveText([/^Shell/, /^Claude/, /^Shell 2/])
+    } finally {
+      removeFakeAgents()
+    }
+  })
+
+  test('beside the faders, with no agent installed, it says how to get one and opens no command line', async ({
+    page,
+    request,
+  }) => {
+    removeFakeAgents()
+    try {
+      await setAppLanguage(page, 'en')
+      await page.goto('/mixing')
+      await setMixingPane(page, 'agent', true)
+      const none = page.getByTestId('mixing-terminals-no-agent')
+      await expect(none).toContainText('No agent is on this computer yet')
+      await none.getByRole('button').click()
+      const dialog = page.getByTestId('mixing-terminal-new-dialog')
+      await expect(dialog).toContainText('@anthropic-ai/claude-code')
+      await expect(dialog).toContainText('codex')
+      const list = await request.get('/api/mixing/terminals')
+      expect((await list.json()).data.terminals).toEqual([])
     } finally {
       removeFakeAgents()
     }

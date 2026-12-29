@@ -159,6 +159,19 @@ test.describe('Mixer’s tabs', () => {
     await listButton(page).click()
     await page.getByTestId('mixing-tabs-reset').click()
     await expect.poll(() => tabsShown(page)).toEqual(FIRST)
+
+    // By mouse a row moves held anywhere, its name too, as the list says.
+    const name = inList(page, 'row', 'rooms').getByText('Room')
+    const from = (await name.boundingBox())!
+    const to = (await inList(page, 'row', 'agents').boundingBox())!
+    await page.mouse.move(from.x + 8, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 8, to.y + 12, { steps: 12 })
+    await page.mouse.up()
+    await expect
+      .poll(() => tabsShown(page))
+      .toEqual(['Mixer', 'Room', 'Agents', 'Recordings'])
+    await page.getByTestId('mixing-tabs-reset').click()
     expect(await changesMade(request)).toBe(before)
   })
 
@@ -277,6 +290,9 @@ test.describe('Mixer’s tabs', () => {
   test('an address from before the tabs opens its page where it is now', async ({
     page,
   }) => {
+    // The console's parts show the console, whichever mixer was open last.
+    await page.goto('/mixing?mixer=virtual')
+    await expect(page.getByTestId('broadcast-view')).toBeVisible()
     for (const [old, place, shows] of [
       ['view=console&part=effects', /\/mixing$/, 'mixing-fx-racks'],
       ['view=console&part=meters', /dialog=meters/, 'mixing-meters-dialog'],

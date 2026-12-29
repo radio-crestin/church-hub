@@ -743,6 +743,22 @@ test.describe('Mixing workspace', () => {
       const tabs = await mixer.boundingBox()
       if (!badge || !tabs) throw new Error('the bar has no size')
       expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
+      // Which mixer is open and who hears it, both to be read whole, whichever it is.
+      for (const language of ['en', 'ro'] as const) {
+        await setAppLanguage(page, language)
+        for (const which of ['', '?mixer=virtual']) {
+          await page.goto(`/mixing${which}`)
+          await expect(page.getByTestId('page-title')).toHaveText(
+            which ? /virtual/i : 'Practice mixer',
+          )
+          for (const id of ['page-title', 'mixer-heard']) {
+            const cut = await page
+              .getByTestId(id)
+              .evaluate((el) => el.scrollWidth - el.clientWidth)
+            expect(cut, `${id} ${language} ${which}`).toBeLessThanOrEqual(0)
+          }
+        }
+      }
       // The last tab is a scroll away at most.
       await mixingTab(page, 'rooms').tap()
       await expect(mixingTab(page, 'rooms')).toBeInViewport()

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import { createUser, loginToken } from './helpers/mixing-user'
 
 /**
  * What a person sees of the OBS camera sync (CH-296): Settings › Livestream
@@ -72,6 +73,38 @@ test.describe('OBS camera sync page', () => {
       'On air',
     )
     await expect(place).toContainText('Mixer (X32 USB), offset 0 ms')
+  })
+
+  test('who only mixes finds Cameras under Livestream, and nothing that isn’t theirs to open', async ({
+    browser,
+    request,
+    baseURL,
+  }) => {
+    const userId = await createUser(request, ['mixing.view'])
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    await context.addCookies([
+      {
+        name: 'user_auth',
+        value: await loginToken(baseURL as string, userId),
+        url: baseURL as string,
+      },
+    ])
+    try {
+      const page = await context.newPage()
+      await page.goto('/settings/livestream')
+      await expect(page.getByTestId('settings-overview-cameras')).toBeVisible()
+      await expect(page.getByTestId('settings-overview-youtube')).toHaveCount(0)
+      await expect(
+        page.getByTestId('livestream-settings-open-page'),
+      ).toHaveCount(0)
+      await page.getByTestId('settings-overview-cameras').click()
+      await expect(page.getByTestId('mixing-place-cameras')).toBeVisible()
+    } finally {
+      await context.close()
+      await request.delete(`/api/users/${userId}`)
+    }
   })
 
   test('the flash screen runs the test, Apply sets OBS and Undo puts it back', async ({

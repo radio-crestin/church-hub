@@ -158,6 +158,29 @@ test.describe('Mixer: the console’s effects', () => {
     await expect(band).toHaveAttribute('aria-valuenow', '3')
   })
 
+  test('on a phone and a tablet Main stays beside the strips, and no effect lies over their buttons', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 820, height: 1180 },
+    ]) {
+      await page.setViewportSize(size)
+      await page.goto('/mixing?strips=effects')
+      const main = page.getByTestId('mixing-strip-lr')
+      await expect(main).toBeInViewport({ ratio: 0.99 })
+      const mute = await main
+        .getByRole('button', { name: /Mute/ })
+        .boundingBox()
+      const effect = await page.getByTestId('mixing-fx-slot-1').boundingBox()
+      if (!mute || !effect) throw new Error('not laid out')
+      expect(mute.y + mute.height, `${size.width}`).toBeLessThanOrEqual(
+        effect.y,
+      )
+    }
+  })
+
   test('fits a phone: the bands scroll inside their slot', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await setAppLanguage(page, 'en')
