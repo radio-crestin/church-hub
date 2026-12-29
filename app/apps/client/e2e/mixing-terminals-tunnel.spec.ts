@@ -6,8 +6,7 @@ import { startSignalingRelay } from './helpers/signaling-relay'
 /**
  * Terminals from another device (CH-282): a phone away from the church
  * reaches the computer over the remote-access tunnel, where a terminal's
- * output is binary frames. With "Terminals from other devices" off (the
- * default) it gets neither the list nor a ticket; turned on, it watches the
+ * output is binary frames. With "Terminals from other devices" off it gets neither the list nor a ticket; turned on, it watches the
  * output through the tunnel; turned off again, it is let go at once.
  */
 

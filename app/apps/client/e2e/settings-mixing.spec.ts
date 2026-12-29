@@ -357,7 +357,7 @@ test.describe('Settings › Mixing', () => {
       )
       .toBe('off')
   })
-  test('who reaches the terminals from other devices is set here, on by default, and no longer in Mixing › Agents', async ({
+  test('who reaches the terminals from other devices is set here, on until turned off, and no longer in Mixing › Agents', async ({
     page,
     request,
   }) => {
@@ -368,6 +368,9 @@ test.describe('Settings › Mixing', () => {
     const row = page.getByTestId('mixing-terminals-other-devices')
     await expect(row).toBeVisible()
     await expect(row).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('mixing-settings-terminals')).toContainText(
+      'over an encrypted connection',
+    )
     try {
       await row.click()
       await expect(row).toHaveAttribute('aria-checked', 'false')

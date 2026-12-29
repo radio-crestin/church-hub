@@ -330,6 +330,19 @@ const MIXING: RouteCase[] = [
     body: {},
     safe: true,
   },
+  {
+    method: 'GET',
+    path: '/api/mixing/agents/thinking',
+    need: 'mixing.setup',
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/agents/thinking',
+    need: 'admin',
+    body: {},
+    safe: true,
+  },
   // An administrator's, from this computer: refused as a bad request (400).
   {
     method: 'POST',

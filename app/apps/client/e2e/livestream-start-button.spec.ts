@@ -1,6 +1,7 @@
 import { expect, type Page, test, type WebSocketRoute } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { copiedText } from './helpers/copied-text'
 
 /**
  * The Live Stream page's top (T-419): one big red button that starts, cancels
@@ -286,7 +287,13 @@ for (const [device, viewport] of [
         await expect(button).toHaveAttribute('data-state', state)
         await expect(video).toHaveAttribute('data-state', videoState)
         expect(await places()).toEqual(before)
-        expect(await icon()).toEqual(iconAt)
+        // Windows rounds the icon's place to another 1/64 of a pixel: less than
+        // half a pixel is no move anybody sees.
+        expect(await icon()).toEqual({
+          ...iconAt,
+          x: expect.closeTo(iconAt!.x, 0),
+          y: expect.closeTo(iconAt!.y, 0),
+        })
         // Every word on how the player does can be read.
         const cut = await page
           .getByTestId('player-status')
@@ -445,9 +452,7 @@ test('the switch chooses whose link is shared, YouTube’s until it is changed',
     await expect(message).toContainText(link)
     // What is copied is what is shown.
     await page.getByTestId('share-message-copy').click()
-    await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(await message.innerText())
+    await expect.poll(() => copiedText(page)).toBe(await message.innerText())
   }
 
   await expect(page.getByTestId('player-youtube')).toBeChecked()

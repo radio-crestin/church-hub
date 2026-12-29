@@ -1131,6 +1131,7 @@
       "adminOnly": "Only an administrator who may use the terminals on this computer can change this.",
       "codexSetsApproval": "Codex’s own settings file on this computer says when it asks (approval_policy), so in Terminal it runs no commands. In Conversation it asks first as usual. To have Terminal ask too, delete that line from Codex’s config.toml.",
       "failed": "Couldn’t save. Try again.",
+      "loadFailed": "Couldn’t load this. Reload the page to try again.",
       "modes": {
         "ask": {
           "label": "Asks first",
@@ -1143,6 +1144,33 @@
         "off": {
           "label": "Never",
           "description": "Runs no commands: it uses only Church Hub’s own tools."
+        }
+      }
+    },
+    "thinking": {
+      "title": "How much agents think",
+      "description": "The level a new agent in Mixer › Agents starts with. One that is already open has its own, next to Conversation and Terminal.",
+      "failed": "Couldn’t save. Try again.",
+      "levels": {
+        "low": {
+          "label": "Low",
+          "description": "Answers fastest. For small, clear requests."
+        },
+        "medium": {
+          "label": "Medium",
+          "description": "Quicker than High, with less checking of its work."
+        },
+        "high": {
+          "label": "High",
+          "description": "Takes its time and checks its work. Best for mixing."
+        },
+        "xhigh": {
+          "label": "Very high",
+          "description": "Thinks longer still. Answers later and uses up your plan sooner."
+        },
+        "max": {
+          "label": "Maximum",
+          "description": "Thinks as long as it can, for the hardest problems. The slowest."
         }
       }
     },
@@ -1508,7 +1536,7 @@
       "stage": "inputs channels instruments",
       "people": "singers musicians preacher band worship team",
       "equipment": "microphone mic instrument",
-      "agents": "AI terminal assistant",
+      "agents": "AI terminal assistant thinking think effort reasoning level",
       "playbooks": "guide steps Sunday",
       "memory": "notes remember",
       "analysis": "AI Python Rust hearing",
@@ -2741,6 +2769,20 @@
       "conversation": "Conversation",
       "terminal": "Terminal",
       "busy": "The agent is working: stop it first, then switch."
+    },
+    "thinking": {
+      "label": "How much it thinks: {{level}}",
+      "failed": "The thinking level didn’t change: {{reason}}",
+      "confirm": {
+        "title": "Start {{label}} again with thinking on {{level}}?",
+        "resumes": "In Terminal, the level counts only from a new start. It goes on with the same conversation, but what it is doing right now stops.",
+        "forgets": "In Terminal, the level counts only from a new start, and Codex would forget what you talked about here. To keep that, cancel and type /model in the terminal; this menu then still shows the old level.",
+        "start": "Start again"
+      },
+      "others": {
+        "label": "For new agents: Settings",
+        "description": "What you pick above is only for the agent you see."
+      }
     },
     "conversation": {
       "label": "Conversation with {{agent}}",

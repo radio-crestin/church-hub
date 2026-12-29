@@ -8,6 +8,7 @@ import type {
   QuestionContext,
 } from './types'
 import { withMixerMark } from './withMixerMark'
+import type { ThinkingLevel } from '../../agents/thinking/thinkingLevels'
 import { mixingLogger } from '../../logger'
 import { mixerWritersKnown } from '../../mcp/mixerWriters'
 import type { ShownUi } from '../../question-ui/types'
@@ -39,6 +40,8 @@ export interface ConversationSessionInit {
   plan: LaunchPlan
   /** The agent's own session (Claude Code's id, Codex's thread); null until Codex starts one. */
   agentSessionId: string | null
+  /** How long its agent thinks; null for a shell. */
+  thinking: ThinkingLevel | null
   /** What the conversation held before (its transcript, or the session this one replaces). */
   history: ConversationItem[]
   protocol: (host: ConversationHost) => AgentProtocol
@@ -68,6 +71,7 @@ export class ConversationSession {
   readonly plan: LaunchPlan
   readonly createdAt = Date.now()
   agentSessionId: string | null
+  thinking: ThinkingLevel | null
   private readonly onChange: () => void
   private readonly protocol: AgentProtocol
   private readonly items: ConversationItem[]
@@ -92,6 +96,7 @@ export class ConversationSession {
     this.sessionDir = init.sessionDir
     this.plan = init.plan
     this.agentSessionId = init.agentSessionId
+    this.thinking = init.thinking
     this.cols = init.cols
     this.rows = init.rows
     this.onChange = init.onChange
@@ -165,6 +170,8 @@ export class ConversationSession {
       busy: this.busy,
       waiting: this.waiting(),
       review: isReviewSession(this.id),
+      thinking: this.thinking,
+      resumes: this.agentSessionId !== null,
     }
   }
 
@@ -229,6 +236,12 @@ export class ConversationSession {
   /** The conversation so far, for a session replacing this one. */
   history(): ConversationItem[] {
     return [...this.items]
+  }
+
+  /** How long its agent thinks from now on: told at once, a turn in progress too. */
+  setThinking(level: ThinkingLevel): void {
+    this.thinking = level
+    if (!this.exited) this.protocol.setThinking(level)
   }
 
   isBusy(): boolean {
