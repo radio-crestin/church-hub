@@ -1,4 +1,98 @@
 {
+  "0.1.121": {
+    "en": {
+      "highlights": [
+        {
+          "title": "A simpler Mixer",
+          "text": "It opens on the faders, and everything else is in four tabs with plain names."
+        },
+        {
+          "title": "Works with the Behringer WING",
+          "text": "Add your WING, WING Compact or WING Rack and mix it from any phone or computer."
+        },
+        {
+          "title": "Automations, all on one page",
+          "text": "See everything Church Hub does by itself, turn it on or off, or add your own."
+        },
+        {
+          "title": "A mixer inside your computer",
+          "text": "Mix this computer's microphones in Church Hub, with or without a mixing console."
+        },
+        {
+          "title": "A new livestream page",
+          "text": "One big button starts and stops it, and the message to share is ready to copy."
+        },
+        {
+          "title": "Pages wait as you left them",
+          "text": "Go back to a page and it opens at once, right where you were."
+        }
+      ],
+      "features": [
+        "Mixer has one row in the menu and four tabs: Mixer, Agents, Recordings and Room. Move them, hide them, or open one in its own window.",
+        "Above the faders you choose the hall's mix or the stream's, and find Undo, Listen, Changes and Agent by name.",
+        "Press a channel's name and its sound opens right under the faders.",
+        "The Behringer WING works like the other mixers: faders, mutes, sends, effects and scenes, with automations and agents too.",
+        "The WING is new here and was tried only on a simulated one: try it first outside a service. Effects on this computer, measuring the room and setting up the whole mixer aren't there for it yet.",
+        "In Mixer › Agents an agent is ready as soon as you open the page, and + asks which kind you want.",
+        "Choose how much an agent thinks before it answers: more for hard work, less for a quick reply.",
+        "Agents can listen to one channel or one speaker, and ask you first when that would disturb someone.",
+        "Using the agents' terminals from other devices is off until an administrator allows it on the church's computer."
+      ],
+      "bugFixes": [
+        "A fader moved while Church Hub connects to the mixer now shows where it really is.",
+        "The livestream's sound comes back by itself after a microphone is unplugged.",
+        "Pages come back as you left them on small and older computers too, with what you typed in the search.",
+        "A message sent to an agent right after closing its terminal no longer gets lost.",
+        "A web address shown in an agent's terminal opens on the first click."
+      ]
+    },
+    "ro": {
+      "highlights": [
+        {
+          "title": "Un Mixer mai simplu",
+          "text": "Vezi direct faderele, iar restul îl găsești în patru file cu nume clare."
+        },
+        {
+          "title": "Merge și cu Behringer WING",
+          "text": "Adaugă WING, WING Compact sau WING Rack și mixează de pe orice telefon sau calculator."
+        },
+        {
+          "title": "Toate automatizările pe o pagină",
+          "text": "Vezi ce face automat Church Hub, activezi sau dezactivezi automatizările ori adaugi altele."
+        },
+        {
+          "title": "Un Mixer chiar în calculator",
+          "text": "Mixezi microfoanele calculatorului în Church Hub, cu sau fără consolă."
+        },
+        {
+          "title": "O pagină nouă pentru transmisiune",
+          "text": "Pornești și oprești transmisiunea dintr-un buton mare, iar mesajul de trimis e gata de copiat."
+        },
+        {
+          "title": "Paginile rămân cum le-ai lăsat",
+          "text": "Când revii pe o pagină, se deschide imediat, exact unde ai rămas."
+        }
+      ],
+      "features": [
+        "Mixer ocupă un singur rând în meniu și are patru file: Mixer, Agenți, Înregistrări și Sală. Le poți muta, ascunde sau deschide în ferestre separate.",
+        "Deasupra faderelor alegi mixul pentru sală sau pentru transmisiune și găsești butoanele Anulează, Ascultă, Modificări și Agent.",
+        "Apasă pe numele unui canal și vezi reglajele de sunet chiar sub fadere.",
+        "Pe Behringer WING ai aceleași opțiuni ca pe celelalte console: fadere, oprirea sunetului, trimiteri, efecte și scene, dar și automatizări și agenți.",
+        "Abia am adăugat WING și l-am testat doar pe un simulator. Încearcă-l mai întâi în afara slujbei. Pentru WING nu poți încă să folosești efectele de pe acest calculator, să măsori acustica sălii sau să configurezi întreaga consolă.",
+        "În Mixer › Agenți ai deja un agent pregătit când deschizi pagina. Apasă pe + ca să alegi ce fel de agent vrei.",
+        "Alegi cât să se gândească agentul înainte să răspundă. Lasă-i mai mult timp pentru lucruri grele sau mai puțin dacă vrei un răspuns rapid.",
+        "Agenții pot asculta un singur canal sau o singură boxă. Dacă asta ar deranja pe cineva, îți cer voie înainte.",
+        "Poți folosi terminalele agenților de pe alte dispozitive doar după ce un administrator permite asta pe calculatorul bisericii."
+      ],
+      "bugFixes": [
+        "Dacă miști un fader în timp ce Church Hub se conectează la consolă, acum îl vezi în poziția corectă.",
+        "Sunetul transmisiunii revine singur după ce deconectezi un microfon de la calculator.",
+        "Și pe calculatoarele mici sau mai vechi, paginile se redeschid așa cum le-ai lăsat, cu tot ce ai scris în câmpul de căutare.",
+        "Mesajul trimis unui agent imediat după ce îi închizi terminalul nu se mai pierde.",
+        "O adresă web din terminalul unui agent se deschide de la primul clic."
+      ]
+    }
+  },
   "0.1.120": {
     "en": {
       "highlights": [
