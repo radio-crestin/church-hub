@@ -121,13 +121,12 @@ const LIVE_WINDOWS = {
 const IDLE_SIDECAR_CPU_PERCENT = 2
 
 /**
- * The sidecar's resident memory once settled. macOS counts more of a
- * process's mapped pages as resident than Linux and Windows: on the same
- * commit GitHub's macos-latest measured 590-621 MB in every phase, flat,
- * where Linux and Windows measured 307-375 MB. Each OS keeps its own limit
- * just above its own figure, so growth still fails on all three.
+ * The memory the sidecar holds once settled (heldMemoryMb): 300-325 MB on
+ * Linux and Windows, 230-305 MB on a Mac. The limit is just above Linux's.
+ * A Mac's figure moves by up to 70 MB between runs, so there it fails on a
+ * large growth; a small one fails on the other two.
  */
-const SIDECAR_RSS_MB = process.platform === 'darwin' ? 650 : 360
+const SIDECAR_RSS_MB = 360
 
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
@@ -160,7 +159,7 @@ export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   },
 }
 
-/** A fresh install's first boot, until its start-up work settles. */
+/** A fresh install's first boot, until its start-up work settles: 730-746 MB on Linux, 629 MB on a Mac (what it holds, as above). */
 export const FIRST_BOOT_PEAK_RSS_MB = 750
 
 /**
