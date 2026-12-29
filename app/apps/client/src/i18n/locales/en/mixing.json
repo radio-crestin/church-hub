@@ -1489,7 +1489,7 @@
       "none": "Not connected"
     },
     "searchWords": {
-      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual",
+      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual Behringer X32 XR18 WING",
       "console-setup": "plan channels",
       "recordings": "record recording audio",
       "effects": "plugin plugins VST effect reverb",
@@ -2904,7 +2904,8 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "demo mixer"
+      "practice": "demo mixer",
+      "wing": "WING"
     }
   },
   "people": {
