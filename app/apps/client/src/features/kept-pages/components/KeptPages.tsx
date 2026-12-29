@@ -20,6 +20,7 @@ import { askBeforeClosing } from '../service/askBeforeClosing'
 import { createKeptPage } from '../service/createKeptPage'
 import { onTextFieldEntered } from '../service/onTextFieldEntered'
 import { openPage } from '../service/openPage'
+import { watchPresses } from '../service/presses'
 import type { KeptEntry } from '../types'
 import { areLoading } from '../utils/areLoading'
 import { pagesToKeep } from '../utils/pagesToKeep'
@@ -71,6 +72,7 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const shownId = shown?.id
   useEffect(watchTypedText, [])
   useEffect(askBeforeClosing, [])
+  useEffect(watchPresses, [])
   useLayoutEffect(() => {
     if (shown && address) shown.address = address
   }, [shown, address])
