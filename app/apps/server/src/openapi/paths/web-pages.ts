@@ -155,7 +155,13 @@ export const webPagePaths = {
                 title: { type: 'string' },
                 itemId: {
                   type: 'integer',
-                  description: 'The presentation item it belongs to',
+                  description:
+                    'The presentation item it is opened from, with `scheduleId`',
+                },
+                scheduleId: {
+                  type: 'integer',
+                  description:
+                    'The presentation that runs the item: shown, the page is its step',
                 },
               },
               required: ['address'],

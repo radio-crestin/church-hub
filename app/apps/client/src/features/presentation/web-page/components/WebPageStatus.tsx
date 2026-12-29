@@ -12,8 +12,8 @@ export function WebPageStatus({ page }: { page: OpenWebPage }) {
   const { t } = useTranslation('presentation')
   const { open } = useWebPageActions()
   if (page.status === 'ready') return null
-  const { itemId, url, title } = page
-  const again = { address: url, title, ...(itemId !== null && { itemId }) }
+  const { itemId, scheduleId, url, title } = page
+  const again = { address: url, title, itemId, scheduleId }
   return (
     <div
       role="status"

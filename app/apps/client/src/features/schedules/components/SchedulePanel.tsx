@@ -145,7 +145,6 @@ export function SchedulePanel({
   const { t } = useTranslation('schedules')
   const { t: tCommon } = useTranslation('common')
   const { showToast } = useToast()
-  const openWebPageItem = useOpenWebPageItem()
   // Adding and editing rewrite the program itself, so they follow the same
   // permission the program page's own editors do.
   const queryClient = useQueryClient()
@@ -224,6 +223,7 @@ export function SchedulePanel({
 
   // Presenting from this panel goes through the same flat run the program page
   // walks, so the cursor and the "what's next" preview match exactly.
+  const openWebPageItem = useOpenWebPageItem(selectedScheduleId)
   const {
     itemStartFlatIndex,
     presentedInfo,

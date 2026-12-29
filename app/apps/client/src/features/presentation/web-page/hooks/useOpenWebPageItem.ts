@@ -9,15 +9,15 @@ import type { WebPageConfig } from '../types'
  * as they left it if it is still open: the screens keep what they show until
  * its "Show on screens", or until the presentation reaches it.
  */
-export function useOpenWebPageItem() {
+export function useOpenWebPageItem(scheduleId: number | null | undefined) {
   const navigate = useNavigate()
   const { mutate } = useWebPageActions().open
   return useCallback(
     (item: { id: number; itemConfig: unknown }) => {
       const { url, title } = item.itemConfig as WebPageConfig
-      mutate({ address: url, title, itemId: item.id })
+      mutate({ address: url, title, itemId: item.id, scheduleId })
       navigate({ to: '/present' })
     },
-    [mutate, navigate],
+    [mutate, navigate, scheduleId],
   )
 }

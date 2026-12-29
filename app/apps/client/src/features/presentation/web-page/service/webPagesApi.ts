@@ -36,7 +36,8 @@ async function post(path: string, body: object): Promise<OpenWebPage | null> {
 export async function openWebPage(page: {
   address: string
   title?: string
-  itemId?: number
+  itemId?: number | null
+  scheduleId?: number | null
 }): Promise<OpenWebPage> {
   const opened = await post('open', page)
   if (!opened) throw new Error('The server opened no web page')

@@ -44,5 +44,8 @@ export function openNextWebPage(state: PresentationState): void {
     .slice(scheduleItemIndex + 1)
     .find(({ item }) => item !== now)?.item
   if (next?.itemType !== 'web_page') return
-  openWebPage(next.itemConfig as WebPageConfig, next.id)
+  openWebPage(next.itemConfig as WebPageConfig, {
+    itemId: next.id,
+    scheduleId,
+  })
 }

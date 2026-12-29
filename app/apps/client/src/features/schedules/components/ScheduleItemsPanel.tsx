@@ -220,7 +220,7 @@ export function ScheduleItemsPanel({
 
   // Handle header click - edit song on regular click
   const canPresent = useCanPresent()
-  const openWebPageItem = useOpenWebPageItem()
+  const openWebPageItem = useOpenWebPageItem(scheduleId)
   const handleHeaderClick = useCallback(
     (e: React.MouseEvent, item: ScheduleItem) => {
       // Check for middle click (button === 1)

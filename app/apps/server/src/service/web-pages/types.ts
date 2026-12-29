@@ -20,8 +20,9 @@ export type WebPageStatus = 'loading' | 'ready' | 'failed'
 /** A page the desktop app keeps open, on the screens or waiting under them. */
 export interface WebPage {
   id: string
-  /** The presentation item it was opened from, if any. */
+  /** The presentation item it was opened from, if any, and that presentation. */
   itemId: number | null
+  scheduleId: number | null
   /** Where it is now: links followed in it move it on. */
   url: string
   title: string

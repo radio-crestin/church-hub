@@ -100,26 +100,39 @@ function projectorWindows() {
   }
 }
 
+/** A presentation's item, as a page is opened from it. */
+export interface WebPageItem {
+  itemId: number
+  /** The presentation it runs in: another one may hold the item's own. */
+  scheduleId: number
+}
+
 /** Opens a page for the operator alone; an item's page opened before goes on. */
 export function openWebPage(
   config: WebPageConfig,
-  itemId: number | null,
+  item: WebPageItem | null = null,
 ): WebPage {
+  const { itemId, scheduleId } = item ?? { itemId: null, scheduleId: null }
   const before = [...open.values()].find(
     (entry) => itemId !== null && entry.page.itemId === itemId,
   )
   if (before) {
     if (before.openedWith === config.url && before.page.status !== 'failed') {
       before.usedAt = Date.now()
+      update(before, { scheduleId })
       return before.page
     }
-    closeWebPage(before.page.id)
+    // Its address was changed. The page on the screens stays there until
+    // something is shown in its place.
+    if (before.page.id === presentedPage()) update(before, { itemId: null })
+    else closeWebPage(before.page.id)
   }
   makeRoom()
 
   const page: WebPage = {
     id: crypto.randomUUID(),
     itemId,
+    scheduleId,
     url: config.url,
     title: config.title,
     status: 'loading',

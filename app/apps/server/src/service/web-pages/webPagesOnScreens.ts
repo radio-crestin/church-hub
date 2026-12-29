@@ -10,6 +10,7 @@ import {
   takeShellReport,
 } from './openWebPages'
 import { followShell, isShellLinked, toShell } from './shellLink'
+import { stepOfWebPage } from './stepOfWebPage'
 import type { WebPage, WebPageConfig, WebPageStep } from './types'
 import { rememberWebPage } from './usedWebPages'
 import { createLogger } from '../../utils/logger'
@@ -80,7 +81,10 @@ function present(page: WebPage, step: WebPageStep): PresentationState {
  * Puts an open page on the screens: at once when it is ready, else as soon as
  * it is; until then they keep what they show. Returns what they show now.
  */
-export function showWebPage(id: string, step: WebPageStep): PresentationState {
+export function showWebPage(
+  id: string,
+  step: WebPageStep = stepOfWebPage(id),
+): PresentationState {
   const page = findOpenWebPage(id)?.page
   if (page?.status === 'ready') return present(page, step)
   const state = getPresentationState()
@@ -94,9 +98,10 @@ export function showWebPage(id: string, step: WebPageStep): PresentationState {
 export function showWebPageItem(
   itemId: number,
   config: WebPageConfig,
-  step: WebPageStep,
+  step: Required<WebPageStep>,
 ): PresentationState {
-  return showWebPage(openWebPage(config, itemId).id, step)
+  const page = openWebPage(config, { itemId, scheduleId: step.scheduleId })
+  return showWebPage(page.id, step)
 }
 
 export const isWaitingToShow = (id: string) => waiting?.page === id

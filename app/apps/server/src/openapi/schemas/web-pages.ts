@@ -10,6 +10,11 @@ export const webPageSchemas = {
         nullable: true,
         description: 'The presentation item it was opened from',
       },
+      scheduleId: {
+        type: 'integer',
+        nullable: true,
+        description: 'The presentation it was opened from',
+      },
       url: {
         type: 'string',
         format: 'uri',

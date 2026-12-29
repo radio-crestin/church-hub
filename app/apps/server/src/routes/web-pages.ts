@@ -80,14 +80,18 @@ async function openPage(req: Request): Promise<Response> {
     address?: unknown
     title?: unknown
     itemId?: unknown
+    scheduleId?: unknown
   }
   if (typeof body.address !== 'string') return json({ error: 'address' }, 400)
   const { url, error } = await parseWebPageAddress(body.address)
   if (error !== undefined) return json({ error }, 422)
   const title = typeof body.title === 'string' ? body.title.trim() : ''
+  const { itemId, scheduleId } = body
   const page = openWebPage(
     { url, title: title || new URL(url).hostname },
-    Number.isInteger(body.itemId) ? (body.itemId as number) : null,
+    Number.isInteger(itemId) && Number.isInteger(scheduleId)
+      ? { itemId: itemId as number, scheduleId: scheduleId as number }
+      : null,
   )
   return json({ data: toClient(page) })
 }
@@ -101,7 +105,7 @@ async function actOnPage(
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
   switch (action) {
     case 'show':
-      broadcastPresentationState(showWebPage(page.id, {}))
+      broadcastPresentationState(showWebPage(page.id))
       break
     case 'close':
       takeOffAndClose(page.id)
