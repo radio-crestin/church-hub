@@ -1,4 +1,5 @@
 import { createLogger } from '~/utils/logger'
+import { saveShared } from '~/utils/sharedStorage'
 import { getPageWindow, openPageInNativeWindow } from './pageWindowManager'
 
 const logger = createLogger('app:pageWindow')
@@ -23,7 +24,7 @@ function windowsLeftOpen(): WindowLeftOpen[] {
 }
 
 const saveWindows = (windows: WindowLeftOpen[]) =>
-  localStorage.setItem(LEFT_OPEN_KEY, JSON.stringify(windows))
+  saveShared(LEFT_OPEN_KEY, JSON.stringify(windows))
 
 const without = (pageId: string) =>
   windowsLeftOpen().filter((page) => page.pageId !== pageId)

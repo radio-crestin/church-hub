@@ -55,6 +55,7 @@ import {
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
 import { usePathname } from '~/hooks/usePathname'
+import { useSharedStorage } from '~/hooks/useSharedStorage'
 import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
@@ -112,10 +113,12 @@ function ScreensFollowDisplays() {
 }
 
 /**
- * Component that handles auto-opening page windows
+ * Component that handles auto-opening page windows, and what all of the
+ * app's windows remember together
  * Must be inside QueryClientProvider to use hooks
  */
 function AutoOpenPageWindows() {
+  useSharedStorage()
   useAutoOpenPageWindows()
   useReopenWindowsLeftOpen()
   return null

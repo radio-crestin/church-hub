@@ -1,4 +1,5 @@
 import { createLogger } from '~/utils/logger'
+import { saveShared } from '~/utils/sharedStorage'
 
 const logger = createLogger('app:mixing')
 
@@ -9,7 +10,7 @@ export interface PersistedStore<T> {
 }
 
 interface PersistedStoreOptions {
-  /** Changed in one window, it changes in the app's others too. Not for what each window shows of its own, such as the open mixer. */
+  /** Changed in one window, it changes in the app's others too (its key is one of sharedStorage's). Not for what each window shows of its own, such as the open mixer. */
   isSameInWindows?: boolean
 }
 
@@ -64,7 +65,9 @@ export function createPersistedStore<T>(
     set: (next) => {
       value = next
       try {
-        localStorage.setItem(key, JSON.stringify(next))
+        const saved = JSON.stringify(next)
+        if (isSameInWindows) saveShared(key, saved)
+        else localStorage.setItem(key, saved)
       } catch (error) {
         // Storage unavailable: the setting holds until the page is left.
         logger.warn('Saving a Mixing setting failed', {

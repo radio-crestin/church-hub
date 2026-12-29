@@ -370,6 +370,56 @@ test.describe('Mixer’s tabs', () => {
     expect(await windows()).toEqual([])
   })
 
+  test('the desktop app’s windows, each with a storage of its own, have the same tabs', async ({
+    browser,
+    page: main,
+  }) => {
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    await setAppLanguage(other, 'en')
+    await other.setViewportSize({ width: 1280, height: 900 })
+    await fakeDesktopShell(main)
+    await fakeDesktopShell(other, {
+      windowLabel: 'page-mixing',
+      openWindows: ['main', 'page-mixing'],
+    })
+    /** The shell's part: what one window sends reaches the other. */
+    const passedOn = new Map([
+      [main, 0],
+      [other, 0],
+    ])
+    const passOn = async (from: Page, to: Page) => {
+      const calls = await shellCalls(from)
+      for (const { command, args } of calls.slice(passedOn.get(from))) {
+        if (command.startsWith('plugin:event|emit'))
+          await emitShellEvent(to, args.event as string, args.payload)
+      }
+      passedOn.set(from, calls.length)
+    }
+    const tabsOf = (shown: Page) => async () => {
+      await passOn(other, main)
+      await passOn(main, other)
+      return tabsShown(shown)
+    }
+    const hide = async (from: Page, tab: string) => {
+      await listButton(from).click()
+      await inList(from, 'show', tab).click()
+      await from.keyboard.press('Escape')
+    }
+
+    // One that opens finds the tabs as the main window has them.
+    await main.goto('/mixing')
+    await hide(main, 'rooms')
+    await other.goto('/mixing')
+    await expect.poll(tabsOf(other)).toEqual(['Mixer', 'Agents', 'Recordings'])
+
+    await hide(other, 'recordings')
+    await expect.poll(tabsOf(main)).toEqual(['Mixer', 'Agents'])
+    await main.reload()
+    await expect.poll(() => tabsShown(main)).toEqual(['Mixer', 'Agents'])
+    await context.close()
+  })
+
   test('an address from before the tabs opens its page where it is now', async ({
     page,
   }) => {
