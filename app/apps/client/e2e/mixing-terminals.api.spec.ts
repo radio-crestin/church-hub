@@ -271,6 +271,7 @@ test.describe('Mixing terminals', () => {
     const changes: [string, string][] = [
       ['POST', '/api/mixing/terminals'],
       ['POST', `/api/mixing/terminals/${id}/restart`],
+      ['POST', `/api/mixing/terminals/${id}/thinking`],
       ['POST', '/api/mixing/terminals/open-path'],
       // Closing too: a member must not end an administrator's session.
       ['DELETE', `/api/mixing/terminals/${id}`],
@@ -558,6 +559,8 @@ test.describe('Mixing terminals', () => {
         ['GET', '/api/mixing/terminals'],
         ['POST', `/api/mixing/terminals/${id}/ticket`],
         ['POST', '/api/mixing/terminals', '{"agent":"shell"}'],
+        ['POST', `/api/mixing/terminals/${id}/thinking`, '{"level":"low"}'],
+        ['PUT', '/api/mixing/agents/thinking', '{"codex":"low"}'],
         ['DELETE', `/api/mixing/terminals/${id}`],
       ]) {
         const res = await lan(method as string, path as string, body)
