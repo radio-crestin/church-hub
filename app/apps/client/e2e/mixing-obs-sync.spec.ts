@@ -160,7 +160,7 @@ test.describe('OBS camera sync page', () => {
     page,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/livestream/cameras')
     const run = page.getByTestId('obs-sync-run')
     const flash = page.getByTestId('obs-flash-screen')
     const isFullscreen = () =>
