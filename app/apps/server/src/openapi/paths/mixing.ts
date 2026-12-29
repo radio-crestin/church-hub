@@ -49,9 +49,15 @@ const status = {
     traits,
     state: {
       type: 'string',
-      enum: ['disconnected', 'connecting', 'connected', 'reconnecting'],
+      enum: [
+        'disconnected',
+        'connecting',
+        'reading',
+        'connected',
+        'reconnecting',
+      ],
       description:
-        '`reconnecting`: a console was chosen but does not answer `/info`; it is asked again every 3 s. Writes are refused until it answers.',
+        '`reading`: the console answers and its strips are being read; what was lost on the way is asked for again, so it is `connected` only once every strip is as the console has it. `reconnecting`: a console was chosen but does not answer `/info`; it is asked again every 3 s. Writes are refused until it answers.',
     },
     console: {
       type: ['object', 'null'],

@@ -5,7 +5,7 @@ import { assertWritable } from '../../device/write-guard.js';
 import { DeviceState } from '../../device/device-state.js';
 import { MeterState } from '../../device/meter-state.js';
 import { RtaState } from '../../device/rta-state.js';
-import { OscClient } from '../../osc/osc-client.js';
+import { type NodesRead, OscClient } from '../../osc/osc-client.js';
 import { OscMonitor } from '../shared/monitor.js';
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
 import { getX32Parameters } from './x32-parameters.js';
@@ -92,7 +92,7 @@ export class X32Driver implements DeviceDriver {
   async getInfo(): Promise<Record<string, string>> {
     this.ensureConnected();
     try {
-      const msg = await this.client!.request('/info', 3000);
+      const { message: msg } = await this.client!.ask('/info');
       const [serverVersion, serverName, consoleModel, consoleVersion] = msg.args.map(String) as [string, string, string, string];
       return { serverVersion, serverName, consoleModel, consoleVersion };
     } catch {
@@ -194,6 +194,11 @@ export class X32Driver implements DeviceDriver {
       missing = missing.filter((p) => !results.has('/' + p));
     }
     return missing;
+  }
+
+  async readNodes(nodes: string[]): Promise<NodesRead> {
+    this.ensureConnected();
+    return this.client!.readNodes(nodes.map((node) => node.replace(/^\//, '')));
   }
 
   async getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
@@ -311,6 +316,16 @@ export class X32Driver implements DeviceDriver {
     });
 
     return () => this.stopMonitoring();
+  }
+
+  /** Asks for the mixer's changes until it surely heard: the question after it was answered at once. */
+  async listen(): Promise<void> {
+    this.ensureConnected();
+    let isHeard = false;
+    while (!isHeard) {
+      this.monitor.follow(this.client!);
+      isHeard = (await this.client!.ask('/info')).isFirst;
+    }
   }
 
   stopMonitoring(): void {
