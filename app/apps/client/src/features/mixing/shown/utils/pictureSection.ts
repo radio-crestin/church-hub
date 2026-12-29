@@ -9,6 +9,7 @@ const DRAWN = new Set<MixTarget['kind']>([
   'bus',
   'fxsend',
   'matrix',
+  'extramain',
   'dca',
   'main',
   'send',

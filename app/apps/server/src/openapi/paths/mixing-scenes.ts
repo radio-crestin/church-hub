@@ -26,7 +26,7 @@ const scene = {
       description:
         'The saved console it was read from (Settings › Mixing › Devices).',
     },
-    family: { type: 'string', enum: ['x32', 'xair'] },
+    family: { type: 'string', enum: ['x32', 'xair', 'wing'] },
     name: {
       type: 'string',
       description: 'Empty: the app names it by when and how it was made.',

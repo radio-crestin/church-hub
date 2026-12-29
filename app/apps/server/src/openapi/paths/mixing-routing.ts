@@ -40,7 +40,7 @@ export const mixingRoutingPaths = {
       tags: ['Mixing'],
       summary: 'What Church Hub relies on in the routing',
       description:
-        "The connected X Air's outs and USB sends that Church Hub uses, and who: monitors, Host FX slots and the solo loop (the USB sends they read), a recording or the playback that changed the routing and will put it back, and the outs the rooms' speakers are plugged into. Mixer › In/Out marks them, so a person sees what a change would break. Empty on an X32. Needs `mixing.view`.",
+        "The connected X Air's or WING's outs and USB sends that Church Hub uses, and who: monitors, Host FX slots and the solo loop (the USB sends they read), a recording or the playback that changed the routing and will put it back, and the outs the rooms' speakers are plugged into. Mixer › In/Out marks them, so a person sees what a change would break. Empty on an X32. Needs `mixing.view`.",
       security,
       responses: {
         '200': {

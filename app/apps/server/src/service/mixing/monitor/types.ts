@@ -9,12 +9,14 @@ import type { UsbSendCandidate } from '../routing/usbSendCandidate'
  * Routing values are the console's own, keyed by OSC address, as Host FX.
  */
 
-/** The mix to listen to: Main L/R (stereo, two USB channels) or a bus (mono, one). */
+/** The mix to listen to: Main L/R (stereo, two USB channels) or a bus (mono, one; stereo on a WING). */
 export type MixRef = { kind: 'main' } | { kind: 'bus'; number: number }
 
 /** What one of the mix's USB channels carries: an X Air USB send source, or an X32 output source. */
 export interface MixSource {
   source: number
+  /** WING: the group the source is a number of (BUS, MAIN). */
+  group?: string
   /** "Main L", "Bus 3" */
   label: PlanText
 }
@@ -64,7 +66,7 @@ export interface MixOption {
   mix: MixRef
   mixKey: string
   label: string
-  /** 2 for Main L/R, 1 for a bus. */
+  /** 2 for Main L/R and a WING's buses, 1 for a bus. */
   channels: 1 | 2
 }
 

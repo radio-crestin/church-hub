@@ -45,19 +45,12 @@ export function checkListenSafe(
         'listenFeedsLoop',
       )
     }
-    const sendIndex =
-      strip === 'bus'
-        ? number
-        : strip === 'fxsend' && kind === 'xair' && number !== undefined
-          ? number + 6
-          : undefined
-    if (
-      sendIndex !== undefined &&
-      level(read(`${ch}/mix/${pad2(sendIndex)}/level`)) > -90
-    ) {
-      const what = soloLoopSends(kind)[sendIndex - 1]?.what ?? sw.label
+    const send = soloLoopSends(kind).find(
+      ({ to }) => to.kind === strip && to.number === number,
+    )
+    if (send && level(read(`${ch}/mix/${send.index}/level`)) > -90) {
       throw new MixingInputError(
-        `${loopIs} sends to ${what}: soloing it feeds the phones back into themselves.`,
+        `${loopIs} sends to ${send.what}: soloing it feeds the phones back into themselves.`,
         'listenFeedsLoop',
       )
     }

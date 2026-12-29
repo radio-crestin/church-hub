@@ -23,7 +23,7 @@ export const deviceAddTool = defineTool({
     name: z
       .string()
       .optional()
-      .describe('Defaults to the kind: "X32", "X Air"'),
+      .describe('Defaults to the kind: "X32", "X Air", "WING"'),
   }),
   permission: 'mixing.setup',
   run: async ({ name, ...address }, caller) => {

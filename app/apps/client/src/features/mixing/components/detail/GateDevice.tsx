@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
 
 import { DevicePanel } from './DevicePanel'
+import { ModelSettings } from './ModelSettings'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { SidechainRow } from './SidechainRow'
 import { TransferCurve } from './TransferCurve'
 import { DeviceReductionMeter } from '../../meters/components/DeviceReductionMeter'
-import { type Device, findParam } from '../../utils/deviceChain'
+import { type Device, findParam, modelParams } from '../../utils/deviceChain'
 import { gateOutput } from '../../utils/dynamicsCurve'
 
 interface GateDeviceProps {
@@ -32,6 +33,38 @@ export function GateDevice({ device, disabled, onWrite }: GateDeviceProps) {
   const threshold = Number(at('gate/thr')?.value ?? -80)
   const range = Number(at('gate/range')?.value ?? 60)
   const modeValue = typeof mode?.value === 'string' ? mode.value : 'GATE'
+
+  const model = modelParams(device.params)
+  if (model.length > 0) {
+    return (
+      <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-2">
+            {mode && (
+              <div className="min-w-0 flex-1">
+                <ParamSelect
+                  info={mode}
+                  disabled={disabled}
+                  onWrite={onWrite}
+                />
+              </div>
+            )}
+            <DeviceReductionMeter
+              device="gate"
+              name={t('detail.device.gate')}
+            />
+          </div>
+          <ModelSettings params={model} disabled={disabled} onWrite={onWrite} />
+          <SidechainRow
+            device={device}
+            section="gate"
+            disabled={disabled}
+            onWrite={onWrite}
+          />
+        </div>
+      </DevicePanel>
+    )
+  }
 
   return (
     <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>

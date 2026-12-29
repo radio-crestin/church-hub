@@ -10,14 +10,43 @@ import {
 
 const consoleKind = {
   type: 'string',
-  enum: ['x32', 'xair', 'practice'],
+  enum: ['x32', 'xair', 'wing', 'practice'],
   description:
-    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `practice`: the built-in practice mixer, an offline X32 with a small band, for demos and tests.',
+    '`x32`: an X32 or M32 (OSC port 10023). `xair`: an X Air XR12/16/18 or MR18 (10024). `wing`: a Behringer WING, WING Compact or WING Rack (2223, and its own protocol one port below). `practice`: the built-in practice mixer, an offline X32 with a small band, for demos and tests.',
+}
+
+const traits = {
+  type: ['object', 'null'],
+  description:
+    'What the chosen console has that another may not, so a page shows only that; null with none chosen.',
+  properties: {
+    family: { type: 'string', enum: ['x32', 'xair', 'wing'] },
+    effects: { type: 'integer', description: 'Effect slots.' },
+    muteGroups: { type: 'integer' },
+    sends: { type: 'integer', description: 'Bus and FX sends of a channel.' },
+    extraMains: { type: 'integer', description: "A WING's Main 2-4." },
+    outputs: {
+      type: 'boolean',
+      description: 'Its outputs are patched one by one.',
+    },
+    consoleMeters: { type: 'boolean' },
+    preferences: { type: 'boolean' },
+    ownScenes: {
+      type: ['string', 'null'],
+      enum: ['slots', 'show', null],
+      description:
+        'The scenes it keeps itself: 64 numbered slots (X Air) or those of an open show (WING).',
+    },
+    hostFx: { type: 'boolean' },
+    roomMeasurement: { type: 'boolean' },
+    consoleSetup: { type: 'boolean' },
+  },
 }
 
 const status = {
   type: 'object',
   properties: {
+    traits,
     state: {
       type: 'string',
       enum: ['disconnected', 'connecting', 'connected', 'reconnecting'],
@@ -39,6 +68,11 @@ const status = {
       type: ['string', 'null'],
       enum: ['no_answer', 'connect_failed', null],
     },
+    noLevels: {
+      type: 'boolean',
+      description:
+        'Only when true: the console refuses the connection its levels come over (a WING with its remote lock on). Its meters stay empty, and what is changed on it may not show while another app is connected to it.',
+    },
   },
 }
 
@@ -49,7 +83,7 @@ const strip = {
       type: 'string',
       example: 'ch/01',
       description:
-        "The console's own path: `ch/01`, `bus/01` (X32) or `bus/1` (X Air), `main/st` (X32) or `lr` (X Air).",
+        "The console's own path: `ch/01`, `bus/01` (X32) or `bus/1` (X Air), `main/st` (X32), `lr` (X Air) or `main/1` (WING).",
     },
     kind: {
       type: 'string',
@@ -60,13 +94,22 @@ const strip = {
         'bus',
         'fxsend',
         'matrix',
+        'extramain',
         'dca',
         'main',
       ],
     },
-    number: { type: 'integer', description: '1-based; 0 for the main mix.' },
+    number: {
+      type: 'integer',
+      description: '1-based; 0 for the main mix. `extramain`: 2-4 of a WING.',
+    },
     name: { type: 'string' },
-    color: { type: 'string', example: 'RD' },
+    color: {
+      type: 'string',
+      example: 'RD',
+      description:
+        "The console's own name of it: X32 and X Air OFF, RD, GN… (…i inverted), WING Indigo, Blue, Teal….",
+    },
     on: { type: 'boolean', description: 'false: muted.' },
     level: { type: 'number', description: 'The fader in dB; -90 is -∞.' },
     pan: {
@@ -183,7 +226,7 @@ const consoleId = {
 const discovered = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['x32', 'xair'] },
+    kind: { type: 'string', enum: ['x32', 'xair', 'wing'] },
     host: { type: 'string', example: '192.168.1.50' },
     port: { type: 'integer', example: 10024 },
     model: { type: 'string', example: 'XR18' },
@@ -213,7 +256,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "The console's strips",
       description:
-        "Every strip: input channels, aux ins and FX returns (`returns`), mix buses, X Air's FX sends, X32's matrices, DCAs and the main mix, each with its name, colour, mute, fader, pan and DCA groups, as the console last reported them. The console's own changes (on the desk, in X32-Edit or X Air Edit) are followed through /xremote; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.view`.",
+        "Every strip: input channels, aux ins and FX returns (`returns`), mix buses, X Air's FX sends, X32's and WING's matrices, a WING's Main 2-4 (`extraMains`), DCAs and the main mix, each with its name, colour, mute, fader, pan and DCA groups, as the console last reported them. The console's own changes (on the desk, in X32-Edit, X Air Edit or WING Edit) are followed; when a strip changes, pages receive `mixing_changed` (`what: strips`) over the WebSocket and read it again. Needs `mixing.view`.",
       security,
       responses: {
         '200': {
@@ -229,6 +272,7 @@ export const mixingPaths = {
                   buses: { type: 'array', items: strip },
                   fxSends: { type: 'array', items: strip },
                   matrices: { type: 'array', items: strip },
+                  extraMains: { type: 'array', items: strip },
                   dcas: { type: 'array', items: strip },
                   main: strip,
                 },
@@ -322,7 +366,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Find consoles',
       description:
-        'Asks `/xinfo` on the OSC ports (X32 10023, X Air 10024) on every network this computer is on, and lists the consoles that answer within 1.5 s. With `host`, asks only that address (and only `port`, when given): checking an address the user typed. Needs `mixing.setup`.',
+        "Asks `/xinfo` on the OSC ports (X32 10023, X Air 10024) and `WING?` on a WING's (2222) on every network this computer is on, and lists the consoles that answer within 1.5 s. With `host`, asks only that address (and only `port`, when given): checking an address the user typed. Needs `mixing.setup`.",
       security,
       requestBody: {
         required: false,

@@ -9,7 +9,7 @@ How to run Church Hub from source, check a change and build the app. How the pro
 | Client | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Router |
 | Server | Bun, SQLite with Drizzle ORM, WebSocket, OpenAPI 3.1 |
 | Desktop shell | Tauri 2 (Rust); the server runs beside it as a compiled Bun sidecar |
-| Integrations | YouTube, OBS WebSocket, MIDI, Behringer X32 / X Air (OSC) |
+| Integrations | YouTube, OBS WebSocket, MIDI, Behringer X32 / X Air / WING (OSC) |
 
 ## Run it
 

@@ -4,7 +4,7 @@ import type { MixParamInfo } from '../types'
 
 /** The key of a parameter's explanation: EQ bands share one, sends share one. */
 function infoKey({ target, param }: MixParamInfo): string {
-  if (target.kind === 'send' || /^mix\/\d{2}\//.test(param)) {
+  if (target.kind === 'send' || /^mix\/(?:\d{2}|mx?\d)\//.test(param)) {
     return `send.${param.split('/').at(-1)}`
   }
   if (target.kind === 'headamp') return `input.${param}`

@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
 
+import type { MixerTraits } from '../../types'
+
 /** One meter of the console's other meters: its label as the server sends it (`in/01`, `out/lr`). */
 export interface ConsoleMeterDef {
   id: string
@@ -28,10 +30,24 @@ const numbered = (count: number, id: (n: number) => string) =>
  * what comes in, the effects, what goes out, then the DCAs and the automixer.
  */
 export function consoleMeterGroups(
+  traits: MixerTraits,
   t: TFunction<'mixing'>,
 ): ConsoleMeterGroup[] {
   const m = (key: string, options?: Record<string, unknown>) =>
     t(`routingFx.meters.labels.${key}`, options)
+  const effects = {
+    key: 'effects',
+    meters: Array.from({ length: traits.effects }, (_, i) => i + 1).flatMap(
+      (n) => [
+        { id: `fx/${n}/in`, label: m('fxIn', { n }), stereo: true },
+        { id: `fx/${n}/out`, label: m('fxOut', { n }), stereo: true },
+      ],
+    ),
+  }
+  // A WING measures its effects and DCAs beside its strips.
+  if (traits.family === 'wing') {
+    return [effects, { key: 'dca', meters: numbered(16, (n) => `dca/${n}`) }]
+  }
   return [
     {
       key: 'inputs',
@@ -41,13 +57,7 @@ export function consoleMeterGroups(
       ],
     },
     { key: 'usbIn', meters: numbered(18, (n) => `usbin/${pad2(n)}`) },
-    {
-      key: 'effects',
-      meters: [1, 2, 3, 4].flatMap((n) => [
-        { id: `fx/${n}/in`, label: m('fxIn', { n }), stereo: true },
-        { id: `fx/${n}/out`, label: m('fxOut', { n }), stereo: true },
-      ]),
-    },
+    effects,
     {
       key: 'outputs',
       meters: [

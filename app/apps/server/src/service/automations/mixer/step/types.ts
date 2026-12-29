@@ -28,6 +28,8 @@ export interface MixerMemory {
   active: MixerAutomation[]
   set: Map<string, SetValue>
   before: Map<string, MixValue>
+  /** By the model an automation loaded (a WING's compressor): the settings the one before it had, which go back with it. */
+  resets: Map<string, MixValue[]>
 }
 
 /** What one step does to a mixer. */

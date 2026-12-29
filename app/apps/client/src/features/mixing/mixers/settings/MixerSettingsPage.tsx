@@ -62,6 +62,7 @@ export function MixerSettingsPage({
   }
 
   const isConnected = saved.active && status?.state === 'connected'
+  const traits = isConnected ? status?.traits : null
   const isDemo = saved.kind === 'practice'
   const firmware = saved.active && status?.console?.firmware
 
@@ -88,6 +89,11 @@ export function MixerSettingsPage({
             {saved.active && status
               ? t(`state.${status.state}`)
               : t('mixersPage.notInUse')}
+            {isConnected && status?.noLevels && (
+              <span className="mt-1 block text-warning">
+                {t('notice.noLevels')}
+              </span>
+            )}
             {saved.active && status?.error && (
               <span className="mt-1 block">
                 {t(`setup.errors.${status.error}`)}
@@ -127,16 +133,20 @@ export function MixerSettingsPage({
           <BackupComparison />
         </MixComparisonProvider>
       </SettingsSection>
-      {isConnected && saved.kind === 'xair' && (
+      {isConnected && traits?.outputs && (
         <SettingsSection
           title={t('routingFx.sections.routing')}
-          description={t('routingFx.descriptions.routing')}
+          description={t(
+            traits.family === 'wing'
+              ? 'routingFx.descriptions.anyRouting'
+              : 'routingFx.descriptions.routing',
+          )}
           testId="mixer-routing"
         >
           <RoutingSection />
         </SettingsSection>
       )}
-      {isConnected && saved.kind === 'xair' && (
+      {isConnected && traits?.preferences && (
         <SettingsSection
           title={t('routingFx.sections.preferences')}
           description={t('routingFx.descriptions.preferences')}

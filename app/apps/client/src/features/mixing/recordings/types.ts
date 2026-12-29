@@ -1,6 +1,6 @@
 /** The client's view of the recordings tools (server: service/mixing/recordings/types.ts and routing/). */
 
-import type { PlanText } from '../types'
+import type { MixerFamily, PlanText } from '../types'
 
 export type RecordingStatus = 'recording' | 'importing' | 'done' | 'interrupted'
 
@@ -207,7 +207,7 @@ export interface RecordingPrefs {
 
 /** usb_routing_get, and recording_start's `needs_routing` answer. */
 export interface UsbRoutingReport {
-  mixerType: 'x32' | 'xair'
+  mixerType: MixerFamily
   multitrackReady: boolean
   multitrackChanges: RoutingChange[]
   recording?: {

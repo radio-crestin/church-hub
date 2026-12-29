@@ -64,7 +64,8 @@
     },
     "listen": "Listen",
     "listenLabel": "Listen to {{name}} on the phones",
-    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back."
+    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back.",
+    "extramain": "Main {{number}}"
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -86,7 +87,8 @@
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
-    "setupLocked": "Only someone with the right to set up the mixer can change it here."
+    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
+    "noLevels": "No levels come from this mixer: its meters stay empty, and changes made on it may not show here. Check whether its remote lock is on."
   },
   "mixer": {
     "fold": "Fold {{group}}",
@@ -111,7 +113,8 @@
       "buses": "Buses",
       "fxsends": "FX sends",
       "matrices": "Matrices",
-      "dcas": "DCAs"
+      "dcas": "DCAs",
+      "extramains": "Mains"
     },
     "muteGroups": {
       "label": "Mute groups",
@@ -267,6 +270,7 @@
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
+    "noLevels": "Sends no levels",
     "practice": "demo",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}}",
@@ -278,7 +282,8 @@
     "more": "More",
     "meters": "All meters",
     "metersAbout": "Every level the mixer measures: its inputs, USB, effects and outputs.",
-    "mixerSettings": "Settings of {{name}}"
+    "mixerSettings": "Settings of {{name}}",
+    "metersAboutEffects": "The levels of its effects and DCAs, beside those of the strips."
   },
   "panes": {
     "label": "Panels",
@@ -330,7 +335,8 @@
     "color": "Colour",
     "mix": {
       "pan": "Pan",
-      "lr": "To main"
+      "lr": "To main",
+      "width": "Width"
     },
     "grp": {
       "dca": "DCAs",
@@ -349,7 +355,8 @@
     "type": "Type",
     "eq": {
       "on": "EQ",
-      "mode": "EQ mode"
+      "mode": "EQ mode",
+      "mix": "EQ mix"
     },
     "gate": {
       "on": "Gate",
@@ -363,8 +370,12 @@
       "filter": {
         "on": "Key filter",
         "type": "Key filter type",
-        "f": "Key filter frequency"
-      }
+        "f": "Key filter frequency",
+        "q": "Key filter width (Q)"
+      },
+      "keytap": "Key taken from",
+      "accent": "Accent",
+      "ratio": "Ratio"
     },
     "dyn": {
       "on": "Compressor",
@@ -385,7 +396,15 @@
       "filter": {
         "on": "Key filter",
         "type": "Key filter type",
-        "f": "Key filter frequency"
+        "f": "Key filter frequency",
+        "q": "Key filter width (Q)"
+      },
+      "keytap": "Key taken from",
+      "xo": {
+        "type": "Works on",
+        "f": "Split frequency",
+        "q": "Split width (Q)",
+        "depth": "Split depth"
       }
     },
     "preamp": {
@@ -395,21 +414,36 @@
       "hpslope": "Low cut slope",
       "hpf": "Low cut",
       "rtntrim": "USB return trim",
-      "rtnsw": "USB return"
+      "rtnsw": "USB return",
+      "lpon": "High cut",
+      "lpf": "High cut",
+      "lpslope": "High cut slope"
     },
     "insert": {
       "on": "Insert",
       "pos": "Position",
       "sel": "Effect slot",
-      "fxslot": "Effect slot"
+      "fxslot": "Effect slot",
+      "post": {
+        "on": "Insert after the fader",
+        "fxslot": "Effect after the fader"
+      }
     },
     "delay": {
       "on": "Delay",
-      "time": "Delay time"
+      "time": "Delay time",
+      "mode": "Delay unit"
     },
     "config": {
       "insrc": "Input",
-      "rtnsrc": "USB return source"
+      "rtnsrc": "USB return source",
+      "srcgrp": "Input",
+      "srcin": "Input number",
+      "altgrp": "Spare input",
+      "altin": "Spare input number",
+      "altsrc": "Plays the spare input",
+      "mono": "Mono",
+      "icon": "Icon"
     },
     "automix": {
       "group": "Automix group",
@@ -425,6 +459,24 @@
       "buslink": "Bus {{pair}} stereo link",
       "channelSolo": "Ch {{channel}} solo",
       "solo": "Solo"
+    },
+    "eqBandBeforeSends": "EQ before the sends, band {{band}} {{what}}",
+    "modelPar": "{{device}}, setting {{number}}",
+    "peq": {
+      "on": "EQ before the sends"
+    },
+    "tool": {
+      "on": "Tone filter",
+      "mode": "Tone filter type",
+      "tilt": "Tilt"
+    },
+    "srcmode": "Source is",
+    "fxMix": "Mix",
+    "modelSetting": "{{device}}: {{name}}",
+    "model": {
+      "gate": "Gate model",
+      "eq": "EQ model",
+      "dyn": "Compressor model"
     }
   },
   "detail": {
@@ -462,18 +514,45 @@
         "BL": "Blue",
         "MG": "Magenta",
         "CY": "Cyan",
-        "WH": "White"
+        "WH": "White",
+        "Indigo": "Indigo",
+        "Blue": "Blue",
+        "Violet": "Violet",
+        "Teal": "Teal",
+        "Green": "Green",
+        "Lime": "Lime",
+        "Yellow": "Yellow",
+        "Brown": "Brown",
+        "Red": "Red",
+        "Coral": "Coral",
+        "Magenta": "Magenta",
+        "Purple": "Purple",
+        "Amber": "Amber",
+        "Sky": "Sky",
+        "Orange": "Orange",
+        "Mint": "Mint",
+        "Grey": "Grey",
+        "White": "White"
       },
       "inverted": "{{color}}, inverted",
       "params": {
         "config": {
           "icon": "Icon",
-          "source": "Source"
+          "source": "Source",
+          "mono": "Mono"
         },
         "mix": {
           "mono": "Mono",
-          "mlevel": "Mono level"
+          "mlevel": "Mono level",
+          "width": "Width"
         }
+      },
+      "which": "Which one",
+      "spareSource": "Spare input",
+      "playsSpare": "Spare input",
+      "side": {
+        "left": "{{name}} L",
+        "right": "{{name}} R"
       }
     },
     "sidechain": {
@@ -484,7 +563,15 @@
       "frequency": "Frequency",
       "lowCut": "Low cut {{slope}} dB/oct",
       "highCut": "High cut {{slope}} dB/oct",
-      "band": "Band, Q {{q}}"
+      "band": "Band, Q {{q}}",
+      "tap": "From",
+      "type": {
+        "OFF": "Off",
+        "LP12": "Lows only",
+        "HP12": "Highs only",
+        "BP": "Band",
+        "NOTCH": "Notch"
+      }
     },
     "geq": {
       "label": "Graphic EQ"
@@ -539,12 +626,23 @@
       "PRE": "Pre",
       "POST": "Post",
       "OFF": "Off",
-      "SELF": "Itself"
+      "SELF": "Itself",
+      "FILT": "After the low cut",
+      "PFL": "Before the fader",
+      "AFL": "After the fader",
+      "TILT": "Tilt",
+      "MAX": "Maximizer",
+      "gate": "Gate",
+      "M": "Metres",
+      "FT": "Feet",
+      "MS": "Milliseconds",
+      "SMP": "Samples"
     },
     "eqMode": {
       "PEQ": "Parametric",
       "GEQ": "Graphic",
-      "TEQ": "True graphic"
+      "TEQ": "True graphic",
+      "STD": "Standard"
     },
     "eq": {
       "curve": "EQ curve",
@@ -565,7 +663,9 @@
     },
     "insert": {
       "none": "No effect in this slot.",
-      "effect": "Effect {{number}}"
+      "effect": "Effect {{number}}",
+      "before": "Before the fader",
+      "after": "After the fader"
     },
     "sends": {
       "paramLabel": "{{send}} · {{param}}",
@@ -576,7 +676,9 @@
         "type": "Tap point",
         "tap": "Tap point",
         "panFollow": "Pan follows",
-        "grpon": "Follows groups"
+        "grpon": "Follows groups",
+        "pre": "Before the fader",
+        "plink": "Follows pan"
       }
     },
     "info": {
@@ -643,7 +745,8 @@
       },
       "fx": {
         "par": "Effect parameter: its meaning depends on the effect."
-      }
+      },
+      "model": "Model: which gate, EQ or compressor runs here. Each has its own controls, and loading another one starts it from its own settings"
     },
     "preset": {
       "named": "{{name}} preset",
@@ -675,7 +778,29 @@
         "sends": "Sends and out"
       },
       "selectFirst": "Select a strip by its name first"
-    }
+    },
+    "sourceGroup": {
+      "OFF": "Nothing",
+      "LCL": "Inputs",
+      "AUX": "Aux inputs",
+      "A": "Stagebox A",
+      "B": "Stagebox B",
+      "C": "Stagebox C",
+      "SC": "StageConnect",
+      "USB": "Computer (USB)",
+      "CRD": "Card",
+      "MOD": "Module",
+      "PLAY": "USB player",
+      "AES": "AES inputs",
+      "USR": "User signals",
+      "OSC": "Test tone",
+      "BUS": "Buses",
+      "MAIN": "Mains",
+      "MTX": "Matrices",
+      "SEND": "Effect sends",
+      "MON": "Monitor (solo)"
+    },
+    "model": "Model"
   },
   "scenes": {
     "title": {
@@ -1050,7 +1175,8 @@
       "otherConsoleSlots": "Its effects run on another console. Connect it to apply.",
       "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
       "left_other": "{{count}} weren’t applied: they’re for another mixer.",
-      "decided": "This proposal was already decided."
+      "decided": "This proposal was already decided.",
+      "otherModel": "The gate, EQ, compressor or effect it is for holds another model now. Dismiss it, or load that model again."
     },
     "review": {
       "title": "Mix review",
@@ -1375,7 +1501,7 @@
       "none": "Not connected"
     },
     "searchWords": {
-      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual",
+      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual Behringer X32 XR18 WING",
       "console-setup": "plan channels",
       "recordings": "record recording audio",
       "effects": "plugin plugins VST effect reverb",
@@ -1946,6 +2072,7 @@
       "mainMono": "Main M/C",
       "bus": "Bus {{n}}",
       "matrix": "Matrix {{n}}",
+      "extraMain": "Main {{n}}",
       "aux": "Aux {{n}}",
       "fxSide": "FX {{n}}{{side}}",
       "monitor": "Monitor {{side}}",
@@ -2092,6 +2219,11 @@
       "outputTapMoved": "{{output}} fed {{what}} at {{before}}; for the capture it takes it at {{tap}}, so whoever listens to it hears that ({{undoBy}} puts it back)."
     },
     "conflict": {
+      "notOnMixer": {
+        "hostFx": "Host FX aren't available on a {{mixer}} yet.",
+        "roomMeasurement": "Measuring the room and ringing it out aren't available on a {{mixer}} yet.",
+        "consoleSetup": "Setting the whole mixer up isn't available on a {{mixer}} yet."
+      },
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
       "playsInto": "{{holder}} already plays into USB return {{list}}.",
       "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",
@@ -2784,7 +2916,8 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "demo mixer"
+      "practice": "demo mixer",
+      "wing": "WING"
     }
   },
   "people": {
@@ -3715,12 +3848,15 @@
     "sections": {
       "routing": "In/Out",
       "snapshots": "Console snapshots",
-      "preferences": "Preferences"
+      "preferences": "Preferences",
+      "show": "Mixer’s own scenes"
     },
     "descriptions": {
       "routing": "What each output, Ultranet and USB channel of the console carries.",
       "snapshots": "The 64 snapshots kept on the console itself.",
-      "preferences": "How the console links, solos and mutes."
+      "preferences": "How the console links, solos and mutes.",
+      "show": "The scenes of the show open on the mixer. They are saved and named there.",
+      "anyRouting": "What each of the mixer’s outputs carries. Any source can go to any output."
     },
     "routing": {
       "onlyXair": "In/Out is for X Air consoles (XR12, XR16, XR18, X18). An X32’s routing stays on the console for now.",
@@ -3777,6 +3913,42 @@
         "PRE": "Before fader",
         "POST": "After fader",
         "muted": "{{tap}}, follows mute"
+      },
+      "whichOf": "Which source for {{name}}",
+      "wing": {
+        "local": "Outputs on the mixer",
+        "localHelp": "What each XLR output on the back sends.",
+        "localOut": "Output {{n}}",
+        "aux": "Aux outputs",
+        "auxHelp": "What each aux output sends.",
+        "auxOut": "Aux {{n}}",
+        "aes": "AES output",
+        "aesHelp": "The digital output, left and right.",
+        "aesOut": "AES {{n}}",
+        "usb": "USB to computer",
+        "usbHelp": "The 48 channels it sends to this computer over USB, for recording or streaming.",
+        "usbOut": "USB {{n}}",
+        "rec": "Recording on its USB stick",
+        "recHelp": "What the mixer records by itself.",
+        "recOut": "Track {{n}}",
+        "stage-a": "Stagebox A",
+        "stage-aHelp": "The outputs of what is on AES50 A.",
+        "stage-aOut": "A {{n}}",
+        "stage-b": "Stagebox B",
+        "stage-bHelp": "The outputs of what is on AES50 B.",
+        "stage-bOut": "B {{n}}",
+        "stage-c": "Stagebox C",
+        "stage-cHelp": "The outputs of what is on AES50 C.",
+        "stage-cOut": "C {{n}}",
+        "stage-connect": "StageConnect",
+        "stage-connectHelp": "The channels it sends over StageConnect.",
+        "stage-connectOut": "Channel {{n}}",
+        "card": "Card",
+        "cardHelp": "The channels of a card put in the mixer.",
+        "cardOut": "Card {{n}}",
+        "module": "Module",
+        "moduleHelp": "The channels of an audio module put in the mixer.",
+        "moduleOut": "Module {{n}}"
       }
     },
     "effects": {
@@ -3801,7 +3973,8 @@
       "band": "{{band}} band",
       "bandInfo": "{{band}} band: {{value}}. Drag it, or double-click for 0 dB.",
       "tap": "Tap",
-      "tapInfo": "Tap in time with the music: from the second tap, the delay follows the beat"
+      "tapInfo": "Tap in time with the music: from the second tap, the delay follows the beat",
+      "noEffect": "No effect"
     },
     "snapshots": {
       "onlyXair": "Console snapshots are kept by an X Air console. This console keeps its own scenes on the desk.",
@@ -3874,7 +4047,11 @@
           "inOut": "In/Out",
           "globalConfig": "Console setup"
         }
-      }
+      },
+      "noShow": "No show with scenes is open on the mixer.",
+      "noSceneLoaded": "No scene of this show is loaded.",
+      "loadSceneMessage": "The mixer replaces the live mix with this scene. Church Hub keeps a backup of the mix now, and Undo puts it back.",
+      "openShow": "Show open on the mixer: {{name}}"
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",
@@ -4461,6 +4638,7 @@
     "gone": "This mixer is no longer in your list.",
     "removeDemoHint": "You can add a demo mixer again at any time.",
     "demoInUse": "{{demo}} is in use now instead of {{real}}.",
-    "backToReal": "Back to {{real}}"
+    "backToReal": "Back to {{real}}",
+    "wing": "WING (WING, Compact, Rack)"
   }
 }

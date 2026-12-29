@@ -1,7 +1,8 @@
 import { pad2 } from '@church-hub/mixer-osc'
 
-import { mixSourceOf } from './mixSourceOf'
+import { mixSourceOf, wingMixGroup } from './mixSourceOf'
 import type { ListenPoint, ListenSource, ListenWant } from './types'
+import { consoleLayout } from '../../console/consoleLayout'
 import { MixingInputError } from '../../console/mixingErrors'
 import type { OutputFamily, OutputOption } from '../../rooms/outputs/types'
 import type { MixerOutputRef, PhysicalPort, Room } from '../../rooms/types'
@@ -30,6 +31,15 @@ const XAIR_TAPS: Record<ListenPoint, string[]> = {
   'pre-fader': ['PRE'],
   'post-fader': ['POST'],
 }
+const WING_TAPS: Record<ListenPoint, string[]> = {
+  socket: ['SOCKET'],
+  input: [],
+  'pre-eq': [],
+  'post-eq': [],
+  'pre-fader': ['PRE'],
+  'post-fader': ['POST'],
+}
+const TAPS = { x32: X32_TAPS, xair: XAIR_TAPS, wing: WING_TAPS }
 /** No point asked: a channel as its processing leaves it, before the fader, as a solo gives it; else the nearest to that. */
 const NEAREST: ListenPoint[] = [
   'pre-fader',
@@ -42,32 +52,43 @@ const NEAREST: ListenPoint[] = [
 /** A mix is taken after its fader, as it leaves for the speaker. */
 const MIX_TAPS = ['POST', 'PRE', 'EQ->', '<-EQ', 'IN/LC']
 
-/** One source asked for, as the sounds to bring: Main is two (L and R), everything else one. */
+/** One source asked for, as the sounds to bring: Main is two (L and R), and so is a WING's bus or matrix; everything else one. */
 export function listenWants(
   source: ListenSource,
   context: ListenContext,
 ): ListenWant[] {
-  const mix = (ref: Pick<MixerOutputRef, 'kind' | 'number'>, goesTo?: string) =>
-    mixWant(ref, context, goesTo)
+  const mix = (ref: Pick<MixerOutputRef, 'kind' | 'number'>) =>
+    mixWants(ref, context)
   if (source.channel !== undefined) return [channelWant(source, context)]
-  if (source.main) return [mix({ kind: 'main-l' }), mix({ kind: 'main-r' })]
-  if (source.bus !== undefined)
-    return [mix({ kind: 'bus', number: source.bus })]
+  if (source.main)
+    return [...mix({ kind: 'main-l' }), ...mix({ kind: 'main-r' })]
+  if (source.bus !== undefined) return mix({ kind: 'bus', number: source.bus })
   if (source.matrix !== undefined)
-    return [mix({ kind: 'matrix', number: source.matrix })]
-  if (source.output) return [socketWant(source.output, context)]
+    return mix({ kind: 'matrix', number: source.matrix })
+  if (source.output) return socketWants(source.output, context)
   return speakerWants(source.speaker as string, context)
+}
+
+const HAS: Record<OutputFamily, string> = {
+  x32: 'it has Main L/R/C, Bus 1-16 and Matrix 1-6',
+  xair: 'it has Main L/R and Bus 1-6, and no matrices',
+  wing: 'it has Main L/R, Bus 1-16 and Matrix 1-8',
 }
 
 function channelWant(
   { channel = 0, point }: ListenSource,
   { family, names }: ListenContext,
 ): ListenWant {
-  const last = family === 'x32' ? 32 : 16
+  const last = consoleLayout(family).counts.channel
   if (channel > last) {
     throw new MixingInputError(`This console's channels are 1-${last}.`)
   }
-  const taps = family === 'x32' ? X32_TAPS : XAIR_TAPS
+  const taps = TAPS[family]
+  if (point && family === 'wing' && taps[point].length === 0) {
+    throw new MixingInputError(
+      'A WING gives a channel at its socket, or before or after its fader (point: socket, pre-fader, post-fader).',
+    )
+  }
   return {
     label: channelLabel(channel, names),
     channel,
@@ -75,6 +96,21 @@ function channelWant(
     taps: point ? taps[point] : NEAREST.flatMap((p) => taps[p]),
     orSocket: point === undefined || point === 'socket',
   }
+}
+
+function mixWants(
+  ref: Pick<MixerOutputRef, 'kind' | 'number'>,
+  context: ListenContext,
+  goesTo?: string,
+): ListenWant[] {
+  const want = mixWant(ref, context, goesTo)
+  const { number } = ref
+  if (context.family !== 'wing' || number === undefined) return [want]
+  // A WING's buses and matrices are in stereo: BUS 5 and 6 are the two sides of Bus 3.
+  return [
+    { ...want, label: `${want.label} L` },
+    { ...want, label: `${want.label} R`, source: want.source + 1 },
+  ]
 }
 
 function mixWant(
@@ -92,23 +128,24 @@ function mixWant(
   if (source === null || !option) {
     throw new MixingInputError(
       `This console has no ${ref.kind.replace('-', ' ')} ${ref.number ?? ''}`.trim() +
-        `: ${family === 'x32' ? 'it has Main L/R/C, Bus 1-16 and Matrix 1-6' : 'it has Main L/R and Bus 1-6, and no matrices'}.`,
+        `: ${HAS[family]}.`,
     )
   }
   return {
     label: option.label,
     ...(goesTo && { goesTo }),
     source,
+    ...(family === 'wing' && { group: wingMixGroup(ref.kind) }),
     taps: family === 'x32' ? MIX_TAPS : ['POST'],
   }
 }
 
-/** A socket: on an X32 exactly what that output sends; on an X Air the mix that feeds it. */
-function socketWant(
+/** A socket: on an X32 or a WING exactly what that output sends; on an X Air the mix that feeds it. */
+function socketWants(
   port: PhysicalPort,
   context: ListenContext,
   goesTo?: string,
-): ListenWant {
+): ListenWant[] {
   const option = context.outputs.find(
     (o) =>
       o.ref.physical?.port === port.port &&
@@ -120,22 +157,27 @@ function socketWant(
     )
   }
   const to = goesTo ? `${goesTo} (${socketName(option)})` : socketName(option)
-  if (context.family === 'x32') {
-    const base = port.port === 'local' ? 'main' : port.port
-    return {
-      label: option.feeds ?? option.label,
-      goesTo: to,
-      source: 0,
-      taps: [],
-      output: `/outputs/${base}/${pad2(port.number)}`,
-    }
+  if (context.family !== 'xair') {
+    const base =
+      context.family === 'wing'
+        ? `routing/${port.port}`
+        : `outputs/${port.port === 'local' ? 'main' : port.port}`
+    return [
+      {
+        label: option.feeds ?? option.label,
+        goesTo: to,
+        source: 0,
+        taps: [],
+        output: `/${base}/${pad2(port.number)}`,
+      },
+    ]
   }
   if (!option.feeds) {
     throw new MixingInputError(
       `${option.label}: a listen brings mixes and channels of an X Air. Ask for the channel that feeds it.`,
     )
   }
-  return mixWant(option.ref, context, to)
+  return [mixWant(option.ref, context, to)]
 }
 
 /** What a speaker of the room gets: its socket's feed, else its mix. */
@@ -165,13 +207,13 @@ function speakerWants(wanted: string, context: ListenContext): ListenWant[] {
       `"${name}" is fed by a sound card of this computer, not by the mixer.`,
     )
   }
-  if (output.physical) return [socketWant(output.physical, context, name)]
+  if (output.physical) return socketWants(output.physical, context, name)
   if (output.kind === 'main-lr')
     return [
       mixWant({ kind: 'main-l' }, context, name),
       mixWant({ kind: 'main-r' }, context, name),
     ]
-  return [mixWant(output, context, name)]
+  return mixWants(output, context, name)
 }
 
 /** "Out 9 ← Bus 3" → "Out 9" */

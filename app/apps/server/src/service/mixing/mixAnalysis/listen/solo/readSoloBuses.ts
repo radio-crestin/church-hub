@@ -5,11 +5,11 @@ import { readSoloSnapshot, soloRouteOn } from './readSoloRoute'
 import { isMuted } from './refuseSoloInUse'
 import type { SoloWay } from './soloRoute'
 import { getMixingStatus } from '../../../console/consoleConnection'
+import { mixerFamily } from '../../../family/mixerFamily'
 import { currentListen } from '../../../listen/currentListen'
 import { phonesInUse } from '../../../listen/phonesInUse'
 import { readSoloState } from '../../../listen/readSoloState'
 import { soloedIn } from '../../../listen/soloedIn'
-import { soloModelOf } from '../../../listen/soloModelOf'
 import { serviceLiveNow } from '../../../measure/live/serviceLiveNow'
 import { currentConsole } from '../../../recordings/currentConsole'
 import { liveOutputs } from '../../../rooms/outputs/liveOutputs'
@@ -44,7 +44,7 @@ export async function readSoloBuses() {
   const soloed = soloedIn(state, kind)
   const live = serviceLiveNow()
   const outputs = await liveOutputs(
-    kind === 'xair' ? 'xair' : 'x32',
+    mixerFamily(kind),
     getMixingStatus().console?.model,
     device.consoleId ?? undefined,
   )
@@ -63,7 +63,7 @@ export async function readSoloBuses() {
       busesAre: setting('busmode') ?? null,
       canSolo: [
         ...new Set(
-          soloSwitches(soloModelOf(kind))
+          soloSwitches(mixerFamily(kind))
             .filter((s) => s.address)
             .map((s) => s.strip.kind),
         ),

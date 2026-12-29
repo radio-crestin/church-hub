@@ -1,3 +1,4 @@
+import type { NamedSetting } from '../console/namedSetting'
 import type { MixerRef, MixerTag } from '../mixers/types'
 import type { MixParamValue, MixValue } from '../types'
 
@@ -82,6 +83,8 @@ export interface MixChange {
   change: MixValue
   before: MixParamValue | null
   after: MixParamValue | null
+  /** A numbered setting (`dyn/par/02`) as the model a WING's block held then names it. */
+  setting?: NamedSetting
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   /** The change this one undid. */

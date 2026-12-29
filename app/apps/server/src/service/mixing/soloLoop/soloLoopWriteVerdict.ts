@@ -5,6 +5,7 @@ import { isOn } from './isOn'
 import { mainAssign } from './mainAssign'
 import { soloLoopSends } from './soloLoopSends'
 import type { AddressWrite, SoloLoopVerdict } from './types'
+import { mixerFamily } from '../family/mixerFamily'
 import { type PlanParam, type PlanText, text } from '../planText/planText'
 import type { ConsoleKind } from '../types'
 
@@ -24,6 +25,13 @@ const chText = (chs: number[]): PlanText =>
     ? text('label.ch', { n: chs[0] as number })
     : text('label.channels', { list: chs.join(', ') })
 
+const SEND_LABELS = {
+  bus: 'label.bus',
+  fxsend: 'label.fxSend',
+  matrix: 'label.matrix',
+  extramain: 'label.extraMain',
+} as const
+
 const level = (value: AddressWrite['value']) =>
   typeof value === 'number' ? value : -90
 
@@ -38,8 +46,8 @@ export function soloLoopWriteVerdict(
   loopSends: number[],
 ): SoloLoopVerdict {
   if (channels.length === 0) return ok
-  // X Air: a send's source or tap; X32: the card block a send sits in. Either way the loop stops reaching the computer.
-  const send = /^\/routing\/usb\/(\d\d)\/(?:src|pos)$/.exec(address)
+  // X Air: a send's source or tap; WING: its group or number; X32: the card block a send sits in. Either way the loop stops reaching the computer.
+  const send = /^\/routing\/usb\/(\d\d)\/(?:src|pos|grp|in)$/.exec(address)
   const card = /^\/config\/routing\/CARD\/(\d+)-(\d+)$/.exec(address)
   if (send || card) {
     const hit = send
@@ -76,8 +84,7 @@ export function soloLoopWriteVerdict(
   // Soloing a loop channel puts the loop on the phones, which the loop records: it rings up to full scale.
   const solo = /^\/-stat\/solosw\/(\d\d)$/.exec(address)
   if (solo) {
-    const model = kind === 'xair' ? 'xair' : 'x32'
-    const strip = soloSwitchStrip(model, Number(solo[1]))?.strip
+    const strip = soloSwitchStrip(mixerFamily(kind), Number(solo[1]))?.strip
     const number = strip?.kind === 'channel' ? strip.number : undefined
     return number !== undefined && channels.includes(number) && isOn(value)
       ? refuse(
@@ -90,17 +97,15 @@ export function soloLoopWriteVerdict(
   const ch = Number(/^\/ch\/(\d{1,2})\//.exec(address)?.[1])
   if (!ch || !channels.includes(ch)) return ok
   const rest = address.slice(`/ch/${pad2(ch)}/`.length)
-  const sendLevel = /^mix\/(\d\d)\/level$/.exec(rest)
-  const sendOn = /^mix\/(\d\d)\/on$/.exec(rest)
+  const sendLevel = /^mix\/(\d\d|m[x]?\d)\/level$/.exec(rest)
+  const sendOn = /^mix\/(\d\d|m[x]?\d)\/on$/.exec(rest)
   const sendOf = (index: string) =>
     soloLoopSends(kind).find((s) => s.index === index)
   const sendName = (index: string) => sendOf(index)?.what ?? `send ${index}`
   const sendText = (index: string): PlanParam => {
     const to = sendOf(index)?.to
     if (!to) return index
-    return text(to.kind === 'bus' ? 'label.bus' : 'label.fxSend', {
-      n: to.number,
-    })
+    return text(SEND_LABELS[to.kind], { n: to.number })
   }
   const strip = chText([ch])
   const loop = `Ch ${ch} is the solo loop`
@@ -132,7 +137,7 @@ export function soloLoopWriteVerdict(
       { strip },
     )
   }
-  if (rest === 'config/insrc' || rest === 'config/source') {
+  if (/^config\/(?:insrc|source|(?:src|alt)(?:grp|in)|altsrc)$/.test(rest)) {
     return refuse(
       `${loop}: re-patching its input takes the phones loop away.`,
       'input',

@@ -14,6 +14,7 @@ const USB_CHANNELS: Record<ConsoleKind, number> = {
   x32: 32,
   practice: 32,
   xair: 18,
+  wing: 48,
 }
 
 export interface PickedAudioDevice {

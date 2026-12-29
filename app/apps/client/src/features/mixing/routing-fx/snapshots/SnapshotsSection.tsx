@@ -12,6 +12,7 @@ import type { ConsoleSnapshotSlot } from './types'
 import { useConsoleSnapshotActions } from './useConsoleSnapshotActions'
 import { useConsoleSnapshots } from './useConsoleSnapshots'
 import { MixingNotice } from '../../components/MixingNotice'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 
 type Asking =
@@ -20,14 +21,15 @@ type Asking =
   | null
 
 /**
- * The X Air's own 64 snapshots, kept on the console: the saved ones with
+ * The console's own scenes. An X Air's 64 snapshots: the saved ones with
  * Load (a backup is kept, and Undo puts the mix back), Save here, Rename and
- * Delete; the empty ones folded away. Not Church Hub's configurations.
+ * Delete; the empty ones folded away. A WING's open show: its scenes, to
+ * load. Not Church Hub's configurations.
  */
 export function SnapshotsSection() {
   const { t } = useTranslation('mixing')
-  const { status } = useMixingConsole()
-  if (status?.console?.kind !== 'xair') {
+  const traits = useMixerTraits()
+  if (!traits?.ownScenes) {
     return (
       <EmptyState
         icon={Camera}
@@ -60,27 +62,43 @@ function SnapshotSlots() {
       </MixingNotice>
     )
   }
-  const { slots, lastLoaded } = snapshots.data
-  const saved = slots.filter((s) => s.name)
-  const empty = slots.filter((s) => !s.name)
+  const { slots, lastLoaded, show } = snapshots.data
+  // A WING's scenes are named and saved on it: here they are listed and loaded.
+  const isShow = show !== null
+  const saved = isShow ? slots : slots.filter((s) => s.name)
+  const empty = isShow ? [] : slots.filter((s) => !s.name)
   const firstEmpty = empty[0]?.slot ?? 1
   const close = () => setAsking(null)
 
   return (
     <div data-testid="mixing-console-snapshots" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          className="text-sm text-fg-label"
-          data-testid="mixing-console-snapshots-last"
-        >
-          {lastLoaded
-            ? t('routingFx.snapshots.lastLoaded', {
-                slot: lastLoaded.slot,
-                name: lastLoaded.name,
-              })
-            : t('routingFx.snapshots.noneLoaded')}
-        </p>
-        {canControl && (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {show && (
+            <p
+              className="truncate text-sm font-medium text-fg"
+              data-testid="mixing-console-snapshots-show"
+            >
+              {t('routingFx.snapshots.openShow', { name: show })}
+            </p>
+          )}
+          <p
+            className="text-sm text-fg-label"
+            data-testid="mixing-console-snapshots-last"
+          >
+            {lastLoaded
+              ? t('routingFx.snapshots.lastLoaded', {
+                  slot: lastLoaded.slot,
+                  name: lastLoaded.name,
+                })
+              : t(
+                  isShow
+                    ? 'routingFx.snapshots.noSceneLoaded'
+                    : 'routingFx.snapshots.noneLoaded',
+                )}
+          </p>
+        </div>
+        {canControl && !isShow && (
           <Button
             variant="raised"
             className="h-11 md:h-8"
@@ -97,7 +115,11 @@ function SnapshotSlots() {
       <div className="rounded-xl border border-line bg-panel">
         {saved.length === 0 ? (
           <p className="px-3 py-3 text-sm text-fg-hint">
-            {t('routingFx.snapshots.noneSaved')}
+            {t(
+              isShow
+                ? 'routingFx.snapshots.noShow'
+                : 'routingFx.snapshots.noneSaved',
+            )}
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -106,7 +128,7 @@ function SnapshotSlots() {
                 key={slot.slot}
                 slot={slot}
                 isLast={lastLoaded?.slot === slot.slot}
-                canControl={canControl}
+                canControl={canControl && !isShow}
                 canLoad={canSetup}
                 loading={
                   !actions.load.isPending
@@ -182,7 +204,11 @@ function SnapshotSlots() {
         title={t('routingFx.snapshots.loadTitle', {
           name: asking?.kind === 'load' ? asking.slot.name : '',
         })}
-        message={t('routingFx.snapshots.loadMessage')}
+        message={t(
+          isShow
+            ? 'routingFx.snapshots.loadSceneMessage'
+            : 'routingFx.snapshots.loadMessage',
+        )}
         confirmLabel={t('routingFx.snapshots.load')}
         onConfirm={() => {
           if (asking?.kind === 'load') actions.load.mutate(asking.slot.slot)

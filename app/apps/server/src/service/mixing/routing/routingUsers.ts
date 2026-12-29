@@ -3,6 +3,8 @@ import { pad2 } from '@church-hub/mixer-osc'
 import { listPendingRestores } from './listPendingRestores'
 import { readRouting } from './readRouting'
 import { reservedAddresses } from './reservedAddresses'
+import type { RoutingKind } from './types'
+import { mixerFamily } from '../family/mixerFamily'
 import type { PlanText } from '../planText/planText'
 import { currentConsole } from '../recordings/currentConsole'
 import { readRooms } from '../rooms/readRooms'
@@ -20,8 +22,13 @@ export interface RoutingUser {
   speaker?: { name: string; room: string }
 }
 
-/** The X Air routing address of a speaker's socket; null for a socket an X Air has no routing for. */
-function socketAddress(port: PhysicalPort): string | null {
+/** The routing address of a speaker's socket on an X Air or a WING; null for a socket it has no routing for. */
+function socketAddress(kind: RoutingKind, port: PhysicalPort): string | null {
+  if (kind === 'wing') {
+    return port.port === 'local' || port.port === 'aux'
+      ? `/routing/${port.port}/${pad2(port.number)}/grp`
+      : null
+  }
   switch (port.port) {
     case 'main':
       return '/routing/main/01'
@@ -34,7 +41,7 @@ function socketAddress(port: PhysicalPort): string | null {
 }
 
 /**
- * What a change to the connected X Air's routing would take from Church Hub:
+ * What a change to the connected X Air's or WING's routing would take from Church Hub:
  * the USB sends and routing that monitors, Host FX and the solo loop hold,
  * the routing a recording or the playback changed and will put back, and
  * the outs the rooms' speakers are plugged into. Read when Mixer
@@ -42,7 +49,8 @@ function socketAddress(port: PhysicalPort): string | null {
  */
 export async function routingUsers(): Promise<RoutingUser[]> {
   const { session, key } = currentConsole()
-  if (session.address.kind !== 'xair') return []
+  const kind = mixerFamily(session.address.kind)
+  if (kind === 'x32') return []
   const users: RoutingUser[] = []
   const snapshot = await readRouting(session)
   for (const [address, text] of reservedAddresses(key, snapshot)) {
@@ -58,7 +66,7 @@ export async function routingUsers(): Promise<RoutingUser[]> {
       const output = speaker.output
       if (!output?.physical) continue
       if (output.deviceId !== undefined && output.deviceId !== key) continue
-      const address = socketAddress(output.physical)
+      const address = socketAddress(kind, output.physical)
       if (address) {
         users.push({
           address,

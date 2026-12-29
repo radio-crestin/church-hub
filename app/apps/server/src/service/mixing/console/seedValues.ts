@@ -1,10 +1,7 @@
-import {
-  getSceneSchema,
-  parseScene,
-  scnTokenToHuman,
-} from '@church-hub/mixer-osc'
+import { ABSENT_TOKEN, getSceneSchema, parseScene } from '@church-hub/mixer-osc'
 
 import type { ConsoleSession } from './consoleSession'
+import { valueOfToken } from './valueOfToken'
 import type { SceneFamily } from '../scenes/types'
 
 /**
@@ -23,8 +20,8 @@ export function seedValues(
     tokens.forEach((token, index) => {
       const address = schema.fieldAddress(node, index, tokens.length)
       const meta = schema.meta(address)
-      if (!meta || session.values.has(address)) return
-      session.values.set(address, scnTokenToHuman(token, meta))
+      if (!meta || token === ABSENT_TOKEN || session.values.has(address)) return
+      session.values.set(address, valueOfToken(address, token, meta))
     })
   }
 }

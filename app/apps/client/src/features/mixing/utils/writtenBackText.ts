@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 
+import { changedValueText } from './changedValueText'
 import { localChangeText } from './localChangeText'
-import { mixValueText } from './mixValueText'
-import { paramLabel } from './paramLabel'
+import { namedParamLabel } from './namedParamLabel'
 import { targetLabel } from './targetLabel'
 import type { MixChange, MixState } from '../types'
 
@@ -11,15 +11,15 @@ import type { MixChange, MixState } from '../types'
  * a virtual mixer, or a mixer added or removed, only by its name: "Virtual mixer · Setup".
  */
 export function writtenBackText(
-  { change: { target, param }, before }: MixChange,
+  { change: { target, param }, before, after, setting }: MixChange,
   mix: MixState | undefined,
   t: TFunction,
 ): string {
   const own = localChangeText(target, param, before, null, t)
-  const what = `${targetLabel(target, mix, t)} · ${own?.param ?? paramLabel(param, t)}`
+  const what = `${targetLabel(target, mix, t)} · ${own?.param ?? namedParamLabel({ param, setting, values: [before, after] }, t)}`
   if (own && !own.before) return what
   return t('mixing:bar.backTo', {
     what,
-    value: own?.before ?? mixValueText(param, before, t),
+    value: own?.before ?? changedValueText({ param, setting }, before, mix, t),
   })
 }

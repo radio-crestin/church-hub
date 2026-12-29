@@ -8,6 +8,7 @@ import { isWatched, onWatchChange } from './watch/watchers'
 import { saveInBackground } from '../../../db/writeTurns'
 import { currentSession } from '../console/consoleConnection'
 import { loggedValue } from '../console/loggedValue'
+import { namedSettingNow } from '../console/namedSetting'
 import { type OutsideChange, onOutsideChange } from '../console/outsideChanges'
 import { fromConsoleValue } from '../console/paramValue'
 import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
@@ -36,6 +37,7 @@ function saveKnob(knob: KnobChange): void {
     source: 'console',
     reason: null,
     change: { target: param.target, param: param.param, value: after },
+    setting: namedSettingNow(param),
     before: knob.from === null ? null : value(knob.from),
     after,
     status: 'applied',

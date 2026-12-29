@@ -10,6 +10,7 @@ import { parseTypedAddress } from './parseTypedAddress'
 import { useSavedConsoles } from '../../../hooks/useSavedConsoles'
 import type { NewMixer } from '../../../service/addSavedConsole'
 import { discoverConsoles } from '../../../service/discoverConsoles'
+import type { ConsoleKind } from '../../../types'
 
 interface AddByAddressProps {
   isAdding: boolean
@@ -24,7 +25,7 @@ interface AddByAddressProps {
 export function AddByAddress({ isAdding, onAdd }: AddByAddressProps) {
   const { t } = useTranslation('mixing')
   const [typed, setTyped] = useState('')
-  const [kind, setKind] = useState<'x32' | 'xair'>('x32')
+  const [kind, setKind] = useState<Exclude<ConsoleKind, 'practice'>>('x32')
   const address = parseTypedAddress(typed)
   const known = useSavedConsoles().data?.consoles.find(
     ({ host, port }) =>
@@ -96,6 +97,7 @@ export function AddByAddress({ isAdding, onAdd }: AddByAddressProps) {
               options={[
                 { value: 'x32', label: t('mixersPage.x32') },
                 { value: 'xair', label: t('mixersPage.xair') },
+                { value: 'wing', label: t('mixersPage.wing') },
               ]}
             />
           </div>

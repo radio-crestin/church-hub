@@ -13,6 +13,7 @@ import {
   MIX_STATE_QUERY_KEY,
   MIXERS_QUERY_KEY,
   MIXING_QUERY_KEY,
+  MIXING_STATUS_QUERY_KEY,
   MONITOR_QUERY_KEY,
   RECORDING_WAVEFORM_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
@@ -39,6 +40,8 @@ export function refreshMixingQueries(
   const refresh = (queryKey: readonly unknown[]) =>
     readAgain(queryClient, queryKey)
   switch (what) {
+    case 'levels':
+      return refresh(MIXING_STATUS_QUERY_KEY)
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
       refresh(MIX_PARAMS_QUERY_KEY)

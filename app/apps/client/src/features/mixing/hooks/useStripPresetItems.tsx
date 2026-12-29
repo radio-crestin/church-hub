@@ -27,6 +27,19 @@ const presetIds = (device: Device): StripPresetId[] => {
   return []
 }
 
+/** Whether the device takes X AIR Edit's modes: an X32's and an X Air's do. */
+function fitsPresets({ kind, params }: Device): boolean {
+  if (kind === 'eq') return true
+  const mode = params.find((info) => info.param === `${kind}/mode`)
+  const needs = kind === 'gate' ? 'EXP2' : 'COMP'
+  return (
+    mode === undefined ||
+    (mode.type.kind === 'enum' &&
+      mode.type.values.includes(needs) &&
+      !mode.type.values.includes('76LA'))
+  )
+}
+
 /**
  * The "⋯" menu's presets for a gate or a compressor (X AIR Edit's Kick,
  * Snare, Vocal…) and the EQ's Reset: each writes its values as one change
@@ -42,9 +55,13 @@ export function useStripPresetItems(
   const target = device.params[0]?.target
   if (!target) return []
   const has = new Set(device.params.map((info) => info.param))
-  const eqBands = device.params.filter((info) =>
-    /^eq\/\d+\/type$/.test(info.param),
-  ).length
+  const bandsWith = (field: string) =>
+    device.params.filter((info) =>
+      new RegExp(`^eq/\\d+/${field}$`).test(info.param),
+    ).length
+  const eqBands = bandsWith('type')
+  // Another mixer's gates, compressors and bands (a WING's) aren't the ones these settings are for.
+  if (!fitsPresets(device) || eqBands !== bandsWith('f')) return []
 
   const apply = (id: StripPresetId) => {
     const changes = Object.entries(stripPreset(id, eqBands))

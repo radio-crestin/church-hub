@@ -32,6 +32,7 @@ export function logWhileAway(entries: MixDiffEntry[]): number {
             param: entry.param,
             value: entry.after!,
           },
+          setting: entry.setting,
           before: entry.before,
           after: entry.after,
           status: 'applied',

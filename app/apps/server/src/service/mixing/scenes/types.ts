@@ -1,3 +1,5 @@
+import type { NamedSetting } from '../console/namedSetting'
+import { MIXER_FAMILIES, type MixerFamily } from '../family/mixerFamily'
 import type { MixParamValue, MixValue } from '../types'
 
 /**
@@ -15,7 +17,7 @@ export type SceneKind = 'snapshot' | 'backup' | 'configuration' | 'default'
 export type SceneOrigin = 'manual' | 'capture' | 'connect' | 'import'
 
 /** Which scene layout its lines follow: an X32/M32 (and the practice mixer) or an X Air. */
-export type SceneFamily = 'x32' | 'xair'
+export type SceneFamily = MixerFamily
 
 /** The longest name a snapshot, backup or locator takes. */
 export const MAX_SCENE_NAME = 120
@@ -24,7 +26,7 @@ export const MAX_SCENE_NAME = 120
 export const MAX_SCENE_FILE_BYTES = 1024 * 1024
 
 /** The scene families Church Hub reads and writes. */
-export const SCENE_FAMILIES: SceneFamily[] = ['x32', 'xair']
+export const SCENE_FAMILIES: SceneFamily[] = MIXER_FAMILIES
 
 /**
  * Setup in a scene that isn't the sound: routing, phantom power, the
@@ -66,6 +68,8 @@ export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
   before: MixParamValue | null
   after: MixParamValue | null
   count: number
+  /** A numbered setting (`dyn/par/02`) as the model a WING's block holds names it (the later one's, in a scene diff). */
+  setting?: NamedSetting
   /** Scene diffs: setup a restore leaves alone unless asked (routing, +48V, console settings). */
   setup?: SceneSetup
 }

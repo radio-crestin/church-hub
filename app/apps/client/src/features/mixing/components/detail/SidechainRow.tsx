@@ -31,7 +31,13 @@ export function SidechainRow({
   const filterOn = at('filter/on')
   const filterType = at('filter/type')
   const filterFrequency = at('filter/f')
-  if (!source && !filterOn) return null
+  const tap = at('keytap')
+  const filterQ = at('filter/q')
+  // A WING's filter has no switch: its type is OFF.
+  const filters =
+    filterOn?.value === true ||
+    (!filterOn && filterType !== undefined && filterType.value !== 'OFF')
+  if (!source && !filterOn && !filterType) return null
   return (
     <div
       role="group"
@@ -49,6 +55,16 @@ export function SidechainRow({
           />
         </div>
       )}
+      {tap && source?.value !== 'SELF' && (
+        <div className="w-20">
+          <ParamSelect
+            info={tap}
+            disabled={disabled}
+            onWrite={onWrite}
+            label={t('detail.sidechain.tap')}
+          />
+        </div>
+      )}
       {filterOn && (
         <div className="flex flex-col gap-1">
           <span className="truncate text-xs text-fg-label">
@@ -62,22 +78,34 @@ export function SidechainRow({
           />
         </div>
       )}
-      {filterType && filterOn?.value === true && (
+      {filterType && (filters || !filterOn) && (
         <div className="w-24">
           <ParamSelect
             info={filterType}
             disabled={disabled}
             onWrite={onWrite}
-            label={t('detail.sidechain.filterType')}
+            label={t(
+              filterOn
+                ? 'detail.sidechain.filterType'
+                : 'detail.sidechain.filter',
+            )}
           />
         </div>
       )}
-      {filterFrequency && filterOn?.value === true && (
+      {filterFrequency && filters && (
         <ParamKnob
           info={filterFrequency}
           disabled={disabled}
           onWrite={onWrite}
           label={t('detail.sidechain.frequency')}
+        />
+      )}
+      {filterQ && filters && (
+        <ParamKnob
+          info={filterQ}
+          disabled={disabled}
+          onWrite={onWrite}
+          label={t('param.band.q')}
         />
       )}
     </div>

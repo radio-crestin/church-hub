@@ -1,10 +1,10 @@
 import {
+  type ConsoleDriver,
   getSceneSchema,
   parseScene,
   type SceneSchema,
   sameValue,
   sceneToLines,
-  type X32Driver,
 } from '@church-hub/mixer-osc'
 
 import { applyToScene } from './applyToScene'
@@ -77,7 +77,7 @@ export class TimelineCapture {
   }
 
   /** Reads the whole console (seconds on an X32) and stores it as the state at 0 ms. */
-  async load(driver: X32Driver): Promise<void> {
+  async load(driver: ConsoleDriver): Promise<void> {
     const started = Date.now()
     const lines = await driver.getSnapshotScn()
     if (this.ended) return

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { ParamControl } from '~/features/mixing/components/detail/ParamControl'
 import { useTargetParams } from '~/features/mixing/hooks/useTargetParams'
-import { fxParamName } from '~/features/mixing/routing-fx/effects/fxParamName'
 import type {
   MixParamInfo,
   MixParamValue,
@@ -11,11 +10,11 @@ import type {
   MixValue,
 } from '~/features/mixing/types'
 import { mixTargetKey } from '~/features/mixing/utils/mixValueKey'
-import { paramLabel } from '~/features/mixing/utils/paramLabel'
+import { namedParamLabel } from '~/features/mixing/utils/namedParamLabel'
 import { Button } from '~/ui/button'
 import { Select } from '~/ui/select'
 import type { Pick } from './picks'
-import { isEffectSetting } from '../../../utils/isEffectSetting'
+import { settingOf } from '../../../utils/settingOf'
 
 interface PickValueProps {
   pick: Pick
@@ -58,9 +57,17 @@ export function PickValue({ pick, target, onAdd }: PickValueProps) {
   }
 
   const name = (info: MixParamInfo) =>
-    isEffectSetting(info.param)
-      ? fxParamName(info.description)
-      : paramLabel(info.param, t)
+    namedParamLabel(
+      {
+        param: info.param,
+        // An effect's setting, or a WING's gate's: what the loaded one calls it.
+        setting: /(?:^|\/)par\/\d+$/.test(info.param)
+          ? { name: info.description }
+          : undefined,
+        values: info.type.kind === 'enum' ? info.type.values : [],
+      },
+      t,
+    )
   const info = offered.find((one) => one.param === param)
   const set = value ?? info?.value ?? null
 
@@ -89,7 +96,12 @@ export function PickValue({ pick, target, onAdd }: PickValueProps) {
             disabled={set === null}
             onClick={() =>
               set !== null &&
-              onAdd({ target: info.target, param: info.param, value: set })
+              onAdd({
+                target: info.target,
+                param: info.param,
+                value: set,
+                ...settingOf(info, params.data),
+              })
             }
             data-testid="automation-pick-add"
           >

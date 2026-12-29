@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   mixerArg,
+  modelParamsArg,
   reasonArg,
   sideChainFilterSchema,
   stripKeyArg,
@@ -18,7 +19,15 @@ export const mixingGateTool = defineTool({
   input: z.object({
     target: stripKeyArg,
     on: z.boolean().optional(),
-    mode: z.string().optional().describe('EXP2, EXP3, EXP4, GATE or DUCK'),
+    mode: z
+      .string()
+      .optional()
+      .describe(
+        'EXP2, EXP3, EXP4, GATE or DUCK; a WING: a model (GATE, DUCK, PSE…)',
+      ),
+    params: modelParamsArg.describe(
+      'WING: the parameters of a loaded model that has no thr, range… of the names above, by number (1-based) as osc_list_parameters names them (section "ch/01/gate/par"); load the model first, or in the same call with `mode`',
+    ),
     thr: z.number().optional().describe('Threshold, dB'),
     range: z.number().optional().describe('dB'),
     attack: z.number().optional().describe('ms'),

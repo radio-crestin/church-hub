@@ -52,6 +52,20 @@ function outcomeOf(writes: MixValue[], result: TrackedResult | null) {
   return { wrote, missed }
 }
 
+/** The settings that went with each model the step replaced (a WING's), by the model's key, as they were. */
+function resetsOf(result: TrackedResult | null): Map<string, MixValue[]> {
+  const applied = result?.applied ?? []
+  const keys = new Map(applied.map(({ id, change }) => [id, keyOf(change)]))
+  const resets = new Map<string, MixValue[]>()
+  for (const { change, before, after, resetOf, setting } of applied) {
+    const key = resetOf === null ? undefined : keys.get(resetOf)
+    if (key === undefined || after !== null || before === null) continue
+    const value = { ...change, value: before, ...(setting && { setting }) }
+    resets.set(key, [...(resets.get(key) ?? []), value])
+  }
+  return resets
+}
+
 /** Brings one mixer to what the automations want at this moment, as one change group, and notes it. */
 export async function stepMixer(
   driver: MixerDriver,
@@ -64,9 +78,10 @@ export async function stepMixer(
     getServiceMoment(),
     driver.mixer,
   )
-  const wanted = wantedValues(active, driver)
+  const wanted = await wantedValues(active, driver)
   const was = await readNow(driver, touchedValues(wanted, memory))
-  const { writes, leftAlone } = planStep(wanted, memory, was)
+  const { writes: planned, leftAlone } = planStep(wanted, memory, was)
+  const writes = await driver.taken(planned)
   const result =
     writes.length > 0
       ? await driver.write({ changes: writes, reason: causeReason(cause) })
@@ -81,5 +96,9 @@ export async function stepMixer(
     leftAlone,
     missed: missed.size,
   })
-  rememberStep(memory, { wanted, active, was, wrote, missed }, keyOf)
+  rememberStep(
+    memory,
+    { wanted, active, was, wrote, missed, resets: resetsOf(result) },
+    keyOf,
+  )
 }

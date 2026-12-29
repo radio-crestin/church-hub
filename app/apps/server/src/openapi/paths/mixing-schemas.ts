@@ -45,8 +45,17 @@ const numbered = (kinds: string[], description: string) => ({
 export const target = {
   oneOf: [
     numbered(
-      ['channel', 'auxin', 'fxreturn', 'bus', 'fxsend', 'matrix', 'dca'],
-      'A strip, 1-based. X32: 32 channels, 8 aux ins, 8 FX returns, 16 buses, 6 matrices, 8 DCAs. X Air: 16 channels, 1 aux in, 4 FX returns, 6 buses, 4 FX sends, 4 DCAs.',
+      [
+        'channel',
+        'auxin',
+        'fxreturn',
+        'bus',
+        'fxsend',
+        'matrix',
+        'extramain',
+        'dca',
+      ],
+      'A strip, 1-based. X32: 32 channels, 8 aux ins, 8 FX returns, 16 buses, 6 matrices, 8 DCAs. X Air: 16 channels, 1 aux in, 4 FX returns, 6 buses, 4 FX sends, 4 DCAs. WING: 40 channels, 8 aux ins, 16 buses, 8 matrices, Main 2-4 (`extramain`), 16 DCAs.',
     ),
     {
       type: 'object',
@@ -64,10 +73,10 @@ export const target = {
       },
       required: ['kind', 'channel', 'bus'],
     },
-    numbered(['fx'], 'An effects rack slot: X32 1-8, X Air 1-4.'),
+    numbered(['fx'], 'An effects rack slot: X32 1-8, X Air 1-4, WING 1-16.'),
     numbered(
       ['headamp'],
-      "A preamp by the console's own number: X32 0-127, X Air 1-24.",
+      "A preamp by the console's own number: X32 0-127, X Air 1-24, WING 1-24 local, 101-148, 201-248 and 301-348 on its stageboxes A, B and C.",
     ),
     {
       type: 'object',
@@ -151,6 +160,16 @@ export const mixerTag = {
   },
 }
 
+export const namedSetting = {
+  type: 'object',
+  description:
+    'Only for a numbered setting (`dyn/par/02`) of a WING: what the model its block held calls it.',
+  properties: {
+    name: { type: 'string', example: 'Gain' },
+    unit: { type: 'string', example: 'dB', description: 'Empty for none.' },
+  },
+}
+
 export const mixChange = {
   type: 'object',
   properties: {
@@ -180,6 +199,7 @@ export const mixChange = {
       ...mixScalarOrNull,
       description: 'What the console read back; null for a skipped change.',
     },
+    setting: namedSetting,
     status: { type: 'string', enum: ['applied', 'skipped'] },
     skipReason,
     undoOf: {
@@ -193,7 +213,7 @@ export const mixChange = {
     resetOf: {
       type: ['integer', 'null'],
       description:
-        "A setting the console reset as an effect slot took another effect (X Air): the type change that reset it, from the old effect's value to the new one's. Undoing that change writes it back too; the app counts it on that change instead of listing it.",
+        "A setting the console reset as an effect slot (X Air, WING) or a WING's gate, EQ or compressor took another model: the type change that reset it, from the old one's value to the new one's (null: the new one has no such setting). Undoing that change writes it back too; the app counts it on that change instead of listing it.",
     },
     needsSetup: {
       type: 'boolean',

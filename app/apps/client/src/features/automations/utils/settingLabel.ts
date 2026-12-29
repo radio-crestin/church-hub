@@ -5,10 +5,10 @@ import type { SettingRef } from '../types'
 
 /** A setting on its own: "Choir", "Choir · Gate threshold". */
 export function settingLabel(
-  { target, param }: SettingRef,
+  { target, ...setting }: SettingRef,
   { mix, t }: SentenceContext,
 ): string {
-  const name = settingName(param, t)
+  const name = settingName(setting, t)
   const of = targetLabel(target, mix, t)
   return name ? `${of} · ${name}` : of
 }

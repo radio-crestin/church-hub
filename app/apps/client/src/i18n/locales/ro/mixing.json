@@ -65,7 +65,8 @@
     },
     "listen": "Ascultă",
     "listenLabel": "Ascultă {{name}} în căști",
-    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile."
+    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile.",
+    "extramain": "Principal {{number}}"
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -87,7 +88,8 @@
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
-    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
+    "noLevels": "Mixerul nu trimite nivelurile: indicatoarele rămân goale, iar ce se modifică pe el s-ar putea să nu apară aici. Verifică pe mixer dacă e blocat accesul de la distanță."
   },
   "mixer": {
     "fold": "Restrânge {{group}}",
@@ -112,7 +114,8 @@
       "buses": "Busuri",
       "fxsends": "Trimiteri FX",
       "matrices": "Matrice",
-      "dcas": "DCA-uri"
+      "dcas": "DCA-uri",
+      "extramains": "Principale"
     },
     "muteGroups": {
       "label": "Grupuri de mute",
@@ -272,6 +275,7 @@
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
+    "noLevels": "Nu trimite nivelurile",
     "practice": "demo",
     "agentMixing": "Agentul mixează",
     "undo": "Anulează {{what}}",
@@ -283,7 +287,8 @@
     "more": "Mai multe",
     "meters": "Toate nivelurile",
     "metersAbout": "Toate nivelurile pe care le măsoară mixerul: intrări, USB, efecte și ieșiri.",
-    "mixerSettings": "Setările pentru {{name}}"
+    "mixerSettings": "Setările pentru {{name}}",
+    "metersAboutEffects": "Nivelurile efectelor și ale grupurilor DCA, pe lângă cele ale canalelor."
   },
   "panes": {
     "label": "Panouri",
@@ -338,7 +343,8 @@
     "color": "Culoare",
     "mix": {
       "pan": "Pan",
-      "lr": "Spre principal"
+      "lr": "Spre principal",
+      "width": "Lățime"
     },
     "grp": {
       "dca": "DCA-uri",
@@ -357,7 +363,8 @@
     "type": "Tip",
     "eq": {
       "on": "EQ",
-      "mode": "Mod EQ"
+      "mode": "Mod EQ",
+      "mix": "Amestec EQ"
     },
     "gate": {
       "on": "Poartă",
@@ -371,8 +378,12 @@
       "filter": {
         "on": "Filtru de comandă",
         "type": "Tipul filtrului de comandă",
-        "f": "Frecvența filtrului de comandă"
-      }
+        "f": "Frecvența filtrului de comandă",
+        "q": "Lățimea filtrului de comandă (Q)"
+      },
+      "keytap": "Cheia se ia",
+      "accent": "Accent",
+      "ratio": "Raport"
     },
     "dyn": {
       "on": "Compresor",
@@ -393,7 +404,15 @@
       "filter": {
         "on": "Filtru de comandă",
         "type": "Tipul filtrului de comandă",
-        "f": "Frecvența filtrului de comandă"
+        "f": "Frecvența filtrului de comandă",
+        "q": "Lățimea filtrului de comandă (Q)"
+      },
+      "keytap": "Cheia se ia",
+      "xo": {
+        "type": "Lucrează pe",
+        "f": "Frecvența de separare",
+        "q": "Lățimea separării (Q)",
+        "depth": "Adâncimea separării"
       }
     },
     "preamp": {
@@ -403,21 +422,36 @@
       "hpslope": "Panta tăierii",
       "hpf": "Tăiere joase",
       "rtntrim": "Trim retur USB",
-      "rtnsw": "Retur USB"
+      "rtnsw": "Retur USB",
+      "lpon": "Tăiere înalte",
+      "lpf": "Tăiere înalte",
+      "lpslope": "Panta tăierii înaltelor"
     },
     "insert": {
       "on": "Insert",
       "pos": "Poziție",
       "sel": "Slot de efect",
-      "fxslot": "Slot de efect"
+      "fxslot": "Slot de efect",
+      "post": {
+        "on": "Insert după fader",
+        "fxslot": "Efect după fader"
+      }
     },
     "delay": {
       "on": "Întârziere",
-      "time": "Timp de întârziere"
+      "time": "Timp de întârziere",
+      "mode": "Unitatea întârzierii"
     },
     "config": {
       "insrc": "Intrare",
-      "rtnsrc": "Sursa returului USB"
+      "rtnsrc": "Sursa returului USB",
+      "srcgrp": "Intrare",
+      "srcin": "Numărul intrării",
+      "altgrp": "Intrare de rezervă",
+      "altin": "Numărul intrării de rezervă",
+      "altsrc": "Redă intrarea de rezervă",
+      "mono": "Mono",
+      "icon": "Pictogramă"
     },
     "automix": {
       "group": "Grupul automix",
@@ -433,6 +467,24 @@
       "buslink": "Legătura stereo, busurile {{pair}}",
       "channelSolo": "Solo pe canalul {{channel}}",
       "solo": "Solo"
+    },
+    "eqBandBeforeSends": "EQ înainte de trimiteri, banda {{band}} {{what}}",
+    "modelPar": "{{device}}, reglajul {{number}}",
+    "peq": {
+      "on": "EQ înainte de trimiteri"
+    },
+    "tool": {
+      "on": "Filtru de ton",
+      "mode": "Tipul filtrului de ton",
+      "tilt": "Înclinare"
+    },
+    "srcmode": "Sursa este",
+    "fxMix": "Amestec",
+    "modelSetting": "{{device}}: {{name}}",
+    "model": {
+      "gate": "Modelul porții",
+      "eq": "Modelul EQ-ului",
+      "dyn": "Modelul compresorului"
     }
   },
   "detail": {
@@ -470,18 +522,45 @@
         "BL": "Albastru",
         "MG": "Magenta",
         "CY": "Turcoaz",
-        "WH": "Alb"
+        "WH": "Alb",
+        "Indigo": "Indigo",
+        "Blue": "Albastru",
+        "Violet": "Violet",
+        "Teal": "Verde-albăstrui",
+        "Green": "Verde",
+        "Lime": "Verde-gălbui",
+        "Yellow": "Galben",
+        "Brown": "Maro",
+        "Red": "Roșu",
+        "Coral": "Coral",
+        "Magenta": "Magenta",
+        "Purple": "Mov",
+        "Amber": "Chihlimbar",
+        "Sky": "Bleu",
+        "Orange": "Portocaliu",
+        "Mint": "Mentă",
+        "Grey": "Gri",
+        "White": "Alb"
       },
       "inverted": "{{color}}, inversat",
       "params": {
         "config": {
           "icon": "Pictogramă",
-          "source": "Sursă"
+          "source": "Sursă",
+          "mono": "Mono"
         },
         "mix": {
           "mono": "Mono",
-          "mlevel": "Nivel mono"
+          "mlevel": "Nivel mono",
+          "width": "Lățime"
         }
+      },
+      "which": "Care anume",
+      "spareSource": "Intrare de rezervă",
+      "playsSpare": "Intrarea de rezervă",
+      "side": {
+        "left": "{{name}} S",
+        "right": "{{name}} D"
       }
     },
     "sidechain": {
@@ -492,7 +571,15 @@
       "frequency": "Frecvență",
       "lowCut": "Tăiere joase {{slope}} dB/oct",
       "highCut": "Tăiere înalte {{slope}} dB/oct",
-      "band": "Bandă, Q {{q}}"
+      "band": "Bandă, Q {{q}}",
+      "tap": "De unde",
+      "type": {
+        "OFF": "Oprit",
+        "LP12": "Doar joasele",
+        "HP12": "Doar înaltele",
+        "BP": "Bandă",
+        "NOTCH": "Crestătură"
+      }
     },
     "geq": {
       "label": "EQ grafic"
@@ -547,12 +634,23 @@
       "PRE": "Pre",
       "POST": "Post",
       "OFF": "Oprit",
-      "SELF": "Propriul canal"
+      "SELF": "Propriul canal",
+      "FILT": "După tăierea joaselor",
+      "PFL": "Înainte de fader",
+      "AFL": "După fader",
+      "TILT": "Înclinare",
+      "MAX": "Maximizor",
+      "gate": "Poartă",
+      "M": "Metri",
+      "FT": "Picioare",
+      "MS": "Milisecunde",
+      "SMP": "Eșantioane"
     },
     "eqMode": {
       "PEQ": "Parametric",
       "GEQ": "Grafic",
-      "TEQ": "Grafic exact"
+      "TEQ": "Grafic exact",
+      "STD": "Standard"
     },
     "eq": {
       "curve": "Curba EQ",
@@ -573,7 +671,9 @@
     },
     "insert": {
       "none": "Niciun efect în acest slot.",
-      "effect": "Efectul {{number}}"
+      "effect": "Efectul {{number}}",
+      "before": "Înainte de fader",
+      "after": "După fader"
     },
     "sends": {
       "paramLabel": "{{send}} · {{param}}",
@@ -584,7 +684,9 @@
         "type": "Punct de preluare",
         "tap": "Punct de preluare",
         "panFollow": "Urmează panoramarea",
-        "grpon": "Urmează grupurile"
+        "grpon": "Urmează grupurile",
+        "pre": "Înainte de fader",
+        "plink": "Urmează panoramarea"
       }
     },
     "info": {
@@ -651,7 +753,8 @@
       },
       "fx": {
         "par": "Parametru de efect: rolul lui depinde de efect."
-      }
+      },
+      "model": "Model: ce poartă, EQ sau compresor lucrează aici. Fiecare are comenzile lui, iar când încarci altul, pornește de la reglajele lui"
     },
     "preset": {
       "named": "Presetare {{name}}",
@@ -683,7 +786,29 @@
         "sends": "Trimiteri și ieșire"
       },
       "selectFirst": "Alege întâi un canal, după nume"
-    }
+    },
+    "sourceGroup": {
+      "OFF": "Nimic",
+      "LCL": "Intrări",
+      "AUX": "Intrări aux",
+      "A": "Cutia de scenă A",
+      "B": "Cutia de scenă B",
+      "C": "Cutia de scenă C",
+      "SC": "StageConnect",
+      "USB": "Calculator (USB)",
+      "CRD": "Card",
+      "MOD": "Modul",
+      "PLAY": "Player USB",
+      "AES": "Intrări AES",
+      "USR": "Semnale proprii",
+      "OSC": "Ton de test",
+      "BUS": "Busuri",
+      "MAIN": "Principale",
+      "MTX": "Matrice",
+      "SEND": "Trimiteri efecte",
+      "MON": "Monitor (solo)"
+    },
+    "model": "Model"
   },
   "scenes": {
     "title": {
@@ -1066,7 +1191,8 @@
       "left_one": "O propunere nu s-a aplicat: e pentru alt mixer.",
       "left_few": "{{count}} propuneri nu s-au aplicat: sunt pentru alt mixer.",
       "left_other": "{{count}} de propuneri nu s-au aplicat: sunt pentru alt mixer.",
-      "decided": "Propunerea aceasta a fost deja decisă."
+      "decided": "Propunerea aceasta a fost deja decisă.",
+      "otherModel": "Poarta, EQ-ul, compresorul sau efectul pentru care e făcută are acum alt model. Renunță la propunere sau încarcă din nou modelul acela."
     },
     "review": {
       "title": "Revizie a mixului",
@@ -1397,7 +1523,7 @@
       "none": "Neconectat"
     },
     "searchWords": {
-      "devices": "mixerul mixer consolă setări nume redenumește redenumire schimbă scoate șterge elimină conectează adresa IP adresă caută rețea căști copie virtual",
+      "devices": "mixerul mixer consolă setări nume redenumește redenumire schimbă scoate șterge elimină conectează adresa IP adresă caută rețea căști copie virtual Behringer X32 XR18 WING",
       "console-setup": "plan planifică canale",
       "recordings": "înregistrare înregistrează audio",
       "effects": "plugin pluginuri VST efect reverb",
@@ -1993,6 +2119,7 @@
       "mainMono": "Main M/C",
       "bus": "Bus {{n}}",
       "matrix": "Matrix {{n}}",
+      "extraMain": "Main {{n}}",
       "aux": "Aux {{n}}",
       "fxSide": "FX {{n}}{{side}}",
       "monitor": "Monitor {{side}}",
@@ -2141,6 +2268,11 @@
       "outputTapMoved": "{{output}} ducea {{what}} din punctul {{before}}; pentru captură îl preia din {{tap}}, așa că cine o ascultă aude asta ({{undoBy}} o pune înapoi)."
     },
     "conflict": {
+      "notOnMixer": {
+        "hostFx": "Efectele pe calculator nu sunt încă disponibile pe un {{mixer}}.",
+        "roomMeasurement": "Măsurarea sălii și căutarea microfoniei nu sunt încă disponibile pe un {{mixer}}.",
+        "consoleSetup": "Configurarea întregului mixer nu este încă disponibilă pe un {{mixer}}."
+      },
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
       "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
       "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
@@ -2848,7 +2980,8 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "mixerul demo"
+      "practice": "mixerul demo",
+      "wing": "WING"
     }
   },
   "people": {
@@ -3797,12 +3930,15 @@
     "sections": {
       "routing": "Intrări/ieșiri",
       "snapshots": "Instantanee pe consolă",
-      "preferences": "Preferințe"
+      "preferences": "Preferințe",
+      "show": "Scenele mixerului"
     },
     "descriptions": {
       "routing": "Ce duce fiecare ieșire, canal Ultranet și canal USB al consolei.",
       "snapshots": "Cele 64 de instantanee păstrate chiar pe consolă.",
-      "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute."
+      "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute.",
+      "show": "Scenele spectacolului deschis pe mixer. Se salvează și se denumesc acolo.",
+      "anyRouting": "Ce duce fiecare ieșire a mixerului. Orice sursă poate merge la orice ieșire."
     },
     "routing": {
       "onlyXair": "Intrări/ieșiri e pentru consolele X Air (XR12, XR16, XR18, X18). Rutarea unui X32 rămâne deocamdată pe consolă.",
@@ -3859,6 +3995,42 @@
         "PRE": "Înainte de fader",
         "POST": "După fader",
         "muted": "{{tap}}, urmează mute-ul"
+      },
+      "whichOf": "Ce sursă anume pentru {{name}}",
+      "wing": {
+        "local": "Ieșirile de pe mixer",
+        "localHelp": "Ce trimite fiecare ieșire XLR din spate.",
+        "localOut": "Ieșirea {{n}}",
+        "aux": "Ieșiri aux",
+        "auxHelp": "Ce trimite fiecare ieșire aux.",
+        "auxOut": "Aux {{n}}",
+        "aes": "Ieșirea AES",
+        "aesHelp": "Ieșirea digitală, stânga și dreapta.",
+        "aesOut": "AES {{n}}",
+        "usb": "USB spre calculator",
+        "usbHelp": "Cele 48 de canale pe care le trimite pe USB spre acest calculator, pentru înregistrare sau transmisiune.",
+        "usbOut": "USB {{n}}",
+        "rec": "Înregistrarea pe stickul lui USB",
+        "recHelp": "Ce înregistrează mixerul singur.",
+        "recOut": "Pista {{n}}",
+        "stage-a": "Cutia de scenă A",
+        "stage-aHelp": "Ieșirile de pe AES50 A.",
+        "stage-aOut": "A {{n}}",
+        "stage-b": "Cutia de scenă B",
+        "stage-bHelp": "Ieșirile de pe AES50 B.",
+        "stage-bOut": "B {{n}}",
+        "stage-c": "Cutia de scenă C",
+        "stage-cHelp": "Ieșirile de pe AES50 C.",
+        "stage-cOut": "C {{n}}",
+        "stage-connect": "StageConnect",
+        "stage-connectHelp": "Canalele trimise prin StageConnect.",
+        "stage-connectOut": "Canalul {{n}}",
+        "card": "Card",
+        "cardHelp": "Canalele unui card montat în mixer.",
+        "cardOut": "Card {{n}}",
+        "module": "Modul",
+        "moduleHelp": "Canalele unui modul audio montat în mixer.",
+        "moduleOut": "Modul {{n}}"
       }
     },
     "effects": {
@@ -3883,7 +4055,8 @@
       "band": "Banda {{band}}",
       "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB.",
       "tap": "Bate",
-      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul"
+      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul",
+      "noEffect": "Niciun efect"
     },
     "snapshots": {
       "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",
@@ -3959,7 +4132,11 @@
           "inOut": "Intrări/Ieșiri",
           "globalConfig": "Setările consolei"
         }
-      }
+      },
+      "noShow": "Pe mixer nu e deschis niciun spectacol cu scene.",
+      "noSceneLoaded": "Nicio scenă din acest spectacol nu e încărcată.",
+      "loadSceneMessage": "Mixerul înlocuiește mixajul de acum cu această scenă. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi.",
+      "openShow": "Spectacolul deschis pe mixer: {{name}}"
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",
@@ -4557,6 +4734,7 @@
     "gone": "Mixerul nu mai e în listă.",
     "removeDemoHint": "Poți adăuga oricând din nou un mixer demo.",
     "demoInUse": "{{demo}} e folosit acum în locul lui {{real}}.",
-    "backToReal": "Înapoi la {{real}}"
+    "backToReal": "Înapoi la {{real}}",
+    "wing": "WING (WING, Compact, Rack)"
   }
 }
