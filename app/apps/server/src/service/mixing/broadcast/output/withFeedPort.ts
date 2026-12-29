@@ -1,11 +1,17 @@
-import { bindTcp, isPortFree } from './isPortFree'
+import { randomInt } from 'node:crypto'
+
+import { isPortFree } from './isPortFree'
 import { broadcastRun } from '../engine/broadcastRun'
 import type { BroadcastConfig } from '../types'
 
+/**
+ * Any of the ports kept for such use (49152-65535), each try anywhere among them. Windows hands out its free ports in
+ * a row and keeps whole blocks of them to itself for UDP alone: asked for one after another, all could be in one.
+ */
 async function pickFeedPort(): Promise<number> {
   for (let tries = 0; tries < 20; tries++) {
-    const port = await bindTcp(0)
-    if (port && (await isPortFree(port))) return port
+    const port = randomInt(49_152, 65_536)
+    if (await isPortFree(port)) return port
   }
   throw new Error('No free port on 127.0.0.1')
 }

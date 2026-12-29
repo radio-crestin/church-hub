@@ -92,11 +92,14 @@ const undoGroup = (
   headers: Record<string, string> = {},
 ) => request.post(`/api/mixing/changes/groups/${groupId}/undo`, { headers })
 
-/** A free port, so what is heard there is this mix and nothing else. */
+/** Sends it out on a free port, where only this mix is heard: the one asked for, or the one it got as that was taken. */
 async function goesOut(request: APIRequestContext, mixer: string) {
-  const port = await freePort()
-  await runTool(request, 'broadcast_output', { mixer, target: 'obs', port })
-  return port
+  await runTool(request, 'broadcast_output', {
+    mixer,
+    target: 'obs',
+    port: await freePort(),
+  })
+  return (await mixOf(request, mixer)).config.output.port
 }
 
 test.describe('Mixing: virtual mixers', () => {
