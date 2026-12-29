@@ -472,6 +472,9 @@ test.describe('Mixing: recordings on the practice mixer', () => {
       'playback_status',
     )
     expect(status.playback?.positionMs).toBeCloseTo(200, -2)
+    // The pages' own reading of it, which loads none of the mixing tools.
+    const read = await request.get('/api/mixing/playback')
+    expect((await read.json()).data).toEqual(status.playback)
 
     await tool(request, 'playback_update', {
       loop: { startMs: 100, endMs: 300 },
