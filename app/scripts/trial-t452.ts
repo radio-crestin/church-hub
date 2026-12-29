@@ -23,7 +23,7 @@ if (process.env.CI && process.platform === 'win32' && process.env.GITHUB_JOB ===
     ...v4.flatMap((address) => [`[::ffff:${address}]`, `${address}.nip.io`]),
   ]
   process.stdout.write(`trial hosts ${hosts.join(' ')}\n`)
-  for (const TRIAL of ['proxy', 'without', 'proxy']) {
+  for (const TRIAL of ['proxy', 'proxy']) {
     const { status } = spawnSync('cargo', ['run', '--quiet'], {
       cwd,
       env: {

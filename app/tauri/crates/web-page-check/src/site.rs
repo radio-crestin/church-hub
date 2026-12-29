@@ -79,6 +79,10 @@ fn asks_here(port: u16) -> String {
                     to("picture"), to("frame"), to("sent-picture"), to("sent-frame"), to("fetch"), to("socket")
                 )
             })
+            .chain([String::from(
+                "<script>fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'opens', (e) => 'fails ' + e)
+                    .then((how) => fetch('/said', { method: 'POST', body: 'came WEB ' + how }))</script>",
+            )])
             .collect::<String>();
     }
     let here = format!("localhost:{port}/here");
