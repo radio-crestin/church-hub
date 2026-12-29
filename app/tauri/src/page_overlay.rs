@@ -181,5 +181,10 @@ fn lies_on_overlay(page: &gtk::Widget) -> bool {
     };
     window_box.remove(page);
     overlay.add_overlay(page);
+    // GTK shows the page's place at the next layout: until then a click or a key
+    // sent to the page would be lost.
+    if let Some(place) = page.parent_window() {
+        place.show();
+    }
     true
 }

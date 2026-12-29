@@ -153,12 +153,13 @@ fn check(app: &AppHandle) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, false)?;
     move_to(&page, &other)?;
-    // Drawn again there, it takes the keys.
+    // On Linux it takes the keys at once, before it is laid out there.
+    #[cfg(not(target_os = "linux"))]
     shows_green(&page)?;
-    #[cfg(target_os = "linux")]
-    draws_unseen(&page, &site, &other, 1)?;
     send(&page, Input::Text { text: "!".into() })?;
     site.hears(&format!("field {written}!"))?;
+    #[cfg(target_os = "linux")]
+    draws_unseen(&page, &site, &other, 1)?;
     println!("ok: moved to another window it goes on as it was");
     press(&page, Key::SelectAll, true)?;
     press(&page, Key::Backspace, false)?;
