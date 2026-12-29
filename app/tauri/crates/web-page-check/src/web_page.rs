@@ -1,6 +1,7 @@
 //! The app's own web page code (app/tauri/src/web_page), as it is.
 
 #[path = "../../../src/web_page/blocked_address.rs"]
+#[allow(dead_code)]
 pub mod blocked_address;
 #[path = "../../../src/web_page/harden.rs"]
 pub mod harden;
@@ -9,6 +10,8 @@ pub mod layers;
 #[path = "../../../src/web_page/messages.rs"]
 #[allow(dead_code)]
 pub mod messages;
+#[path = "../../../src/web_page/page_proxy.rs"]
+pub mod page_proxy;
 pub mod picture {
     /// The app's (src/web_page/picture.rs).
     pub struct Taken {

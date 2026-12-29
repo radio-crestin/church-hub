@@ -8,11 +8,21 @@ use gtk::cairo::ImageSurface;
 use gtk::glib::translate::ToGlibPtr;
 use gtk::{gdk, gio, glib, prelude::*};
 use std::cell::RefCell;
-use tauri::Webview;
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, Url, Webview, Wry};
 use webkit2gtk::{
     AuthenticationRequestExt, ColorChooserRequestExt, FileChooserRequestExt, NetworkError,
     PolicyError, SnapshotOptions, SnapshotRegion, WebViewExt,
 };
+
+/// All that the page loads goes through the proxy at `proxy` (page_proxy.rs).
+pub fn through_proxy(
+    _: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: &Url,
+) -> Result<WebviewBuilder<Wry>, String> {
+    Ok(page.proxy_url(proxy.clone()))
+}
 
 pub fn cover(page: &Webview) -> tauri::Result<()> {
     page.with_webview(|page| crate::page_overlay::lower(&page.inner().upcast()))

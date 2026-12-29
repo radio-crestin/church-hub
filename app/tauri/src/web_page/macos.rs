@@ -18,11 +18,17 @@ use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGEvent, CGImage, CGImageAlphaInfo,
     CGImageByteOrderInfo, CGScrollEventUnit,
 };
-use objc2_foundation::{NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange, NSString};
-use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
+use objc2_foundation::{
+    NSArray, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange, NSString, NSUUID,
+};
+use objc2_web_kit::{WKSnapshotConfiguration, WKWebView, WKWebsiteDataStore};
+use std::cell::OnceCell;
+use std::ffi::{c_char, CStr, CString};
 use std::ptr::null_mut;
+use std::sync::mpsc;
+use std::time::Duration;
 use tauri::webview::WebviewBuilder;
-use tauri::Webview;
+use tauri::{AppHandle, Url, Webview, Wry};
 
 /// The data store the web pages share, apart from the app's own. macOS keeps
 /// named stores from version 14; before it the pages keep nothing.
@@ -33,6 +39,85 @@ pub fn profile(builder: WebviewBuilder<tauri::Wry>) -> WebviewBuilder<tauri::Wry
         builder.data_store_identifier(DATA_STORE)
     } else {
         builder.incognito(true)
+    }
+}
+
+/// Whether a web view can be given a proxy: from macOS 14.
+pub fn has_proxy() -> bool {
+    objc2::available!(macos = 14.0)
+}
+
+/// All that the page loads goes through the proxy at `proxy` (page_proxy.rs).
+/// Not Tauri's own way (its `macos-proxy`): an app linked with it doesn't start
+/// on macOS 13. Never called on the main thread, which does it.
+pub fn through_proxy(
+    app: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: &Url,
+) -> Result<WebviewBuilder<Wry>, String> {
+    if !has_proxy() {
+        return Ok(page);
+    }
+    let port = proxy.port().ok_or("the proxy has no port")?;
+    let (sender, done) = mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = sender.send(give_store_proxy(port));
+    })
+    .map_err(|e| e.to_string())?;
+    done.recv_timeout(Duration::from_secs(10))
+        .map_err(|e| format!("the proxy was not set: {e}"))??;
+    Ok(page)
+}
+
+/// The pages' data store keeps its proxy as long as it is held.
+fn give_store_proxy(port: u16) -> Result<(), String> {
+    thread_local! {
+        static STORE: OnceCell<Retained<WKWebsiteDataStore>> = const { OnceCell::new() };
+    }
+    let main_thread = MainThreadMarker::new().ok_or("not on the main thread")?;
+    STORE.with(|held| {
+        if held.get().is_some() {
+            return Ok(());
+        }
+        let proxies = NSArray::from_retained_slice(&[socks_proxy(port)?]);
+        // SAFETY: on the main thread, on macOS 14 or later, which has both.
+        let store = unsafe {
+            let id = NSUUID::from_bytes(DATA_STORE);
+            let store = WKWebsiteDataStore::dataStoreForIdentifier(&id, main_thread);
+            let _: () = msg_send![&store, setProxyConfigurations: &*proxies];
+            store
+        };
+        let _ = held.set(store);
+        Ok(())
+    })
+}
+
+/// The nw_proxy_config_t of the SOCKS5 proxy at `port` of this computer. Looked
+/// up as the app runs: macOS 13 has no such function to link with.
+fn socks_proxy(port: u16) -> Result<Retained<AnyObject>, String> {
+    type CreateHost = unsafe extern "C" fn(*const c_char, *const c_char) -> *mut AnyObject;
+    type CreateSocks = unsafe extern "C" fn(*mut AnyObject) -> *mut AnyObject;
+    const NETWORK: &CStr = c"/System/Library/Frameworks/Network.framework/Network";
+
+    let port = CString::new(port.to_string()).map_err(|e| e.to_string())?;
+    // SAFETY: Network.framework's own functions, with the types its headers
+    // give them; both answers are the caller's to release, or null.
+    unsafe {
+        let network = libc::dlopen(NETWORK.as_ptr(), libc::RTLD_LAZY);
+        let find = |name: &CStr| {
+            let function = libc::dlsym(network, name.as_ptr());
+            (!function.is_null())
+                .then_some(function)
+                .ok_or_else(|| format!("this macOS has no {name:?}"))
+        };
+        let create_host = find(c"nw_endpoint_create_host")?;
+        let create_host = std::mem::transmute::<*mut libc::c_void, CreateHost>(create_host);
+        let create_socks = find(c"nw_proxy_config_create_socksv5")?;
+        let create_socks = std::mem::transmute::<*mut libc::c_void, CreateSocks>(create_socks);
+        let host = Retained::from_raw(create_host(c"127.0.0.1".as_ptr(), port.as_ptr()))
+            .ok_or("no address of the proxy")?;
+        Retained::from_raw(create_socks(Retained::as_ptr(&host).cast_mut()))
+            .ok_or_else(|| "no proxy".into())
     }
 }
 

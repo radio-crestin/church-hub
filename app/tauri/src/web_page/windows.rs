@@ -9,7 +9,8 @@ use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
-use tauri::Webview;
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
     ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
@@ -28,6 +29,22 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
 };
+
+/// What Tauri starts a web view's browser with (wry's webview2/mod.rs): one
+/// that is given anything more gets none of it by itself.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
+/// All that the page loads goes through the proxy at `proxy` (page_proxy.rs):
+/// this computer's own addresses too, which the browser would leave out.
+pub fn through_proxy(
+    _: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: &Url,
+) -> Result<WebviewBuilder<Wry>, String> {
+    Ok(page.additional_browser_args(&format!(
+        "{BROWSER_ARGS} --proxy-server={proxy} --proxy-bypass-list=<-loopback>"
+    )))
+}
 
 /// Runs `act` with the page's controller, on the main thread. A browser that
 /// refuses is written down: the page then stays as it was.

@@ -42,9 +42,9 @@ use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
-use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{blocked_address::is_blocked, harden::page_view, layers, system};
+use web_page::{blocked_address::is_blocked, harden::page_view, layers, page_proxy, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -249,6 +249,23 @@ fn check(app: &AppHandle) -> Result<(), String> {
     {
         return Err(format!("it told of {troubles:?}"));
     }
+
+    // Before macOS 14 a web view has no proxy: there the app looks names up
+    // before it lets a page go (leads_here, src/web_page/blocked_address.rs).
+    #[cfg(target_os = "macos")]
+    if !system::has_proxy() {
+        return Ok(());
+    }
+    for (how, path) in [("redirect", "/leads-here"), ("picture", "/pictures-here")] {
+        page.navigate(site.address(path).parse().map_err(text)?)
+            .map_err(text)?;
+        site.hears(&format!("asked {path}"))?;
+        std::thread::sleep(Duration::from_secs(3));
+        if site.has_heard("reached by name") {
+            return Err(format!("a {how} reached this computer by a name"));
+        }
+        println!("ok: a {how} can't reach this computer by a name");
+    }
     Ok(())
 }
 
@@ -281,16 +298,25 @@ fn open_window(
     Ok(window)
 }
 
-/// Under the app's page of its window, as src/web_page/place.rs adds it.
+/// Under the app's page of its window, as src/web_page/place.rs adds it, and
+/// through the proxy, as open_page.rs has it.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
     let page = page_view("web-page-check", url)
-        // This one page is this computer's.
-        .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
+        // This one page is this computer's. Nobody can tell where a name leads
+        // by looking at it: "/by-name" is let go on, for the proxy to refuse.
+        .on_navigation(|url| {
+            let is_own_page = url.host_str() == Some("127.0.0.1");
+            is_own_page || url.path() == "/by-name" || !is_blocked(url, &[])
+        });
     #[cfg(target_os = "macos")]
     let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
+    let own_page = (std::net::Ipv4Addr::LOCALHOST, site.port).into();
+    let port = page_proxy::start(Some(own_page)).map_err(text)?;
+    let proxy: Url = format!("socks5://127.0.0.1:{port}").parse().map_err(text)?;
+    let page = system::through_proxy(window.app_handle(), page, &proxy)?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 

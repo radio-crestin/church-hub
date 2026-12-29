@@ -170,6 +170,23 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
             said.lock().push("framed".into());
             String::new()
         }
+        // By a name of this computer that is_blocked would know, for want of one
+        // it wouldn't: main.rs lets it through to the proxy.
+        Some(path @ "/leads-here") => {
+            said.lock().push(format!("asked {path}"));
+            return write!(
+                reader.get_mut(),
+                "HTTP/1.1 302 Found\r\nLocation: http://localhost:{port}/by-name\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+        }
+        Some(path @ "/pictures-here") => {
+            said.lock().push(format!("asked {path}"));
+            format!(r#"<!doctype html><img src="http://localhost:{port}/by-name">"#)
+        }
+        Some("/by-name") => {
+            said.lock().push("reached by name".into());
+            String::new()
+        }
         Some("/second") => second_page(port),
         Some("/third") => THIRD_PAGE.into(),
         Some("/app") => APP_PAGE.into(),
