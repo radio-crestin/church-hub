@@ -244,6 +244,74 @@ test('OBS on another computer still shows a livestream screen at its old address
   }
 })
 
+test('a livestream screen opened in a browser somebody is signed in on never sends their sign-in', async ({
+  page: here,
+  browser,
+  request,
+  baseURL,
+}) => {
+  const userId = await createUser(request, EVERYTHING)
+  const token = await loginToken(baseURL as string, userId)
+  const created = await request.post('/api/screens', {
+    data: { name: `OBS ${Date.now()}`, type: 'livestream' },
+  })
+  const streamId = (await created.json()).data.id as number
+  const words = `On the stream ${Date.now()}`
+  const songId = await presentSong(request, words)
+  await here.goto('/screen/0')
+  const app = new FakeWebPageApp()
+  app.picture = await makeJpeg(here, '#c01010')
+  const { device, page } = await otherDevice(browser)
+  await device.addCookies([
+    { name: 'user_auth', value: token, domain: LAN_HOST, path: '/' },
+  ])
+  try {
+    await page.goto(`${lanBaseUrl()}/songs`)
+    await appOpened(page)
+    await expect.poll(() => signedInAs(page)).toBe(userId)
+    // Every sign-in this browser keeps, which its other tabs can read too.
+    const kept = await page.evaluate(() => Object.values(localStorage))
+    const signIns = kept.join().match(/\b(?:usr|pag)_[\w-]+/g) ?? []
+    expect(signIns).not.toEqual([])
+
+    const stream = await device.newPage()
+    let sent = ''
+    stream.on('request', (asked) => {
+      sent += `${asked.url()} ${JSON.stringify(asked.headers())} ${asked.postData()}\n`
+    })
+    stream.on('websocket', (socket) => {
+      sent += `${socket.url()}\n`
+      socket.on('framesent', ({ payload }) => {
+        sent += `${payload}\n`
+      })
+    })
+    await stream.goto(`${lanBaseUrl()}/screen/${streamId}`)
+    await expect(shown(stream, words)).toBeVisible()
+    await app.link(baseURL as string)
+    const opened = await request.post('/api/web-pages/open', {
+      data: { address: 'camp.test/2027' },
+    })
+    const { id } = (await opened.json()).data as { id: string }
+    await request.post(`/api/web-pages/${id}/show`, { data: {} })
+    // Hidden until its first picture is drawn.
+    await expect(stream.getByTestId('screen-share-view')).toBeVisible()
+    const carrying = sent
+      .split('\n')
+      .filter((line) => signIns.some((signIn) => line.includes(signIn)))
+      .map((line) => line.replace(/\b(usr|pag)_[\w-]+/g, '$1_…'))
+    expect(carrying).toEqual([])
+    // Whoever is signed in there still is.
+    expect(await signedInAs(page)).toBe(userId)
+  } finally {
+    app.unlink()
+    await device.close()
+    await request.post('/api/presentation/clear-temporary')
+    await request.delete(`/api/screens/${streamId}`)
+    await request.delete(`/api/songs/${songId}`)
+    await request.delete(`/api/users/${userId}`)
+  }
+})
+
 test('another computer’s projector shows a shared screen and a web page inside the link: neither its picture nor its sign-in crosses outside', async ({
   page: here,
   browser,
