@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { serveMovingBackgrounds } from './serveMovingBackgrounds'
+import { SHELL_TOKEN } from '../../e2e/helpers/fake-web-page-app'
 import { freePort } from '../../e2e/helpers/free-port'
 
 const APP_DIR = join(import.meta.dirname, '../../../..')
@@ -85,6 +86,9 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
       PULSE_SERVER: 'unix:/no-sound-server',
       CHURCH_HUB_AUDIO_SERVER_PORT: String(audioPort),
       CHURCH_HUB_EXIT_WITH_PARENT: 'true',
+      CHURCH_HUB_SHELL_TOKEN: SHELL_TOKEN,
+      // A scene's web page is made up: nobody asks whether its site answers.
+      CHURCH_HUB_TEST_WEB_PAGES: 'true',
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
