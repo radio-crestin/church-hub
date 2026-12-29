@@ -3,7 +3,6 @@
 //! which reaches that page alone: no window comes forward, nothing touches the
 //! computer's pointer or keyboard.
 
-use super::blocked_address::is_blocked;
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
@@ -11,7 +10,7 @@ use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
 use tauri::webview::WebviewBuilder;
-use tauri::{AppHandle, Webview, Wry};
+use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
     ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
@@ -30,24 +29,6 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
 };
-
-/// What Tauri starts a web view's browser with (wry's webview2/mod.rs): one
-/// that is given anything more gets none of it by itself.
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
-
-/// All that the page loads goes through `proxy` (page_proxy.rs):
-/// this computer's own addresses too, which the browser would leave out.
-pub fn through_proxy(
-    _: &AppHandle,
-    page: WebviewBuilder<Wry>,
-    proxy: PageProxy,
-    _: &[String],
-) -> Result<WebviewBuilder<Wry>, String> {
-    Ok(page.additional_browser_args(&format!(
-        "{BROWSER_ARGS} --proxy-server={} --proxy-bypass-list=<-loopback>",
-        proxy.address()
-    )))
-}
 
 /// Runs `act` with the page's controller, on the main thread. A browser that
 /// refuses is written down: the page then stays as it was.
@@ -175,20 +156,39 @@ pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri
     })
 }
 
+/// All that the page loads goes through `proxy` (page_proxy.rs): this
+/// computer's own addresses too, which the browser would leave out. A
+/// navigation that is refused (guard_frames, on_navigation) is only never
+/// shown: "GET HTTP requests may happen, while the host is responding"
+/// (NavigationStarting's documentation). The proxy lets none of them in. The
+/// first two arguments are wry's own, which these stand in for.
+pub fn through_proxy(
+    _: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: PageProxy,
+    _: &[String],
+) -> Result<WebviewBuilder<Wry>, String> {
+    Ok(page.additional_browser_args(&format!(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+         --autoplay-policy=no-user-gesture-required \
+         --proxy-server={} --proxy-bypass-list=<-loopback>",
+        proxy.address()
+    )))
+}
+
 /// The browser asks the app about the page itself only (on_navigation); its
-/// frames may not go to this computer either.
-pub fn guard_frames(page: &Webview, own_hosts: Vec<String>) -> tauri::Result<()> {
+/// frames go where it `may_go` too.
+pub fn guard_frames(
+    page: &Webview,
+    may_go: impl Fn(&Url) -> bool + Send + 'static,
+) -> tauri::Result<()> {
     with_page(page, move |controller| {
         let starting = NavigationStartingEventHandler::create(Box::new(move |_, frame| {
             let Some(frame) = frame else { return Ok(()) };
             let mut address = PWSTR::null();
             // SAFETY: live arguments, on the thread that made the page.
             unsafe { frame.Uri(&mut address)? };
-            let address = take_pwstr(address);
-            let allowed = address
-                .parse()
-                .is_ok_and(|url| !is_blocked(&url, &own_hosts));
-            if !allowed {
+            if !take_pwstr(address).parse().is_ok_and(|url| may_go(&url)) {
                 unsafe { frame.SetCancel(true)? };
             }
             Ok(())

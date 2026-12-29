@@ -1,231 +1,114 @@
-import type { APIRequestContext, Page, WebSocketRoute } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { VideoScript } from './types'
 import { json } from '../screenshot-demo'
 
-/** Runs one of Mixing's tools, as its administrator. */
-const mixing = <T>(api: APIRequestContext, tool: string, data = {}) =>
-  api.post(`/api/mixing/tools/${tool}`, { data }).then(json<T>)
+const LEAD_VOX = 'ch/13'
+const KICK = 'ch/01'
 
-/** The demo mixer, with its band; nothing real is touched. */
-const connectDemoMixer = (api: APIRequestContext) =>
-  api.post('/api/mixing/connect', { data: { kind: 'practice' } }).then(json)
+const connect = async (api: APIRequestContext) =>
+  json(await api.post('/api/mixing/connect', { data: { kind: 'practice' } }))
 
 /**
- * The livestream page with YouTube connected, and a start that works: the
- * demo has no channel, so nothing goes live. Returns how it goes live.
+ * The demo mixer, with its band, just added; nothing real is touched. It keeps
+ * its mutes when it is removed, so those of the scene before go first.
  */
-async function pretendYouTube(page: Page) {
-  let socket: WebSocketRoute | undefined
-  await page.routeWebSocket(/\/ws(\?|$)/, (route) => {
-    route.connectToServer()
-    socket = route
-  })
-  await page.route('**/api/livestream/youtube/status', (route) =>
-    route.fulfill({ json: { data: { isAuthenticated: true } } }),
+async function openDemoMixer(page: Page, api: APIRequestContext) {
+  await connect(api)
+  const changes = [1, 13].map((number) => ({
+    target: { kind: 'channel', number },
+    param: 'on',
+    value: true,
+  }))
+  await json(await api.post('/api/mixing/apply', { data: { changes } }))
+  await json(await api.post('/api/mixing/disconnect'))
+  const { consoles } = await json<{ consoles: { id: string }[] }>(
+    await api.get('/api/mixing/consoles'),
   )
-  await page.route('**/api/livestream/obs/stream/start', (route) =>
-    route.fulfill({ json: { data: { success: true } } }),
-  )
-  const send = (type: string, payload: object) =>
-    socket?.send(
-      JSON.stringify({ type, payload: { ...payload, updatedAt: Date.now() } }),
-    )
-  return () => {
-    const broadcastId = 'church-hub'
-    send('youtube_video_status', {
-      broadcastId,
-      state: 'live',
-      watchable: true,
-    })
-    send('livestream_status', {
-      isLive: true,
-      broadcastId,
-      broadcastUrl: null,
-      title: 'Duminică dimineața',
-      startedAt: Date.now(),
-    })
-    send('stream_start_progress', { step: 'completed', progress: 100 })
-  }
+  for (const { id } of consoles)
+    await json(await api.delete(`/api/mixing/consoles/${id}`))
+  await connect(api)
+  await page.goto('/mixing')
+  await mute(page, LEAD_VOX).waitFor()
 }
 
+const mute = (page: Page, channel: string) =>
+  page.getByTestId(`mixing-strip-${channel}-mute`)
+/** Each once it has something to take back or bring back. */
+const undo = (page: Page) => page.locator('[data-testid=mixing-undo]:enabled')
+const redo = (page: Page) => page.locator('[data-testid=mixing-redo]:enabled')
+
 /**
- * v0.1.121's video, with the best of v0.1.120, which no church got. Each scene
- * is filmed in both languages: what it presses is found by its test id, never
- * by its words. The Romanian lines are Codex's (the release-notes skill).
+ * v0.1.123's video. Each scene is filmed in both languages: what it presses is
+ * found by its test id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.121',
+  version: '0.1.123',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'simple-mixer',
+      id: 'undo',
       highlight: 0,
       isPoster: true,
       say: {
-        en: 'Mixer is simpler now. It opens on the faders, and the rest is in four tabs. It works with the Behringer WING mixer too.',
-        ro: 'Acum e mai simplu să folosești Mixer. Vezi direct faderele, iar restul îl găsești în patru file. Merge și cu consola Behringer WING.',
+        en: 'Undo in Mixer always takes back your last change now, however soon you press it.',
+        ro: 'Acum, în Mixer, când apeși Anulează, se anulează mereu ultima modificare, oricât de repede ai apăsa.',
       },
       film: async ({ page, api, hand, start }) => {
-        await connectDemoMixer(api)
-        await page.goto('/mixing')
-        await page.getByTestId('mixing-strip-ch/03').waitFor()
+        await openDemoMixer(page, api)
         await hand.rest(1200)
         start()
-        await hand.click(page.getByTestId('mixing-tab-recordings'))
-        await hand.rest(900)
-        await hand.click(page.getByTestId('mixing-tab-rooms'))
-        await hand.rest(900)
-        await hand.click(page.getByTestId('mixing-tab-mixer'))
-        await hand.rest(700)
-        await hand.click(page.getByTestId('mixing-strip-ch/03-select'))
-        await page.getByTestId('mixing-pane-detail').waitFor()
-        await hand.rest(3000)
-      },
-    },
-    {
-      id: 'automations',
-      highlight: 1,
-      say: {
-        en: 'A new page, Automations, shows everything Church Hub does by itself. Turn each one on or off, or make your own.',
-        ro: 'Pe noua pagină Automatizări vezi tot ce face Church Hub automat. Poți activa sau dezactiva fiecare automatizare ori poți crea altele.',
-      },
-      film: async ({ page, api, hand, start }) => {
-        await connectDemoMixer(api)
-        await page.goto('/automations')
-        const list = page.getByTestId('automations')
-        await list.waitFor()
-        await hand.rest(1200)
-        start()
-        const first = list.getByRole('switch').first()
-        await hand.click(first)
-        await hand.rest(500)
-        await hand.click(first)
-        await hand.rest(400)
-        await hand.click(page.getByTestId('automation-new'))
-        await hand.click(page.getByTestId('automation-when-scene'))
-        await hand.click(page.getByTestId('automation-scene-Predică'))
-        await hand.click(page.getByTestId('automation-do-mixer'))
-        await hand.click(page.getByTestId('automation-mute-channel:13-mute'))
-        await hand.rest(700)
-        await hand.click(page.getByTestId('automation-save-on'))
-        await hand.rest(1500)
-      },
-    },
-    {
-      id: 'virtual-mixer',
-      highlight: 2,
-      say: {
-        en: 'No mixing console? Church Hub can now mix the microphones of this computer, each with its own volume.',
-        ro: 'Nu ai consolă? Acum poți mixa în Church Hub microfoanele calculatorului și poți regla volumul fiecăruia în parte.',
-      },
-      film: async ({ page, api, hand, start }) => {
-        await json(await api.post('/api/mixing/disconnect'))
-        await mixing(api, 'mixer_inputs', { refresh: true })
-        await page.goto('/mixing')
-        const open = page.getByTestId('new-virtual-mixer-open')
-        await open.waitFor()
-        await hand.rest(1000)
-        start()
-        await hand.click(open)
-        const window = page.getByTestId('new-virtual-mixer')
-        for (const input of ['pulpit', 'choir']) {
-          await hand.click(
-            window
-              .getByTestId(`virtual-input-test:${input}`)
-              .getByRole('checkbox'),
-          )
-        }
-        await hand.rest(500)
-        await hand.click(window.getByTestId('new-virtual-mixer-create'))
-        await window.waitFor({ state: 'hidden' })
-        await hand.rest(4000)
-      },
-    },
-    {
-      id: 'livestream',
-      highlight: 3,
-      say: {
-        en: 'The livestream page has one big button to start and stop, and a message with the day, the date and the link, ready to copy.',
-        ro: 'Pe pagina Transmisiune live ai un buton mare pentru pornire și oprire, iar mesajul cu ziua, data și linkul e gata de copiat.',
-      },
-      film: async ({ page, hand, start }) => {
-        const goLive = await pretendYouTube(page)
-        await page.goto('/livestream')
-        const button = page.getByTestId('stream-button')
-        await button.waitFor()
-        await hand.rest(1000)
-        start()
-        await hand.click(button)
-        await hand.rest(1300)
-        goLive()
-        await hand.rest(1200)
-        await hand.click(page.getByTestId('share-message-copy'))
+        await hand.click(mute(page, KICK))
+        await hand.rest(800)
+        await hand.click(mute(page, LEAD_VOX))
+        await hand.click(undo(page))
         await hand.rest(2500)
       },
     },
     {
-      id: 'kept-pages',
-      highlight: 4,
+      id: 'redo',
+      highlight: 1,
       say: {
-        en: 'Go to another page and come back. It opens at once, just as you left it.',
-        ro: 'Treci pe altă pagină și apoi revino. Pagina se deschide imediat, exact cum ai lăsat-o.',
+        en: 'Went back too far? Press Redo, and your changes come back one by one.',
+        ro: 'Ai anulat prea mult? Apasă Refă și îți recuperezi modificările una câte una.',
       },
-      film: async ({ page, hand, start }) => {
-        await page.goto('/songs')
-        const search = page.locator('main input[type="text"]').first()
-        await search.waitFor()
-        await hand.rest(1000)
+      film: async ({ page, api, hand, start }) => {
+        await openDemoMixer(page, api)
+        await mute(page, KICK).click()
+        await mute(page, LEAD_VOX).click()
+        await hand.rest(1200)
         start()
-        await hand.click(search)
-        await hand.type('mare')
-        await hand.rest(900)
-        await hand.click(page.getByTestId('sidebar-link-bible'))
-        await hand.rest(1100)
-        await hand.click(page.getByTestId('sidebar-link-songs'))
-        await hand.rest(1800)
+        for (const button of [undo(page), undo(page), redo(page), redo(page)]) {
+          await button.waitFor()
+          await hand.click(button)
+          await hand.rest(900)
+        }
+        await hand.rest(1200)
       },
     },
     {
-      id: 'recordings',
-      highlight: 5,
+      id: 'mixer-kept',
+      highlight: 2,
       say: {
-        en: 'Play a recording, zoom in, and put a note on any moment. You can pause it from the menu, on every page.',
-        ro: 'Pornește o înregistrare, mărește o porțiune și adaugă o notiță în orice moment vrei. Poți pune înregistrarea pe pauză din meniu, de pe orice pagină.',
+        en: 'And if Undo would remove a mixer, Church Hub asks you first. Keep it, and nothing changes.',
+        ro: 'Iar dacă ar urma să elimini un mixer apăsând Anulează, Church Hub te întreabă mai întâi. Dacă îl păstrezi, nu se schimbă nimic.',
       },
-      film: async ({ page, api, hand, start, language }) => {
-        await connectDemoMixer(api)
-        // The film starts at the first thing drawn, so not after the wait below.
-        await page.goto('/mixing')
-        await mixing(api, 'recording_start', {
-          name: language === 'ro' ? 'Repetiție' : 'Rehearsal',
-          routing: 'keep',
-        })
-        await hand.rest(20_000)
-        const { id } = await mixing<{ id: string }>(api, 'recording_stop')
-        await page.goto(`/mixing?view=recordings&recording=${id}`)
-        const wave = page.getByTestId('mixing-recordings-waveform-1')
-        await wave.waitFor()
-        await hand.rest(1500)
+      film: async ({ page, api, hand, start }) => {
+        await openDemoMixer(page, api)
+        await undo(page).waitFor()
+        await hand.rest(1200)
         start()
-        await hand.click(page.getByTestId('mixing-recordings-play'))
-        await hand.move(wave)
-        for (let press = 0; press < 3; press++) {
-          await page.keyboard.press('+')
-          await hand.rest(350)
-        }
-        await wave.click({ button: 'right' })
-        await hand.click(page.getByTestId('mixing-recordings-note-menu-note'))
-        await hand.type(language === 'ro' ? 'Începe refrenul' : 'Chorus starts')
-        await page.keyboard.press('Enter')
-        await hand.rest(700)
-        await hand.click(page.getByTestId('sidebar-link-songs'))
-        await hand.click(page.getByTestId('sidebar-recording-play-pause'))
-        await hand.rest(1500)
-        await mixing(api, 'playback_stop')
+        await hand.click(undo(page))
+        const question = page.getByTestId('mixing-undo-removes-mixer')
+        await question.waitFor()
+        await hand.rest(2800)
+        // The first button keeps the mixer, the second removes it.
+        await hand.click(question.getByRole('button').first())
+        await question.waitFor({ state: 'hidden' })
+        await hand.rest(2000)
       },
     },
   ],

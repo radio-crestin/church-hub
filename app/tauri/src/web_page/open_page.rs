@@ -46,10 +46,11 @@ impl WebPages {
 
     fn proxy(&self) -> Result<PageProxy, String> {
         let mut proxy = self.proxy.lock();
-        if let Some(proxy) = *proxy {
-            return Ok(proxy);
+        if let Some(proxy) = proxy.as_ref() {
+            return Ok(proxy.clone());
         }
-        Ok(*proxy.insert(page_proxy::start(None).map_err(text)?))
+        let started = page_proxy::start(Vec::new()).map_err(text)?;
+        Ok(proxy.insert(started).clone())
     }
 
     /// The open pages that may lie in the window `window`.
@@ -116,7 +117,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
         (width, height),
     )?;
     #[cfg(windows)]
-    system::guard_frames(&webview, frame_hosts).map_err(text)?;
+    system::guard_frames(&webview, move |url| !is_blocked(url, &frame_hosts)).map_err(text)?;
     system::harden(&webview, {
         let (app, page) = (app.clone(), page.clone());
         move |trouble| report_trouble(&app, &page, trouble)

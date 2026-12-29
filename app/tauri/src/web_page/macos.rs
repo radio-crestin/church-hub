@@ -53,13 +53,14 @@ pub fn through_proxy(
     own_hosts: &[String],
 ) -> Result<WebviewBuilder<Wry>, String> {
     let own_addresses: Vec<IpAddr> = own_hosts.iter().filter_map(|h| h.parse().ok()).collect();
+    let port = proxy.port;
     let (sender, done) = mpsc::channel();
     app.run_on_main_thread(move || {
         let failed = sender.clone();
         let page = Cell::new(Some(page));
-        let asked = compile_rules(proxy, &own_addresses, move |rules| {
+        let asked = compile_rules(&proxy, &own_addresses, move |rules| {
             let Some(page) = page.take() else { return };
-            let how = rules.and_then(|rules| proxied(proxy.port, rules));
+            let how = rules.and_then(|rules| proxied(port, rules));
             let _ = sender.send(how.map(|how| page.with_webview_configuration(how)));
         });
         if let Err(e) = asked {
@@ -75,7 +76,7 @@ pub fn through_proxy(
 /// has normalized it: 127.1 is 127.0.0.1 by then. `own_addresses`: the ones it
 /// has on its networks.
 fn compile_rules(
-    proxy: PageProxy,
+    proxy: &PageProxy,
     own_addresses: &[IpAddr],
     take: impl Fn(Result<&WKContentRuleList, String>) + 'static,
 ) -> Result<(), String> {
@@ -104,7 +105,7 @@ fn compile_rules(
             json!({ "trigger": { "url-filter": filter }, "action": { "type": "block" } })
         })
         .collect();
-    if let Some(except) = proxy.except {
+    for except in &proxy.except {
         let filter = format!("^http://{}/", except.to_string().replace('.', r"\."));
         let action = json!({ "type": "ignore-previous-rules" });
         rules.push(json!({ "trigger": { "url-filter": filter }, "action": action }));

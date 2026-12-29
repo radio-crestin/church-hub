@@ -7,6 +7,7 @@
 use super::blocked_address::is_here;
 use std::io::{Error, ErrorKind, Result};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{copy_bidirectional, AsyncReadExt, AsyncWriteExt};
 use tokio::net::{lookup_host, TcpListener, TcpStream};
@@ -33,41 +34,43 @@ enum Asked {
 }
 
 /// The proxy, once started.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct PageProxy {
     pub port: u16,
-    /// An address of this computer a page may reach after all, asked for as it
-    /// is, never by a name: web-page-check's own page. The app has none.
-    pub except: Option<SocketAddr>,
+    /// Addresses of this computer a page may reach after all, asked for as they
+    /// are, never by a name: web-page-check's own site. The app has none.
+    pub except: Vec<SocketAddr>,
 }
 
 impl PageProxy {
     /// As browsers take it.
-    pub fn address(self) -> String {
+    pub fn address(&self) -> String {
         format!("socks5://127.0.0.1:{}", self.port)
     }
 }
 
 /// Starts the proxy, for as long as the app runs.
-pub fn start(except: Option<SocketAddr>) -> Result<PageProxy> {
+pub fn start(except: Vec<SocketAddr>) -> Result<PageProxy> {
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
+    let allowed = except.clone().into();
     tauri::async_runtime::spawn(async move {
         match TcpListener::from_std(listener) {
-            Ok(listener) => serve(listener, except).await,
+            Ok(listener) => serve(listener, allowed).await,
             Err(e) => println!("[web-page] no proxy: {e}"),
         }
     });
     Ok(PageProxy { port, except })
 }
 
-async fn serve(listener: TcpListener, except: Option<SocketAddr>) {
+async fn serve(listener: TcpListener, except: Arc<[SocketAddr]>) {
     loop {
         match listener.accept().await {
             Ok((page, _)) => {
                 // It ends when either side does: nothing to tell of.
-                tokio::spawn(async move { carry(page, except).await });
+                let except = except.clone();
+                tokio::spawn(async move { carry(page, &except).await });
             }
             Err(e) => {
                 println!("[web-page] the proxy took no request: {e}");
@@ -78,7 +81,7 @@ async fn serve(listener: TcpListener, except: Option<SocketAddr>) {
 }
 
 /// One connection of a page, from what it asks for to its end.
-async fn carry(mut page: TcpStream, except: Option<SocketAddr>) -> Result<()> {
+async fn carry(mut page: TcpStream, except: &[SocketAddr]) -> Result<()> {
     page.set_nodelay(true)?;
     let asked = read_request(&mut page).await?;
     match reach(asked, except).await {
@@ -140,9 +143,9 @@ async fn answer(page: &mut TcpStream, what: u8) -> Result<()> {
 }
 
 /// A connection to what was asked for, unless that is this computer.
-async fn reach(asked: Asked, except: Option<SocketAddr>) -> Result<TcpStream> {
+async fn reach(asked: Asked, except: &[SocketAddr]) -> Result<TcpStream> {
     let (name, addresses) = match asked {
-        Asked::Address(address) if Some(address) == except => {
+        Asked::Address(address) if except.contains(&address) => {
             return TcpStream::connect(address).await;
         }
         Asked::Address(address) => (address.ip().to_string(), vec![address]),
@@ -155,7 +158,7 @@ async fn reach(asked: Asked, except: Option<SocketAddr>) -> Result<TcpStream> {
         let why = format!("kept from {name}, which is this computer");
         Error::new(ErrorKind::PermissionDenied, why)
     };
-    if addresses.iter().any(|address| is_here(address.ip())) {
+    if addresses.iter().any(|address| is_here(plain(address.ip()))) {
         return Err(kept_from());
     }
     let site = connect_first(in_turns(addresses)).await?;
@@ -229,8 +232,8 @@ mod tests {
 
     /// What a page is told when it asks the proxy for `kind` and `place`, and
     /// what it can read then.
-    async fn ask(except: Option<SocketAddr>, kind: u8, place: &[u8], port: u16) -> (u8, String) {
-        let proxy = start(except).unwrap().port;
+    async fn ask(except: &[SocketAddr], kind: u8, place: &[u8], port: u16) -> (u8, String) {
+        let proxy = start(except.to_vec()).unwrap().port;
         let mut page = TcpStream::connect((Ipv4Addr::LOCALHOST, proxy))
             .await
             .unwrap();
@@ -252,7 +255,7 @@ mod tests {
     async fn ask_name(name: &str, port: u16) -> (u8, String) {
         let mut place = vec![name.len() as u8];
         place.extend(name.as_bytes());
-        ask(None, NAME, &place, port).await
+        ask(&[], NAME, &place, port).await
     }
 
     /// This computer's address on its network, if it is on one.
@@ -281,14 +284,14 @@ mod tests {
         let port = service();
         let mapped = Ipv4Addr::LOCALHOST.to_ipv6_mapped().octets();
         let refused = (NOT_ALLOWED, String::new());
-        assert_eq!(ask(None, IPV4, &[127, 0, 0, 1], port).await, refused);
-        assert_eq!(ask(None, IPV4, &[127, 8, 8, 8], port).await, refused);
-        assert_eq!(ask(None, IPV4, &[0; 4], port).await, refused);
-        assert_eq!(ask(None, IPV6, &[0; 16], port).await, refused);
-        assert_eq!(ask(None, IPV6, &mapped, port).await, refused);
+        assert_eq!(ask(&[], IPV4, &[127, 0, 0, 1], port).await, refused);
+        assert_eq!(ask(&[], IPV4, &[127, 8, 8, 8], port).await, refused);
+        assert_eq!(ask(&[], IPV4, &[0; 4], port).await, refused);
+        assert_eq!(ask(&[], IPV6, &[0; 16], port).await, refused);
+        assert_eq!(ask(&[], IPV6, &mapped, port).await, refused);
         // On its network it is known only by the connection it makes.
         if let Some(address) = own_address() {
-            let told = ask(None, IPV4, &address.octets(), port).await;
+            let told = ask(&[], IPV4, &address.octets(), port).await;
             assert_eq!(told, refused, "{address}");
             let told = ask_name(&address.to_string(), port).await;
             assert_eq!(told, refused, "{address}, looked up");
@@ -298,7 +301,7 @@ mod tests {
     #[tokio::test]
     async fn what_is_let_through_is_carried_whole_and_only_as_itself() {
         let port = service();
-        let except = Some((Ipv4Addr::LOCALHOST, port).into());
+        let except = &[(Ipv4Addr::LOCALHOST, port).into()];
         let told = ask(except, IPV4, &[127, 0, 0, 1], port).await;
         assert_eq!(told, (DONE, "in".into()));
         let mut place = vec![9];

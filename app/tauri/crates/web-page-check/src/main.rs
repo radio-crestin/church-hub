@@ -44,7 +44,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{blocked_address::is_blocked, harden::page_view, layers, page_proxy, system};
+use web_page::{harden::page_view, layers, page_proxy, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -106,7 +106,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     })
     .map_err(text)?;
     #[cfg(windows)]
-    system::guard_frames(&page, Vec::new()).map_err(text)?;
+    system::guard_frames(&page, site.guard()).map_err(text)?;
 
     site.hears("loaded 1600x900")?;
     println!("ok: it loads at the screen's size, under the app's page");
@@ -211,18 +211,34 @@ fn check(app: &AppHandle) -> Result<(), String> {
     if can_go_back(&page)? {
         return Err("a page just opened can go back".into());
     }
-    page.navigate(site.address("/second").parse().map_err(text)?)
+    page.navigate(site.address("/leads-here").parse().map_err(text)?)
         .map_err(text)?;
-    site.hears("second page")?;
+    site.hears("page with frames")?;
     if !can_go_back(&page)? {
         return Err("a second page can't go back".into());
     }
     println!("ok: it knows when it can go back");
-    if site.has_heard("framed") {
-        return Err("a frame went to this computer".into());
+    for frame in site::FRAMES {
+        // On a Mac, WebKit's rules (macos.rs) block it before the app is asked.
+        if cfg!(target_os = "macos") && frame == "object" {
+            continue;
+        }
+        site.refuses(frame)?;
     }
+    site.lets_nothing_in()?;
     println!("ok: a frame of it can't go to this computer");
+    for (way, script) in site.ways_of_the_page() {
+        page.eval(script).map_err(text)?;
+        site.refuses(way)?;
+    }
+    page.eval("say('still there')").map_err(text)?;
+    site.hears("still there")?;
+    site.lets_nothing_in()?;
+    println!("ok: nor can the page itself, by a redirect or a new tab either");
 
+    page.navigate(site.address("/second").parse().map_err(text)?)
+        .map_err(text)?;
+    site.hears("second page")?;
     click_at(&page, 0.25, 0.1)?;
     let place = site.hears_after("list")?;
     let (x, y) = place.split_once(' ').ok_or("the list has no place")?;
@@ -250,18 +266,16 @@ fn check(app: &AppHandle) -> Result<(), String> {
         return Err(format!("it told of {troubles:?}"));
     }
 
-    for (how, path) in [
-        ("redirect", "/leads-here"),
-        ("page's own request", "/loads-here"),
+    for (what, path) in [
+        ("a redirect", "name-leads-here"),
+        ("what it loads", "asks-here"),
     ] {
-        page.navigate(site.address(path).parse().map_err(text)?)
+        page.navigate(site.address(&format!("/{path}")).parse().map_err(text)?)
             .map_err(text)?;
         site.hears(&format!("asked {path}"))?;
-        std::thread::sleep(Duration::from_secs(3));
-        if site.has_heard("reached by name") {
-            return Err(format!("a {how} reached this computer by a name"));
-        }
-        println!("ok: a {how} can't reach this computer by a name");
+        std::thread::sleep(Duration::from_secs(2));
+        site.lets_nothing_in()?;
+        println!("ok: {what} can't reach this computer by a name either");
     }
     Ok(())
 }
@@ -296,20 +310,19 @@ fn open_window(
 }
 
 /// Under the app's page of its window, as src/web_page/place.rs adds it, and
-/// through the proxy, as open_page.rs has it.
+/// through the proxy, as open_page.rs has it, but for the check's own site.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
-    let page = page_view("web-page-check", url)
-        // This one page is this computer's. Nobody can tell where a name leads
-        // by looking at it: "/by-name" is let go on, for the proxy to refuse.
-        .on_navigation(|url| {
-            let is_own_page = url.host_str() == Some("127.0.0.1");
-            is_own_page || url.path() == "/by-name" || !is_blocked(url, &[])
-        });
+    let page = page_view("web-page-check", url).on_navigation(site.guard());
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
-    let own_page = (std::net::Ipv4Addr::LOCALHOST, site.port).into();
-    let proxy = page_proxy::start(Some(own_page)).map_err(text)?;
+    // Its browser starts with other arguments than the window's.
+    #[cfg(windows)]
+    let page = {
+        let folder = window.path().app_local_data_dir().map_err(text)?;
+        page.data_directory(folder.join("web-pages"))
+    };
+    let proxy = page_proxy::start(site.web()).map_err(text)?;
     let page = system::through_proxy(window.app_handle(), page, proxy, &[])?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
