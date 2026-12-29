@@ -1251,7 +1251,8 @@ test('gone back to on a phone, the list stays where it was scrolled', async ({
   page,
   request,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  // A small phone: on a taller one the page is too short to scroll this far.
+  await page.setViewportSize({ width: 375, height: 667 })
   await tool(request, 'playback_start', { recordingId: LONG })
   await openRecording(page, LONG)
   const scroll = () =>
