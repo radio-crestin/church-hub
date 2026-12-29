@@ -17,8 +17,13 @@ async function readText(url: string): Promise<string> {
  * The page at `base` as one document for a frame that can't load anything
  * from the computer by itself: its scripts and styles written in it, and
  * first of all the bridge (utils/localPageBridge.ts) its requests go through.
+ * `placeIn` is the address it takes itself to be at, where nothing answers:
+ * what its browser loads by itself never asks the computer in the open.
  */
-export async function readLocalPage(base: string): Promise<string> {
+export async function readLocalPage(
+  base: string,
+  placeIn: string,
+): Promise<string> {
   const page = new DOMParser().parseFromString(
     await readText(base),
     'text/html',
@@ -45,7 +50,7 @@ export async function readLocalPage(base: string): Promise<string> {
   const bridge = page.createElement('script')
   bridge.textContent = LOCAL_PAGE_BRIDGE
   const address = page.createElement('base')
-  address.href = base
+  address.href = placeIn
   page.head.prepend(address, bridge)
   return `<!doctype html>${page.documentElement.outerHTML}`
 }

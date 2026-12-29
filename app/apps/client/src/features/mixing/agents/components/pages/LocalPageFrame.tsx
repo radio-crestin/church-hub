@@ -27,15 +27,16 @@ export function LocalPageFrame({ page }: LocalPageFrameProps) {
   const { t } = useTranslation('mixing')
   const frame = useRef<HTMLIFrameElement>(null)
   const address = `${getApiUrl() ?? window.location.origin}${page.path}`
+  const placeIn = `https://local-page.invalid${page.path}`
   const isTunneled = goesThroughTunnel()
   const isStopped = !!page.live?.stoppedAt
   const html = useQuery({
     queryKey: agentQueryKey('pages', 'local', address, page.version),
-    queryFn: () => readLocalPage(address),
+    queryFn: () => readLocalPage(address, placeIn),
     enabled: isTunneled && !isStopped,
     staleTime: Number.POSITIVE_INFINITY,
   })
-  useLocalPageBridge(frame, address)
+  useLocalPageBridge(frame, address, placeIn)
   if (isStopped || html.isError) {
     return (
       <p

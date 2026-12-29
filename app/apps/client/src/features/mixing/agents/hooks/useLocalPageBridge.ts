@@ -11,12 +11,14 @@ const logger = createLogger('mixing:local-page')
 
 /**
  * The app's side of a local page shown through a tunnel: what the page asks
- * of its own program (under `base`, nothing else of Church Hub) goes over
- * the tunnel, and comes back as it arrives.
+ * of its own program (under `placeIn`, where it takes itself to be) goes
+ * over the tunnel to `base`, and comes back as it arrives. Nothing else of
+ * Church Hub is under it.
  */
 export function useLocalPageBridge(
   frame: RefObject<HTMLIFrameElement | null>,
   base: string,
+  placeIn: string,
 ): void {
   useEffect(() => {
     const underWay = new Map<number, AbortController>()
@@ -35,8 +37,10 @@ export function useLocalPageBridge(
       try {
         // Resolved here: `..` in it never leads out of the page's own place.
         const url = new URL(asked.url).href
-        if (!url.startsWith(base)) throw new Error('Not an address of the page')
-        const response = await fetch(url, {
+        if (!url.startsWith(placeIn)) {
+          throw new Error('Not an address of the page')
+        }
+        const response = await fetch(base + url.slice(placeIn.length), {
           method,
           headers,
           body,
@@ -77,5 +81,5 @@ export function useLocalPageBridge(
       window.removeEventListener('message', onMessage)
       for (const abort of underWay.values()) abort.abort()
     }
-  }, [frame, base])
+  }, [frame, base, placeIn])
 }

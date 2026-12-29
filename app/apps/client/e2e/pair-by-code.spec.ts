@@ -63,7 +63,10 @@ async function codeOnComputer(page: Page): Promise<string> {
     .locator(`[data-testid="phone-account-option"][data-value="${userId}"]`)
     .click()
   const code = page.getByTestId('pairing-qr')
-  await expect(code).toHaveAttribute('data-url', /\/pair#/)
+  // Once the computer reaches the relay (again): until then, the network's.
+  await expect(code).toHaveAttribute('data-url', /\/pair#/, {
+    timeout: 60_000,
+  })
   return (await code.getAttribute('data-url')) as string
 }
 

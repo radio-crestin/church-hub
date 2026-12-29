@@ -124,7 +124,7 @@ test('a program’s page works in the Mixer on another device, through the encry
       .toBe('live at -9')
     // Its own program is all it reaches.
     await expect(frame.locator('#outside')).toHaveText('refused')
-    expect(crossed.filter((asked) => !asked.endsWith('/api/users'))).toEqual([])
+    expect(crossed).toEqual([])
   } finally {
     await device.close()
     await request.post('/api/mixing/tools/page_live_stop', { data: { id } })

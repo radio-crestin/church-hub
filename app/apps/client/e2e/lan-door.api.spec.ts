@@ -334,13 +334,15 @@ test('a page left open there from before is told to load again: every answer in 
 
 test('a sign-in seen in the open goes on working, but never opens a terminal nor makes another sign-in', async ({
   request,
+  baseURL,
 }) => {
   const userId = await createUser(request, [
     'mixing.view',
     'mixing.terminals_watch',
     'users.view',
   ])
-  const token = await loginToken(lanBaseUrl(), userId)
+  // On the computer itself: the account's own sign-in, which opens them.
+  const token = await loginToken(baseURL as string, userId)
   const call = (path: string, method = 'GET', body?: object) =>
     rawRequest(lanBaseUrl(), path, {
       method,
@@ -348,7 +350,7 @@ test('a sign-in seen in the open goes on working, but never opens a terminal nor
       ...(body && { body: JSON.stringify(body) }),
     })
   const terminals = '/api/mixing/terminals'
-  const beforeRead = await call(terminals)
+  expect((await call(terminals)).status).toBe(200)
 
   // Any address does: whoever listens on the network has the token now.
   await open('/songs', { headers: { Cookie: `user_auth=${token}` } })
@@ -357,7 +359,6 @@ test('a sign-in seen in the open goes on working, but never opens a terminal nor
   const refused = await call(terminals)
   expect(refused.status).toBe(403)
   expect(refused.body).toContain('new_code_needed')
-  expect(beforeRead.body).not.toContain('new_code_needed')
   const code = await call('/api/direct-link/codes', 'POST', { userId })
   expect(code.status).toBe(403)
 })
