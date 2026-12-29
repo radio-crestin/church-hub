@@ -21,6 +21,7 @@ import type {
   RoutingSnapshot,
   UsbSendRow,
 } from './types'
+import { planWingSends } from './wing/planWingSends'
 import type { PlanText } from '../planText/planText'
 
 export interface UsbRoutingReport {
@@ -31,7 +32,7 @@ export interface UsbRoutingReport {
   channelsOnUsb: number[]
   /** What goes to the computer on each USB channel (X32: each card block). */
   usbSends: UsbSendRow[]
-  /** X32: each input already on its own card channel. X Air: nothing left to decide about the suggested changes. */
+  /** X32, WING: each input already on its own card channel or USB send. X Air: nothing left to decide about the suggested changes. */
   multitrackReady: boolean
   /** What recording every input would change (X Air: the suggested and approved changes). */
   multitrackChanges: RoutingChange[]
@@ -73,12 +74,13 @@ export function usbRoutingReport(
     usbSends: describeUsbSends(snapshot),
     pendingRestore: pendingRestore(consoleId),
   }
-  if (snapshot.kind === 'x32') {
-    const changes = planMultitrackSends(
-      snapshot,
-      new Set(reservedAddresses(consoleId, snapshot).keys()),
-      options.chosen,
-    )
+  if (snapshot.kind !== 'xair') {
+    const reserved = new Set(reservedAddresses(consoleId, snapshot).keys())
+    const changes =
+      snapshot.kind === 'wing'
+        ? planWingSends(snapshot, reserved, options.carried, options.chosen)
+            .changes
+        : planMultitrackSends(snapshot, reserved, options.chosen)
     return {
       ...base,
       multitrackReady: changes.length === 0,

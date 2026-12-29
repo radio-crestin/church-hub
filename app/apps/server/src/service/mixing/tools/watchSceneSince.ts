@@ -10,6 +10,7 @@ function allStrips(state: MixState): MixStrip[] {
     ...state.buses,
     ...state.fxSends,
     ...state.matrices,
+    ...state.extraMains,
     ...state.dcas,
     state.main,
   ]

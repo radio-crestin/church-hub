@@ -61,7 +61,9 @@ export function MixersSettingsPage({
             <MixerListRow
               key={mixer.id}
               mixer={mixer}
-              isConnecting={status?.state === 'connecting'}
+              isConnecting={
+                status?.state === 'connecting' || status?.state === 'reading'
+              }
               canSetup={canSetup}
             />
           ))}

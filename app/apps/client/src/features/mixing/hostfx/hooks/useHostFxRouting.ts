@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { HostFxRouting } from '../types'
 
@@ -8,7 +8,7 @@ import type { HostFxRouting } from '../types'
 export function useHostFxRouting(enabled: boolean) {
   return useQuery({
     queryKey: hostFxKey('routing'),
-    queryFn: () => callMixingTool<HostFxRouting>('host_fx_routing_status'),
+    queryFn: () => readMixingTool<HostFxRouting>('host_fx_routing_status'),
     enabled,
   })
 }

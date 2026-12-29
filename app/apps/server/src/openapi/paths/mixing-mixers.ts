@@ -36,7 +36,7 @@ const mixer = {
       type: 'object',
       description: "A console's address.",
       properties: {
-        kind: { type: 'string', enum: ['x32', 'xair', 'practice'] },
+        kind: { type: 'string', enum: ['x32', 'xair', 'wing', 'practice'] },
         host: { type: 'string' },
         port: { type: 'integer' },
       },

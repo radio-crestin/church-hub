@@ -10,6 +10,9 @@ import {
 
 import { InPhoneTopBarContext } from '~/ui/layout/in-phone-top-bar'
 
+/** A row of the list moved with the keys: Escape puts it back, and the list stays. */
+const PICKED_UP_ROW = '[aria-roledescription="sortable"][aria-pressed="true"]'
+
 interface PickerProps {
   /** What the button says: what is chosen now. */
   children: ReactNode
@@ -22,11 +25,17 @@ interface PickerProps {
   listTestId: string
   /** The connection's state, on the mixer's button. */
   state?: string
+  /** Its button says two lines, on a wide screen. */
+  isTall?: boolean
+  /** The side of the button the list lines up with, on a wide screen. */
+  align?: 'start' | 'end'
+  /** The list's width, on a wide screen. */
+  widthClass?: string
   list: (close: () => void) => ReactNode
 }
 
 /**
- * A selector of the control bar (the mixer's, its configurations'): a button
+ * A selector (the mixer's, its configurations', the list of tabs): a button
  * with what is chosen, and the list it opens. A dropdown on a wide screen, a
  * sheet from the bottom on a phone.
  */
@@ -39,6 +48,9 @@ export function Picker({
   testId,
   listTestId,
   state,
+  isTall = false,
+  align = 'start',
+  widthClass = 'md:w-80',
   list,
 }: PickerProps) {
   // On a phone, the line under the page's name.
@@ -59,6 +71,9 @@ export function Picker({
       if (event instanceof KeyboardEvent) {
         if (event.key !== 'Escape' || document.querySelector('dialog[open]'))
           return
+        // Never the page's own Escape too, which hides the slide on the screens.
+        event.stopPropagation()
+        if (rootRef.current?.querySelector(PICKED_UP_ROW)) return
         triggerRef.current?.focus()
         setIsOpen(false)
       } else if (!isInside(event.target)) {
@@ -90,7 +105,7 @@ export function Picker({
           inTopBar
             ? // The bar's whole height takes the tap, the page's name too.
               'relative h-4 max-w-full gap-1.5 rounded-sm text-xs text-fg-hint after:absolute after:inset-x-0 after:-top-[31px] after:h-14'
-            : 'h-8 max-w-full gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover max-md:h-11'
+            : `${isTall ? 'h-10' : 'h-8'} max-w-full gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover max-md:h-11 pointer-coarse:h-11`
         }`}
       >
         {children}
@@ -114,7 +129,9 @@ export function Picker({
           role="dialog"
           aria-label={listLabel}
           data-testid={listTestId}
-          className="z-50 overflow-y-auto whitespace-normal border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:left-0 md:top-full md:mt-1 md:max-h-[70vh] md:w-80 md:rounded-xl"
+          className={`z-50 overflow-y-auto whitespace-normal border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:top-full md:mt-1 md:max-h-[70vh] md:rounded-xl ${widthClass} ${
+            align === 'end' ? 'md:right-0' : 'md:left-0'
+          }`}
         >
           <p className="px-2 pt-2 pb-1 text-xs font-medium text-fg-hint">
             {listLabel}

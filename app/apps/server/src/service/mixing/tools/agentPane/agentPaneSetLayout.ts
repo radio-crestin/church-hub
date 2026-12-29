@@ -10,7 +10,7 @@ import { defineTool } from '../../mcp/defineTool'
 export const agentPaneSetLayoutTool = defineTool({
   name: 'agent_pane_set_layout',
   description:
-    "Lay out the Mixing page's agent pane for what matters to the person now: open the playbooks while they set up, put the changes in the bottom half during the service, collapse or hide what they don't need. The pane changes on screen at once and stays so on this computer until changed again. Never touches the console.",
+    "Lay out the guides beside Mixer › Agents for what matters to the person now: open the playbooks while they set up, put the changes in the bottom half during the service, collapse or hide what they don't need. The pane changes on screen at once and stays so on this computer until changed again. Never touches the console.",
   input: z.object({
     sections: z
       .array(

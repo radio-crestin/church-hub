@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page, WebSocketRoute } from '@playwright/test'
 
 import type { VideoScript } from './types'
-import { json, present, stopPresenting } from '../screenshot-demo'
+import { json } from '../screenshot-demo'
 
 /** Runs one of Mixing's tools, as its administrator. */
 const mixing = <T>(api: APIRequestContext, tool: string, data = {}) =>
@@ -50,21 +50,45 @@ async function pretendYouTube(page: Page) {
 }
 
 /**
- * v0.1.120's video. Each scene is filmed in both languages: what it presses is
- * found by its test id, never by its words. The Romanian lines are Codex's
- * (the release-notes skill).
+ * v0.1.121's video, with the best of v0.1.120, which no church got. Each scene
+ * is filmed in both languages: what it presses is found by its test id, never
+ * by its words. The Romanian lines are Codex's (the release-notes skill).
  */
 export const videoScript: VideoScript = {
-  version: '0.1.120',
+  version: '0.1.121',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'automations',
+      id: 'simple-mixer',
       highlight: 0,
       isPoster: true,
+      say: {
+        en: 'Mixer is simpler now. It opens on the faders, and the rest is in four tabs. It works with the Behringer WING mixer too.',
+        ro: 'Acum e mai simplu să folosești Mixer. Vezi direct faderele, iar restul îl găsești în patru file. Merge și cu consola Behringer WING.',
+      },
+      film: async ({ page, api, hand, start }) => {
+        await connectDemoMixer(api)
+        await page.goto('/mixing')
+        await page.getByTestId('mixing-strip-ch/03').waitFor()
+        await hand.rest(1200)
+        start()
+        await hand.click(page.getByTestId('mixing-tab-recordings'))
+        await hand.rest(900)
+        await hand.click(page.getByTestId('mixing-tab-rooms'))
+        await hand.rest(900)
+        await hand.click(page.getByTestId('mixing-tab-mixer'))
+        await hand.rest(700)
+        await hand.click(page.getByTestId('mixing-strip-ch/03-select'))
+        await page.getByTestId('mixing-pane-detail').waitFor()
+        await hand.rest(3000)
+      },
+    },
+    {
+      id: 'automations',
+      highlight: 1,
       say: {
         en: 'A new page, Automations, shows everything Church Hub does by itself. Turn each one on or off, or make your own.',
         ro: 'Pe noua pagină Automatizări vezi tot ce face Church Hub automat. Poți activa sau dezactiva fiecare automatizare ori poți crea altele.',
@@ -92,8 +116,8 @@ export const videoScript: VideoScript = {
       },
     },
     {
-      id: 'mixer',
-      highlight: 1,
+      id: 'virtual-mixer',
+      highlight: 2,
       say: {
         en: 'No mixing console? Church Hub can now mix the microphones of this computer, each with its own volume.',
         ro: 'Nu ai consolă? Acum poți mixa în Church Hub microfoanele calculatorului și poți regla volumul fiecăruia în parte.',
@@ -101,7 +125,7 @@ export const videoScript: VideoScript = {
       film: async ({ page, api, hand, start }) => {
         await json(await api.post('/api/mixing/disconnect'))
         await mixing(api, 'mixer_inputs', { refresh: true })
-        await page.goto('/mixing?view=mixer')
+        await page.goto('/mixing')
         const open = page.getByTestId('new-virtual-mixer-open')
         await open.waitFor()
         await hand.rest(1000)
@@ -123,7 +147,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'livestream',
-      highlight: 2,
+      highlight: 3,
       say: {
         en: 'The livestream page has one big button to start and stop, and a message with the day, the date and the link, ready to copy.',
         ro: 'Pe pagina Transmisiune live ai un buton mare pentru pornire și oprire, iar mesajul cu ziua, data și linkul e gata de copiat.',
@@ -145,7 +169,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'kept-pages',
-      highlight: 3,
+      highlight: 4,
       say: {
         en: 'Go to another page and come back. It opens at once, just as you left it.',
         ro: 'Treci pe altă pagină și apoi revino. Pagina se deschide imediat, exact cum ai lăsat-o.',
@@ -167,13 +191,15 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'recordings',
-      highlight: 4,
+      highlight: 5,
       say: {
         en: 'Play a recording, zoom in, and put a note on any moment. You can pause it from the menu, on every page.',
         ro: 'Pornește o înregistrare, mărește o porțiune și adaugă o notiță în orice moment vrei. Poți pune înregistrarea pe pauză din meniu, de pe orice pagină.',
       },
       film: async ({ page, api, hand, start, language }) => {
         await connectDemoMixer(api)
+        // The film starts at the first thing drawn, so not after the wait below.
+        await page.goto('/mixing')
         await mixing(api, 'recording_start', {
           name: language === 'ro' ? 'Repetiție' : 'Rehearsal',
           routing: 'keep',
@@ -200,26 +226,6 @@ export const videoScript: VideoScript = {
         await hand.click(page.getByTestId('sidebar-recording-play-pause'))
         await hand.rest(1500)
         await mixing(api, 'playback_stop')
-      },
-    },
-    {
-      id: 'last-song',
-      highlight: 5,
-      say: {
-        en: 'And when no song is on the screens, one button opens the last one you showed.',
-        ro: 'Iar când nu apare nicio cântare pe ecrane, apeși un buton și se deschide ultima cântare pe care ai afișat-o.',
-      },
-      film: async ({ page, api, hand, start, demo }) => {
-        await present(api, demo.songIds[0]!, 1)
-        await stopPresenting(api)
-        await page.goto('/songs')
-        const last = page.getByTestId('songs-open-last')
-        await last.waitFor()
-        await hand.rest(1000)
-        start()
-        await hand.rest(500)
-        await hand.click(last)
-        await hand.rest(2500)
       },
     },
   ],

@@ -14,7 +14,9 @@ import { getDatabase } from '../../../db'
 import { saveInBackground } from '../../../db/writeTurns'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
+import { namedSettingNow } from '../console/namedSetting'
 import { normalizeMixValues } from '../console/normalizeMixValues'
+import { phonesWriteAsksFirst } from '../listen/phonesWriteAsksFirst'
 import { mixingLogger } from '../logger'
 import { consoleMixer } from '../mixers/consoleMixer'
 import { emitMixingEvent } from '../mixingEvents'
@@ -35,14 +37,16 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * assistant's changes are checked first (the safety
  * limits): those refused are skipped. Whoever writes, a change that would
  * break the console's solo loop is skipped too, unless `confirmSoloLoop`
- * (soloLoopSkips). The rest are written through applyMix,
+ * (soloLoopSkips), and an agent's change of what the headphones play is refused whole while
+ * someone needs them (phonesWriteAsksFirst). The rest are written through applyMix,
  * and each change, applied or skipped, is logged in one group (before →
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * A change that leaves its value as it was is written but never logged, so a
  * group keeps only its real changes, and one with none logs nothing.
  * Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
- * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
+ * nothing logged. `undoOf` (an undo's own) names the change each one undoes; `gone` the
+ * changes undone by a setting going with its model, by the setting's key.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
  * change, from the value before the drag to its last one; a drag back to
  * where it began removes its change. Each change is
@@ -52,12 +56,14 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
 export async function applyTracked(
   request: TrackedApply,
   undoOf: (number | null)[] = [],
+  gone: ReadonlyMap<string, number> = new Map(),
 ): Promise<TrackedResult> {
   const input = {
     ...request,
     changes: normalizeMixValues(request.changes),
   }
   const mixer = consoleMixer(input.mixer)
+  await phonesWriteAsksFirst(input)
   const groupId = input.groupId ?? randomUUID()
   const userId = input.userId ?? null
   const user =
@@ -105,6 +111,8 @@ export async function applyTracked(
   const log = () => {
     // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
     let askedId: number | null = null
+    // The model it took the place of, which the settings reset after it were of.
+    let oldModel = ''
     for (const { change, asked, before, after } of applied) {
       const key = mixValueKey(change.target, change.param)
       const row = gesture ? gestureRow(gesture.id, key) : undefined
@@ -125,12 +133,21 @@ export async function applyTracked(
           after,
           status: 'applied',
           skipReason: null,
+          setting: namedSettingNow(
+            change,
+            asked === null ? oldModel : undefined,
+          ),
           resetOf: asked === null ? askedId : null,
+          ...(asked === null &&
+            gone.has(key) && { undoOf: gone.get(key) as number }),
         })
         loggedApplied.push(logged)
         id = logged.id
       }
-      if (asked !== null) askedId = id
+      if (asked !== null) {
+        askedId = id
+        oldModel = String(before)
+      }
       if (gesture) {
         const kept = { id, groupId: row?.groupId ?? groupId, before: from }
         keepGestureRow(gesture.id, key, kept, gesture.end)
@@ -144,6 +161,7 @@ export async function applyTracked(
           before: current,
           after: null,
           status: 'skipped',
+          setting: namedSettingNow(change),
           skipReason: skip,
         }),
       )
@@ -164,7 +182,8 @@ export async function applyTracked(
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
-  if (guarded) countAutomationWrites(keys, input.source === 'ai')
+  if (guarded && !input.unpaced)
+    countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.
   const quietMove = gestureMoved && !gesture?.end && loggedSkipped.length === 0
   if (

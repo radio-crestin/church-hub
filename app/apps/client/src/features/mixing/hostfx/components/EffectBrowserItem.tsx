@@ -1,5 +1,3 @@
-import { EFFECT_DRAG_TYPE } from '../constants'
-
 interface EffectBrowserItemProps {
   /** The effect's id: a built-in one ("plate") or an installed plug-in's ("vst3:…"). */
   effect: string
@@ -12,7 +10,7 @@ interface EffectBrowserItemProps {
   onAdd: () => void
 }
 
-/** A browser row: click it (or Enter) to add the effect to the chosen slot, or drag it onto any slot. */
+/** One effect to add: a press puts it at the end of the chain. */
 export function EffectBrowserItem({
   effect,
   name,
@@ -25,12 +23,7 @@ export function EffectBrowserItem({
     <li>
       <button
         type="button"
-        draggable={!disabled}
         disabled={disabled}
-        onDragStart={(event) => {
-          event.dataTransfer.setData(EFFECT_DRAG_TYPE, effect)
-          event.dataTransfer.effectAllowed = 'copy'
-        }}
         onClick={onAdd}
         data-testid={`hostfx-browser-${effect}`}
         data-tooltip={info}

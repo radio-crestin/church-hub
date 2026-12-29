@@ -1,5 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/server'
 
+import { runInSession } from './callingSession'
 import { requireAllowedInSession } from './requireAllowedInSession'
 import { toolResult } from './toolResult'
 import type { MixingTool, ToolCaller } from './types'
@@ -27,7 +28,7 @@ export async function callTool(
 ): Promise<CallToolResult> {
   try {
     requireAllowedInSession(tool, caller)
-    const output = await tool.run(input, caller)
+    const output = await runInSession(caller, () => tool.run(input, caller))
     return toolResult(output, memoryNotices(caller))
   } catch (error) {
     const expected =

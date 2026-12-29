@@ -108,7 +108,7 @@ test('a phone over the tunnel watches a terminal only while other devices are al
         )
         .catch(() => null)
 
-    // Off (the default): the phone, signed in through the tunnel, gets nothing.
+    // Off, by an administrator here: the phone, signed in through the tunnel, gets nothing.
     await expect
       .poll(() => status('GET', '/api/mixing/terminals'), { timeout: 30_000 })
       .toBe(403)

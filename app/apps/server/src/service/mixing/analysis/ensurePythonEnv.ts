@@ -10,7 +10,7 @@ import type { PythonState } from './types'
 
 /**
  * Installs the env in the background when it is missing, failed or its
- * library list changed (or always, with force), if a person allowed it;
+ * library list changed (or always, with force), unless a person turned installs off;
  * resolves to its state. An install already running here is joined.
  */
 export function ensurePythonEnv(force = false): Promise<PythonState> {

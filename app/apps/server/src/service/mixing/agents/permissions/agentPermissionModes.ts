@@ -1,31 +1,50 @@
 /**
- * How much an agent that Church Hub starts in a terminal may do without
- * asking: one mode per command-line agent, turned into its own flags by
- * agentPermissionArgs.
+ * Whether an agent that Church Hub starts runs commands on this computer:
+ * after asking for each one, without asking, or never. Church Hub's own
+ * tools go on without asking in every mode, but for those that put someone
+ * else's code here (OTHERS_CODE_TOOLS), which count as a command.
  */
-export const CLAUDE_CODE_MODES = [
-  'bypass',
-  'accept-edits',
-  'ask',
-  'plan',
-] as const
-export const CODEX_MODES = ['full-access', 'ask'] as const
+export const COMMAND_MODES = ['ask', 'free', 'off'] as const
 
-export type ClaudeCodeMode = (typeof CLAUDE_CODE_MODES)[number]
-export type CodexMode = (typeof CODEX_MODES)[number]
+export type CommandMode = (typeof COMMAND_MODES)[number]
 
 export interface AgentPermissionModes {
-  claudeCode: ClaudeCodeMode
-  codex: CodexMode
+  claudeCode: CommandMode
+  codex: CommandMode
 }
 
 /**
- * The safer mode of each until an administrator chooses: the computer that
- * runs Church Hub is the one on the projector and the sound desk, so an
- * agent asks before running commands (Claude Code still edits files in its
- * folder by itself).
+ * Asks first until someone chooses: the computer that runs Church Hub is the
+ * one on the projector and the sound desk, and what an agent reads (a page, a
+ * file, a message) may tell it to run something.
  */
 export const DEFAULT_AGENT_PERMISSION_MODES: AgentPermissionModes = {
-  claudeCode: 'accept-edits',
+  claudeCode: 'ask',
   codex: 'ask',
+}
+
+interface CodexPolicy {
+  approvalPolicy: string
+  sandbox: string
+}
+
+/**
+ * Codex's own approval policy and sandbox for each mode, in a conversation.
+ * `untrusted` asks for every command and edit (`on-request` runs those in its
+ * folder unasked), and one that was allowed runs on the computer itself.
+ */
+export const CODEX_POLICY: Record<CommandMode, CodexPolicy> = {
+  ask: { approvalPolicy: 'untrusted', sandbox: 'danger-full-access' },
+  free: { approvalPolicy: 'never', sandbox: 'danger-full-access' },
+  off: { approvalPolicy: 'never', sandbox: 'read-only' },
+}
+
+/**
+ * The same as Codex's config takes it, which refuses `untrusted`: a
+ * conversation's thread asks for that by itself (codexProtocol), and Codex's
+ * own terminal opens its folder as one it doesn't trust (launchPlan).
+ */
+export const CODEX_CONFIG_POLICY: Record<CommandMode, CodexPolicy> = {
+  ...CODEX_POLICY,
+  ask: { approvalPolicy: 'on-request', sandbox: 'read-only' },
 }

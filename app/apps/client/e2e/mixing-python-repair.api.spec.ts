@@ -11,7 +11,8 @@ import { hasUv } from './helpers/mixcheck-python'
  * The agents' Python on a computer that installed it while numpy 2.6.0 was
  * new (CH-421): uv had put a numba beside it that doesn't start, so librosa,
  * and every mix check with it, failed. The next version of Church Hub puts it
- * right by itself when it starts, and no library an agent adds later breaks it.
+ * right by itself once an agent needs it, never just because it starts
+ * (CH-413), and no library an agent adds later breaks it.
  * An update that can't finish leaves Python as it was, for the next start.
  *
  * With the real uv and the real packages, from this machine's uv cache
@@ -61,14 +62,7 @@ async function tool<T>(
 
 test('a Python whose numpy and numba do not go together is put right at the next start, and stays right', async () => {
   test.setTimeout(600_000)
-  // A person allowed installs, on the version before. No uv there: nothing installs yet.
   await server.start({ CHURCH_HUB_UV: 'false' })
-  const before = await server.adminRequest()
-  await tool(before, 'app_python_settings', { allowed: true })
-  await expect
-    .poll(async () => (await tool<PythonEnv>(before, 'python_env')).status)
-    .toBe('failed')
-  await before.dispose()
   await server.stop()
 
   const root = join(server.dataDir, 'mixing', 'python')
@@ -94,11 +88,22 @@ test('a Python whose numpy and numba do not go together is put right at the next
     }),
   )
 
-  // The update's first start can't install: Python stays as it was.
+  // The update's first start installs nothing: only an agent's need does.
+  const saved = readFileSync(state, 'utf8')
   await server.start({ CHURCH_HUB_UV: 'false' })
+  const looking = await server.adminRequest()
+  expect((await tool<PythonEnv>(looking, 'python_env')).status).toBe('ready')
+  await looking.dispose()
+  expect(readFileSync(state, 'utf8')).toBe(saved)
+
+  // Then it can't be installed: Python stays as it was, and the agent can go on.
+  const offline = await server.agentRequest()
+  await tool(offline, 'python_env')
   await expect
     .poll(() => JSON.parse(readFileSync(state, 'utf8')))
     .toMatchObject({ status: 'ready', error: expect.any(String) })
+  expect((await tool<PythonEnv>(offline, 'python_env')).status).toBe('ready')
+  await offline.dispose()
   await server.stop()
 
   // As installed on a Mac, in a folder with a space in its name, with a uv
@@ -116,7 +121,7 @@ test('a Python whose numpy and numba do not go together is put right at the next
     TAURI_MODE: 'true',
     CHURCH_HUB_RESOURCES_DIR: resources,
   })
-  const api = await server.adminRequest()
+  const api = await server.agentRequest()
   try {
     await expect
       .poll(
@@ -146,12 +151,15 @@ test('a Python whose numpy and numba do not go together is put right at the next
 /** Of v0.1.119's list of libraries. */
 const HASH_BEFORE = '99c727cc3a212ef3'
 
-test('a Python that works is left alone without permission, and stays ready when the update first starts offline', async () => {
+test('a Python that works is left alone with installs turned off, and stays ready when the update is first tried offline', async () => {
   test.setTimeout(600_000)
   const computer = new ExtraServer(601)
   try {
-    // Nobody has allowed installs yet on this computer.
+    // Someone turned installs off on this computer.
     await computer.start({ CHURCH_HUB_UV: 'false' })
+    const before = await computer.adminRequest()
+    await tool(before, 'app_python_settings', { allowed: false })
+    await before.dispose()
     await computer.stop()
 
     const root = join(computer.dataDir, 'mixing', 'python')
@@ -184,12 +192,14 @@ test('a Python that works is left alone without permission, and stays ready when
       NO_PROXY: 'localhost,127.0.0.1',
     }
     await computer.start(offline)
-    const api = await computer.adminRequest()
+    const admin = await computer.adminRequest()
+    const api = await computer.agentRequest()
     // An install writes its state as soon as the server starts it, before this answer.
     expect((await tool<PythonEnv>(api, 'python_env')).status).toBe('ready')
     expect(readFileSync(state, 'utf8')).toBe(saved)
 
-    await tool(api, 'app_python_settings', { allowed: true })
+    await tool(admin, 'app_python_settings', { allowed: true })
+    await admin.dispose()
     await expect
       .poll(async () => (await tool<PythonEnv>(api, 'python_env')).status, {
         timeout: 120_000,

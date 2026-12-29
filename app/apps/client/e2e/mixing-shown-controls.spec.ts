@@ -8,6 +8,8 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
+import { openAgent } from './helpers/open-agent'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -55,9 +57,7 @@ async function applyChanges(request: APIRequestContext) {
 }
 
 async function startClaude(page: Page) {
-  await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-new-menu').click()
-  await page.getByTestId('mixing-terminal-new-claude-code').click()
+  await openAgent(page, 'claude-code')
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')
   return conversation
@@ -189,6 +189,7 @@ test.describe('Mixing › the mixer controls as pictures', () => {
     const before = await newestChangeId(request)
 
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const drawer = page.getByTestId('mixing-changes')
     // Made together: one line, opened to its changes.
     await drawer.getByTestId('mixing-change-group-toggle').first().click()

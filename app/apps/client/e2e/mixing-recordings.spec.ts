@@ -6,7 +6,8 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { openMixingView } from './helpers/open-mixing-view'
+import { setMixingPane } from './helpers/mixing-panes'
+import { openMixingTab } from './helpers/mixing-tabs'
 import { withDatabase } from './helpers/plain-secrets'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { soundIsRead } from './helpers/recording-sound'
@@ -273,6 +274,7 @@ test.describe('Mixing: the Recordings view', () => {
     const markers = () => tool<Marker[]>(request, 'osc_list_markers')
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     const flag = page.getByTestId('mixing-changes-marker')
     await expect(flag).toBeVisible()
     const { recording } = await tool<{ recording: Recording }>(
@@ -308,7 +310,7 @@ test.describe('Mixing: the Recordings view', () => {
     await expect.poll(length).toBeGreaterThan(2500)
     await tool(request, 'recording_stop', { recordingId: recording.id })
 
-    await openMixingView(page, 'recordings')
+    await openMixingTab(page, 'recordings')
     await page
       .getByTestId(`mixing-recordings-row-${recording.id}`)
       .locator('button[aria-pressed]')
@@ -348,7 +350,7 @@ test.describe('Mixing: the Recordings view', () => {
       note: 'The choir was too quiet in the first verse',
       recordingId: null,
     })
-    await openMixingView(page, 'mixer')
+    await openMixingTab(page, 'mixer')
     await flag.click()
     await expect
       .poll(async () => (await markers())[0])

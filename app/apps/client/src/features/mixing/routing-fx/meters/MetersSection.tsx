@@ -5,7 +5,7 @@ import { SettingsSection } from '~/features/settings'
 import { EmptyState } from '~/ui/page'
 import { ConsoleMeter } from './ConsoleMeter'
 import { consoleMeterGroups } from './consoleMeterGroups'
-import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { useMixerTraits } from '../../hooks/useMixerTraits'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 
 /**
@@ -15,8 +15,8 @@ import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
  */
 export function MetersSection() {
   const { t } = useTranslation('mixing')
-  const { status } = useMixingConsole()
-  const hasMeters = status?.console?.kind === 'xair'
+  const traits = useMixerTraits()
+  const hasMeters = traits?.consoleMeters === true
   useMeterWatch(['console'], null, hasMeters)
 
   if (!hasMeters) {
@@ -31,7 +31,7 @@ export function MetersSection() {
   }
   return (
     <div data-testid="mixing-console-meters" className="flex flex-col gap-4">
-      {consoleMeterGroups(t).map((group) => {
+      {consoleMeterGroups(traits, t).map((group) => {
         const title = t(`routingFx.meters.groups.${group.key}.title`)
         return (
           <SettingsSection

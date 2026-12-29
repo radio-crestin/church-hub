@@ -11,7 +11,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { SignalSessionSummary } from '../types'
 
 /**
- * Rooms › Phone line check: someone walks the stage with a phone that plays a
+ * Room › Check cables: someone walks the stage with a phone that plays a
  * test signal, and Church Hub listens to each mic and tells them on the phone
  * how it sounds. An agent runs the same check (the phone-line-check playbook);
  * both show here.

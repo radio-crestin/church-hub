@@ -1,9 +1,7 @@
 import { errorBody, json, security } from './mixing-schemas'
 import { AGENT_IDS, CLI_AGENTS } from '../../service/mixing/agents/cli/agentIds'
-import {
-  CLAUDE_CODE_MODES,
-  CODEX_MODES,
-} from '../../service/mixing/agents/permissions/agentPermissionModes'
+import { COMMAND_MODES } from '../../service/mixing/agents/permissions/agentPermissionModes'
+import { THINKING_LEVELS } from '../../service/mixing/agents/thinking/thinkingLevels'
 
 const agentStatus = {
   type: 'object',
@@ -35,15 +33,14 @@ const agentStatus = {
 const modeProperties = {
   claudeCode: {
     type: 'string',
-    enum: CLAUDE_CODE_MODES,
+    enum: COMMAND_MODES,
     description:
-      'Claude Code started by Church Hub: `bypass` (`--dangerously-skip-permissions`), `accept-edits` (`--permission-mode acceptEdits`, the default), `ask` (`--permission-mode default`) or `plan` (`--permission-mode plan`).',
+      "Claude Code started by Church Hub: `ask` (asks before each command or edit, the default), `free` (never asks) or `off` (runs no command). Church Hub's own tools never ask.",
   },
   codex: {
     type: 'string',
-    enum: CODEX_MODES,
-    description:
-      'Codex started by Church Hub: `full-access` (`--ask-for-approval never --sandbox danger-full-access`) or `ask` (`--ask-for-approval on-request --sandbox workspace-write`, the default).',
+    enum: COMMAND_MODES,
+    description: 'Codex started by Church Hub: the same three.',
   },
 }
 
@@ -54,9 +51,44 @@ const modesAnswer = json({
       type: 'object',
       properties: {
         ...modeProperties,
+        codexSetsApproval: {
+          type: 'boolean',
+          description:
+            "The person's own Codex config sets `approval_policy`, which wins over Church Hub's: with `ask`, Codex's own terminal then runs no commands (its conversation still asks).",
+        },
         canChange: {
           type: 'boolean',
           description: 'The caller is an administrator.',
+        },
+      },
+    },
+  },
+})
+
+const thinkingProperties = {
+  'claude-code': {
+    type: 'string',
+    enum: THINKING_LEVELS['claude-code'],
+    description:
+      'How long a new Claude Code thinks before it answers; `high` until changed. One its model lacks becomes the nearest below it.',
+  },
+  codex: {
+    type: 'string',
+    enum: THINKING_LEVELS.codex,
+    description: 'The same for Codex, which has no `max` here.',
+  },
+}
+
+const thinkingAnswer = json({
+  type: 'object',
+  properties: {
+    data: {
+      type: 'object',
+      properties: {
+        ...thinkingProperties,
+        canChange: {
+          type: 'boolean',
+          description: 'The caller may change them.',
         },
       },
     },
@@ -99,17 +131,17 @@ export const mixingAgentSetupPaths = {
   '/api/mixing/agents/permissions': {
     get: {
       tags: ['Mixing agents'],
-      summary: "Agents' permission modes",
+      summary: 'Which agents run commands',
       description:
-        'How much Claude Code and Codex may do without asking when Church Hub starts them in a terminal. Needs `mixing.setup`.',
+        'Whether Claude Code and Codex, when Church Hub starts them, run commands on this computer: after asking, freely, or never. Needs `mixing.setup`; `canChange` says whether this caller may change it.',
       security,
       responses: { '200': { description: 'The modes', content: modesAnswer } },
     },
     put: {
       tags: ['Mixing agents'],
-      summary: "Change agents' permission modes",
+      summary: 'Change which agents run commands',
       description:
-        'Sets either mode or both; the other stays. Only an administrator (a super admin or the system token), with `mixing.setup`.',
+        'Sets either mode or both; the other stays. Only who may run a terminal here: an administrator (a super admin or the system token) holding `mixing.terminals_run` and `mixing.setup`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never an agent.',
       security,
       requestBody: {
         required: true,
@@ -118,6 +150,63 @@ export const mixingAgentSetupPaths = {
       responses: {
         '200': { description: 'The modes now', content: modesAnswer },
         '400': { description: 'Not a mode', content: errorBody },
+        '403': refusedByRole,
+      },
+    },
+  },
+  '/api/mixing/agents/thinking': {
+    get: {
+      tags: ['Mixing agents'],
+      summary: 'How much a new agent thinks',
+      description:
+        'The thinking level Claude Code and Codex start with. Needs `mixing.setup`. One already running has its own: `POST /api/mixing/terminals/{id}/thinking`.',
+      security,
+      responses: {
+        '200': { description: 'The levels', content: thinkingAnswer },
+      },
+    },
+    put: {
+      tags: ['Mixing agents'],
+      summary: 'Change how much a new agent thinks',
+      description:
+        'Sets either level or both, for the agents started from now on; the other stays. Only who may run a terminal here, with `mixing.setup`; never an agent.',
+      security,
+      requestBody: {
+        required: true,
+        content: json({ type: 'object', properties: thinkingProperties }),
+      },
+      responses: {
+        '200': { description: 'The levels now', content: thinkingAnswer },
+        '400': {
+          description: 'Not a level that agent takes',
+          content: errorBody,
+        },
+        '403': refusedByRole,
+      },
+    },
+  },
+  '/api/mixing/agents/session': {
+    post: {
+      tags: ['Mixing agents'],
+      summary: 'Claude Code says which session it is on and how much it thinks',
+      description:
+        "Called by the hooks Church Hub puts in a session's folder (`UserPromptSubmit`, `Stop`), with the hook's own body: only `session_id` and `effort.level` are read, nothing is kept or logged of the rest. So a restart or the other view goes on after `/clear`, and the menu shows a level picked with `/effort`. Only with the token of a session running in Mixer › Agents, for itself.",
+      security,
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: {
+            session_id: { type: 'string', format: 'uuid' },
+            effort: {
+              type: 'object',
+              properties: { level: { type: 'string' } },
+            },
+          },
+        }),
+      },
+      responses: {
+        '204': { description: 'Noted; what makes no sense is passed over' },
         '403': refusedByRole,
       },
     },

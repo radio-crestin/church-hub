@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
 import { MIX_PARAMS_QUERY_KEY, MIX_STATE_QUERY_KEY } from '../constants'
+import { beginOwnWrite, type OpenWrite } from '../own-writes/ownWrites'
 import { applyMixValues } from '../service/applyMixValues'
 import type { MixParamInfo, MixState, MixValue } from '../types'
 import { applyToMixState } from '../utils/applyToMixState'
-import { createMixWriter } from '../utils/createMixWriter'
+import { createMixWriter, type MixGesture } from '../utils/createMixWriter'
 import { mixingErrorKey } from '../utils/mixingErrorKey'
 import { mixTargetKey, mixValueKey } from '../utils/mixValueKey'
 import { newGestureId } from '../utils/newGestureId'
@@ -32,26 +33,37 @@ export function useMixWriter() {
   const { t } = useTranslation('mixing')
   const drags = useRef(new Map<string, string>())
 
-  const send = useMemo(
-    () =>
-      createMixWriter(
-        (value, gesture) => applyMixValues([value], gesture),
-        (error) => {
-          logger.warn('Mix write refused', { error: String(error) })
-          showToast(t(mixingErrorKey(error)), 'error')
-          void queryClient.invalidateQueries({ queryKey: MIX_STATE_QUERY_KEY })
-          void queryClient.invalidateQueries({ queryKey: MIX_PARAMS_QUERY_KEY })
-        },
-        releasePendingMixValue,
-      ),
-    [queryClient, showToast, t],
-  )
+  const send = useMemo(() => {
+    // One own write per parameter, from its first value to its last sent: Undo waits for the last.
+    const writes = new Map<string, OpenWrite>()
+    const writer = createMixWriter(
+      (value, gesture) =>
+        applyMixValues([value], gesture, writes.get(mixValueKey(value))),
+      (error) => {
+        logger.warn('Mix write refused', { error: String(error) })
+        showToast(t(mixingErrorKey(error)), 'error')
+        void queryClient.invalidateQueries({ queryKey: MIX_STATE_QUERY_KEY })
+        void queryClient.invalidateQueries({ queryKey: MIX_PARAMS_QUERY_KEY })
+      },
+      (key) => {
+        releasePendingMixValue(key)
+        writes.get(key)?.end()
+        writes.delete(key)
+      },
+    )
+    return (value: MixValue, gesture?: MixGesture) => {
+      const key = mixValueKey(value)
+      if (!writes.has(key)) writes.set(key, beginOwnWrite())
+      writer(value, gesture)
+    }
+  }, [queryClient, showToast, t])
 
   return useCallback(
     (value: MixValue, end?: boolean) => {
       holdPendingMixValue(value)
-      queryClient.setQueryData<MixState>(MIX_STATE_QUERY_KEY, (state) =>
-        state ? applyToMixState(state, value) : state,
+      queryClient.setQueriesData<MixState>(
+        { queryKey: MIX_STATE_QUERY_KEY },
+        (state) => (state ? applyToMixState(state, value) : state),
       )
       queryClient.setQueryData<MixParamInfo[]>(
         [...MIX_PARAMS_QUERY_KEY, mixTargetKey(value.target)],

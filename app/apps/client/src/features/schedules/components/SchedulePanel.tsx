@@ -32,6 +32,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useOpenWebPageItem } from '~/features/presentation/web-page'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
@@ -222,6 +223,7 @@ export function SchedulePanel({
 
   // Presenting from this panel goes through the same flat run the program page
   // walks, so the cursor and the "what's next" preview match exactly.
+  const openWebPageItem = useOpenWebPageItem(selectedScheduleId)
   const {
     itemStartFlatIndex,
     presentedInfo,
@@ -340,6 +342,7 @@ export function SchedulePanel({
         return presentVerseteEntry(item, 0)
       }
       if (item.slideType === 'scene') return presentScene(item)
+      if (item.itemType === 'web_page') return openWebPageItem(item)
       if (item.itemType === 'video' || item.itemType === 'countdown') {
         return presentSingleStep(item)
       }
@@ -354,6 +357,7 @@ export function SchedulePanel({
       presentAnnouncement,
       presentPassageVerse,
       presentScene,
+      openWebPageItem,
       presentSingleStep,
       presentDeckStep,
       presentSongSlide,

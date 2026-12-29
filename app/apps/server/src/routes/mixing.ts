@@ -16,6 +16,7 @@ import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
 import { callerOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
+import { withChangeGroups } from './withChangeGroups'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -37,6 +38,7 @@ import { readConsoleSection } from '../service/mixing/console/readConsoleSection
 import { mixingLogger } from '../service/mixing/logger'
 import type { ToolCaller } from '../service/mixing/mcp/types'
 import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
+import { playbackNow } from '../service/mixing/recordings/playback/playbackNow'
 import {
   connectMixer,
   disconnectMixer,
@@ -84,6 +86,8 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/playback':
+      return Response.json({ data: playbackNow() })
     case 'GET /api/mixing/params':
       // The console's own parameters are read by section (routing, -prefs).
       return Response.json({
@@ -192,7 +196,9 @@ export async function handleMixingRoutes(
   if (refused) return refused
   try {
     const caller = callerOf(req, context, false)
-    const response = await answer(req, url, caller, checkPermission)
+    const response = await withChangeGroups(req, () =>
+      answer(req, url, caller, checkPermission),
+    )
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

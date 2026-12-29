@@ -1,0 +1,5 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "com.church-hub.web-page-check",
+  "bundle": { "icon": ["../../icons/icon.png", "../../icons/icon.ico"] }
+}

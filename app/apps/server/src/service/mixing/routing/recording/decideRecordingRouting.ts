@@ -21,7 +21,7 @@ export async function decideRecordingRouting(
   const snapshot = await readRouting(session)
   if (snapshot.kind !== 'xair') {
     throw new MixingInputError(
-      'Recording settings are for an X Air: an X32 records each input on its own card channel, nothing to choose',
+      'Recording settings are for an X Air: an X32 and a WING record each input on its own USB channel, nothing to choose',
     )
   }
   if (approved.length === 0) return decideRecordingPrefs(key, [], declined)

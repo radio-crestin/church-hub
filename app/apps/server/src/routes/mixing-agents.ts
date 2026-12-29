@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { answerAgentSetup } from './mixing-agent-setup'
 import { callerOf, permissionsOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
+import { withChangeGroups } from './withChangeGroups'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentConnection } from '../service/mixing/agents/agentConnection'
@@ -10,6 +11,7 @@ import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { MixingInputError } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
+import { runInSession } from '../service/mixing/mcp/callingSession'
 import { findMixingTool } from '../service/mixing/mcp/findMixingTool'
 import { requireAllowedInSession } from '../service/mixing/mcp/requireAllowedInSession'
 import { toolsFor } from '../service/mixing/mcp/toolsFor'
@@ -46,7 +48,9 @@ async function callToolOverRest(
   if (!parsed.success) {
     throw new MixingInputError(z.prettifyError(parsed.error))
   }
-  const output = await tool.run(parsed.data, { ...caller, signal: req.signal })
+  const output = await runInSession(caller, () =>
+    tool.run(parsed.data, { ...caller, signal: req.signal }),
+  )
   if (output instanceof ToolImage) {
     return new Response(new Uint8Array(output.bytes), {
       headers: { 'Content-Type': output.mimeType },
@@ -128,7 +132,9 @@ export async function handleMixingAgentRoutes(
     url.pathname.startsWith('/api/mixing/agents/')
   if (!ours) return null
   try {
-    const response = await answer(req, url, context, checkPermission)
+    const response = await withChangeGroups(req, () =>
+      answer(req, url, context, checkPermission),
+    )
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

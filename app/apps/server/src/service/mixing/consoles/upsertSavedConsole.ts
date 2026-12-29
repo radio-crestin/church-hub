@@ -5,7 +5,12 @@ import type { SavedConsole } from './types'
 import { writeSavedConsoles } from './writeSavedConsoles'
 import { MixingInputError } from '../console/mixingErrors'
 
-const DEFAULT_NAMES = { x32: 'X32', xair: 'X Air', practice: 'Practice mixer' }
+const DEFAULT_NAMES = {
+  x32: 'X32',
+  xair: 'X Air',
+  wing: 'WING',
+  practice: 'Practice mixer',
+}
 
 /** Adds a console (no id) or changes a saved one; returns it as saved. */
 export function upsertSavedConsole(

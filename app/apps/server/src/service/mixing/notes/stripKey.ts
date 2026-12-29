@@ -9,6 +9,7 @@ const STRIPS = [
   'bus',
   'fxsend',
   'matrix',
+  'extramain',
   'dca',
   'main',
 ]

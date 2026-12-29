@@ -5,8 +5,10 @@ import {
   sessionStrips,
 } from './consoleSession'
 import { MixingNotConnectedError } from './mixingErrors'
-import { readStripValues } from './readStripValues'
+import type { ConsoleValues } from './readStripValues'
+import { readWholeMix } from './readWholeMix'
 import { reportValue } from './reportValue'
+import { mixerTraits } from '../family/mixerTraits'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 import type {
@@ -23,12 +25,29 @@ const HEARTBEAT_MS = 3000
 const MISSES_BEFORE_LOST = 2
 
 let session: ConsoleSession | null = null
-let status: MixingStatus = { state: 'disconnected', console: null, error: null }
+let status: MixingStatus = {
+  state: 'disconnected',
+  console: null,
+  traits: null,
+  error: null,
+}
 
-function setStatus(next: MixingStatus): void {
-  status = next
+function setStatus(next: Omit<MixingStatus, 'traits'>): void {
+  status = {
+    ...next,
+    traits: next.console ? mixerTraits(next.console.kind) : null,
+  }
   mixingLogger.info('Mixer status', next)
-  emitMixingEvent({ type: 'status', status: next })
+  emitMixingEvent({ type: 'status', status })
+}
+
+/** Not a new status: nothing that acts on a console connecting has to act again. */
+function noteLevels(current: ConsoleSession): void {
+  const noLevels = current.driver.noLevels === true
+  if (noLevels === (status.noLevels === true)) return
+  const { noLevels: _was, ...rest } = status
+  status = noLevels ? { ...rest, noLevels } : rest
+  emitMixingEvent({ type: 'levels' })
 }
 
 export function getMixingStatus(): MixingStatus {
@@ -61,6 +80,7 @@ export function readMixState(): MixState {
     buses: of('bus'),
     fxSends: of('fxsend'),
     matrices: of('matrix'),
+    extraMains: of('extramain'),
     dcas: of('dca'),
     main,
   }
@@ -74,14 +94,20 @@ function toIdentity(info: Record<string, string>): ConsoleIdentity {
   }
 }
 
-/** The console answered: read every strip again (it may have changed while away), then report it connected. */
+/**
+ * The console answered: read every strip again (it may have changed while
+ * away), then report it connected.
+ */
 async function bringOnline(
   current: ConsoleSession,
   info: Record<string, string>,
 ): Promise<void> {
-  let values: Awaited<ReturnType<typeof readStripValues>>
+  const wasGone = status.state === 'reconnecting'
+  const console = { ...current.address, ...toIdentity(info) }
+  setStatus({ state: 'reading', console, error: null })
+  let values: ConsoleValues
   try {
-    values = await readStripValues(current.driver, current.address.kind)
+    values = await readWholeMix(current, wasGone)
   } catch (error) {
     mixingLogger.warn('Reading the mixer failed', { error: String(error) })
     if (current === session) markLost(current)
@@ -90,11 +116,7 @@ async function bringOnline(
   if (current !== session) return
   current.values = values
   current.missedBeats = 0
-  setStatus({
-    state: 'connected',
-    console: { ...current.address, ...toIdentity(info) },
-    error: null,
-  })
+  setStatus({ state: 'connected', console, error: null })
   emitMixingEvent({ type: 'strips', strips: sessionStrips(current) })
 }
 
@@ -122,6 +144,7 @@ async function heartbeat(current: ConsoleSession): Promise<void> {
     }
     current.missedBeats = 0
     if (status.state !== 'connected') await bringOnline(current, info)
+    if (current === session) noteLevels(current)
   } catch (error) {
     mixingLogger.warn('Mixer heartbeat failed', { error: String(error) })
   } finally {
@@ -157,15 +180,21 @@ export async function connectConsole(
   // Another connect or a disconnect came while this one waited.
   if (current !== session) return status
   current.driver.startMonitoring((change) => reportValue(current, change))
+  // Its first beat: another, while this one still reads the console, would read it again.
+  current.beating = true
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
-  const info = await current.driver.getInfo()
-  if (current !== session) return status
-  if (info.error) {
-    setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
-  } else {
-    await bringOnline(current, info)
+  try {
+    const info = await current.driver.getInfo()
+    if (current !== session) return status
+    if (info.error) {
+      setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
+    } else {
+      await bringOnline(current, info)
+    }
+    return status
+  } finally {
+    current.beating = false
   }
-  return status
 }
 
 export async function disconnectConsole(): Promise<MixingStatus> {

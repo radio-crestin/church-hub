@@ -10,12 +10,15 @@
 // buses, 46-49 the FX sends, 50 Main LR, 51-54 the DCAs. 22-39 have no strip of their own, so no address.
 //
 // X32: from the X32 OSC reference (`-stat/solosw/01..80`). The X32 catalogue had no solosw at all.
+//
+// WING: every strip has its own `$solo`; the switches are numbered here in the order the WING numbers its strips
+// (`/$ctl/$stat/selidx` 1-76: channels, auxes, buses, mains, matrices), the DCAs after them.
 import { pad2 } from './x32/x32-constants.js';
 
 /** Matches ConsoleModel in src/console-setup/types.ts; the drivers stay free of that import. */
-export type SoloModel = 'xair' | 'x32';
+export type SoloModel = 'xair' | 'x32' | 'wing';
 
-export type SoloStripKind = 'channel' | 'aux' | 'fxreturn' | 'usb' | 'bus' | 'fxsend' | 'matrix' | 'main' | 'mono' | 'dca';
+export type SoloStripKind = 'channel' | 'aux' | 'fxreturn' | 'usb' | 'bus' | 'fxsend' | 'matrix' | 'main' | 'extramain' | 'mono' | 'dca';
 
 /** A strip a solo switch solos. `number` is left out for the single strips (main, mono). */
 export interface SoloStrip {
@@ -60,10 +63,20 @@ const X32_BLOCKS: Block[] = [
   { kind: 'dca', from: 73, count: 8, address: (n) => `/dca/${n}`, label: (n) => `DCA ${n}` },
 ];
 
-const BLOCKS: Record<SoloModel, Block[]> = { xair: XAIR_BLOCKS, x32: X32_BLOCKS };
+const WING_BLOCKS: Block[] = [
+  { kind: 'channel', from: 1, count: 40, address: ch2, label: (n) => `Ch ${n}` },
+  { kind: 'aux', from: 41, count: 8, address: (n) => `/auxin/${pad2(n)}`, label: (n) => `Aux ${n}` },
+  { kind: 'bus', from: 49, count: 16, address: (n) => `/bus/${pad2(n)}`, label: (n) => `Bus ${n}` },
+  { kind: 'main', from: 65, count: 1, address: () => '/main/1', label: () => 'Main 1' },
+  { kind: 'extramain', from: 66, count: 3, address: (n) => `/main/${n + 1}`, label: (n) => `Main ${n + 1}` },
+  { kind: 'matrix', from: 69, count: 8, address: (n) => `/mtx/${pad2(n)}`, label: (n) => `Matrix ${n}` },
+  { kind: 'dca', from: 77, count: 16, address: (n) => `/dca/${n}`, label: (n) => `DCA ${n}` },
+];
 
-/** How many switches the model has: X-Air 54, X32 80. */
-export const SOLO_SWITCH_COUNT: Record<SoloModel, number> = { xair: 54, x32: 80 };
+const BLOCKS: Record<SoloModel, Block[]> = { xair: XAIR_BLOCKS, x32: X32_BLOCKS, wing: WING_BLOCKS };
+
+/** How many switches the model has: X-Air 54, X32 80, WING 92. */
+export const SOLO_SWITCH_COUNT: Record<SoloModel, number> = { xair: 54, x32: 80, wing: 92 };
 
 function build(model: SoloModel): SoloSwitch[] {
   const table: SoloSwitch[] = [];

@@ -13,7 +13,7 @@ export const mixingInputTool = defineTool({
     channel: z.number().int().min(1),
     gain: z.number().optional().describe("The preamp's gain, dB"),
     phantom: z.boolean().optional().describe('+48 V phantom power'),
-    trim: z.number().optional().describe('Digital trim, dB (X32)'),
+    trim: z.number().optional().describe('Digital trim, dB (X32, WING)'),
     invert: z.boolean().optional().describe('Polarity'),
     hpf: z
       .object({

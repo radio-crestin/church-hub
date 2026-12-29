@@ -283,6 +283,10 @@ export default defineConfig({
       // Plug-ins installed from the app (Host FX): each server its own folder.
       CHURCH_HUB_HOSTFX_PLUGINS_DIR: server.hostFxPluginsDir,
       PORT: String(server.port),
+      // Web pages on the screens: specs stand in for the desktop app, and for
+      // the sites (`.test` names lead nowhere).
+      CHURCH_HUB_SHELL_TOKEN: 'e2e-shell-token',
+      CHURCH_HUB_TEST_WEB_PAGES: 'true',
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.
       CHURCH_HUB_LISTEN_HOST: '127.0.0.1',

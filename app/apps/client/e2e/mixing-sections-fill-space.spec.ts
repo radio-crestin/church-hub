@@ -108,16 +108,7 @@ for (const { name, ...viewport } of SIZE_NAMES) {
         page.getByTestId('mixing-no-console'),
         page.getByTestId('mixing-view-panel-mixer'),
       )
-      // Its Detail pane needs its height: a short window scrolls.
-      if (viewport.height > 900) await expectNoPageScroll(page)
-    })
-
-    test('Routing and effects with no mixer fills its page', async ({
-      page,
-    }) => {
-      await page.goto('/mixing?view=console&part=effects')
-      const empty = page.getByTestId('mixing-routing-fx-offline')
-      await expectFills(empty, page.getByTestId('mixing-routing-fx-effects'))
+      await expectNoPageScroll(page)
     })
 
     test('Recordings with none fills the view', async ({ page }) => {
@@ -186,6 +177,7 @@ test.describe('panes and lists', () => {
     page,
   }) => {
     await page.goto('/mixing?view=mixer')
+    await setMixingPane(page, 'changes', true)
     const empty = page.getByTestId('mixing-no-console')
     const view = page.getByTestId('mixing-view-panel-mixer')
     const changes = page.getByTestId('mixing-pane-changes')
@@ -252,26 +244,29 @@ test('the stream mix with no channels shows every fader, Master too, with its me
   ).toBeLessThanOrEqual(1)
 })
 
-test('the no-mixer message takes the room of a pane that is closed, and gives it back', async ({
+test('the no-mixer message gives a pane its room, and takes it back once that is closed', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('/mixing?view=mixer')
   const empty = page.getByTestId('mixing-no-console')
-  const detail = page.getByTestId('mixing-pane-detail')
-  await expect(detail).toBeVisible()
-  const [before, below] = [await boxOf(empty), await boxOf(detail)]
-  expect(below.y - bottom(before)).toBeLessThanOrEqual(24)
+  const view = page.getByTestId('mixing-view-panel-mixer')
+  await expectFills(empty, view)
+  const alone = (await boxOf(empty)).width
 
-  await setMixingPane(page, 'detail', false)
-  await expect(detail).toBeHidden()
+  await setMixingPane(page, 'changes', true)
+  const pane = await boxOf(page.getByTestId('mixing-pane-changes'))
   await expect
-    .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(below)))
-    .toBeLessThanOrEqual(2)
+    .poll(async () => {
+      const box = await boxOf(empty)
+      return box.x + box.width - pane.x
+    })
+    .toBeLessThanOrEqual(0)
+  await expectFills(empty, view)
 
-  await setMixingPane(page, 'detail', true)
+  await setMixingPane(page, 'changes', false)
   await expect
-    .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(before)))
+    .poll(async () => Math.abs((await boxOf(empty)).width - alone))
     .toBeLessThanOrEqual(2)
 })
 

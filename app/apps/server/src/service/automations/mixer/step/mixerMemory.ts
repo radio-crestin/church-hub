@@ -11,6 +11,7 @@ export function mixerMemory(mixer: MixerRef): MixerMemory {
     active: [],
     set: new Map(),
     before: new Map(),
+    resets: new Map(),
   }
   memories.set(key, memory)
   return memory

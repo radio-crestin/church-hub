@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import type { APIRequestContext, Browser } from '@playwright/test'
 
 import { handOn, showCursor } from './hand'
+import { secondsOf } from './joinVideo'
 import { CLIP_SIZE } from './sizes'
 import type { Language, Scene } from './types'
 import { stopMusic } from '../../e2e/helpers/stop-music'
@@ -79,5 +80,11 @@ export async function filmScene(
   await context.close()
   if (!recording) throw new Error(`scene ${scene.id} was not recorded`)
   renameSync(await recording.path(), file)
+  const filmed = await secondsOf(file)
+  // The last moments may not be drawn, but a whole second is never missing.
+  if (filmed < to - 1)
+    throw new Error(
+      `scene ${scene.id} (${language}) is filmed for ${filmed} s, but was shown until ${to} s: open its page before a long wait`,
+    )
   return { file, from, to }
 }

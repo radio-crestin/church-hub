@@ -1,10 +1,13 @@
 //! The practice mixer's USB card (`practice`): the null device's clock with a band on its inputs, so recording,
 //! playback and analysis have something real to work on without hardware. Every input plays its own part of the
 //! same song at 100 bpm (drums, bass, keys, guitar, voices, room), worked out from the stream position alone, so
-//! it is the same on every run; its outputs are discarded.
+//! it is the same on every run; its outputs are discarded. `set_inputs` makes each input a mix of the parts instead:
+//! what the practice console's routing and faders send there.
 
 use crate::null::Sound;
+use crate::planar::Planar;
 use std::f32::consts::TAU;
+use std::sync::RwLock;
 
 pub const PRACTICE_DEVICE_ID: &str = "practice";
 
@@ -34,6 +37,47 @@ enum Part {
     Guitar,
     Voice,
     Room,
+}
+
+/// The parts the band has.
+pub const PARTS: usize = 32;
+
+/// One input's sound: the parts it carries, each with its gain; none, silence.
+pub type Mix = Vec<(usize, f32)>;
+
+/// What each input carries; empty, input n is part n.
+static INPUTS: RwLock<Vec<Mix>> = RwLock::new(Vec::new());
+
+/// What each input carries from the next block on; none given, input n is part n again. A part past the last is refused.
+pub fn set_inputs(inputs: Vec<Mix>) -> Result<(), String> {
+    if let Some((part, _)) = inputs.iter().flatten().find(|(part, _)| *part >= PARTS) {
+        return Err(format!("the band has parts 0-{}, not {part}", PARTS - 1));
+    }
+    *INPUTS.write().unwrap_or_else(|e| e.into_inner()) = inputs;
+    Ok(())
+}
+
+/// One block of every input, from `position`.
+pub(crate) fn fill(input: &mut Planar, frames: usize, position: u64, sample_rate: u32) {
+    let inputs = INPUTS.read().unwrap_or_else(|e| e.into_inner());
+    if inputs.is_empty() {
+        for c in 0..input.channels {
+            for (f, s) in input.channel_mut(c, frames).iter_mut().enumerate() {
+                *s = sample(c, position + f as u64, sample_rate);
+            }
+        }
+        return;
+    }
+    for c in 0..input.channels {
+        let mix = inputs.get(c).map_or(&[][..], |mix| mix);
+        for (f, s) in input.channel_mut(c, frames).iter_mut().enumerate() {
+            *s = mix
+                .iter()
+                .map(|(part, gain)| gain * sample(*part, position + f as u64, sample_rate))
+                .sum::<f32>()
+                .clamp(-1.0, 1.0);
+        }
+    }
 }
 
 /// The part input `c` (0-based) plays: the first eight a band's usual order, then voices and keys again, the
@@ -130,13 +174,7 @@ pub(crate) fn sample(c: usize, frame: u64, sample_rate: u32) -> f32 {
 
 /// The band on every input.
 pub(crate) fn band(sample_rate: u32) -> Sound {
-    Box::new(move |input, position, frames| {
-        for c in 0..input.channels {
-            for (f, s) in input.channel_mut(c, frames).iter_mut().enumerate() {
-                *s = sample(c, position + f as u64, sample_rate);
-            }
-        }
-    })
+    Box::new(move |input, position, frames| fill(input, frames, position, sample_rate))
 }
 
 #[cfg(test)]

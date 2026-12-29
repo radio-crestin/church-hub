@@ -13,7 +13,8 @@ export interface ActionMenuItem {
   label: string
   /** Short "what does this do" line under the label. */
   description?: string
-  icon: React.ReactNode
+  /** Left out of every row, the labels start at the edge. */
+  icon?: React.ReactNode
   onSelect: () => void
   disabled?: boolean
   active?: boolean
@@ -271,6 +272,7 @@ export function ActionMenu({
   }
 
   if (items.length === 0) return null
+  const hasIcons = items.some((item) => item.icon)
 
   const panel = (
     <div
@@ -306,9 +308,11 @@ export function ActionMenu({
           onMouseEnter={() => !item.disabled && setActiveIndex(index)}
           className="w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 touch:py-3 text-left transition-colors hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
-          <span className="shrink-0 mt-px w-4 h-4 inline-flex items-center justify-center text-fg-label [&>svg]:w-4 [&>svg]:h-4">
-            {item.icon}
-          </span>
+          {hasIcons && (
+            <span className="shrink-0 mt-px w-4 h-4 inline-flex items-center justify-center text-fg-label [&>svg]:w-4 [&>svg]:h-4">
+              {item.icon}
+            </span>
+          )}
           <span className="min-w-0 flex-1">
             {/* Wraps rather than truncates, so a long label still reads whole
                 within the panel's capped width. */}

@@ -14,7 +14,7 @@ import { runTool } from './helpers/mixing-tool'
 import { createUser, loginToken } from './helpers/mixing-user'
 
 /**
- * Monitor audio finds its mixer (CH-425): the only one that answers (an XR18
+ * Listen finds its mixer (CH-425): the only one that answers (an XR18
  * emulator) is connected by itself, several are picked on the page, and none
  * gives one button to where a mixer is added. Whoever may not set up Mixing
  * is told whom to ask. A sound card that won't open is said as such.
@@ -69,7 +69,7 @@ async function saveMixers(request: APIRequestContext, names: string[]) {
   }
 }
 
-test.describe('Mixing: Monitor audio finds its mixer', () => {
+test.describe('Mixing: Listen finds its mixer', () => {
   test.beforeAll(async () => {
     for (let i = 0; i < 2; i++)
       emulators.push(await startXr18Emulator({ ip: '127.0.0.1', port: 0 }))
@@ -182,7 +182,7 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     await page.getByTestId('monitor-add-mixer').click()
     await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
 
-    // Closed, Monitor audio is still there under it.
+    // Closed, Listen is still there under it.
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('add-mixer-window')).toHaveCount(0)
     await expect(page.getByTestId('monitor-modal')).toBeVisible()

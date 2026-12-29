@@ -96,6 +96,16 @@ function portableContent(
  * named by sync uuids, Bible abbreviations and topic keys instead.
  */
 export function toLiveState(state: PresentationState): LiveState {
+  // A web page is open on this computer alone (service/web-pages): the other
+  // devices show nothing meanwhile, never the slide before it.
+  if (state.temporaryContent?.type === 'web_page') {
+    return toLiveState({
+      ...state,
+      isHidden: true,
+      temporaryContent: null,
+      currentSongSlideId: null,
+    })
+  }
   const refs: LiveRefs = {}
   const slideRef = (id: number | null) => (id ? slideRefOf(id) : null)
   return {

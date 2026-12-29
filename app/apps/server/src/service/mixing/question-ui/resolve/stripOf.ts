@@ -13,6 +13,7 @@ export function stripOf(key: string): MixStrip {
     ...state.buses,
     ...state.fxSends,
     ...state.matrices,
+    ...state.extraMains,
     ...state.dcas,
     state.main,
   ]

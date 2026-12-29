@@ -215,7 +215,7 @@ test.describe('Mixing: ring-out tab', () => {
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${roomId}`).click()
     const tabButton = page.getByTestId('room-tab-ringout')
-    await expect(tabButton).toHaveText('Microfonie')
+    await expect(tabButton).toHaveText('Oprește microfonia')
     await tabButton.click()
     const tab = page.getByTestId('room-ringout')
     await expect(tab.getByTestId('room-ringout-start')).toHaveText(

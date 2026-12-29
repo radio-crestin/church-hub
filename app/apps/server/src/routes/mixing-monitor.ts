@@ -7,7 +7,6 @@ import { listenPermission } from '../service/mixing/monitor/stream/listenPermiss
 import { monitorStreamsStatus } from '../service/mixing/monitor/stream/monitorStreamsStatus'
 import { virtualMonitor } from '../service/mixing/monitor/virtual/virtualMonitor'
 import { getActiveConsole } from '../service/mixing/tools/getActiveConsole'
-import { MONITOR_STREAM_PATH } from '../websocket/listenerSignIn'
 import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -16,7 +15,7 @@ const MIX_KEY =
   /^(main|solo|bus-\d{1,2}|broadcast(:(group|fx|channel):.{1,200})?)$/
 
 /**
- * /api/mixing/monitor: the mixes Monitor audio can stream (where each is on
+ * /api/mixing/monitor: the mixes Listen can stream (where each is on
  * USB, the solo loop) and who listens; /api/mixing/monitor/stream: a
  * listener's socket for one mix, or for the virtual mixer or one part of it (JSON `start`, then binary Opus packets).
  */
@@ -49,7 +48,7 @@ export async function handleMixingMonitorRoutes(
     )
   }
 
-  if (url.pathname === MONITOR_STREAM_PATH) {
+  if (url.pathname === '/api/mixing/monitor/stream') {
     const mixKey = url.searchParams.get('mix') ?? ''
     if (!MIX_KEY.test(mixKey)) {
       return handleCors(

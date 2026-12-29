@@ -4,7 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Host FX's notices in Mixing › Stream (CH-295 review), on the practice
+ * The notices of the effects on this computer (CH-295 review), on the practice
  * mixer and the fake audio engine: a slot whose installed plug-in the engine
  * skips while plug-ins are off says so, in English and Romanian; and when the
  * audio process dies the engine bar says the effects are starting again, until
@@ -59,7 +59,7 @@ test.describe('Mixing: Host FX notices', () => {
     await tool(request, 'host_fx_settings', { pluginsAllowed: true })
     await tool(request, 'host_fx_add', { slotId: SLOT_ID, effect: PLUGIN })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     const notice = page.getByTestId(`hostfx-plugins-off-${SLOT_ID}`)
     await expect(page.getByTestId(`hostfx-slot-${SLOT_ID}`)).toBeVisible({
       timeout: 15_000,
@@ -84,7 +84,7 @@ test.describe('Mixing: Host FX notices', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     await expect(page.getByTestId('hostfx-engine')).toHaveAttribute(
       'data-state',
       'running',

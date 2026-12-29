@@ -2,11 +2,12 @@
  * The sidecar probe's sampler (started by sidecar-probe.preload.ts). A thread
  * of its own, so it keeps sampling while the sidecar's main thread is busy
  * (a first boot's migrations and seeding block it for seconds): CPU time and
- * resident memory are the whole process's. It writes a sample every second
+ * memory are the whole process's. It writes a sample every second
  * and keeps the peak memory of samples taken every 250 ms.
  */
 import { renameSync, writeFileSync } from 'node:fs'
 
+import { heldMemoryMb } from './held-memory'
 import type { SidecarProbeSample } from './sidecar-probe'
 
 declare const self: Worker
@@ -20,8 +21,17 @@ self.onmessage = (event: MessageEvent<Record<string, number>>) => {
   outbound = event.data
 }
 
-// rss() alone: memoryUsage() also walks the heap, which costs CPU itself.
-const rssMb = () => process.memoryUsage.rss() / 1048576
+/** Why the memory could not be read: the spec fails with it (readSidecarProbe). */
+let error: string | undefined
+
+function rssMb(): number {
+  try {
+    return heldMemoryMb()
+  } catch (cause) {
+    error ??= String(cause)
+    return 0
+  }
+}
 
 function write() {
   const { user, system } = process.cpuUsage()
@@ -34,6 +44,7 @@ function write() {
     rssMb: rss,
     peakRssMb,
     outbound,
+    error,
   }
   // Whole files only: the spec never reads one half written. A sample that
   // can't be written is skipped (the next one comes in a second), never a
@@ -41,8 +52,8 @@ function write() {
   try {
     writeFileSync(`${file}.tmp`, JSON.stringify(sample))
     renameSync(`${file}.tmp`, file)
-  } catch (error) {
-    process.stderr.write(`[sidecar-probe] sample not written: ${error}\n`)
+  } catch (cause) {
+    process.stderr.write(`[sidecar-probe] sample not written: ${cause}\n`)
   }
 }
 

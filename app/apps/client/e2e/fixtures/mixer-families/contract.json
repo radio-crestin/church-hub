@@ -1,0 +1,62 @@
+{
+  "x32": {
+    "parameters": {
+      "lines": 8150,
+      "sha256": "7d7bd06fe8e6c4e45b2590351380091d0151db6d3e766573747b6abf4eb94699"
+    },
+    "wire": {
+      "lines": 8150,
+      "sha256": "ec2b222e9398e9b183bc2b94cf830b8911b0d1e0444d7ded052bfa4d4a705483"
+    },
+    "names": {
+      "lines": 8150,
+      "sha256": "ce4a0e505eb7ccb2b2484a8e93a464c6d96744fa1dfa4d7219273934a154474f"
+    },
+    "strips": {
+      "lines": 80,
+      "sha256": "a88afac49c4fba18db9d4c0560a09e20935b9efbbe318d3a41bf3696348bc1d9"
+    },
+    "solo": {
+      "lines": 80,
+      "sha256": "4e59640c5db70e7ea8a8b26bb6e974168a7144d0f304eef20246159d8aea13b1"
+    },
+    "routing": {
+      "lines": 13,
+      "sha256": "0a37b2abaffc2d662218daca50b993bc5ee6b99ed2ceb6392a269e5a8a1af42e"
+    },
+    "meters": {
+      "lines": 4,
+      "sha256": "9cd0b6d5066cd95787ee26931909835084e1ac546e1aee1ec5e8f082b33102eb"
+    }
+  },
+  "xair": {
+    "parameters": {
+      "lines": 3155,
+      "sha256": "63a0a49284fba5c6aa4de37b7ffd9aeabd124c2e8bb458815b8c8035b5adf198"
+    },
+    "wire": {
+      "lines": 3145,
+      "sha256": "e3b19c3d988c987df9fddf3945d89569c076e954345b49eec945b11df0ed0942"
+    },
+    "names": {
+      "lines": 3155,
+      "sha256": "c71c8b8f9a1cc1bf565ca61c6987af6ff9d5abb7a1af42006d0d68ccada936cc"
+    },
+    "strips": {
+      "lines": 37,
+      "sha256": "e0fb58038deaa2e659f907def2af5e28d1412ea7a9a7d601f0652ed2833e70bb"
+    },
+    "solo": {
+      "lines": 54,
+      "sha256": "b2266ddd98e83d64fa5aba0219552b4066b81ba8d53a2b39df28b00f1b46a67c"
+    },
+    "routing": {
+      "lines": 115,
+      "sha256": "201c685abaa7fcfc3f979ce00a3b7e18f012eaa569aeb13725d12dbd6b693769"
+    },
+    "meters": {
+      "lines": 8,
+      "sha256": "c5ce011558a8474d0ec8a2bae90ac7929912657da7f293711c3c2de43dde36a3"
+    }
+  }
+}

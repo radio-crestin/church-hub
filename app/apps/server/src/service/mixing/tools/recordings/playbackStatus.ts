@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { defineTool } from '../../mcp/defineTool'
-import { getPlayback } from '../../recordings/playback/currentPlayback'
+import { playbackNow } from '../../recordings/playback/playbackNow'
 import { checkDeviceId } from '../console/checkDeviceId'
 import { deviceIdArg } from '../console/schemas'
 
@@ -14,7 +14,6 @@ export const playbackStatusTool = defineTool({
   readOnly: true,
   run: ({ deviceId }) => {
     checkDeviceId(deviceId)
-    const state = getPlayback()
-    return { playback: state && state.status !== 'stopped' ? state : null }
+    return { playback: playbackNow() }
   },
 })

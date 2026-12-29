@@ -1,18 +1,16 @@
 import { Link } from '@tanstack/react-router'
 import { ExternalLink, ListX, Loader2, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '~/ui/modal'
-import { QueueAddEditors, type QueueAddEditorsHandle } from './QueueAddEditors'
+import { useQueueAdding } from './QueueAddingContext'
 import { QueueItems } from './QueueItems'
-import {
-  useClearScheduleItems,
-  useQueueSchedule,
-  useRunningProgramId,
-  useSchedule,
-} from '../../hooks'
+import { ADD_ITEM_SHORTCUT } from '../../add-item/hooks/useAddItemShortcut'
+import { useClearScheduleItems } from '../../hooks'
+import { useQueueTarget } from '../../hooks/useQueueTarget'
 import { ScheduleRunButton } from '../ScheduleRunButton'
 
 const SECONDARY_BUTTON =
@@ -28,14 +26,12 @@ const ICON_BUTTON =
 export function ControlRoomQueue() {
   const { t } = useTranslation(['schedules', 'common'])
   const canEdit = usePermissions().hasPermission('programs.edit')
-  const { data: queue, isLoading } = useQueueSchedule()
-  const runningId = useRunningProgramId(queue?.id ?? null)
-  const { data: running } = useSchedule(runningId ?? undefined)
+  const target = useQueueTarget()
+  const adding = useQueueAdding()
   const clear = useClearScheduleItems()
   const [confirmingClear, setConfirmingClear] = useState(false)
-  const addRef = useRef<QueueAddEditorsHandle>(null)
 
-  if (isLoading || !queue) {
+  if (!target) {
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin text-fg-hint" />
@@ -43,12 +39,8 @@ export function ControlRoomQueue() {
     )
   }
 
-  const program = runningId !== null && running ? running : null
-  const target = program
-    ? { id: program.id, title: program.title }
-    : { id: queue.id, title: t('queue.title') }
+  const { queue, program } = target
   const isEmptyQueue = !program && queue.items.length === 0
-  const openAdd = () => addRef.current?.open()
 
   return (
     <div
@@ -92,13 +84,14 @@ export function ControlRoomQueue() {
           {canEdit && !isEmptyQueue && (
             <button
               type="button"
-              onClick={openAdd}
+              onClick={adding.open}
               aria-label={t('queue.addHint')}
               data-testid="queue-add"
               className={SECONDARY_BUTTON}
             >
               <Plus size={16} strokeWidth={1.5} />
               <span>{t('common:addMenu.button')}</span>
+              <KeyboardShortcutBadge shortcut={ADD_ITEM_SHORTCUT} />
             </button>
           )}
         </div>
@@ -116,12 +109,18 @@ export function ControlRoomQueue() {
           {canEdit && (
             <button
               type="button"
-              onClick={openAdd}
+              onClick={adding.open}
               data-testid="queue-add"
               className="mt-2 flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
             >
               <Plus size={16} strokeWidth={1.5} />
               {t('common:addMenu.button')}
+              <span aria-hidden className="contents">
+                <KeyboardShortcutBadge
+                  shortcut={ADD_ITEM_SHORTCUT}
+                  className="text-white"
+                />
+              </span>
             </button>
           )}
         </div>
@@ -131,21 +130,9 @@ export function ControlRoomQueue() {
           <QueueItems
             key={target.id}
             scheduleId={target.id}
-            onEditItem={
-              !program && canEdit
-                ? (item) => addRef.current?.edit(item)
-                : undefined
-            }
+            onEditItem={!program && canEdit ? adding.edit : undefined}
           />
         </div>
-      )}
-
-      {canEdit && (
-        <QueueAddEditors
-          ref={addRef}
-          scheduleId={target.id}
-          title={target.title}
-        />
       )}
 
       <ConfirmModal

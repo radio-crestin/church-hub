@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { revealInRow } from '~/ui/scroll/revealInRow'
 import { TerminalTab, terminalTabId } from './TerminalTab'
 import type { TerminalInfo } from '../types'
 
@@ -26,16 +27,13 @@ export function TerminalTabs({
 
   // With more tabs than fit, the one shown is in view, whatever room the bar leaves them.
   useEffect(() => {
-    if (!strip.current || !selected) return
-    const observer = new ResizeObserver(() =>
-      document
-        .getElementById(terminalTabId(selected))
-        ?.parentElement?.scrollIntoView({
-          block: 'nearest',
-          inline: 'nearest',
-        }),
-    )
-    observer.observe(strip.current)
+    const row = strip.current
+    if (!row || !selected) return
+    const observer = new ResizeObserver(() => {
+      const tab = document.getElementById(terminalTabId(selected))
+      if (tab?.parentElement) revealInRow(row, tab.parentElement)
+    })
+    observer.observe(row)
     return () => observer.disconnect()
   }, [selected])
 

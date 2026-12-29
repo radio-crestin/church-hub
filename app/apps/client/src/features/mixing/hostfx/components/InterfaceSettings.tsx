@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { NativeSelect } from '~/ui/select'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
@@ -41,7 +41,7 @@ export function InterfaceSettings() {
   const devices = useQuery({
     queryKey: hostFxKey('devices'),
     queryFn: () =>
-      callMixingTool<{ devices: AudioDevice[] }>('osc_list_audio_devices', {
+      readMixingTool<{ devices: AudioDevice[] }>('osc_list_audio_devices', {
         refresh: true,
       }),
   })

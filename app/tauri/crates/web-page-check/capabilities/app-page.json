@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "app-page",
+  "description": "As the app's own (app/tauri/capabilities): by web view, so the page lying in the same window gets nothing",
+  "webviews": ["projector"],
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": ["core:default"]
+}

@@ -1,8 +1,12 @@
+import { wingPreampOf } from '@church-hub/mixer-osc'
+
 import type { LiveInput } from './liveInput'
 import { x32SourceLabel } from './x32SourceLabel'
 import type { ConsoleSession } from '../console/consoleSession'
 import { currentValue } from '../console/currentValue'
 import { mixingLogger } from '../logger'
+import { readWingSource } from '../routing/wing/readWingSource'
+import { wingSourceName } from '../routing/wing/wingSource'
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const pad3 = (n: number) => String(n).padStart(3, '0')
@@ -37,6 +41,18 @@ async function patchOf(
   Pick<LiveInput, 'source' | 'input' | 'note'> & { headamp?: string }
 > {
   const ch = `/ch/${pad2(channel)}`
+  if (session.address.kind === 'wing') {
+    const source = await readWingSource(channel, (address) =>
+      read(session, address),
+    )
+    if (!source) return { source: 'off' }
+    const preamp = wingPreampOf(source.group, source.input)
+    return {
+      source: wingSourceName(source),
+      ...(source.group === 'LCL' && { input: source.input }),
+      ...(preamp !== null && { headamp: `/headamp/${pad3(preamp)}` }),
+    }
+  }
   if (session.address.kind !== 'xair') {
     const index = toNumber(await read(session, `${ch}/config/source`))
     if (index === undefined) return {}
@@ -70,7 +86,7 @@ async function patchOf(
 
 /**
  * The console's input channels now: each one's name, what it takes its
- * signal from (on an X Air any channel can take any socket, so Ch N is not
+ * signal from (on an X Air or a WING any channel can take any socket, so Ch N is not
  * always In N) and its preamp (gain, phantom), read through the input patch.
  * Asked for only when someone opens the input list: no traffic otherwise.
  */

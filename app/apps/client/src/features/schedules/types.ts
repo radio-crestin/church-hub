@@ -21,6 +21,8 @@ export type ScheduleItemType =
   | 'verses'
   /** A countdown to the service (features/countdown), its `itemConfig`. */
   | 'countdown'
+  /** A web page by its address (features/presentation/web-page), its `itemConfig`. */
+  | 'web_page'
   /** A deck of our own slides (features/slides-deck), its `itemConfig`. */
   | 'slides'
   /** Another presentation, played in its place (`childSchedule`). */

@@ -44,8 +44,8 @@ export function mixerRunResult(
     ...told.map((one) =>
       say('changed', {
         name: bold(settingLabel(one, context)),
-        before: settingValue(one.param, one.before, t),
-        after: settingValue(one.param, one.after, t),
+        before: settingValue(one, one.before, t),
+        after: settingValue(one, one.after, t),
       }),
     ),
     ...(effects.length > 0

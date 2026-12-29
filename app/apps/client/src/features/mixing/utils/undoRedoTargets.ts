@@ -1,3 +1,4 @@
+import { isBackward } from './isBackward'
 import { isUndoable } from './isUndoable'
 import { isOnMixer } from '../mixers/utils/isOnMixer'
 import type { MixChange } from '../types'
@@ -5,8 +6,15 @@ import type { MixChange } from '../types'
 export interface UndoRedoTargets {
   /** The newest change a person, an agent or automation made (or a redo), not undone yet. */
   undo: MixChange | null
-  /** The newest undo, while nothing new was made after it. */
+  /** The newest undo not redone yet, while nothing new was made after it: one after another, as they were undone. */
   redo: MixChange | null
+}
+
+export interface UndoRedoScope {
+  /** The connected console. */
+  mixerId: string | null
+  /** Whether this person has `mixing.setup`. */
+  canSetup: boolean
 }
 
 /**
@@ -19,7 +27,7 @@ export interface UndoRedoTargets {
  */
 export function undoRedoTargets(
   log: MixChange[],
-  { mixerId, canSetup }: { mixerId: string | null; canSetup: boolean },
+  { mixerId, canSetup }: UndoRedoScope,
 ): UndoRedoTargets {
   const refused = new Set(
     log
@@ -33,16 +41,17 @@ export function undoRedoTargets(
       !refused.has(change.groupId) &&
       isOnMixer(change, mixerId),
   )
-  const byId = new Map(changes.map((change) => [change.id, change]))
-  const isBackward = (change: MixChange) =>
-    change.source === 'undo' &&
-    change.undoOf !== null &&
-    byId.get(change.undoOf)?.source !== 'undo'
   const applied = changes.filter((change) => change.status === 'applied')
   const undo =
-    applied.find((change) => !isBackward(change) && isUndoable(change)) ?? null
-  const newest = applied.find((change) => change.undoneBy === null) ?? null
+    applied.find(
+      (change) => !isBackward(change, changes) && isUndoable(change),
+    ) ?? null
+  // Back through the undos and redos made last: past them is a new change, over which nothing is redone.
+  const newest = applied.findIndex(({ source }) => source !== 'undo')
+  const ofUndoing = newest === -1 ? applied : applied.slice(0, newest)
   const redo =
-    newest && isBackward(newest) && isUndoable(newest) ? newest : null
+    ofUndoing.find(
+      (change) => isBackward(change, changes) && isUndoable(change),
+    ) ?? null
   return { undo, redo }
 }

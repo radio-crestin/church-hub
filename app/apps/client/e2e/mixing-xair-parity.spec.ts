@@ -10,6 +10,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 import {
   holdPageUpAtNextPress,
@@ -74,6 +75,7 @@ async function scopeOf(request: APIRequestContext, slot: number) {
 
 async function openStrip(page: Page, strip: string, target: string) {
   await page.goto('/mixing?view=mixer')
+  await page.getByTestId('mixing-strip-tab-all').click()
   await page.getByTestId(`mixing-strip-${strip}-select`).click()
   const detail = page.getByTestId('mixing-detail')
   await expect(detail).toHaveAttribute('data-target', target)
@@ -118,6 +120,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
       .toBeCloseTo(0.59375, 3)
     await expect.poll(() => onConsole('/ch/01/gate/filter/type')).toBe(3)
     // One line, opened to see each value.
+    await setMixingPane(page, 'changes', true)
     const line = page
       .getByTestId('mixing-pane-changes')
       .getByTestId('mixing-change-group')
@@ -214,7 +217,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=console&part=effects')
+    await page.goto('/mixing?strips=effects')
 
     // A setting with no unit shows none (Size was "60 %").
     const slot1 = page.getByTestId('mixing-fx-slot-1')
@@ -297,7 +300,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     )
     expect(saved.status(), await saved.text()).toBe(200)
 
-    await page.goto('/mixing?view=console&part=snapshots')
+    await page.goto('/mixing?dialog=snapshots')
     await page.getByTestId('mixing-console-snapshot-7-menu').click()
     await page.getByTestId('mixing-console-snapshot-7-scope').click()
     const dialog = page.getByTestId('mixing-console-snapshot-scope-dialog')

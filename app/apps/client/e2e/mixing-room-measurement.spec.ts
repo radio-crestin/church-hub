@@ -5,6 +5,7 @@ import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
 } from './helpers/practice-mixer'
+import { openRoomPart } from './helpers/room-parts'
 
 /**
  * Mixing › Rooms › Measurement (CH-294): a measurement mic saved on a console
@@ -95,7 +96,7 @@ test.describe('Mixing: measuring a room', () => {
     const before = await read(request, CH16)
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-measurement').click()
+    await openRoomPart(page, 'measure', 'measurement')
 
     // No mic yet: the form, with the usual measurement mic.
     await expect(page.getByTestId('room-mic-model')).toHaveValue(
@@ -131,7 +132,7 @@ test.describe('Mixing: measuring a room', () => {
     expect(await read(request, CH16)).toEqual(before)
 
     await page.getByTestId(`room-measurement-${MEASUREMENT}-open`).click()
-    await expect(page.getByTestId('room-tab-acoustics')).toHaveAttribute(
+    await expect(page.getByTestId('room-part-acoustics')).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -182,7 +183,7 @@ test.describe('Mixing: measuring a room', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-measurement').click()
+    await openRoomPart(page, 'measure', 'measurement')
     const step = page.getByTestId('room-measure-speakers')
     await expect(step.getByLabel('Fill')).toBeChecked()
     const measure = page.getByTestId('room-sweep-measure')
@@ -205,7 +206,7 @@ test.describe('Mixing: measuring a room', () => {
       '1 mic position measured',
     )
     await page.getByTestId('room-sweep-analyze').click()
-    await expect(page.getByTestId('room-tab-acoustics')).toHaveAttribute(
+    await expect(page.getByTestId('room-part-acoustics')).toHaveAttribute(
       'aria-selected',
       'true',
       { timeout: 60_000 },
@@ -246,7 +247,7 @@ test.describe('Mixing: measuring a room', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
-    await page.getByTestId('room-tab-measurement').click()
+    await openRoomPart(page, 'measure', 'measurement')
     const step = page.getByTestId('room-measure-speakers')
     await step.getByLabel('Everyone nearby has been warned').check()
     await page.getByTestId('room-sweep-channel').fill('20')

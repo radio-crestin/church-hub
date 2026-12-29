@@ -15,6 +15,7 @@ const STRIP_KINDS: Record<string, NumberedKind> = {
   bus: 'bus',
   fxsend: 'fxsend',
   mtx: 'matrix',
+  main: 'extramain',
   dca: 'dca',
 }
 
@@ -47,7 +48,7 @@ export function mixParamOfAddress(address: string): MixParamRef {
       param: send[3],
     }
   }
-  const main = /^\/(?:main\/st|lr)\/(.+)$/.exec(address)
+  const main = /^\/(?:main\/(?:st|1)|lr)\/(.+)$/.exec(address)
   if (main?.[1])
     return { target: { kind: 'main' }, param: stripParam('main', main[1]) }
   const strip = /^\/([a-z]+)\/(\d+|aux)\/(.+)$/.exec(address)

@@ -38,6 +38,7 @@ export function setScheduleItemConfig(
     item.itemType === 'video' ||
     item.itemType === 'verses' ||
     item.itemType === 'countdown' ||
+    item.itemType === 'web_page' ||
     item.itemType === 'slides'
       ? item.itemType
       : item.slideType === 'versete_tineri'

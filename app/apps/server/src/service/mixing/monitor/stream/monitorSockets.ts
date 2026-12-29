@@ -25,7 +25,7 @@ function sinkOf(ws: Socket): MonitorSink {
   return sink
 }
 
-/** A Monitor audio socket opened (its permission checked before the upgrade, and while it listens): it joins its mix's stream. */
+/** A socket of Listen opened (its permission checked before the upgrade, and while it listens): it joins its mix's stream. */
 export function openMonitorSocket(ws: Socket): void {
   const monitor = ws.data.monitor
   if (!monitor) return

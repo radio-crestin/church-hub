@@ -74,7 +74,7 @@ export function useSidebarItemChanges() {
   /**
    * Makes a click on the page open (or focus) its own window, or follow the
    * link again. Turning it on also allows the page a window of its own. A row
-   * with no item in the list (Settings, a subpage) is remembered beside it.
+   * with no item in the list (Settings, one of Mixer's tabs) is remembered beside it.
    */
   const setAlwaysInWindow = useCallback(
     (itemId: string, on: boolean) => {

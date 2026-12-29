@@ -8,6 +8,7 @@ import { pad2 } from '../x32/x32-constants.js';
 import { humanToWireValue } from '../shared/conversions.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { parseScene, scnTokenToHuman } from '../../scene/scn-format.js';
+import type { NodesRead } from '../../osc/osc-client.js';
 import { logger } from '../../logger.js';
 import { getXairParameters } from './xair-parameters.js';
 import { getXairNodePaths } from './xair-nodes.js';
@@ -132,6 +133,13 @@ export class XairDriver extends X32Driver {
     const lines = await super.getSnapshotScn(section);
     this.noteFxTypes(lines, before);
     return lines;
+  }
+
+  override async readNodes(nodes: string[]): Promise<NodesRead> {
+    const before = new Map(this.fxTypes);
+    const read = await super.readNodes(nodes);
+    this.noteFxTypes(read.lines, before);
+    return read;
   }
 
   override async getSnapshotScnNodes(nodes: string[]): Promise<string[]> {

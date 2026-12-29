@@ -6,6 +6,8 @@ export const MIXING_STATUS_QUERY_KEY = ['mixing', 'status'] as const
 export const MIX_STATE_QUERY_KEY = ['mixing', 'state'] as const
 
 export const MIX_CHANGES_QUERY_KEY = ['mixing', 'changes'] as const
+/** A press of Undo or Redo, from whichever button or key. */
+export const MIX_HISTORY_MUTATION_KEY = ['mixing', 'history'] as const
 
 /** Changes read per page of the Changes drawer. */
 export const CHANGES_PAGE_SIZE = 50
@@ -36,7 +38,7 @@ export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
 /** The chosen console's solo loop and whether it is safe (Settings › Mixing › Devices). */
 export const SOLO_LOOP_QUERY_KEY = ['mixing', 'solo-loop'] as const
 
-/** Monitor audio's mixes (where each is on USB, the solo loop) and who listens. */
+/** Listen's mixes (where each is on USB, the solo loop) and who listens. */
 export const MONITOR_QUERY_KEY = ['mixing', 'monitor'] as const
 
 /** Snapshots and console backups: `['mixing', 'scenes', <filter>]`. */

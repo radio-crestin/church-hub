@@ -10,12 +10,12 @@ interface TerminalToolsProps {
   onSearch: () => void
 }
 
-/** The shown terminal's tools, at the end of the tabs' row: who else watches it, and Find (a conversation has none). */
+/** The shown terminal's tools, in the tabs' row: who else watches it, and Find (a conversation has none). */
 export function TerminalTools({ terminal, onSearch }: TerminalToolsProps) {
   const { t } = useTranslation('mixing')
   const others = Math.max(0, terminal.viewers - 1)
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1">
       {others > 0 && (
         <span
           data-testid="mixing-terminal-watching"

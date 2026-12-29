@@ -6,12 +6,13 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * The Mixer view on an X Air (an XR18 emulator on UDP): the desk's tabs, the
  * console's mute groups with the strips each holds, a DCA's channels alone,
  * its name and colour edited from its strip, its level while the desk is
- * shown, and Clear solo while a solo is on. Every write is checked on the
+ * shown, and Listen's dot and Stop while a solo is on. Every write is checked on the
  * console itself.
  */
 
@@ -27,7 +28,7 @@ async function consoleMetersStreaming(request: APIRequestContext) {
     .console as boolean
 }
 
-test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
+test.describe('Mixing: mute groups, DCAs and solos on an X Air', () => {
   test.beforeAll(async ({ request }) => {
     emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
     emulator.mixer.send('/ch/01/config/name', 'Kick')
@@ -86,6 +87,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     await expect(group).toHaveAttribute('aria-pressed', 'false')
     await expect(mark).toHaveCount(0)
     await expect.poll(() => scene('/config/mute')[0]).toBe('OFF')
+    await setMixingPane(page, 'changes', true)
     await expect(page.getByTestId('mixing-pane-changes')).toContainText(
       'Mute group 1',
     )
@@ -215,13 +217,13 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     )
   })
 
-  test('Clear solo turns every solo off, and shows only while one is on', async ({
+  test('Listen has a dot only while the mixer’s headphones hear a channel alone, and Stop there turns every solo off', async ({
     page,
   }) => {
     await page.goto('/mixing?view=mixer')
-    const clear = page.getByTestId('mixing-clear-solo')
+    const mark = page.getByTestId('mixing-solo-mark').filter({ visible: true })
     await expect(page.getByTestId('mixing-meter-dca/1')).toBeAttached()
-    await expect(clear).toHaveCount(0)
+    await expect(mark).toHaveCount(0)
 
     const sizes = [
       [390, 844],
@@ -233,8 +235,8 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     // resize: until then, the fader read is the one about to go.
     const resize = async (width: number, height: number) => {
       await page.setViewportSize({ width, height })
-      await expect(page.getByTestId('workspace-pinned')).toHaveCount(
-        width < 1024 ? 1 : 0,
+      await expect(page.getByTestId('workspace-panel-view')).toHaveCount(
+        width < 1024 ? 0 : 1,
       )
     }
     const fader = async () => {
@@ -255,21 +257,24 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       desk.send('/-stat/solosw/01', 1)
       desk.send('/-stat/solosw/13', 1)
       desk.send('/-stat/solo', 1)
-      await expect(clear).toBeVisible()
+      await expect(mark).toHaveCount(1)
       // It comes and goes without moving a fader someone may be holding.
       for (const [width, height] of sizes) {
         await resize(width, height)
-        await expect(clear).toBeVisible()
+        await expect(mark).toHaveCount(1)
         expect(await fader(), `${width}`).toEqual(before[width])
       }
-      await clear.click()
+      await page.getByTestId('mixing-open-listen').click()
+      await expect(page.getByTestId('monitor-on-mixer')).toBeVisible()
+      await page.getByTestId('mixing-clear-solo').click()
       const solo = async (sw: string) =>
         (await desk.request(`/-stat/solosw/${sw}`)).args[0]
       await expect.poll(() => solo('01')).toBe(0)
       await expect.poll(() => solo('13')).toBe(0)
       // The console's "any solo" goes off with them.
       desk.send('/-stat/solo', 0)
-      await expect(clear).toHaveCount(0)
+      await expect(page.getByTestId('monitor-on-mixer')).toHaveCount(0)
+      await expect(mark).toHaveCount(0)
     } finally {
       desk.close()
     }

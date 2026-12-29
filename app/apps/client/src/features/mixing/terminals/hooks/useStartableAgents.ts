@@ -8,7 +8,8 @@ const AGENTS: TerminalAgent[] = ['claude-code', 'codex']
 /**
  * The agents a new conversation can start with here (Claude Code, Codex:
  * installed, and this device allowed to run them), the one last started
- * first; `checked` once the list of installed agents has come.
+ * first; `checked` once the list of installed agents has come, `unknown` when
+ * it couldn't be read.
  */
 export function useStartableAgents() {
   const list = useTerminals(true)
@@ -19,5 +20,12 @@ export function useStartableAgents() {
   )
   const last = localStorage.getItem(LAST_AGENT_KEY) as TerminalAgent | null
   const preferred = last && available.includes(last) ? last : available[0]
-  return { list, canRun, available, preferred, checked: agents.isSuccess }
+  return {
+    list,
+    canRun,
+    available,
+    preferred,
+    checked: agents.isSuccess,
+    unknown: agents.isError,
+  }
 }

@@ -19,6 +19,9 @@ const SOUND_SECTIONS = new Set([
   'fx',
   'geq',
   'config',
+  // A WING's EQ before the sends, and its tone filter.
+  'peq',
+  'tool',
 ])
 
 /**
@@ -26,7 +29,20 @@ const SOUND_SECTIONS = new Set([
  * (X32 `config/source`, X Air `config/insrc`), a USB return and its switch
  * (`rtnsrc`, `rtnsw`), a gate's or compressor's key input (`keysrc`).
  */
-const ROUTING_FIELDS = new Set(['source', 'insrc', 'rtnsrc', 'rtnsw', 'keysrc'])
+const ROUTING_FIELDS = new Set([
+  'source',
+  'insrc',
+  'rtnsrc',
+  'rtnsw',
+  'keysrc',
+  // A WING's: its source and the other it can play, and whether a source is stereo.
+  'srcgrp',
+  'srcin',
+  'altgrp',
+  'altin',
+  'altsrc',
+  'srcmode',
+])
 
 /** The node an address belongs to: `/ch/01/eq/1/f` → `/ch/01/eq/1`. */
 function nodeOf(address: string, family: SceneFamily): string {

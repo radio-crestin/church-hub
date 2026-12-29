@@ -62,7 +62,7 @@ export function PreferencesSection() {
   const onWrite = useConsoleSectionWrite(SECTIONS)
   const confirmed = useConfirmedWrite(onWrite)
 
-  if (status?.console?.kind !== 'xair') {
+  if (!status?.console || !status.traits?.preferences) {
     return (
       <EmptyState
         icon={Settings2}

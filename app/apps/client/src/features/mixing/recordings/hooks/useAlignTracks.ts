@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 
 import { useRecordingAction } from './useRecordingAction'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import type { AlignResult } from '../types'
 
 interface AlignInput {
@@ -19,7 +19,7 @@ const MEASURE_TIMEOUT_MS = 60_000
 export function useAlignTracks() {
   const measure = useMutation({
     mutationFn: (input: AlignInput) =>
-      callMixingTool<AlignResult>('align_tracks', input, MEASURE_TIMEOUT_MS),
+      readMixingTool<AlignResult>('align_tracks', input, MEASURE_TIMEOUT_MS),
   })
   const apply = useRecordingAction<
     AlignInput & { apply: true; userAgreed: true },

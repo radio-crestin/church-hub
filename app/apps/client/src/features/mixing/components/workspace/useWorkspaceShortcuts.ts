@@ -7,10 +7,11 @@ import {
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { PANE_KEYS } from './paneKeys'
 import type { MixingPane, MixingView } from '../../types'
-import { MIXING_VIEWS } from '../../utils/isMixingView'
 
 interface WorkspaceShortcuts {
-  onView: (view: MixingView) => void
+  /** The tabs shown, in their order: 1 opens the first. None in a tab's own window. */
+  tabs: MixingView[]
+  onTab: (view: MixingView) => void
   onTogglePane: (pane: MixingPane) => void
   /** Undefined when this user may not change the sound: the keys are left alone. */
   onUndo?: () => void
@@ -28,13 +29,14 @@ function isResting(target: EventTarget | null): boolean {
 }
 
 /**
- * The workspace's keys on a computer: 1-6 open a view, Ctrl/Cmd+Alt+B/D/C/A
+ * The workspace's keys on a computer: 1-4 open a tab, Ctrl/Cmd+Alt+D/C/A
  * show the panes, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z undo and redo, ← → move the selection.
  * Keys typed into a field are left alone. Registered above the app's slide
  * keys, so ← → move the selection here instead of the projector's slide.
  */
 export function useWorkspaceShortcuts({
-  onView,
+  tabs,
+  onTab,
   onTogglePane,
   onUndo,
   onRedo,
@@ -48,7 +50,9 @@ export function useWorkspaceShortcuts({
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (mod && event.altKey) {
-        const pane = (Object.keys(PANE_KEYS) as MixingPane[]).find(
+        const pane = (
+          Object.keys(PANE_KEYS) as (keyof typeof PANE_KEYS)[]
+        ).find(
           (candidate) =>
             event.code === `Key${PANE_KEYS[candidate].toUpperCase()}`,
         )
@@ -61,15 +65,16 @@ export function useWorkspaceShortcuts({
         const run = key === 'y' || event.shiftKey ? onRedo : onUndo
         if (!run) return false
         event.preventDefault()
-        run()
+        // Held down, it takes back one change, never a run of older ones.
+        if (!event.repeat) run()
         return true
       }
       if (mod || event.altKey) return false
       const number = Number(event.key)
-      const target = MIXING_VIEWS[number - 1]
+      const target = tabs[number - 1]
       if (Number.isInteger(number) && target && !event.shiftKey) {
         event.preventDefault()
-        onView(target)
+        onTab(target)
         return true
       }
       if (!isResting(event.target)) return false
@@ -79,7 +84,7 @@ export function useWorkspaceShortcuts({
       onMoveSelection(step)
       return true
     },
-    [onView, onTogglePane, onUndo, onRedo, onMoveSelection],
+    [tabs, onTab, onTogglePane, onUndo, onRedo, onMoveSelection],
   )
   useKeyboardNavigationHandler(
     'mixing-workspace',

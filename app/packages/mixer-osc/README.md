@@ -23,6 +23,12 @@ Church Hub's own files, standing in for osc-mcp modules the core imports:
 - `src/playbooks/files.ts`: only `writeAtomic` (the file scene stores).
 - `src/index.ts`, `src/testing/index.ts`: what the server and the e2e specs import.
 
+Church Hub's own, not osc-mcp's:
+
+- `src/device/console-driver.ts`: `ConsoleDriver`, what every mixer's driver does; the app uses no other.
+- `src/drivers/wing/*`: the Behringer WING (`docs/mixing-wing.md`): its parameters under Church Hub's names, OSC, its own protocol (`wing-native.ts`, `wing-live.ts`, `wing-meters.ts`), and the models it loads, learned from the mixer (`wing-definitions.ts`, `wing-models.ts`).
+- `src/testing/wing/*`: a WING simulated from Behringer's document, whose tables are in `wing-protocol.json` and `channel-default.txt`, never from the driver's own idea of it.
+
 ## Ported from osc-mcp's change tracking
 
 osc-mcp's `src/changes/*` (same commit, MIT) is tied to its JSONL change log, playbooks, backups and the watch lease between its server processes, so it is ported, not copied. Church Hub has one server per console and logs to SQLite (`service/mixing/changes` in the server):
@@ -33,7 +39,14 @@ osc-mcp's `src/changes/*` (same commit, MIT) is tied to its JSONL change log, pl
 
 ## Local patches
 
-None changes what the code does:
+For the WING:
+
+- `src/osc/osc-client.ts`: `request` takes arguments, and `onMessage` says whether a message answered a request.
+- `src/drivers/solo-switches.ts`, `src/scene/scene-schema.ts`: the WING's strips and its scene.
+- `src/scene/{scn-format,scene-diff}.ts`: `ABSENT_TOKEN` (`~`), a setting the loaded model doesn't have.
+- `src/drivers/xair/xair-fx.ts`: a parameter's `default` is optional.
+
+None of the others changes what the code does:
 
 - `src/osc/osc-client.ts`: `encodeOscMessage` and `decodeOscMessage` are exported (console discovery uses them).
 - `src/testing/*`: imports point at `../` instead of `../../src/`.

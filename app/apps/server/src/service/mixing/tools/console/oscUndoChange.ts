@@ -25,9 +25,15 @@ export const oscUndoChangeTool = defineTool({
       .boolean()
       .default(false)
       .describe('Undo even what moved since: only when the user asks'),
+    confirm: z
+      .boolean()
+      .optional()
+      .describe(
+        'Only after the person said yes: undoes a solo while someone is on the headphones or a service is live, and what the solo loop guard refused',
+      ),
   }),
   permission: 'mixing.control',
-  run: async ({ changeId, groupId, force }, caller) => {
+  run: async ({ changeId, groupId, force, confirm }, caller) => {
     if ((changeId === undefined) === (groupId === undefined)) {
       throw new MixingInputError('Give a `changeId` or a `groupId`')
     }
@@ -40,7 +46,12 @@ export const oscUndoChangeTool = defineTool({
       changes.map(({ change }) => change),
       caller.permissions,
     )
-    const options = { force, userId: caller.userId, agent: caller.agent }
+    const options = {
+      force,
+      userId: caller.userId,
+      agent: caller.agent,
+      confirmSoloLoop: confirm === true,
+    }
     const result =
       changeId === undefined
         ? await undoGroup(groupId as string, options)

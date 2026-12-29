@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { effectTypesFirst } from './effectTypesFirst'
+import { goneWithModel } from './goneWithModel'
+import { removalsToConfirm } from './removalsToConfirm'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { isBroadcastValue } from '../../broadcast/changes/isBroadcastValue'
 import { undoBroadcastChanges } from '../../broadcast/changes/undoBroadcastChanges'
+import { connectedSession } from '../../console/consoleConnection'
 import { readMixValues } from '../../console/readMixValues'
 import { isHostFxValue } from '../../hostfx/changes/isHostFxValue'
 import { undoHostFxChanges } from '../../hostfx/changes/undoHostFxChanges'
@@ -43,12 +46,17 @@ const restoring = (change: MixChange) =>
  * (undoHostFxChanges), and the virtual mixers' sound with the mixers added,
  * set up or removed as another (undoBroadcastChanges, undoMixerChanges);
  * refused, per change, when the parameter moved since
- * it was made, unless forced.
+ * it was made, unless forced. A person's undo that would remove a mixer
+ * writes nothing until they said yes (`confirmRemoval`).
  */
 export async function undoChanges(
   changes: MixChange[],
   options: UndoOptions,
 ): Promise<UndoResult> {
+  const asksFirst = removalsToConfirm(changes, options)
+  if (asksFirst.length > 0) {
+    return { undone: [], refused: asksFirst, failed: null }
+  }
   const hostFx = changes.filter((c) => isHostFxValue(c.change))
   const broadcast = changes.filter((c) => isBroadcastValue(c.change))
   const mixers = changes.filter((c) => isMixerValue(c.change))
@@ -107,9 +115,12 @@ async function undoConsoleChanges(
   })
   // Only when its effect goes back: the old effect's settings mean nothing in another one.
   const typesBack = new Set(checked.map((change) => change.id))
-  const writable = checked.filter(
+  const goingBack = checked.filter(
     (change) => change.resetOf === null || typesBack.has(change.resetOf),
   )
+  // What was set on a model that goes now goes with it: logged as undone by that, not written.
+  const gone = goneWithModel(goingBack, connectedSession().address.kind)
+  const writable = goingBack.filter((change) => !gone.includes(change))
   if (writable.length === 0) return { undone: [], refused, failed: null }
   // Newest first, so a parameter changed twice ends where it was before both;
   // an effect's type before the parameters set on it.
@@ -121,8 +132,10 @@ async function undoConsoleChanges(
       reason: null,
       userId: options.userId,
       agent: options.agent ?? null,
+      confirmSoloLoop: options.confirmSoloLoop,
     },
     newestFirst.map((change) => change.id),
+    new Map(gone.map((change) => [keyOf(change), change.id])),
   )
   return { undone: result.applied, refused, failed: result.failed }
 }

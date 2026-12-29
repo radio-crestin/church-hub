@@ -6,7 +6,7 @@ import { findVirtualMixer } from '../../mixers/virtual/findVirtualMixer'
 import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
 import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 
-/** The virtual mixer that plays, as Monitor audio lists it. */
+/** The virtual mixer that plays, as Listen lists it. */
 export interface VirtualMonitor {
   id: string
   name: string | null

@@ -2,6 +2,7 @@ import { applyPending } from './applyPending'
 import { inProposalTurn } from './proposalTurn'
 import { refuseRecordingRouting } from './refuseRecordingRouting'
 import { requireApplicable } from './requireApplicable'
+import { requireSameModels } from './requireSameModels'
 import { snapshotBeforeApply } from './snapshotBeforeApply'
 import { readProposal } from './store/readProposal'
 import type { MixProposal } from './types'
@@ -24,6 +25,7 @@ export function applyProposal(
     requireApplicable(proposal)
     requireSetupPermission(proposal.changes, permissions)
     refuseRecordingRouting(proposal.changes)
+    requireSameModels(proposal.changes)
     const snapshotId =
       proposal.target.kind === 'virtual'
         ? null

@@ -4,7 +4,7 @@ import { mixingRequest } from '../../service/mixingRequest'
 import { AGENT_PERMISSIONS_QUERY_KEY } from '../constants'
 import type { AgentPermissionModes } from '../permissionModes'
 
-type ModeChange = Partial<Omit<AgentPermissionModes, 'canChange'>>
+type ModeChange = Partial<Pick<AgentPermissionModes, 'claudeCode' | 'codex'>>
 
 /** The agents' permission modes, and changing one (an administrator only). */
 export function useAgentPermissionModes() {

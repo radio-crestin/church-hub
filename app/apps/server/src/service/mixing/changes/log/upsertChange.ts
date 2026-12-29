@@ -1,19 +1,22 @@
+import { noteLoggedGroup } from './loggedGroups'
 import { pruneChanges } from './pruneChanges'
 import { toMixChange } from './toMixChange'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { callingSession } from '../../mcp/callingSession'
 import { activeMixer } from '../../mixers/activeMixer'
 import { mixerNamer } from '../../mixers/consoleTag'
 import type { MixerRef } from '../../mixers/types'
 import type { MixParamValue } from '../../types'
 import { mixValueKey } from '../mixValueKey'
+import { notePassing } from '../passingChanges'
 import type { MixChange } from '../types'
 
 export type ChangeEntry = Omit<
   MixChange,
   'id' | 'undoneBy' | 'at' | 'mixer' | 'resetOf' | 'sessionId'
 > & {
-  /** The Church Hub session (terminal tab) the agent ran in; none when omitted. */
+  /** The Church Hub session (terminal tab) the agent ran in; the one whose tool runs now when omitted. */
   sessionId?: string | null
   /** The effect type change whose new effect reset this setting; none when omitted. */
   resetOf?: number | null
@@ -35,7 +38,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     source: entry.source,
     reason: entry.reason,
     paramKey: mixValueKey(entry.change.target, entry.change.param),
-    value: JSON.stringify(entry.change),
+    value: JSON.stringify({ ...entry.change, setting: entry.setting }),
     beforeValue: json(entry.before),
     afterValue: json(entry.after),
     status: entry.status,
@@ -45,7 +48,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     userId: entry.user?.id ?? null,
     userName: entry.user?.name ?? null,
     agentName: entry.agent,
-    sessionId: entry.sessionId ?? null,
+    sessionId: entry.sessionId ?? (entry.agent ? callingSession() : null),
     mixerKind: mixer?.kind ?? 'console',
     mixerId: mixer?.id ?? null,
     createdAt: new Date(entry.at ?? Date.now()),
@@ -57,5 +60,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     .returning()
     .get()
   if (entry.id === undefined) pruneChanges(saved.id)
+  notePassing(saved.id)
+  noteLoggedGroup(entry.groupId, entry.source)
   return toMixChange(saved, null, mixerNamer())
 }

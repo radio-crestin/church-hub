@@ -121,8 +121,6 @@ const REMOVED_SETTINGS = [
   'mixing_virtual_device',
   'mixing_audio_devices',
   'mixing_agent_permissions',
-  'mixing_terminals',
-  'mixing_analysis',
   'mixing_recordings_backup_audio',
 ]
 
@@ -132,6 +130,8 @@ const SWITCHED_OFF_SETTINGS: Record<string, string> = {
   // Missing, opening Settings > Phones turns it on.
   remote_access_enabled: 'false',
   mixing_following: '{"following":false}',
+  mixing_terminals: '{"otherDevices":false}',
+  mixing_analysis: '{"allowed":false}',
 }
 
 /** Whose values must be nowhere in the copy afterwards. */
