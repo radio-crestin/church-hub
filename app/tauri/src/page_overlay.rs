@@ -8,7 +8,7 @@
 
 use gtk::gdk::ffi as gdk_ffi;
 use gtk::glib::translate::ToGlibPtr;
-use gtk::{cairo::ffi as cairo_ffi, gdk, prelude::*};
+use gtk::{cairo::ffi as cairo_ffi, gdk, glib, prelude::*};
 
 use crate::page_area::LogicalRect;
 
@@ -32,6 +32,15 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
             if let Some(window) = overlay.window() {
                 draw_all_of(&window.toplevel());
             }
+        });
+        // Until its first picture the app's page draws nothing: a web page under it
+        // would be seen in a projector window that opens.
+        page.connect_draw(|page, picture| {
+            if lies_over_a_page(page) {
+                picture.set_source_rgb(0.0, 0.0, 0.0);
+                let _ = picture.paint();
+            }
+            glib::Propagation::Proceed
         });
         window_box.remove(&page);
         overlay.add(&gtk::DrawingArea::new());
@@ -118,6 +127,14 @@ fn reorder(page: &gtk::Widget, index: i32) {
         }
         None => eprintln!("[webview] the page is on no overlay"),
     }
+}
+
+/// Whether more than the overlay's empty first child lies under the app's page.
+fn lies_over_a_page(app_page: &gtk::Widget) -> bool {
+    let overlay = app_page
+        .parent()
+        .and_then(|p| p.downcast::<gtk::Overlay>().ok());
+    overlay.is_some_and(|overlay| overlay.children().get(1) != Some(app_page))
 }
 
 /// Every redraw of the window draws all of it. Without a graphics card WebKitGTK
