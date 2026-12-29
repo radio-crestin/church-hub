@@ -1,6 +1,7 @@
 import { expect, type Page, test, type WebSocketRoute } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { copiedText } from './helpers/copied-text'
 
 /**
  * The Live Stream page's top (T-419): one big red button that starts, cancels
@@ -445,9 +446,7 @@ test('the switch chooses whose link is shared, YouTube’s until it is changed',
     await expect(message).toContainText(link)
     // What is copied is what is shown.
     await page.getByTestId('share-message-copy').click()
-    await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(await message.innerText())
+    await expect.poll(() => copiedText(page)).toBe(await message.innerText())
   }
 
   await expect(page.getByTestId('player-youtube')).toBeChecked()
