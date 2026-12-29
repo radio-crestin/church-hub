@@ -3,11 +3,14 @@ import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { logsWritten } from '../../utils/fileLogger'
+import { maskSignIns } from '../../utils/maskSignIns'
 import { getLogsDir } from '../../utils/paths'
 
 /**
  * Reads the tail of the last `daysBack` days of server and Tauri log
- * files, at most `maxBytes` per file (GET /api/logs).
+ * files, at most `maxBytes` per file (GET /api/logs/content). Sign-ins are
+ * masked here too: files from before they were as written, and the desktop
+ * app's, may hold some.
  */
 const DEFAULT_MAX_BYTES = 32 * 1024
 const DEFAULT_DAYS_BACK = 7
@@ -20,7 +23,9 @@ async function tailFile(path: string, maxBytes: number): Promise<string> {
   try {
     const buf = Buffer.alloc(stat.size - start)
     await fh.read(buf, 0, buf.length, start)
-    return buf.toString('utf-8')
+    const text = buf.toString('utf-8')
+    // From a whole line on: half a sign-in would not be known for one.
+    return maskSignIns(start > 0 ? text.slice(text.indexOf('\n') + 1) : text)
   } finally {
     await fh.close()
   }

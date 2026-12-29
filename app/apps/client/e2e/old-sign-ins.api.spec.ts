@@ -1,3 +1,12 @@
+import { randomBytes } from 'node:crypto'
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  truncateSync,
+} from 'node:fs'
+import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
@@ -95,6 +104,38 @@ test('after the update old sign-ins work as before but for terminals and codes, 
     expect((await elsewhere(old, '/api/mixing/terminals')).status).toBe(403)
     const people = tokensIn((await elsewhere(old, '/api/users')).body)
     expect(people.filter((token) => token !== '')).toEqual([])
+  })
+
+  await test.step('nor does the log: an address with a sign-in was refused, a line is from before the update', async () => {
+    const signIn = `usr_${randomBytes(24).toString('base64url')}`
+    const refused = await rawRequest(
+      server.baseURL,
+      `/api/auth/user/${signIn}`,
+      { method: 'POST', headers: { Origin: 'https://foreign.example' } },
+    )
+    expect(refused.status).toBe(403)
+    const { data } = await (await api.get('/api/logs/path')).json()
+    const today = new Date().toISOString().slice(0, 10)
+    // As the desktop app names its log, the oldest day the page shows.
+    const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10)
+    const earlier = join(data.path, `tauri-${day}.log`)
+    const size = existsSync(earlier) ? readFileSync(earlier).length : null
+    appendFileSync(earlier, `Opened /api/auth/user/${signIn}\n`)
+    try {
+      const { body } = await elsewhere(old, '/api/logs/content')
+      expect(body, 'both lines are there').toContain('Opened /api/auth/user/')
+      expect(body).toMatch(/Refused POST \/api\/auth\/user\/usr_\*/)
+      expect(body).not.toContain(signIn)
+      // Cut in the middle of it.
+      const cut = await elsewhere(old, '/api/logs/content?maxBytes=20')
+      expect(cut.body).not.toContain(signIn.slice(-15))
+    } finally {
+      // As it was: it may be a developer's own.
+      if (size === null) rmSync(earlier)
+      else truncateSync(earlier, size)
+    }
+    const written = readFileSync(join(data.path, `server-${today}.log`), 'utf8')
+    expect(written).not.toContain(signIn)
   })
 
   await test.step('nor does any other address show it a sign-in', async () => {
