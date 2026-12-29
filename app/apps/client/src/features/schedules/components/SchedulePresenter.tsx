@@ -75,8 +75,9 @@ import { ScheduleAutomationSection } from './ScheduleAutomationSection'
 import { ScheduleItemsPanel } from './ScheduleItemsPanel'
 import { SchedulePreviewPanel } from './SchedulePreviewPanel'
 import { ScheduleRunButton } from './ScheduleRunButton'
+import { useAddFoundItem } from '../add-item/hooks/useAddFoundItem'
+import { useAddItemShortcut } from '../add-item/hooks/useAddItemShortcut'
 import {
-  useAddItemToSchedule,
   useDeleteSchedule,
   useMarkScheduleItemSung,
   useReorderScheduleItems,
@@ -98,7 +99,7 @@ import {
   MediaItemEditors,
   type MediaItemEditorsHandle,
 } from '../media-items/MediaItemEditors'
-import type { ScheduleItem, SlideTemplate } from '../types'
+import type { AddToScheduleInput, ScheduleItem, SlideTemplate } from '../types'
 import { isAutomationOn } from '../utils/isAutomationOn'
 
 /**
@@ -190,7 +191,6 @@ export function SchedulePresenter({
   const reorderItems = useReorderScheduleItems()
   const markSung = useMarkScheduleItemSung()
   const setItemAdvance = useSetScheduleItemAdvance()
-  const addItemMutation = useAddItemToSchedule()
 
   // Layout state
   const [isLargeScreen, setIsLargeScreen] = useState(false)
@@ -237,7 +237,6 @@ export function SchedulePresenter({
   const [slideTemplate, setSlideTemplate] =
     useState<SlideTemplate>('announcement')
   const [showEditAsText, setShowEditAsText] = useState(false)
-  const [showBiblePassagePicker, setShowBiblePassagePicker] = useState(false)
   const [showScenePicker, setShowScenePicker] = useState(false)
   const [showProgramPicker, setShowProgramPicker] = useState(false)
   const [editingSongId, setEditingSongId] = useState<number | null>(null)
@@ -450,46 +449,21 @@ export function SchedulePresenter({
     enabled: canPresent,
   })
 
-  // Edit handlers — called from AddScheduleItemModal, which closes itself
-  // before handing off to a dedicated editor. Songs are picked inside that
-  // modal now, so there is no separate "add song" handler here; the standalone
-  // SongPickerModal is only used for *changing* an existing song.
+  // The windows AddScheduleItemModal opens; it closes itself first.
   const handleAddSlide = useCallback((template: SlideTemplate) => {
     setSlideTemplate(template)
     setShowSlideModal(true)
-  }, [])
-
-  const handleAddBiblePassage = useCallback(() => {
-    setShowBiblePassagePicker(true)
   }, [])
 
   const handleAddScene = useCallback(() => {
     setShowScenePicker(true)
   }, [])
 
-  const handleSceneSelect = useCallback(
-    (obsSceneName: string) => {
-      addItemMutation.mutate(
-        {
-          scheduleId,
-          input: {
-            slideType: 'scene',
-            obsSceneName,
-            afterItemId: quickInsertAfterId ?? undefined,
-          },
-        },
-        {
-          onSuccess: () => {
-            showToast(t('messages.itemAdded'), 'success')
-            refetch()
-          },
-          onError: () => {
-            showToast(t('messages.error'), 'error')
-          },
-        },
-      )
-    },
-    [addItemMutation, scheduleId, showToast, t, refetch, quickInsertAfterId],
+  const addFound = useAddFoundItem(scheduleId, refetch)
+  const handleAdd = useCallback(
+    (input: AddToScheduleInput) =>
+      addFound({ ...input, afterItemId: quickInsertAfterId ?? undefined }),
+    [addFound, quickInsertAfterId],
   )
 
   // Callback to reopen add menu after closing sub-modals (only for non-edit
@@ -501,6 +475,13 @@ export function SchedulePresenter({
     }
     setShowAddMenu(true)
   }, [quickInsertAfterId])
+
+  /** The header's own "Adaugă" and its key: at the end. */
+  const handleOpenAdd = useCallback(() => {
+    setQuickInsertAfterId(null)
+    setShowAddMenu(true)
+  }, [])
+  useAddItemShortcut(handleOpenAdd, canEditProgram)
 
   /** The bar between two entries: the add menu, inserting after `afterItemId`. */
   const handleQuickInsert = useCallback((afterItemId: number) => {
@@ -622,74 +603,53 @@ export function SchedulePresenter({
     [navigate],
   )
 
-  const handleSongSelected = useCallback(
+  const handleSongChanged = useCallback(
     async (songId: number) => {
-      if (changingSongItem) {
-        // Replace the song in the schedule at the same position
-        const {
-          removeItemFromSchedule,
-          addItemToSchedule,
-          reorderScheduleItems,
-        } = await import('../service/schedules')
+      if (!changingSongItem) return
+      // Replace the song in the schedule at the same position
+      const {
+        removeItemFromSchedule,
+        addItemToSchedule,
+        reorderScheduleItems,
+      } = await import('../service/schedules')
 
-        // Find the position of the item being replaced
-        const currentIndex = items.findIndex(
-          (item) => item.id === changingSongItem.id,
-        )
-        const isFirstItem = currentIndex === 0
-        const previousItem = currentIndex > 0 ? items[currentIndex - 1] : null
+      // Find the position of the item being replaced
+      const currentIndex = items.findIndex(
+        (item) => item.id === changingSongItem.id,
+      )
+      const isFirstItem = currentIndex === 0
+      const previousItem = currentIndex > 0 ? items[currentIndex - 1] : null
 
-        // Remove old song first
-        const removeSuccess = await removeItemFromSchedule(
-          scheduleId,
-          changingSongItem.id,
-        )
-        if (removeSuccess) {
-          // Add new song
-          const result = await addItemToSchedule(scheduleId, {
-            songId,
-            // If not the first item, insert after the previous item
-            afterItemId: isFirstItem ? undefined : previousItem?.id,
-          })
-
-          if (result.success && result.data) {
-            // If it was the first item, we need to reorder to move it to the front
-            if (isFirstItem) {
-              // Build new order: new item first, then all other items in their current order
-              const otherItems = items.filter(
-                (item) => item.id !== changingSongItem.id,
-              )
-              const newOrder = [result.data.id, ...otherItems.map((i) => i.id)]
-              await reorderScheduleItems(scheduleId, { itemIds: newOrder })
-            }
-            showToast(t('messages.songReplaced'), 'success')
-            refetch()
-          }
-        }
-        setChangingSongItem(null)
-      } else {
-        // Add song via API - the schedule will be refetched automatically
-        const { addItemToSchedule } = await import('../service/schedules')
+      // Remove old song first
+      const removeSuccess = await removeItemFromSchedule(
+        scheduleId,
+        changingSongItem.id,
+      )
+      if (removeSuccess) {
+        // Add new song
         const result = await addItemToSchedule(scheduleId, {
           songId,
-          afterItemId: quickInsertAfterId ?? undefined,
+          // If not the first item, insert after the previous item
+          afterItemId: isFirstItem ? undefined : previousItem?.id,
         })
-        setQuickInsertAfterId(null)
-        if (result.success) {
-          showToast(t('messages.itemAdded'), 'success')
+
+        if (result.success && result.data) {
+          // If it was the first item, we need to reorder to move it to the front
+          if (isFirstItem) {
+            // Build new order: new item first, then all other items in their current order
+            const otherItems = items.filter(
+              (item) => item.id !== changingSongItem.id,
+            )
+            const newOrder = [result.data.id, ...otherItems.map((i) => i.id)]
+            await reorderScheduleItems(scheduleId, { itemIds: newOrder })
+          }
+          showToast(t('messages.songReplaced'), 'success')
           refetch()
         }
       }
+      setChangingSongItem(null)
     },
-    [
-      scheduleId,
-      showToast,
-      t,
-      refetch,
-      changingSongItem,
-      items,
-      quickInsertAfterId,
-    ],
+    [scheduleId, showToast, t, refetch, changingSongItem, items],
   )
 
   // Delete handler
@@ -858,14 +818,12 @@ export function SchedulePresenter({
               )}
               {canEditProgram && (
                 <AddScheduleItemModal
+                  scheduleId={scheduleId}
                   isOpen={showAddMenu}
-                  onOpenChange={(open) => {
-                    // The header's own "Adaugă" appends at the end.
-                    if (open) setQuickInsertAfterId(null)
-                    setShowAddMenu(open)
-                  }}
-                  onAddSong={handleSongSelected}
-                  onAddBiblePassage={handleAddBiblePassage}
+                  onOpenChange={(open) =>
+                    open ? handleOpenAdd() : setShowAddMenu(false)
+                  }
+                  onAdd={handleAdd}
                   onAddSlide={handleAddSlide}
                   onAddScene={handleAddScene}
                   onAddMedia={(type) =>
@@ -1311,7 +1269,7 @@ export function SchedulePresenter({
       <SongPickerModal
         isOpen={!!changingSongItem}
         onClose={() => setChangingSongItem(null)}
-        onSongSelect={handleSongSelected}
+        onSongSelect={handleSongChanged}
       />
 
       {/* Insert Slide Modal */}
@@ -1361,15 +1319,8 @@ export function SchedulePresenter({
 
       {/* Bible Passage Picker Modal */}
       <BiblePassagePickerModal
-        isOpen={showBiblePassagePicker || !!editingBiblePassageItem}
-        onClose={() => {
-          // Reopen add menu if we were adding (not editing) a Bible passage
-          if (showBiblePassagePicker && !editingBiblePassageItem) {
-            handleReopenAddMenu()
-          }
-          setShowBiblePassagePicker(false)
-          setEditingBiblePassageItem(null)
-        }}
+        isOpen={!!editingBiblePassageItem}
+        onClose={() => setEditingBiblePassageItem(null)}
         scheduleId={scheduleId}
         editingItem={
           editingBiblePassageItem
@@ -1391,7 +1342,7 @@ export function SchedulePresenter({
           setShowScenePicker(false)
         }}
         onSceneSelect={(obsSceneName) => {
-          handleSceneSelect(obsSceneName)
+          void handleAdd({ slideType: 'scene', obsSceneName })
           setShowScenePicker(false)
           setQuickInsertAfterId(null)
         }}

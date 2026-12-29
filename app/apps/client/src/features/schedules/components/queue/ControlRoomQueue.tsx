@@ -1,12 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { ExternalLink, ListX, Loader2, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '~/ui/modal'
 import { QueueAddEditors, type QueueAddEditorsHandle } from './QueueAddEditors'
 import { QueueItems } from './QueueItems'
+import {
+  ADD_ITEM_SHORTCUT,
+  useAddItemShortcut,
+} from '../../add-item/hooks/useAddItemShortcut'
 import {
   useClearScheduleItems,
   useQueueSchedule,
@@ -34,6 +39,8 @@ export function ControlRoomQueue() {
   const clear = useClearScheduleItems()
   const [confirmingClear, setConfirmingClear] = useState(false)
   const addRef = useRef<QueueAddEditorsHandle>(null)
+  const openAdd = useCallback(() => addRef.current?.open(), [])
+  useAddItemShortcut(openAdd, canEdit)
 
   if (isLoading || !queue) {
     return (
@@ -48,7 +55,6 @@ export function ControlRoomQueue() {
     ? { id: program.id, title: program.title }
     : { id: queue.id, title: t('queue.title') }
   const isEmptyQueue = !program && queue.items.length === 0
-  const openAdd = () => addRef.current?.open()
 
   return (
     <div
@@ -99,6 +105,7 @@ export function ControlRoomQueue() {
             >
               <Plus size={16} strokeWidth={1.5} />
               <span>{t('common:addMenu.button')}</span>
+              <KeyboardShortcutBadge shortcut={ADD_ITEM_SHORTCUT} />
             </button>
           )}
         </div>
@@ -122,6 +129,10 @@ export function ControlRoomQueue() {
             >
               <Plus size={16} strokeWidth={1.5} />
               {t('common:addMenu.button')}
+              <KeyboardShortcutBadge
+                shortcut={ADD_ITEM_SHORTCUT}
+                className="text-white"
+              />
             </button>
           )}
         </div>

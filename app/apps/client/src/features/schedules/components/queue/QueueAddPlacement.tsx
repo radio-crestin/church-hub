@@ -28,9 +28,9 @@ export function QueueAddPlacement({
   return (
     <div
       data-testid="queue-add-placement"
-      className="mb-2 space-y-2 border-b border-line pb-4"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2"
     >
-      <p className="truncate text-sm text-fg-label">
+      <p className="min-w-0 truncate text-sm text-fg-label">
         {t('queue.addingTo', { title })}
       </p>
       {canAddAfterLive && (

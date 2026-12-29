@@ -1,0 +1,210 @@
+import { X } from 'lucide-react'
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
+import { useSong } from '~/features/songs/hooks/useSong'
+import { BackButton } from '~/ui/button'
+import { AddItemPreview } from './AddItemPreview'
+import { AddItemSearch } from './AddItemSearch'
+import type { AddToScheduleInput } from '../../types'
+import { useAddItemResults } from '../hooks/useAddItemResults'
+import { usePickedResult } from '../hooks/usePickedResult'
+import { songMatch } from '../hooks/useSongMatches'
+import type { AddItemMatch, AddItemResult, AddItemWindows } from '../types'
+
+/** `match` and `song`: what was found, on a page of its own. */
+type Step = 'search' | 'match' | 'library' | 'song'
+
+/** Where Escape and the back button lead. */
+const BACK: Record<Step, Step | null> = {
+  search: null,
+  match: 'search',
+  library: 'search',
+  song: 'library',
+}
+
+interface AddItemDialogProps {
+  scheduleId: number
+  windows: AddItemWindows
+  /** Whether it was added: the window closes on it. */
+  onAdd: (input: AddToScheduleInput) => Promise<boolean>
+  onClose: () => void
+  placement?: ReactNode
+}
+
+/** The add window; mounted while it is open. */
+export function AddItemDialog({
+  scheduleId,
+  windows,
+  onAdd,
+  onClose,
+  placement,
+}: AddItemDialogProps) {
+  const { t } = useTranslation('common')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const addRef = useRef<HTMLButtonElement>(null)
+  const [step, setStep] = useState<Step>('search')
+  const [query, setQuery] = useState('')
+  /** What the library is searched for; null until it is opened. */
+  const [libraryQuery, setLibraryQuery] = useState<string | null>(null)
+  const [librarySongId, setLibrarySongId] = useState<number | null>(null)
+  const [isAdding, setIsAdding] = useState(false)
+  const { data: librarySong } = useSong(librarySongId)
+
+  // Closed as it goes, the keyboard is back where it was: on the Add button.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  const choose = async (result: AddItemResult) => {
+    if ('opens' in result) {
+      if (!result.staysHere) onClose()
+      result.opens()
+      return
+    }
+    if (!result.adds || isAdding) return
+    setIsAdding(true)
+    if (await onAdd(result.adds)) onClose()
+    else setIsAdding(false)
+  }
+
+  const { groups, isSettled } = useAddItemResults(
+    query.trim(),
+    scheduleId,
+    windows,
+    (typed) => {
+      setLibraryQuery(typed)
+      setStep('library')
+    },
+  )
+  const { picked, pick, onKeyDown } = usePickedResult({
+    groups,
+    isSettled,
+    onChoose: choose,
+  })
+
+  const shown: AddItemMatch | null =
+    step === 'match' && picked && 'adds' in picked
+      ? picked
+      : step === 'song' && librarySong
+        ? songMatch({
+            ...librarySong,
+            categoryName: librarySong.category?.name,
+          })
+        : null
+
+  // Enter adds the song once it is there to see.
+  const shownKey = shown?.key
+  useEffect(() => {
+    if (shownKey) addRef.current?.focus()
+  }, [shownKey])
+
+  const back = BACK[step]
+  const goBack = () => (back ? setStep(back) : onClose())
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label={t('addMenu.title')}
+      data-testid="add-schedule-item-modal"
+      onCancel={(event) => {
+        event.preventDefault()
+        goBack()
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose()
+      }}
+      // The library has a whole window's room: nobody browses it by a keyhole.
+      className={`fixed inset-0 m-auto max-w-none overflow-hidden rounded-[10px] border border-line bg-panel p-0 shadow-popover backdrop:bg-black/50 max-md:h-[calc(100dvh-2rem)] max-md:w-[calc(100vw-2rem)] ${
+        step === 'library' || step === 'song'
+          ? 'h-[90dvh] w-[90vw]'
+          : 'h-[min(40rem,85dvh)] w-[min(56rem,calc(100vw-2rem))]'
+      }`}
+    >
+      <div className="flex h-full flex-col">
+        {back && (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line p-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <BackButton
+                destination={
+                  back === 'library'
+                    ? t('addMenu.searchSong')
+                    : t('addMenu.title')
+                }
+                onClick={goBack}
+                testId="add-schedule-item-back"
+              />
+              {step === 'library' && (
+                <h2 className="truncate text-base font-semibold text-fg">
+                  {t('addMenu.searchSong')}
+                </h2>
+              )}
+            </div>
+            <button
+              aria-label={t('buttons.close')}
+              type="button"
+              onClick={onClose}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover touch:h-11 touch:w-11"
+            >
+              <X size={18} strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+
+        {/* Search and library stay behind what they lead to, so that going
+            back finds them as they were left. */}
+        <AddItemSearch
+          isShown={step === 'search'}
+          query={query}
+          onQueryChange={(next) => {
+            setQuery(next)
+            pick(null)
+          }}
+          onKeyDown={onKeyDown}
+          groups={groups}
+          isSettled={isSettled}
+          picked={picked}
+          onPick={pick}
+          onChoose={choose}
+          onOpenMatch={() => setStep('match')}
+          isAdding={isAdding}
+          placement={placement}
+          onClose={onClose}
+        />
+        {libraryQuery !== null && (
+          <div
+            className={`min-h-0 flex-1 flex-col p-4 ${step === 'library' ? 'flex' : 'hidden'}`}
+          >
+            <SongSearchPicker
+              key={libraryQuery}
+              initialQuery={libraryQuery}
+              autoFocus={step === 'library'}
+              onSongSelect={(songId) => {
+                setLibrarySongId(songId)
+                setStep('song')
+              }}
+              className="flex-1"
+            />
+          </div>
+        )}
+        {shown && (
+          <AddItemPreview
+            match={shown}
+            isAdding={isAdding}
+            onAdd={() => choose(shown)}
+            addRef={addRef}
+          />
+        )}
+      </div>
+    </dialog>
+  )
+}
