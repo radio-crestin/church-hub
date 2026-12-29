@@ -378,6 +378,8 @@ export class OBSWebSocketClient {
           }
         }
       } catch (error) {
+        // An address that isn't valid: its timer would close the next connection.
+        cleanup()
         this.connecting = false
         this.notifyConnectionStatus()
         // Schedule reconnect on error if auto-reconnect is enabled
