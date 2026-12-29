@@ -32,6 +32,7 @@ async function updateFrom119(settings: Record<string, object>) {
     for (const key of [
       'mixing_hearing',
       'mixing_agent_permissions',
+      'live_translation_settings',
       'hear_through_codex_without_a_key_v1',
     ]) {
       db.prepare('DELETE FROM app_settings WHERE key = ?').run(key)
@@ -110,7 +111,7 @@ test('a new install: an agent hears the mixer without anything set up, and asks 
 
 test('from v0.1.119, a service chosen without its key hears through Codex now, and each command mode keeps what it allowed', async () => {
   await updateFrom119({
-    mixing_hearing: { allowed: true, codex: false, provider: 'gemini' },
+    mixing_hearing: { allowed: true, codex: true, provider: 'gemini' },
     mixing_agent_permissions: { claudeCode: 'plan', codex: 'full-access' },
   })
   expect(await settings()).toEqual({
@@ -133,6 +134,37 @@ test('from v0.1.119, hearing turned off stays off, and a mode that only took edi
     claudeCode: 'ask',
     codex: 'ask',
   })
+})
+
+test('from v0.1.119, hearing only turned on hears through Codex now, never with the key of Live translation', async () => {
+  await updateFrom119({
+    live_translation_settings: { geminiApiKey: 'e2e-key' },
+    // As its switch alone saved it.
+    mixing_hearing: {
+      allowed: true,
+      codex: true,
+      provider: 'gemini',
+      model: 'gemini-flash-latest',
+      openrouterApiKey: '',
+    },
+  })
+  expect(await settings()).toMatchObject({ allowed: true, provider: 'codex' })
+})
+
+test('from v0.1.119, where Codex was switched off no clip goes to it: Gemini goes on with its key, and without one hearing is off', async () => {
+  const mixing_hearing = {
+    allowed: true,
+    codex: false,
+    provider: 'gemini',
+    model: 'gemini-flash-latest',
+  }
+  await updateFrom119({
+    live_translation_settings: { geminiApiKey: 'e2e-key' },
+    mixing_hearing,
+  })
+  expect(await settings()).toMatchObject({ allowed: true, provider: 'gemini' })
+  await updateFrom119({ mixing_hearing })
+  expect(await settings()).toMatchObject({ allowed: false })
 })
 
 test('from v0.1.119, a service with its key goes on hearing', async () => {

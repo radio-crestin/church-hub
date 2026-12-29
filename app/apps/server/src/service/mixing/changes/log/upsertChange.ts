@@ -8,6 +8,7 @@ import { mixerNamer } from '../../mixers/consoleTag'
 import type { MixerRef } from '../../mixers/types'
 import type { MixParamValue } from '../../types'
 import { mixValueKey } from '../mixValueKey'
+import { notePassing } from '../passingChanges'
 import type { MixChange } from '../types'
 
 export type ChangeEntry = Omit<
@@ -58,5 +59,6 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     .returning()
     .get()
   if (entry.id === undefined) pruneChanges(saved.id)
+  notePassing(saved.id)
   return toMixChange(saved, null, mixerNamer())
 }

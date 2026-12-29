@@ -22,8 +22,9 @@ import { useShowAgentOf } from '../hooks/useShowAgentOf'
 import { useStartableAgents } from '../hooks/useStartableAgents'
 import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
+import { usePutOnScreen } from '../hooks/useTerminalOnScreen'
 import { useTerminals } from '../hooks/useTerminals'
-import { OPEN_TERMINAL_EVENT, openTerminal } from '../openTerminal'
+import { OPEN_TERMINAL_EVENT, selectTerminal } from '../openTerminal'
 import type { TerminalAgent, TerminalInfo } from '../types'
 
 /**
@@ -66,7 +67,7 @@ export function TerminalsWorkspace({
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
   const select = (id: string, takeOver: boolean) => {
-    openTerminal(id)
+    selectTerminal(id)
     setSearching(false)
     setTakesOver(takeOver ? id : null)
   }
@@ -74,14 +75,23 @@ export function TerminalsWorkspace({
   const open = (id: string) => select(id, !touch)
 
   const create = useNewTerminal()
-  const start = async (agent: TerminalAgent, takeOver: boolean) => {
-    const terminal = await create.startNew(agent)
+  const start = async (
+    agent: TerminalAgent,
+    takeOver: boolean,
+    onlyIfNone = false,
+  ) => {
+    const terminal = await create.startNew(agent, { onlyIfNone })
     if (terminal) select(terminal.id, takeOver)
   }
-  // Nobody asked for the one that opens by itself: on a phone, no keyboard either.
-  const opening = useOpenFirst((agent) => void start(agent, !touch), isInPane)
+  // Nobody asked for the one that opens by itself: on a phone, no keyboard
+  // either. Another screen may have opened one since: then that one shows.
+  const opening = useOpenFirst(
+    (agent) => void start(agent, !touch, true),
+    isInPane,
+  )
   const { checked, preferred } = useStartableAgents()
   useShowAgentOf(current)
+  usePutOnScreen(current?.id)
 
   // Another session shows, chosen here or elsewhere (also while this page was
   // hidden): the search was for the one before.
@@ -136,10 +146,11 @@ export function TerminalsWorkspace({
       )}
       <div
         data-testid="mixing-terminals-window"
+        // On its own page its content adds no height: on a phone the page would grow with the chat, and its end leave the screen.
         className={`flex flex-1 flex-col overflow-hidden bg-panel ${
           isInPane
             ? 'min-h-0'
-            : 'min-h-88 rounded-xl border border-line lg:min-h-0'
+            : 'min-h-88 rounded-xl border border-line [contain:size] lg:min-h-0'
         }`}
       >
         {(current || canRun) && (

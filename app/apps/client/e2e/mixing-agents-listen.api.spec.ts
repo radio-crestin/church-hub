@@ -252,6 +252,32 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     expect(again.listeningTo[0]?.point).toBe('pre-fader')
   })
 
+  test('a listen leaves no change behind: Undo still takes back what someone did before it', async ({
+    request,
+  }) => {
+    const newest = async () => {
+      const res = await request.get('/api/mixing/changes?limit=1')
+      return (await res.json()).data.changes[0] as { id: number }
+    }
+    await set(request, { '/ch/13/mix/fader': -7 })
+    const { id } = await newest()
+    const before = await read(request, [...HEARD, ...CARD])
+    const usb = await listen(request, [{ channel: 13 }], { seconds: 1 })
+    expect(usb.setForThis).toContain('put back')
+    expect((await newest()).id).toBe(id)
+    await listen(request, [{ solo: 'ch/05' }], {
+      seconds: 1,
+      personAgreed: true,
+    })
+    expect((await newest()).id).toBe(id)
+    expect(await read(request, [...HEARD, ...CARD])).toEqual(before)
+
+    await tool(request, 'osc_undo_change', { changeId: id })
+    expect(await read(request, ['/ch/13/mix/fader'])).not.toEqual({
+      '/ch/13/mix/fader': -7,
+    })
+  })
+
   test('a speaker is heard by its name, as the socket it is plugged into sends it', async ({
     request,
   }) => {

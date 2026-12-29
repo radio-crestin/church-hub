@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { passingChanges } from '../../changes/passingChanges'
 import {
   MixingConflictError,
   MixingInputError,
@@ -169,30 +170,39 @@ export const audioListenTool = defineTool({
           routed: false,
         }
       : solo
-        ? await captureSolo(
-            id,
-            {
-              strip: solo,
-              mode: point ? (point === 'post-fader' ? 'afl' : 'pfl') : null,
-              seconds,
-              audioDevice,
-              personAgreed,
-            },
-            {
-              writer: writerOf(caller, null),
-              userId: caller.userId,
-              agent: caller.agent,
-              permissions: caller.permissions,
-              signal: caller.signal,
-            },
-            starting,
+        ? await passingChanges(() =>
+            captureSolo(
+              id,
+              {
+                strip: solo,
+                mode: point ? (point === 'post-fader' ? 'afl' : 'pfl') : null,
+                seconds,
+                audioDevice,
+                personAgreed,
+              },
+              {
+                writer: writerOf(caller, null),
+                userId: caller.userId,
+                agent: caller.agent,
+                permissions: caller.permissions,
+                signal: caller.signal,
+              },
+              starting,
+            ),
           )
-        : await captureSources(
-            id,
-            { sources, seconds, audioDevice, asRouted: caller.review === true },
-            writerOf(caller, null),
-            caller.signal,
-            starting,
+        : await passingChanges(() =>
+            captureSources(
+              id,
+              {
+                sources,
+                seconds,
+                audioDevice,
+                asRouted: caller.review === true,
+              },
+              writerOf(caller, null),
+              caller.signal,
+              starting,
+            ),
           )
     rememberCapture({
       ...taken,

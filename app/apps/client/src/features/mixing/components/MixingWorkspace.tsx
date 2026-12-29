@@ -31,6 +31,7 @@ import { TabsSheet } from '../tabs/components/TabsSheet'
 import { useMixingTabs } from '../tabs/hooks/useMixingTabs'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContext'
+import { useTerminalOpened } from '../terminals/hooks/useTerminalOpened'
 import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
 import type { MixingView } from '../types'
 
@@ -49,8 +50,10 @@ export function MixingWorkspace({
 }: MixingPageProps) {
   const { t } = useTranslation('mixing')
   const isPhone = useIsPhone()
-  const { toggle } = useMixingPanes()
+  const { toggle, closeSheet } = useMixingPanes()
   const unsentMessages = useUnsentMessages()
+  // On a phone the guides may lie over the conversation.
+  useTerminalOpened(closeSheet)
   const history = useUndoRedo(true)
   const monitor = useMonitorModal()
   const { mixer: openMixer } = useOpenMixer()

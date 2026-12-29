@@ -20,6 +20,8 @@ interface ClaudeLine extends ClaudeMessageLine {
     input?: Record<string, unknown>
     tool_use_id?: string
     permission_suggestions?: unknown[]
+    /** The path outside the session's folder that made Claude Code ask. */
+    blocked_path?: string
   }
 }
 
@@ -28,6 +30,8 @@ interface Pending {
   input: Record<string, unknown>
   suggestions: unknown[]
   toolUseId: string | undefined
+  /** The same command at the same place, which "Allow always" lets go (sameCommand). */
+  same: string | null
 }
 
 /** Why a turn ended badly, from its result's subtype, when Claude gave no words. */
@@ -49,7 +53,8 @@ const isOthersCode = (name: string | undefined) =>
  * What "Allow always" gives: Claude Code's suggested rules for this very
  * command, kept to this session (it names `localSettings`, a lasting rule in
  * the session folder). Its other suggestions are left out: `setMode` would
- * let every edit and several commands (`touch`, `mv`, `rm`) go unasked.
+ * let every edit and several commands (`touch`, `mv`, `rm`) go unasked, and
+ * `addDirectories` would open the whole folder.
  */
 const alwaysRules = (suggestions: unknown[]) =>
   suggestions
@@ -60,6 +65,20 @@ const alwaysRules = (suggestions: unknown[]) =>
     .map((rule) => ({ ...rule, destination: 'session' }))
 
 /**
+ * What tells a command that reaches outside the session's folder apart from
+ * any other: its words and the path. Claude Code asks for it again whatever
+ * its rules say, so Church Hub itself answers the one allowed always.
+ */
+const sameCommand = ({
+  tool_name,
+  input,
+  blocked_path,
+}: NonNullable<ClaudeLine['request']>) =>
+  tool_name === 'Bash' && typeof input?.command === 'string' && blocked_path
+    ? JSON.stringify([input.command, blocked_path])
+    : null
+
+/**
  * Claude Code headless, as the Agent SDK runs it: stream-json both ways and
  * its permission prompts on stdio (`--permission-prompt-tool stdio`), so
  * each reaches the person as Allow and Deny, and AskUserQuestion as its
@@ -67,6 +86,8 @@ const alwaysRules = (suggestions: unknown[]) =>
  */
 export function claudeProtocol(host: ConversationHost): AgentProtocol {
   const pending = new Map<string, Pending>()
+  /** The commands allowed always, in this session (sameCommand). */
+  const always = new Set<string>()
   let nextRequest = 1
 
   const respond = (requestId: string, response: unknown) =>
@@ -90,12 +111,22 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
     request: NonNullable<ClaudeLine['request']>,
   ) => {
     const input = request.input ?? {}
+    const same = sameCommand(request)
+    if (same && always.has(same)) {
+      respond(requestId, {
+        behavior: 'allow',
+        updatedInput: input,
+        toolUseID: request.tool_use_id,
+      })
+      return
+    }
     const itemId = `ask-${requestId}`
     pending.set(requestId, {
       itemId,
       input,
       suggestions: request.permission_suggestions ?? [],
       toolUseId: request.tool_use_id,
+      same,
     })
     if (request.tool_name === 'AskUserQuestion') {
       host.upsert({
@@ -206,6 +237,9 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
       }
       if (item.kind !== 'ask') return false
       pending.delete(answer.requestId)
+      if (answer.allow && answer.always && waiting.same) {
+        always.add(waiting.same)
+      }
       respond(
         answer.requestId,
         answer.allow

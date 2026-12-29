@@ -20,6 +20,8 @@ export interface StartTerminal {
   mixReview?: boolean
   /** Proposals-only: the person approves each change, so the agent proposes and can't write to any mixer. */
   review?: boolean
+  /** Only when none is open; else the newest one is the answer. */
+  onlyIfNone?: boolean
 }
 
 /** Start, restart and close terminals, switch an agent's view, and allow other devices; the list is read again after each. */

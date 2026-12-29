@@ -14,6 +14,7 @@ import { useIsWide } from './useIsWide'
 import { usePaneTitle } from './usePaneTitle'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { MIXING_VIEW_ICONS } from '../../tabs/utils/mixingViewIcons'
+import { AgentWaitingNotice } from '../../terminals/components/AgentWaitingNotice'
 import type { MixingPane, MixingView } from '../../types'
 
 /** The channel's pane under the faders, the others at their right. */
@@ -63,6 +64,7 @@ export function PanesAround({ view, showsStrips, children }: PanesAroundProps) {
           testId="mixing-pane-sheet"
         >
           {pane && <PaneContent pane={pane} view={view} />}
+          {pane && view === 'agents' && <AgentWaitingNotice isOverChat />}
         </PanelSheet>
       </div>
     )
