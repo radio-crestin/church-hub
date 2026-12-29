@@ -4,12 +4,13 @@
 //! forward or takes the keyboard.
 
 use super::messages::{Input, Key, Trouble};
+use super::page_proxy::PageProxy;
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use block2::RcBlock;
-use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol};
-use objc2::{msg_send, sel, MainThreadMarker};
+use objc2::rc::{Allocated, Retained};
+use objc2::runtime::{AnyClass, AnyObject, NSObjectProtocol};
+use objc2::{msg_send, sel, ClassType, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSScreen, NSWindowOrderingMode,
 };
@@ -19,77 +20,174 @@ use objc2_core_graphics::{
     CGImageByteOrderInfo, CGScrollEventUnit,
 };
 use objc2_foundation::{
-    NSArray, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange, NSString, NSUUID,
+    NSArray, NSDictionary, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange,
+    NSString, NSUUID,
 };
-use objc2_web_kit::{WKSnapshotConfiguration, WKWebView, WKWebsiteDataStore};
-use std::cell::OnceCell;
+use objc2_web_kit::{
+    WKContentRuleList, WKContentRuleListStore, WKSnapshotConfiguration, WKWebView,
+    WKWebViewConfiguration, WKWebsiteDataStore,
+};
+use serde_json::json;
+use std::cell::Cell;
 use std::ffi::{c_char, CStr, CString};
 use std::ptr::null_mut;
 use std::sync::mpsc;
 use std::time::Duration;
 use tauri::webview::WebviewBuilder;
-use tauri::{AppHandle, Url, Webview, Wry};
+use tauri::{AppHandle, Webview, Wry};
 
 /// The data store the web pages share, apart from the app's own. macOS keeps
 /// named stores from version 14; before it the pages keep nothing.
 const DATA_STORE: [u8; 16] = *b"church-hub-pages";
 
-pub fn profile(builder: WebviewBuilder<tauri::Wry>) -> WebviewBuilder<tauri::Wry> {
-    if objc2::available!(macos = 14.0) {
-        builder.data_store_identifier(DATA_STORE)
-    } else {
-        builder.incognito(true)
-    }
-}
-
-/// Whether a web view can be given a proxy: from macOS 14.
-pub fn has_proxy() -> bool {
-    objc2::available!(macos = 14.0)
-}
-
-/// All that the page loads goes through the proxy at `proxy` (page_proxy.rs).
-/// Not Tauri's own way (its `macos-proxy`): an app linked with it doesn't start
-/// on macOS 13. Never called on the main thread, which does it.
+/// The page keeps what it keeps in a store of its own, and all it loads goes
+/// through `proxy` (page_proxy.rs), but for what is written as this computer:
+/// WebKit asks no proxy for that, so its own rules block it. Not Tauri's own way
+/// (its `macos-proxy`): an app linked with it doesn't start on macOS 13. Never
+/// called on the main thread, which does it.
 pub fn through_proxy(
     app: &AppHandle,
     page: WebviewBuilder<Wry>,
-    proxy: &Url,
+    proxy: PageProxy,
 ) -> Result<WebviewBuilder<Wry>, String> {
-    if !has_proxy() {
-        return Ok(page);
-    }
-    let port = proxy.port().ok_or("the proxy has no port")?;
     let (sender, done) = mpsc::channel();
     app.run_on_main_thread(move || {
-        let _ = sender.send(give_store_proxy(port));
+        let failed = sender.clone();
+        let page = Cell::new(Some(page));
+        let asked = compile_rules(proxy, move |rules| {
+            let Some(page) = page.take() else { return };
+            let how = rules.and_then(|rules| proxied(proxy.port, rules));
+            let _ = sender.send(how.map(|how| page.with_webview_configuration(how)));
+        });
+        if let Err(e) = asked {
+            let _ = failed.send(Err(e));
+        }
     })
     .map_err(|e| e.to_string())?;
     done.recv_timeout(Duration::from_secs(10))
-        .map_err(|e| format!("the proxy was not set: {e}"))??;
-    Ok(page)
+        .map_err(|e| format!("the proxy was not set: {e}"))?
 }
 
-/// The pages' data store keeps its proxy as long as it is held.
-fn give_store_proxy(port: u16) -> Result<(), String> {
-    thread_local! {
-        static STORE: OnceCell<Retained<WKWebsiteDataStore>> = const { OnceCell::new() };
+/// WebKit's rules against this computer as an address writes it, once WebKit
+/// has normalized it: 127.1 is 127.0.0.1 by then.
+fn compile_rules(
+    proxy: PageProxy,
+    take: impl Fn(Result<&WKContentRuleList, String>) + 'static,
+) -> Result<(), String> {
+    const HERE: [&str; 6] = [
+        r"localhost\.?",
+        r"127\.[0-9]+\.[0-9]+\.[0-9]+",
+        r"0\.0\.0\.0",
+        r"\[::1?\]",
+        r"\[::ffff:7f[0-9a-f]+:[0-9a-f]+\]",
+        r"\[::ffff:[0-9a-f][0-9a-f]?:[0-9a-f]+\]",
+    ];
+    let mut rules: Vec<_> = HERE
+        .map(|host| {
+            let filter = format!("^[a-z]+://([^/]*@)?{host}[:/]");
+            json!({ "trigger": { "url-filter": filter }, "action": { "type": "block" } })
+        })
+        .into();
+    if let Some(except) = proxy.except {
+        let filter = format!("^http://{}/", except.to_string().replace('.', r"\."));
+        let action = json!({ "type": "ignore-previous-rules" });
+        rules.push(json!({ "trigger": { "url-filter": filter }, "action": action }));
     }
+    let rules = NSString::from_str(&json!(rules).to_string());
+    let name = NSString::from_str("church-hub-pages");
     let main_thread = MainThreadMarker::new().ok_or("not on the main thread")?;
-    STORE.with(|held| {
-        if held.get().is_some() {
-            return Ok(());
-        }
-        let proxies = NSArray::from_retained_slice(&[socks_proxy(port)?]);
-        // SAFETY: on the main thread, on macOS 14 or later, which has both.
-        let store = unsafe {
-            let id = NSUUID::from_bytes(DATA_STORE);
-            let store = WKWebsiteDataStore::dataStoreForIdentifier(&id, main_thread);
+    let done = RcBlock::new(move |rules: *mut WKContentRuleList, error: *mut NSError| {
+        // SAFETY: WebKit hands over one of the two, live during the call.
+        take(match unsafe { (rules.as_ref(), error.as_ref()) } {
+            (Some(rules), _) => Ok(rules),
+            (None, why) => Err(format!("WebKit took no rules: {why:?}")),
+        });
+    });
+    // SAFETY: on the main thread, which the block comes back to as well.
+    unsafe {
+        WKContentRuleListStore::defaultStore(main_thread)
+            .ok_or("WebKit keeps no rules")?
+            .compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(
+                Some(&name),
+                Some(&rules),
+                Some(&done),
+            );
+    }
+    Ok(())
+}
+
+fn proxied(
+    port: u16,
+    rules: &WKContentRuleList,
+) -> Result<Retained<WKWebViewConfiguration>, String> {
+    let main_thread = MainThreadMarker::new().ok_or("not on the main thread")?;
+    let store = if objc2::available!(macos = 14.0) {
+        named_store(port, main_thread)?
+    } else {
+        store_of_macos_13(port, main_thread)?
+    };
+    // SAFETY: on the main thread.
+    unsafe {
+        let how = WKWebViewConfiguration::new(main_thread);
+        how.setWebsiteDataStore(&store);
+        how.userContentController().addContentRuleList(rules);
+        Ok(how)
+    }
+}
+
+/// macOS 14 and later. Pages open together share one store: the first sets it.
+fn named_store(
+    port: u16,
+    main_thread: MainThreadMarker,
+) -> Result<Retained<WKWebsiteDataStore>, String> {
+    let id = NSUUID::from_bytes(DATA_STORE);
+    // SAFETY: on the main thread; this macOS has all three.
+    unsafe {
+        let store = WKWebsiteDataStore::dataStoreForIdentifier(&id, main_thread);
+        let proxies: Option<Retained<NSArray>> = msg_send![&store, proxyConfigurations];
+        if proxies.is_none_or(|proxies| proxies.count() == 0) {
+            let proxies = NSArray::from_retained_slice(&[socks_proxy(port)?]);
             let _: () = msg_send![&store, setProxyConfigurations: &*proxies];
-            store
-        };
-        let _ = held.set(store);
-        Ok(())
-    })
+        }
+        Ok(store)
+    }
+}
+
+/// On macOS 13 only methods WebKit does not publish give a store a proxy. It
+/// gets no other ones any more; without them no page opens.
+fn store_of_macos_13(
+    port: u16,
+    main_thread: MainThreadMarker,
+) -> Result<Retained<WKWebsiteDataStore>, String> {
+    let on = NSNumber::new_i32(1);
+    let host = NSString::from_str("127.0.0.1");
+    let port = NSNumber::new_u16(port);
+    let proxy = NSDictionary::<NSString, AnyObject>::from_slices(
+        &[
+            &*NSString::from_str("SOCKSEnable"),
+            &*NSString::from_str("SOCKSProxy"),
+            &*NSString::from_str("SOCKSPort"),
+        ],
+        &[&on, &host, &port],
+    );
+    let kind = AnyClass::get(c"_WKWebsiteDataStoreConfiguration")
+        .filter(|kind| {
+            kind.instance_method(sel!(initNonPersistentConfiguration))
+                .is_some()
+                && kind.instance_method(sel!(setProxyConfiguration:)).is_some()
+                && WKWebsiteDataStore::class()
+                    .instance_method(sel!(_initWithConfiguration:))
+                    .is_some()
+        })
+        .ok_or("this macOS gives web pages no proxy")?;
+    // SAFETY: on the main thread; the methods are there, and take these.
+    unsafe {
+        let how: Allocated<AnyObject> = msg_send![kind, alloc];
+        let how: Retained<AnyObject> = msg_send![how, initNonPersistentConfiguration];
+        let _: () = msg_send![&how, setProxyConfiguration: &*proxy];
+        let store = WKWebsiteDataStore::alloc(main_thread);
+        Ok(msg_send![store, _initWithConfiguration: &*how])
+    }
 }
 
 /// The nw_proxy_config_t of the SOCKS5 proxy at `port` of this computer. Looked

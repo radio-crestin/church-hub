@@ -32,10 +32,24 @@ enum Asked {
     Name(String, u16),
 }
 
-/// Starts the proxy for as long as the app runs; the answer is its port.
-/// `except`: an address of this computer a page may reach after all, asked for
-/// as it is, never by a name (web-page-check's own page; the app has none).
-pub fn start(except: Option<SocketAddr>) -> Result<u16> {
+/// The proxy, once started.
+#[derive(Clone, Copy)]
+pub struct PageProxy {
+    pub port: u16,
+    /// An address of this computer a page may reach after all, asked for as it
+    /// is, never by a name: web-page-check's own page. The app has none.
+    pub except: Option<SocketAddr>,
+}
+
+impl PageProxy {
+    /// As browsers take it.
+    pub fn address(self) -> String {
+        format!("socks5://127.0.0.1:{}", self.port)
+    }
+}
+
+/// Starts the proxy, for as long as the app runs.
+pub fn start(except: Option<SocketAddr>) -> Result<PageProxy> {
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
@@ -45,7 +59,7 @@ pub fn start(except: Option<SocketAddr>) -> Result<u16> {
             Err(e) => println!("[web-page] no proxy: {e}"),
         }
     });
-    Ok(port)
+    Ok(PageProxy { port, except })
 }
 
 async fn serve(listener: TcpListener, except: Option<SocketAddr>) {
@@ -216,7 +230,7 @@ mod tests {
     /// What a page is told when it asks the proxy for `kind` and `place`, and
     /// what it can read then.
     async fn ask(except: Option<SocketAddr>, kind: u8, place: &[u8], port: u16) -> (u8, String) {
-        let proxy = start(except).unwrap();
+        let proxy = start(except).unwrap().port;
         let mut page = TcpStream::connect((Ipv4Addr::LOCALHOST, proxy))
             .await
             .unwrap();

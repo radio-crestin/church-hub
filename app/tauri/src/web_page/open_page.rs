@@ -3,8 +3,9 @@
 use super::blocked_address::is_blocked;
 use super::harden::page_view;
 use super::messages::{Command, Report, Trouble};
+use super::page_proxy::{self, PageProxy};
 use super::picture::Picture;
-use super::{input, label, page_proxy, place, system};
+use super::{input, label, place, system};
 use crate::domain::AppState;
 use crate::webview::CHROME_USER_AGENT;
 use parking_lot::Mutex;
@@ -25,7 +26,7 @@ pub struct WebPages {
     /// Where reports go while the sidecar is linked.
     reports: Mutex<Option<Sender<Report>>>,
     /// What every page goes through, from the first one on.
-    proxy: Mutex<Option<Url>>,
+    proxy: Mutex<Option<PageProxy>>,
 }
 
 impl WebPages {
@@ -43,14 +44,12 @@ impl WebPages {
         !self.open.lock().is_empty()
     }
 
-    fn proxy(&self) -> Result<Url, String> {
+    fn proxy(&self) -> Result<PageProxy, String> {
         let mut proxy = self.proxy.lock();
-        if let Some(url) = proxy.as_ref() {
-            return Ok(url.clone());
+        if let Some(proxy) = *proxy {
+            return Ok(proxy);
         }
-        let port = page_proxy::start(None).map_err(text)?;
-        let url: Url = format!("socks5://127.0.0.1:{port}").parse().map_err(text)?;
-        Ok(proxy.insert(url).clone())
+        Ok(*proxy.insert(page_proxy::start(None).map_err(text)?))
     }
 
     /// The open pages that may lie in the window `window`.
@@ -105,7 +104,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
         return Err("not an open command".into());
     };
     let url: Url = url.parse().map_err(text)?;
-    if is_refused(&url, &own_hosts) {
+    if is_blocked(&url, &own_hosts) {
         return Err(format!("web page {page} is this computer's own"));
     }
     #[cfg(windows)]
@@ -137,16 +136,6 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a page may not go to `url`, which the main thread asks. Where its
-/// name leads is the proxy's to check, once it connects.
-fn is_refused(url: &Url, own_hosts: &[String]) -> bool {
-    #[cfg(target_os = "macos")]
-    if !system::has_proxy() && super::blocked_address::leads_here(url, own_hosts) {
-        return true;
-    }
-    is_blocked(url, own_hosts)
-}
-
 /// The page's web view: a browser of its own, with nothing of the app in it.
 fn builder(
     app: &AppHandle,
@@ -162,7 +151,7 @@ fn builder(
     let builder = page_view(&label(page), url)
         .user_agent(CHROME_USER_AGENT)
         .on_navigation(move |url| {
-            let allowed = !is_refused(url, &own_hosts);
+            let allowed = !is_blocked(url, &own_hosts);
             if !allowed {
                 println!("[web-page] kept from {}", url.host_str().unwrap_or("?"));
             }
@@ -170,7 +159,7 @@ fn builder(
         })
         // A new tab opens in the page's place: no window comes up by itself.
         .on_new_window(move |url, _| {
-            if !is_refused(&url, &popup_hosts) {
+            if !is_blocked(&url, &popup_hosts) {
                 let (app, label) = (popup_app.clone(), popup_label.clone());
                 tauri::async_runtime::spawn(async move {
                     if let Some(webview) = app.get_webview(&label) {
@@ -188,26 +177,15 @@ fn builder(
             report_place(&webview, &load_page, None, loaded);
         });
     let proxy = app.state::<WebPages>().proxy()?;
-    system::through_proxy(app, own_profile(app, builder)?, &proxy)
-}
-
-/// A browser profile the web pages share, apart from the app's own (which holds
-/// the operator's sign-in): a site one signs in to stays signed in.
-fn own_profile(
-    app: &AppHandle,
-    builder: WebviewBuilder<tauri::Wry>,
-) -> Result<WebviewBuilder<tauri::Wry>, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = app;
-        // macOS 14+; an older one keeps nothing of the pages (system::profile).
-        Ok(system::profile(builder))
-    }
+    // A browser profile the web pages share, apart from the app's own (which
+    // holds the operator's sign-in): a site one signs in to stays signed in. On
+    // a Mac it is a data store, set with the proxy.
     #[cfg(not(target_os = "macos"))]
-    {
+    let builder = {
         let folder = app.path().app_local_data_dir().map_err(text)?;
-        Ok(builder.data_directory(folder.join("web-pages")))
-    }
+        builder.data_directory(folder.join("web-pages"))
+    };
+    system::through_proxy(app, builder, proxy)
 }
 
 /// Says where the page is now. The title is only told when it changed.

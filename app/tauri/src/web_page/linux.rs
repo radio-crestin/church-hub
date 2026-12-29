@@ -1,6 +1,7 @@
 //! Linux (WebKitGTK): what a web page on the screens needs of its web view.
 
 use super::messages::{Input, Key, Trouble};
+use super::page_proxy::PageProxy;
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use gdk::ffi as gdk_ffi;
@@ -9,19 +10,20 @@ use gtk::glib::translate::ToGlibPtr;
 use gtk::{gdk, gio, glib, prelude::*};
 use std::cell::RefCell;
 use tauri::webview::WebviewBuilder;
-use tauri::{AppHandle, Url, Webview, Wry};
+use tauri::{AppHandle, Webview, Wry};
 use webkit2gtk::{
     AuthenticationRequestExt, ColorChooserRequestExt, FileChooserRequestExt, NetworkError,
     PolicyError, SnapshotOptions, SnapshotRegion, WebViewExt,
 };
 
-/// All that the page loads goes through the proxy at `proxy` (page_proxy.rs).
+/// All that the page loads goes through `proxy` (page_proxy.rs).
 pub fn through_proxy(
     _: &AppHandle,
     page: WebviewBuilder<Wry>,
-    proxy: &Url,
+    proxy: PageProxy,
 ) -> Result<WebviewBuilder<Wry>, String> {
-    Ok(page.proxy_url(proxy.clone()))
+    let address = proxy.address().parse();
+    Ok(page.proxy_url(address.map_err(|e| format!("no proxy: {e}"))?))
 }
 
 pub fn cover(page: &Webview) -> tauri::Result<()> {

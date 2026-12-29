@@ -250,13 +250,10 @@ fn check(app: &AppHandle) -> Result<(), String> {
         return Err(format!("it told of {troubles:?}"));
     }
 
-    // Before macOS 14 a web view has no proxy: there the app looks names up
-    // before it lets a page go (leads_here, src/web_page/blocked_address.rs).
-    #[cfg(target_os = "macos")]
-    if !system::has_proxy() {
-        return Ok(());
-    }
-    for (how, path) in [("redirect", "/leads-here"), ("picture", "/pictures-here")] {
+    for (how, path) in [
+        ("redirect", "/leads-here"),
+        ("page's own request", "/loads-here"),
+    ] {
         page.navigate(site.address(path).parse().map_err(text)?)
             .map_err(text)?;
         site.hears(&format!("asked {path}"))?;
@@ -309,14 +306,11 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
             let is_own_page = url.host_str() == Some("127.0.0.1");
             is_own_page || url.path() == "/by-name" || !is_blocked(url, &[])
         });
-    #[cfg(target_os = "macos")]
-    let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
     let own_page = (std::net::Ipv4Addr::LOCALHOST, site.port).into();
-    let port = page_proxy::start(Some(own_page)).map_err(text)?;
-    let proxy: Url = format!("socks5://127.0.0.1:{port}").parse().map_err(text)?;
-    let page = system::through_proxy(window.app_handle(), page, &proxy)?;
+    let proxy = page_proxy::start(Some(own_page)).map_err(text)?;
+    let page = system::through_proxy(window.app_handle(), page, proxy)?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 

@@ -3,10 +3,8 @@
 //! show Church Hub in Church Hub. The server refuses such an address when it
 //! is typed (isOwnHost.ts); this refuses the ones a page goes to itself, by
 //! how they are written. Where a name leads is the proxy's to check
-//! (page_proxy.rs), but on macOS 13, which has none for web views.
+//! (page_proxy.rs).
 
-#[cfg(any(target_os = "macos", test))]
-use std::net::ToSocketAddrs;
 use std::net::{IpAddr, Ipv6Addr};
 use tauri::Url;
 use url::Host;
@@ -50,25 +48,6 @@ pub fn is_blocked(url: &Url, own_hosts: &[String]) -> bool {
     }
 }
 
-/// Whether the name in `url` leads to this computer, or doesn't say in time
-/// where it leads. The main thread waits for it: a short time.
-#[cfg(any(target_os = "macos", test))]
-pub fn leads_here(url: &Url, own_hosts: &[String]) -> bool {
-    const LOOKUP_WITHIN: std::time::Duration = std::time::Duration::from_secs(2);
-    let Some(Host::Domain(name)) = url.host() else {
-        return false;
-    };
-    let name = (name.to_owned(), 0);
-    let (sender, found) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = sender.send(name.to_socket_addrs());
-    });
-    match found.recv_timeout(LOOKUP_WITHIN) {
-        Ok(Ok(mut addresses)) => addresses.any(|address| is_own(address.ip(), own_hosts)),
-        _ => true,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,14 +77,6 @@ mod tests {
         ] {
             assert!(blocked(url), "{url} is this computer");
         }
-    }
-
-    #[test]
-    fn a_name_is_followed_to_where_it_leads() {
-        let leads = |url: &str| leads_here(&url.parse().unwrap(), &[]);
-        assert!(leads("http://localhost:3000/"));
-        assert!(leads("http://nowhere.invalid/"), "it says nothing");
-        assert!(!leads("http://192.0.2.1/"), "no name");
     }
 
     #[test]

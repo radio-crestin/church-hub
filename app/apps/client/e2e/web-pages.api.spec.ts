@@ -31,7 +31,7 @@ type ClientPage = WebPage & { isWaiting: boolean }
 
 /**
  * `.test` never leads anywhere; the test servers take it for a site that
- * answers, and `here.test` for this computer.
+ * answers, and the names in the server's addressesOf.ts for this computer.
  */
 const CAMP = 'camp.test/2027'
 const DEAD = 'dead.test'
@@ -299,6 +299,7 @@ test.describe
         'http://[::ffff:127.0.0.1]/',
         'http://app.localhost/',
         `http://here.test:${port}/`,
+        `http://here-mapped.test:${port}/`,
       ]) {
         const answer = await api.post('/api/web-pages/open', {
           data: { address },
@@ -312,6 +313,13 @@ test.describe
         expect(await answer.json(), address).toEqual({ error: 'address' })
       }
       expect(app.commands).toEqual([])
+    })
+
+    test('a name that leads to this computer only once it was let in is not asked', async () => {
+      const page = await open('moves.test')
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ status: 'failed', error: 'unreachable' })
     })
 
     for (const [by, url] of [
