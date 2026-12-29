@@ -204,9 +204,10 @@
     "undoOvertaken": "Nu s-a anulat nimic: între timp s-a schimbat altceva. Acum Anulează se referă la: {{what}}.",
     "redoOvertaken": "Nu s-a refăcut nimic: între timp s-a schimbat altceva. Acum Refă se referă la: {{what}}.",
     "nothingToRedoNow": "Nu s-a refăcut nimic: s-a schimbat ceva după acea anulare.",
+    "mixerBack": "{{name}} e din nou printre mixerele tale, dar încă neconectat.",
     "removesMixer": {
       "title": "Elimini {{name}}?",
-      "message": "Anulezi adăugarea lui. Mixerul dispare din Church Hub, cu tot ce ai configurat pe el de atunci. Refă îl aduce înapoi.",
+      "message": "Anulezi adăugarea lui. Mixerul dispare din Church Hub, cu tot ce ai configurat pe el de atunci. Refă îl pune la loc printre mixerele tale.",
       "confirm": "Elimină",
       "keep": "Păstrează-l"
     },

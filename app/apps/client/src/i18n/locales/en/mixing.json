@@ -202,9 +202,10 @@
     "undoOvertaken": "Nothing undone: something else changed meanwhile. Undo now takes back: {{what}}.",
     "redoOvertaken": "Nothing redone: something else changed meanwhile. Redo now takes back: {{what}}.",
     "nothingToRedoNow": "Nothing redone: something changed since that undo.",
+    "mixerBack": "{{name}} is back in your mixers, not connected yet.",
     "removesMixer": {
       "title": "Remove {{name}}?",
-      "message": "This undo takes back adding it. The mixer goes from Church Hub, with everything you set up on it since. Redo brings it back.",
+      "message": "This undo takes back adding it. The mixer goes from Church Hub, with everything you set up on it since. Redo puts it back in your mixers.",
       "confirm": "Remove",
       "keep": "Keep it"
     },

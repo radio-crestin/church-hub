@@ -366,6 +366,17 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     await undo(page).click()
     await removal(page).getByRole('button', { name: 'Remove' }).click()
     await expect.poll(() => practiceMixers(request)).toEqual([])
+
+    // Redo puts it back in the list; connecting it is one tap more, and offered.
+    await expect(redo(page)).toBeEnabled()
+    await redo(page).click()
+    const back = page.getByText(
+      'Practice mixer is back in your mixers, not connected yet.',
+    )
+    await expect(back).toBeVisible()
+    expect(await practiceMixers(request)).toEqual(before)
+    await back.locator('..').getByRole('button', { name: 'Connect' }).click()
+    await expect(mute(page, LEAD_VOX)).toBeVisible()
   })
 
   test('right after the mixer is added, a mute and Undo take back the mute, and the mixer stays', async ({
