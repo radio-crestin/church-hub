@@ -10,6 +10,7 @@ import {
   type TestValue,
 } from './helpers/automations'
 import { ExtraServer } from './helpers/extra-server'
+import { forgetSimulatedMixers } from './helpers/forget-simulated-mixers'
 import { runTool, tryTool } from './helpers/mixing-tool'
 
 /**
@@ -114,6 +115,7 @@ test.describe('Mixing: a Behringer WING', () => {
       data: { holder: 'e2e-wing', seconds: 0 },
     })
     await request.post('/api/mixing/disconnect')
+    await forgetSimulatedMixers(request)
     await wing.close()
   })
 

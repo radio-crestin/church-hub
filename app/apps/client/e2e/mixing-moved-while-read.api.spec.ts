@@ -6,6 +6,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { startFakeX32 } from './helpers/fake-x32'
+import { forgetSimulatedMixers } from './helpers/forget-simulated-mixers'
 
 /**
  * Someone moves a fader on the mixer while Church Hub reads it, right after
@@ -13,6 +14,8 @@ import { startFakeX32 } from './helpers/fake-x32'
  * connection and once the mixer was gone and is back, and nothing else it
  * heard before. The same on every mixer, each simulated.
  */
+
+test.afterEach(({ request }) => forgetSimulatedMixers(request))
 
 interface Desk {
   port: number
