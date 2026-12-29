@@ -201,6 +201,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs:
       /^(back-to-search|reopen-last-page|phone-top-bar|bible-song-layout|instant-pages)\./,
   },
+  // How a phone reaches the church computer: the camera on its QR code, the address typed.
+  {
+    files: /^app\/apps\/client\/src\/features\/api-url-config\//,
+    specs:
+      /^(phone-(connect-camera|pairing|start)|app-join-by-invite|settings-hidden-page)\./,
+  },
   // The bars around every page.
   {
     files: /^app\/apps\/client\/src\/ui\/(layout|page)\//,

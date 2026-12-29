@@ -15,6 +15,9 @@ import { type RawResponse, rawRequest } from './helpers/raw-request'
  * clients refuse to).
  */
 
+/** Every user made here, removed at the end: other specs share this server. */
+const createdUsers: number[] = []
+
 async function createUser(
   request: APIRequestContext,
   permissions: string[],
@@ -28,7 +31,9 @@ async function createUser(
     },
   })
   expect([200, 201]).toContain(res.status())
-  return (await res.json()).data.user.id as number
+  const id = (await res.json()).data.user.id as number
+  createdUsers.push(id)
+  return id
 }
 
 /** Signs a user in and returns the raw `user_auth` token from the cookie. */
@@ -52,6 +57,12 @@ async function loginToken(
 const PASSWORD = 'e2e-guard-123'
 
 test.describe('API auth guards', () => {
+  test.afterAll(async ({ request }) => {
+    for (const id of createdUsers.splice(0)) {
+      expect((await request.delete(`/api/users/${id}`)).ok()).toBe(true)
+    }
+  })
+
   test('credentials, never the network, decide who is let in, and only to what their permissions allow', async ({
     request,
     baseURL,

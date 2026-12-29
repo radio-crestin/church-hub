@@ -17,6 +17,7 @@ import { LiveReturnsContext } from '../context/LiveReturnsContext'
 import { hidePage } from '../service/hidePage'
 import { holdData } from '../service/holdData'
 import { letGoOfPage } from '../service/letGoOfPage'
+import { endPressesIn } from '../service/presses'
 import { resumePage } from '../service/resumePage'
 import { showPage } from '../service/showPage'
 import type { KeptPage } from '../types'
@@ -69,6 +70,7 @@ export const KeptPageView = memo(function KeptPageView({
               <EffectEdge
                 onEnd={() => {
                   if (page.isLetGo) return
+                  endPressesIn(page)
                   page.data = holdData(client)
                   page.live = client.getQueryData(presentationStateQueryKey)
                 }}

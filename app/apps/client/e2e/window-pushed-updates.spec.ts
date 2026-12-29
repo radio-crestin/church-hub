@@ -56,16 +56,20 @@ async function goLive(request: APIRequestContext, songId: number) {
 
 /** Counts the page's requests whose path matches, from now on. */
 function countRequests(page: Page, path: RegExp) {
-  const seen: string[] = []
   const listener = (request: Request) => {
     const url = new URL(request.url())
-    if (path.test(`${url.pathname}${url.search}`)) seen.push(url.pathname)
+    if (!path.test(`${url.pathname}${url.search}`)) return
+    counted.seen.push(url.pathname)
+    counted.lastAt = Date.now()
   }
-  page.on('request', listener)
-  return {
-    seen,
+  const counted = {
+    seen: [] as string[],
+    /** When the last one was sent. */
+    lastAt: Date.now(),
     stop: () => page.off('request', listener),
   }
+  page.on('request', listener)
+  return counted
 }
 
 const POLLED =
@@ -137,11 +141,18 @@ test.describe('Windows get pushed updates', () => {
     // Back: one reconnect (the back-off waits 10 s at most), the missed
     // highlights read once, then quiet again.
     highlightsAfterGap.seen.length = 0
+    const catchUp = countRequests(page, POLLED)
     down = false
     await expect.poll(() => opened, { timeout: 20_000 }).toBe(2)
     await expect.poll(() => highlightsAfterGap.seen.length).toBeGreaterThan(0)
     highlightsAfterGap.stop()
-    await page.waitForLoadState('networkidle')
+    // What it missed is read in a burst, the highlights first: quiet starts
+    // once a second passed with no read. A poll still shows: it comes again
+    // within QUIET_MS.
+    await expect
+      .poll(() => Date.now() - catchUp.lastAt, { intervals: [100] })
+      .toBeGreaterThan(1000)
+    catchUp.stop()
     const afterReconnect = countRequests(page, POLLED)
     await page.waitForTimeout(QUIET_MS)
     afterReconnect.stop()

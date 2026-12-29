@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { canBeBusy } from './helpers/busy-page'
 import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
 import { rememberAppSettings } from './helpers/keep-app-settings'
 import {
@@ -419,6 +420,82 @@ test.describe('on a computer', () => {
     await expect(title).toHaveValue('')
   })
 
+  test('text not saved is found again from the menu, however busy the computer was when its page was left', async ({
+    page,
+  }) => {
+    const { makeBusy, calmDown } = await canBeBusy(page)
+    for (const { id, path, field } of [
+      { id: 'songs', path: '/songs/new', field: titleField(page) },
+      { id: 'schedules', path: '/schedules/new', field: programName(page) },
+    ]) {
+      await page.goto('/gallery')
+      await expect(link(page, id)).toBeVisible()
+      await makeBusy()
+      await openPath(page, path)
+      await field.fill('Half a title')
+      await link(page, 'bible').click()
+      await expect(page).toHaveURL(/\/bible/)
+      await calmDown()
+      await link(page, id).click()
+      await expect(field, path).toHaveValue('Half a title')
+    }
+  })
+
+  test('text not saved is found again also when the page pressed in between is still on its way', async ({
+    page,
+  }) => {
+    // The Bible waits a moment for its books, the song still on screen.
+    await page.route('**/api/bible/**', () => {})
+    for (const { id, path, field } of [
+      { id: 'songs', path: '/songs/new', field: titleField(page) },
+      { id: 'schedules', path: '/schedules/new', field: programName(page) },
+    ]) {
+      await page.goto('/gallery')
+      await openPath(page, path)
+      await field.fill('Half a title')
+      await page.evaluate(async (id) => {
+        const press = (page: string) =>
+          document
+            .querySelector<HTMLElement>(`[data-testid="sidebar-link-${page}"]`)!
+            .click()
+        press('bible')
+        while (location.pathname !== '/bible') {
+          await new Promise(requestAnimationFrame)
+        }
+        press(id)
+      }, id)
+      await expect(page).toHaveURL(path)
+      await expect(field, path).toHaveValue('Half a title')
+    }
+  })
+
+  test('every letter typed as soon as a page is back stays, however busy the computer is', async ({
+    page,
+  }) => {
+    const { makeBusy, calmDown } = await canBeBusy(page)
+    await page.goto('/gallery')
+    for (const { path, field } of [
+      { path: '/songs/new', field: titleField(page) },
+      { path: '/schedules/new', field: programName(page) },
+      // Not the field the page puts the cursor in as it starts.
+      { path: '/schedules/new', field: page.getByLabel('Description') },
+      { path: '/chat', field: page.getByTestId('chat-input') },
+      { path: '/bible', field: page.getByTestId('bible-search') },
+    ]) {
+      await openPath(page, path)
+      await field.fill('Half')
+      await showPath(page, '/gallery')
+      await makeBusy()
+      await page.evaluate(() => history.back())
+      await field.click()
+      await page.keyboard.press('End')
+      await page.keyboard.type(' a title')
+      await calmDown()
+      await expect(field, path).toHaveValue('Half a title')
+      await showPath(page, '/gallery')
+    }
+  })
+
   test('another person signing in finds no page as the one before left it; text not saved is asked about first', async ({
     page,
     request,
@@ -594,6 +671,67 @@ test.describe('on a computer', () => {
     await expect(dialog).toBeHidden()
   })
 
+  test('what is written in a program waits in its pop-ups and its title, to be gone on with', async ({
+    page,
+  }) => {
+    const program = `/schedules/${programId}`
+    const awayAndBack = async () => {
+      await page.goBack()
+      await expect(page.getByTestId('schedule-add-item')).toHaveCount(0)
+      await page.goForward()
+      await expect(page.getByTestId('schedule-add-item')).toBeVisible()
+    }
+    const open = page.locator('dialog:modal')
+    await page.goto('/gallery')
+    await openPath(page, program)
+
+    await test.step('an announcement', async () => {
+      await page.getByTestId('schedule-add-item').click()
+      await page.getByTestId('add-schedule-item-announcement').click()
+      const text = open
+        .getByTestId('insert-slide-content')
+        .locator('[contenteditable]')
+      await text.click()
+      await page.keyboard.type('Youth meeting')
+      await awayAndBack()
+      await expect(text).toHaveText('Youth meeting')
+      await text.click()
+      await page.keyboard.press('ControlOrMeta+End')
+      await page.keyboard.type(' on Friday')
+      await expect(text).toHaveText('Youth meeting on Friday')
+      await open.getByRole('button', { name: 'Cancel' }).click()
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+    })
+    await test.step('a song’s key', async () => {
+      await page.getByTestId('schedule-item-key-line').first().click()
+      const key = open.getByTestId('key-line-input')
+      await key.fill('Sol major')
+      await awayAndBack()
+      await expect(key).toHaveValue('Sol major')
+      await page.keyboard.press('Escape')
+      await expect(open).toHaveCount(0)
+      // The page scrolls again.
+      await expect(page.locator('body')).not.toHaveCSS('position', 'fixed')
+    })
+    await test.step('the program’s new name', async () => {
+      await page.getByTestId('schedule-title-edit').click()
+      const name = page.getByTestId('schedule-title-input')
+      await name.fill('Half')
+      await awayAndBack()
+      // Nothing selects it again, for the next letter to replace it all, as
+      // the page starts right after its first paint.
+      await page.waitForTimeout(500)
+      await page.keyboard.type('x')
+      await expect(name).toHaveValue(/^Half/)
+      await name.fill('Half')
+      await page.keyboard.press('End')
+      await page.keyboard.type(' a name')
+      await expect(name).toHaveValue('Half a name')
+      await page.keyboard.press('Escape')
+    })
+  })
+
   test('a pop-up takes the cursor as it opens, and not again when its page is back', async ({
     page,
     request,
@@ -694,6 +832,86 @@ test.describe('on a computer', () => {
     await expect.poll(() => page.frame({ url })).toBeNull()
     await link(page, id).click()
     await expect(site.locator('input')).toHaveValue('')
+  })
+
+  test('a fader held while its page is left is let go: back on it, only a new press moves it', async ({
+    page,
+    request,
+  }) => {
+    await connectFreshPracticeMixer(request)
+    const level = async () => {
+      const { data } = await (await request.get('/api/mixing/state')).json()
+      return data.channels.find(({ id }: { id: string }) => id === 'ch/13')
+        .level as number
+    }
+    try {
+      await page.goto('/songs')
+      await openPath(page, '/mixing')
+      const fader = page.getByTestId('mixing-strip-ch/13-fader')
+      await expect(fader).toHaveAttribute('role', 'slider')
+      const before = await level()
+      // Hovered: in view, and still where it stays.
+      await fader.hover()
+      const box = await fader.boundingBox()
+      if (!box) throw new Error('the fader has no size')
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await page.mouse.down()
+      await page.mouse.move(x, y + 20, { steps: 5 })
+      await expect.poll(level).toBeLessThan(before)
+      await page.goBack()
+      await expect(page).toHaveURL(/songs/)
+      await page.mouse.up()
+
+      await page.goForward()
+      await expect(fader).toBeVisible()
+      await expect(page.getByTestId('mixing-drag-readout')).toHaveCount(0)
+      const left = await level()
+      await page.mouse.move(x, y + 60, { steps: 5 })
+      // Nothing may move: the time a held fader takes to reach the mixer.
+      await page.waitForTimeout(500)
+      expect(await level()).toBe(left)
+    } finally {
+      await resetPracticeMixer(request)
+    }
+  })
+
+  test('a piece of a slide held while its page is left stays where it was dragged', async ({
+    page,
+    request,
+  }) => {
+    const screens = (await (await request.get('/api/screens')).json()).data
+    const { id } = screens.find((s: { type: string }) => s.type === 'primary')
+    await page.goto('/songs')
+    await openPath(page, `/settings/screens?screen=${id}`)
+    await page
+      .locator(`[data-testid="screen-card"][data-screen-id="${id}"]`)
+      .getByRole('button', { name: 'Edit' })
+      .first()
+      .click()
+    const piece = page.getByTestId('screen-editor-canvas-mainText')
+    await piece.hover()
+    const place = async () => {
+      const box = await piece.boundingBox()
+      return [Math.round(box?.x ?? 0), Math.round(box?.y ?? 0)]
+    }
+    const opened = await place()
+    const at = await piece.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    })
+    await page.mouse.down()
+    await page.mouse.move(at.x + 15, at.y + 15, { steps: 5 })
+    const dragged = await place()
+    expect(dragged).not.toEqual(opened)
+    await openPath(page, '/songs')
+    await expect(page.getByTestId('songs-search')).toBeVisible()
+    await page.mouse.up()
+
+    await page.goBack()
+    await expect(piece).toBeVisible()
+    await page.mouse.move(at.x + 60, at.y - 20, { steps: 5 })
+    expect(await place()).toEqual(dragged)
   })
 
   test('what changed meanwhile is there on return, and what changes next', async ({

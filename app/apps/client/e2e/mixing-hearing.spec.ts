@@ -131,6 +131,11 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
       provider: 'gemini',
       openrouterApiKey: '',
     })
+    // None, as on a new computer: other specs share this server.
+    const deleted = await request.delete(
+      '/api/settings/app_settings/mixing_hearing',
+    )
+    expect(deleted.ok(), await deleted.text()).toBe(true)
     await request.post('/api/mixing/disconnect')
     await provider.close()
   })

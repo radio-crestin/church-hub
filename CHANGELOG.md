@@ -2,6 +2,58 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.120 — 2026-12-29
+
+### What's new
+
+**New**
+
+- Listen to the mixer in a browser, on another phone or computer.
+- All the mixing settings are in one place, in Settings › Mixing, and the search in Settings finds them.
+- Settings is back in the menu's list, right below Mixing.
+- Right-click a page under Mixing in the menu to open it in a new window.
+- The recording that plays has play and pause in the menu, on every page.
+- The YouTube description and the video's chapters list only the Bible verses, each one once. Choose what they show in Settings › Livestream › YouTube.
+- OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.
+- In the Mixer, closed panels wait at the right edge and open with one press.
+- On Linux, slides open on the projector and Church Hub updates itself.
+
+**Fixed**
+
+- OBS no longer reconnects again and again when it sends the livestream through Church Hub.
+- Recordings brought from AI Mixing play with their sound.
+- The link to the web player always opens your livestream; if the storage address is wrong, Church Hub says so and offers the right one.
+- When the camera or the microphone won't start, the livestream page says why and what to do.
+- Pressing Start again while you are live no longer stops the livestream.
+- What you were typing on a page is still there when you come back to it.
+- The What's new window no longer blames your internet when a video isn't available yet.
+
+### Ce e nou
+
+**Noutăți**
+
+- Poți asculta sunetul din Mixer în browser, de pe alt telefon sau calculator.
+- Toate setările pentru mixaj sunt la un loc, în Setări › Mixer. Le găsești și prin căutarea din Setări.
+- Setări apare din nou în meniu, chiar sub Mixer.
+- În meniu, dă clic dreapta pe o pagină de sub Mixer ca să o deschizi într-o fereastră nouă.
+- Pe orice pagină, poți pune pe pauză sau relua din meniu înregistrarea pe care o asculți.
+- În descrierea de pe YouTube și în lista capitolelor apar doar versetele biblice, fiecare o singură dată. Alegi ce apare în Setări › Transmisiune live › YouTube.
+- OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.
+- În Mixer, panourile închise rămân pe marginea din dreapta și le deschizi cu o apăsare.
+- Pe Linux, slide-urile se deschid pe proiector, iar Church Hub se actualizează automat.
+
+**Corectări**
+
+- OBS nu se mai reconectează încontinuu când transmite live prin Church Hub.
+- Înregistrările aduse din AI Mixing se redau acum cu sunet.
+- Linkul către playerul web deschide întotdeauna transmisiunea ta. Dacă adresa de stocare e greșită, Church Hub te anunță și îți propune adresa corectă.
+- Dacă nu pornește camera sau microfonul, pagina Transmisiune live îți spune de ce și ce poți face.
+- Dacă apeși din nou pe „Pornește transmisiunea” când ești deja în direct, transmisiunea nu se mai oprește.
+- Ce scriai pe o pagină rămâne acolo când revii.
+- Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Automations, all on one page","text":"See everything Church Hub does by itself, turn it on or off, or add your own."},{"title":"A mixer inside your computer","text":"Mix this computer's microphones in Church Hub, with or without a mixing console."},{"title":"A new livestream page","text":"One big button starts and stops it, and the message to share is ready to copy."},{"title":"Pages wait as you left them","text":"Go back to a page and it opens at once, right where you were."},{"title":"Notes right on your recordings","text":"Zoom in, repeat a part, and put notes and markers on the timeline."},{"title":"The last song, one press away","text":"When no song is on the screens, one button opens the last one you showed."}],"features":["Listen to the mixer in a browser, on another phone or computer.","All the mixing settings are in one place, in Settings › Mixing, and the search in Settings finds them.","Settings is back in the menu's list, right below Mixing.","Right-click a page under Mixing in the menu to open it in a new window.","The recording that plays has play and pause in the menu, on every page.","The YouTube description and the video's chapters list only the Bible verses, each one once. Choose what they show in Settings › Livestream › YouTube.","OBS takes its sound from Church Hub's mixer or straight from the console: you choose in one place, and can listen first.","In the Mixer, closed panels wait at the right edge and open with one press.","On Linux, slides open on the projector and Church Hub updates itself."],"bugFixes":["OBS no longer reconnects again and again when it sends the livestream through Church Hub.","Recordings brought from AI Mixing play with their sound.","The link to the web player always opens your livestream; if the storage address is wrong, Church Hub says so and offers the right one.","When the camera or the microphone won't start, the livestream page says why and what to do.","Pressing Start again while you are live no longer stops the livestream.","What you were typing on a page is still there when you come back to it.","The What's new window no longer blames your internet when a video isn't available yet."],"videoSeconds":62},"ro":{"highlights":[{"title":"Toate automatizările pe o pagină","text":"Vezi ce face automat Church Hub, activezi sau dezactivezi automatizările ori adaugi altele."},{"title":"Un Mixer chiar în calculator","text":"Mixezi microfoanele calculatorului în Church Hub, cu sau fără consolă."},{"title":"O pagină nouă pentru transmisiune","text":"Pornești și oprești transmisiunea dintr-un buton mare, iar mesajul de trimis e gata de copiat."},{"title":"Paginile rămân cum le-ai lăsat","text":"Când revii pe o pagină, se deschide imediat, exact unde ai rămas."},{"title":"Notițe direct pe înregistrări","text":"Mărești o porțiune, o asculți din nou și adaugi notițe și marcaje pe axa timpului."},{"title":"Ultima cântare, la o apăsare","text":"Când nu apare nicio cântare pe ecrane, deschizi ultima cântare afișată dintr-un buton."}],"features":["Poți asculta sunetul din Mixer în browser, de pe alt telefon sau calculator.","Toate setările pentru mixaj sunt la un loc, în Setări › Mixer. Le găsești și prin căutarea din Setări.","Setări apare din nou în meniu, chiar sub Mixer.","În meniu, dă clic dreapta pe o pagină de sub Mixer ca să o deschizi într-o fereastră nouă.","Pe orice pagină, poți pune pe pauză sau relua din meniu înregistrarea pe care o asculți.","În descrierea de pe YouTube și în lista capitolelor apar doar versetele biblice, fiecare o singură dată. Alegi ce apare în Setări › Transmisiune live › YouTube.","OBS preia sunetul din Mixerul Church Hub sau direct de la consolă. Alegi sursa într-un singur loc și poți asculta sunetul înainte.","În Mixer, panourile închise rămân pe marginea din dreapta și le deschizi cu o apăsare.","Pe Linux, slide-urile se deschid pe proiector, iar Church Hub se actualizează automat."],"bugFixes":["OBS nu se mai reconectează încontinuu când transmite live prin Church Hub.","Înregistrările aduse din AI Mixing se redau acum cu sunet.","Linkul către playerul web deschide întotdeauna transmisiunea ta. Dacă adresa de stocare e greșită, Church Hub te anunță și îți propune adresa corectă.","Dacă nu pornește camera sau microfonul, pagina Transmisiune live îți spune de ce și ce poți face.","Dacă apeși din nou pe „Pornește transmisiunea” când ești deja în direct, transmisiunea nu se mai oprește.","Ce scriai pe o pagină rămâne acolo când revii.","Fereastra Noutăți nu mai dă vina pe conexiunea la internet când un videoclip nu e încă disponibil."],"videoSeconds":65}} -->
+
 ## v0.1.119 — 2026-12-26
 
 ### What's new

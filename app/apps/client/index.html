@@ -97,7 +97,9 @@
       window.__htmlLoadTime = performance.now();
       window.__htmlLoadTimestamp = Date.now();
     </script>
-    <div id="loading-screen" aria-busy="true">
+    <!-- Never in a feedback picture (data-feedback-ui): copied while it goes
+         away, it would lose its styles and push the page down. -->
+    <div id="loading-screen" aria-busy="true" data-feedback-ui>
       <!-- A calm, static skeleton of the page that is opening (DESIGN.md: no
            spinners or pulses competing for the eye), with the start-up status
            in a small card over it. -->
