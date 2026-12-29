@@ -242,7 +242,18 @@ test.describe
       // Another address typed: that one, by its site when it has no title.
       const film = 'https://films.test/camp.mp4'
       await post(`/api/web-pages/${page.id}/navigate`, { address: film })
-      app.report({ page: page.id, url: film, title: '', loaded: true })
+      app.report({ page: page.id, url: film })
+      app.report({ page: page.id, url: film, loaded: true })
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ title: 'films.test' })
+      expect(await usedLast()).toEqual({ url: film, title: 'films.test' })
+
+      // On to a page with a title, and back to the one without.
+      app.report({ page: page.id, url })
+      app.report({ page: page.id, url, title: 'Psalms', loaded: true })
+      await expect.poll(() => read(page.id)).toMatchObject({ title: 'Psalms' })
+      app.report({ page: page.id, url: film })
       await expect
         .poll(() => read(page.id))
         .toMatchObject({ title: 'films.test' })

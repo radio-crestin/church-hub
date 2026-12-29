@@ -238,15 +238,17 @@ export function takeShellReport(report: ShellReport) {
     return update(entry, { error: 'unreachable' })
   }
   const { url, title, canGoBack } = report
+  const at = url ?? entry.page.url
+  // The page that was there took its title with it. (Loaded, it may still move
+  // its own address on: it says its title no second time.)
+  const isNewPage = !report.loaded && at !== entry.page.url
   // The web view refuses its own computer's pages; this says so if it didn't.
   if (url && URL.canParse(url) && isOwnHost(new URL(url).hostname)) {
     return fail(entry, 'own')
   }
   update(entry, {
     ...(url !== undefined && { url }),
-    ...(title !== undefined && {
-      title: titleOf(entry.names, url ?? entry.page.url, title),
-    }),
+    ...((title || isNewPage) && { title: titleOf(entry.names, at, title) }),
     ...(canGoBack !== undefined && { canGoBack }),
     // It went on somewhere: what didn't load before is over.
     ...(url !== undefined && url !== entry.page.url && { error: null }),

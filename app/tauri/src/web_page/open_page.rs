@@ -187,8 +187,7 @@ fn own_profile(
     }
 }
 
-/// Says where the page is now. The title is only told when it changed, and is
-/// empty for a page that has none.
+/// Says where the page is now. The title is only told when it changed.
 fn report_place(webview: &Webview, page: &str, title: Option<String>, loaded: bool) {
     let app = webview.app_handle().clone();
     let url = webview.url().ok().map(|url| url.to_string());
@@ -197,7 +196,7 @@ fn report_place(webview: &Webview, page: &str, title: Option<String>, loaded: bo
         app.state::<WebPages>().report(Report {
             page,
             url,
-            title,
+            title: title.filter(|title| !title.trim().is_empty()),
             can_go_back: Some(can_go_back),
             loaded,
             ..Report::default()

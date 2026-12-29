@@ -26,12 +26,13 @@ export const namesOf = (config: WebPageConfig): PageNames => ({
 })
 
 /**
- * What a page that says its title is called: as a person called its address,
- * else as it calls itself, and one without a title (a video, a text) by its site.
+ * What the page there is called: as a person called its address, else by its
+ * `own` title. One that says none, not yet or never (a video, a text), goes by
+ * the name it had there before, or by its site.
  */
-export function titleOf(names: PageNames, at: string, own: string): string {
-  const isThere = (names.givenAt ?? at) === at
-  return (isThere && names.called) || own.trim() || siteOf(at)
+export function titleOf(names: PageNames, at: string, own?: string): string {
+  if (names.called && (names.givenAt ?? at) === at) return names.called
+  return own ?? (at === names.givenAt ? names.given.title : siteOf(at))
 }
 
 /** The page is somewhere now: what it is called there goes with the address one gave it. */
