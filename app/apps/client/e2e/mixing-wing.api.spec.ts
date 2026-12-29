@@ -41,6 +41,8 @@ interface Change {
   change: { target: { kind: string; number?: number }; param: string }
   before: unknown
   after: unknown
+  undoneBy: number | null
+  resetOf: number | null
 }
 
 let wing: WingEmulator
@@ -353,6 +355,16 @@ test.describe('Mixing: a Behringer WING', () => {
     expect(wing.value('ch/6/dyn/mdl')).toBe('COMP')
     expect(wing.value('ch/6/dyn/thr')).toBeCloseTo(-31, 1)
     expect(wing.value('ch/6/dyn/ratio')).toBe('6.0')
+    // What was set on the other model went with it: undoing that now changes nothing.
+    const { groupId } = (await changes(request)).find(
+      ({ source, change }) =>
+        source === 'operator' && change.param === input?.param,
+    ) as Change
+    const late = await undoGroup(request, groupId)
+    expect(late.status(), await late.text()).toBeLessThan(500)
+    expect(wing.value('ch/6/dyn/mdl')).toBe('COMP')
+    expect(wing.value('ch/6/dyn/thr')).toBeCloseTo(-31, 1)
+    expect(wing.value('ch/6/dyn/ratio')).toBe('6.0')
   })
 
   test('a backup is taken whole, compared and restored, effects and all', async ({
@@ -442,6 +454,13 @@ test.describe('Mixing: a Behringer WING', () => {
       wing.value('ch/21/dyn/thr'),
       wing.value('ch/21/eq/2g'),
     ]).toEqual(before)
+    const left = (await changes(request)).filter(
+      (change) =>
+        change.groupId === pasted.groupId &&
+        change.resetOf === null &&
+        !change.undoneBy,
+    )
+    expect(left).toEqual([])
   })
 
   test('the scenes of its open show are listed and loaded, and one undo puts the mix back', async ({

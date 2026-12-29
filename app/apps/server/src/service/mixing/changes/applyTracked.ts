@@ -44,7 +44,8 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * group keeps only its real changes, and one with none logs nothing.
  * Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
- * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
+ * nothing logged. `undoOf` (an undo's own) names the change each one undoes; `gone` the
+ * changes undone by a setting going with its model, by the setting's key.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
  * change, from the value before the drag to its last one; a drag back to
  * where it began removes its change. Each change is
@@ -54,6 +55,7 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
 export async function applyTracked(
   request: TrackedApply,
   undoOf: (number | null)[] = [],
+  gone: ReadonlyMap<string, number> = new Map(),
 ): Promise<TrackedResult> {
   const input = {
     ...request,
@@ -129,6 +131,8 @@ export async function applyTracked(
           status: 'applied',
           skipReason: null,
           resetOf: asked === null ? askedId : null,
+          ...(asked === null &&
+            gone.has(key) && { undoOf: gone.get(key) as number }),
         })
         loggedApplied.push(logged)
         id = logged.id

@@ -182,7 +182,7 @@ export interface AppliedMixValue {
   /** Which of the values asked for this is; null for one the console reset as it took the one asked for before it (a new effect's defaults). */
   asked: number | null
   before: MixParamValue
-  /** Null: a setting of the model loaded before, which the new one doesn't have. */
+  /** Null: a setting that went with the model loaded before (a WING). */
   after: MixParamValue | null
 }
 

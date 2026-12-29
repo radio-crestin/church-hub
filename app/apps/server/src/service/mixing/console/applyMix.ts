@@ -96,9 +96,11 @@ async function resetsOf(
   const resets: AppliedMixValue[] = []
   for (const { address, value: before } of settings) {
     const meta = parameterMeta(session.address.kind, address)
-    const after = holds(session, address)
+    const now = holds(session, address)
       ? loggedValue(session, address, meta, await readOwn(session, address))
       : null
+    // A WING's setting goes with its model: the new one's of the same number is another setting.
+    const after = mixerFamily(session.address.kind) === 'wing' ? null : now
     resets.push({
       change: { ...mixParamOfAddress(address), value: after ?? before },
       asked: null,

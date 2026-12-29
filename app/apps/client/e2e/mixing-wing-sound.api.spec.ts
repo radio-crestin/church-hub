@@ -73,6 +73,8 @@ test.describe("Mixing: a Behringer WING's sound over USB", () => {
         db: -20,
       },
     ])
+    // Kept by the audio process until it is asked again.
+    await runTool(request, 'osc_list_audio_devices', { refresh: true })
     wing = await startWingEmulator({ name: 'Main hall' })
     // Every channel off but five: a mic, stereo keys, two channels on one mic, and one that plays the computer.
     for (let ch = 1; ch <= 40; ch++) wing.move(`ch/${ch}/in/conn/grp`, 'OFF')
