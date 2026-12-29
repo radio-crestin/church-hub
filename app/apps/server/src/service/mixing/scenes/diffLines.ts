@@ -15,14 +15,14 @@ import { fromConsoleValue } from '../console/paramValue'
 import { valueOfToken } from '../console/valueOfToken'
 import { type SceneRead, sceneReader } from '../console-setup/mixer/sceneReader'
 
-/** Two numbers less than half a step of their linear scale apart: one position of the control. */
+/** Two numbers less than a step of their linear scale apart: one position of the control, said in full and rounded (a WING writes 13.6 as "14"). A real move is a whole step, but for its last digits. */
 function withinStep(
   type: ParameterType,
   before: string | null,
   after: string | null,
 ): boolean {
   if (type.kind !== 'linf' || before === null || after === null) return false
-  return Math.abs(Number(before) - Number(after)) < type.step / 2
+  return Math.abs(Number(before) - Number(after)) < type.step * 0.9
 }
 
 /**
