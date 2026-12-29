@@ -1,0 +1,305 @@
+//! Tries the desktop app's own code for web pages on the projector in this
+//! system's web view, off the screens, without a sound and without the
+//! keyboard: a page lies under the app's, and is pictured, clicked, typed in
+//! and scrolled there. Says what worked; ends with 1 when something did not.
+
+mod site;
+
+mod commands {
+    /// The app's, which page_area.rs reads (src/commands.rs).
+    pub struct ZoomState {
+        pub zoom_levels: parking_lot::Mutex<std::collections::HashMap<String, f64>>,
+    }
+}
+mod screen_capture {
+    pub mod frame {
+        pub enum PixelFormat {
+            Bgra,
+            Rgba,
+        }
+        pub enum Pixels {
+            Cpu {
+                data: Vec<u8>,
+                stride: usize,
+                format: PixelFormat,
+            },
+        }
+    }
+}
+#[path = "../../../src/page_area.rs"]
+#[allow(dead_code)]
+mod page_area;
+#[cfg(target_os = "linux")]
+#[path = "../../../src/page_overlay.rs"]
+#[allow(dead_code)]
+mod page_overlay;
+
+mod web_page {
+    #[path = "../../../../src/web_page/blocked_address.rs"]
+    pub mod blocked_address;
+    #[path = "../../../../src/web_page/harden.rs"]
+    pub mod harden;
+    #[path = "../../../../src/web_page/messages.rs"]
+    #[allow(dead_code)]
+    pub mod messages;
+    pub mod picture {
+        /// The app's own (src/web_page/picture.rs).
+        pub struct Taken {
+            pub width: u32,
+            pub height: u32,
+            pub pixels: crate::screen_capture::frame::Pixels,
+        }
+    }
+    #[cfg_attr(target_os = "linux", path = "../../../../src/web_page/linux.rs")]
+    #[cfg_attr(target_os = "macos", path = "../../../../src/web_page/macos.rs")]
+    #[cfg_attr(windows, path = "../../../../src/web_page/windows.rs")]
+    pub mod system;
+}
+
+use page_area::LogicalRect;
+use screen_capture::frame::{PixelFormat, Pixels};
+use site::Site;
+use std::sync::mpsc;
+use std::time::Duration;
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use web_page::messages::{Input, Key};
+use web_page::{blocked_address::is_blocked, harden::NO_DIALOGS_SCRIPT, system};
+
+const SIZE: LogicalRect = LogicalRect {
+    x: 0.0,
+    y: 0.0,
+    width: 960.0,
+    height: 540.0,
+};
+/// Where no screen is; a Linux desk of its own has nowhere else.
+const OFF_SCREEN: f64 = if cfg!(target_os = "linux") {
+    0.0
+} else {
+    -30_000.0
+};
+
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
+            let app = app.handle().clone();
+            std::thread::spawn(move || match check(&app) {
+                Ok(()) => app.exit(0),
+                Err(why) => {
+                    println!("FAILED: {why}");
+                    app.exit(1);
+                }
+            });
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("the check did not start");
+}
+
+fn text(error: impl std::fmt::Display) -> String {
+    error.to_string()
+}
+
+fn check(app: &AppHandle) -> Result<(), String> {
+    let site = Site::open();
+    let window = open_window(app, "projector")?;
+    let page = add_covered(&window, &site)?;
+    let (gone_sender, gone) = mpsc::channel();
+    system::harden(&page, move || {
+        let _ = gone_sender.send(());
+    })
+    .map_err(text)?;
+    #[cfg(windows)]
+    system::guard_frames(&page, Vec::new()).map_err(text)?;
+
+    site.hears("loaded 960x540")?;
+    println!("ok: it loads at its size, under the app's page");
+    if site.has_heard("reached the app") {
+        return Err("the page ran a command of the app".into());
+    }
+    println!("ok: it can run no command of the app");
+    shows_green(&page)?;
+    println!("ok: its picture is taken while it is covered");
+
+    let click = |x: f64, clicks: u32| -> Result<(), String> {
+        let y = 0.25;
+        send(&page, Input::Down { x, y, clicks })?;
+        send(&page, Input::Up { x, y, clicks })
+    };
+    click(0.25, 1)?;
+    site.hears("click true 1")?;
+    println!("ok: a click is a person's to the page, and lands where it was made");
+    click(0.25, 1)?;
+    click(0.25, 2)?;
+    site.hears("dblclick")?;
+    println!("ok: a double click");
+
+    click(0.75, 1)?;
+    let written = "Pâine și vin";
+    send(
+        &page,
+        Input::Text {
+            text: written.into(),
+        },
+    )?;
+    site.hears(&format!("field {written}"))?;
+    println!("ok: typing, Romanian letters too");
+
+    let other = open_window(app, "other")?;
+    page.reparent(&other.as_ref().window()).map_err(text)?;
+    #[cfg(target_os = "linux")]
+    page_overlay::place_page(&page, SIZE).map_err(text)?;
+    system::cover(&page).map_err(text)?;
+    send(&page, Input::Text { text: "!".into() })?;
+    site.hears(&format!("field {written}!"))?;
+    println!("ok: moved to another window it goes on as it was");
+    press(&page, Key::SelectAll, true)?;
+    press(&page, Key::Backspace, false)?;
+    site.hears("field ")?;
+    press(&page, Key::Enter, false)?;
+    site.hears("key Enter")?;
+    println!("ok: keys");
+    let (x, y) = (0.5, 0.75);
+    send(
+        &page,
+        Input::Wheel {
+            x,
+            y,
+            dx: 0.0,
+            dy: 400.0,
+        },
+    )?;
+    site.hears("scrolled")?;
+    println!("ok: the wheel scrolls it");
+
+    system::uncover(&page).map_err(text)?;
+    system::set_sound(&page, true).map_err(text)?;
+    shows_green(&page)?;
+    system::set_sound(&page, false).map_err(text)?;
+    system::cover(&page).map_err(text)?;
+    println!("ok: it comes up and goes under again");
+
+    if can_go_back(&page)? {
+        return Err("a page just opened can go back".into());
+    }
+    page.navigate(site.address("/second").parse().map_err(text)?)
+        .map_err(text)?;
+    site.hears("second page")?;
+    if !can_go_back(&page)? {
+        return Err("a second page can't go back".into());
+    }
+    println!("ok: it knows when it can go back");
+    if site.has_heard("framed") {
+        return Err("a frame went to this computer".into());
+    }
+    println!("ok: a frame of it can't go to this computer");
+    if gone.try_recv().is_ok() {
+        return Err("its process ended on the way".into());
+    }
+    Ok(())
+}
+
+/// A window with the app's page in it, as the app opens its projectors.
+fn open_window(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
+    let blank: Url = "about:blank".parse().map_err(text)?;
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
+        .inner_size(SIZE.width, SIZE.height)
+        .position(OFF_SCREEN, OFF_SCREEN)
+        .decorations(false)
+        .focused(false)
+        .skip_taskbar(true)
+        .build()
+        .map_err(text)?;
+    #[cfg(target_os = "linux")]
+    page_overlay::hold_app_page(&window).map_err(text)?;
+    Ok(window)
+}
+
+/// Under the app's page of its window, as src/web_page/place.rs adds it.
+fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
+    let url: Url = site.address("/").parse().map_err(text)?;
+    let page = WebviewBuilder::new("web-page-check", WebviewUrl::External(url))
+        .focused(false)
+        .initialization_script_for_all_frames(NO_DIALOGS_SCRIPT)
+        // This one page is this computer's.
+        .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
+    let window = window.as_ref().window();
+    #[cfg(target_os = "linux")]
+    {
+        tauri::async_runtime::block_on(page_overlay::add_page_under(&window, page, SIZE))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let outside = tauri::LogicalPosition::new(-SIZE.width - 10_000.0, 0.0);
+        let page = window.add_child(page, outside, SIZE.size()).map_err(text)?;
+        system::cover(&page).map_err(text)?;
+        page.set_position(SIZE.position()).map_err(text)?;
+        Ok(page)
+    }
+}
+
+/// Input goes one piece after the other, as it comes over the app's link.
+fn send(page: &Webview, input: Input) -> Result<(), String> {
+    system::send_input(page, input).map_err(text)?;
+    std::thread::sleep(Duration::from_millis(60));
+    Ok(())
+}
+
+fn press(page: &Webview, key: Key, command: bool) -> Result<(), String> {
+    let shift = false;
+    send(
+        page,
+        Input::Key {
+            key,
+            shift,
+            command,
+        },
+    )
+}
+
+fn can_go_back(page: &Webview) -> Result<bool, String> {
+    let (sender, answer) = mpsc::channel();
+    system::can_go_back(page, move |can| {
+        let _ = sender.send(can);
+    })
+    .map_err(text)?;
+    answer.recv_timeout(Duration::from_secs(10)).map_err(text)
+}
+
+/// The page's picture has its green button in the top left quarter. The first
+/// pictures of a page just painted may still be empty.
+fn shows_green(page: &Webview) -> Result<(), String> {
+    let mut seen = String::from("nothing");
+    for _ in 0..40 {
+        let (sender, taken) = mpsc::channel();
+        system::take_picture(page, 480, move |picture| {
+            let _ = sender.send(picture);
+        })
+        .map_err(text)?;
+        if let Ok(Some(picture)) = taken.recv_timeout(Duration::from_secs(5)) {
+            let Pixels::Cpu {
+                data,
+                stride,
+                format,
+            } = picture.pixels;
+            let (x, y) = (picture.width as usize / 8, picture.height as usize / 8);
+            let at = y * stride + x * 4;
+            let (red, blue) = match format {
+                PixelFormat::Rgba => (data[at], data[at + 2]),
+                PixelFormat::Bgra => (data[at + 2], data[at]),
+            };
+            let green = data[at + 1];
+            if green > 150 && red < 90 && blue < 90 {
+                return Ok(());
+            }
+            seen = format!(
+                "{red},{green},{blue} in {}x{}",
+                picture.width, picture.height
+            );
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    Err(format!("the page's picture is not green, but {seen}"))
+}
