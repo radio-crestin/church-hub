@@ -37,5 +37,7 @@ export function refineWingField(
   definition: WingDefinition,
 ): void {
   const type = typeOf(field, definition)
-  if (type) field.meta.type = type
+  if (!type) return
+  field.meta.type = type
+  field.isScaled = true
 }

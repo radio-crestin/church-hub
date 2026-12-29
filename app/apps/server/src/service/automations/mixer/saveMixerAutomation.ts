@@ -4,8 +4,9 @@ import { oneValueEach } from './oneValueEach'
 import { readMixerAutomation } from './store/readMixerAutomations'
 import { upsertMixerAutomation } from './store/upsertMixerAutomation'
 import { endTry } from './try/endTry'
-import { withModels } from './withModels'
 import { mixValueKey } from '../../mixing/changes/mixValueKey'
+import { withModels } from '../../mixing/console/withModels'
+import { activeMixer } from '../../mixing/mixers/activeMixer'
 import type { MixValue } from '../../mixing/types'
 import type { MixerAutomation, MixerAutomationInput } from '../types'
 
@@ -30,14 +31,10 @@ export async function saveMixerAutomation(
   id: number | null,
 ): Promise<MixerAutomation> {
   await inTurn(endTry)
+  const values = keepModels(oneValueEach(input.values), id)
+  const isConnected = !input.mixer || input.mixer.id === activeMixer()?.id
   const saved = upsertMixerAutomation(
-    {
-      ...input,
-      values: await withModels(
-        keepModels(oneValueEach(input.values), id),
-        input.mixer,
-      ),
-    },
+    { ...input, values: isConnected ? withModels(values) : values },
     id,
   )
   mixerAutomationsChanged()

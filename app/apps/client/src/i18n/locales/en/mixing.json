@@ -1174,7 +1174,8 @@
       "otherConsoleSlots": "Its effects run on another console. Connect it to apply.",
       "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
       "left_other": "{{count}} weren’t applied: they’re for another mixer.",
-      "decided": "This proposal was already decided."
+      "decided": "This proposal was already decided.",
+      "otherModel": "The gate, EQ, compressor or effect it is for holds another model now. Dismiss it, or load that model again."
     },
     "review": {
       "title": "Mix review",

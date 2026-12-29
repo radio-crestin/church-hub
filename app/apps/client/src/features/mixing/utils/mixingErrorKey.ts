@@ -10,6 +10,7 @@ const KEY_BY_CODE: Record<string, string> = {
   mixerNotConnected: 'mixers.notConnected',
   configurationNamedDefault: 'mixers.namedDefault',
   proposalDecided: 'agents.proposals.decided',
+  otherModel: 'agents.proposals.otherModel',
 }
 
 const KEY_BY_STATUS: Record<number, string> = {

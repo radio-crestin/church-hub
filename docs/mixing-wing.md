@@ -7,7 +7,7 @@ Church Hub drives a Behringer WING, WING Compact and WING Rack like the X32 and 
 Everything above the drivers speaks one language: Church Hub's addresses (`/ch/01/mix/fader`, `/ch/01/dyn/thr`), units (dB, Hz, ms) and words (`ON` is unmuted, -90 dB is -∞). A driver translates it to its mixer (`ConsoleDriver`, `packages/mixer-osc/src/device/console-driver.ts`).
 
 - **What a mixer has** (effect slots, mute groups, extra mains, its own scenes, Host FX…) is `mixerTraits` (`service/mixing/family/`), sent with the mixer's status. A page or a tool asks what the mixer has, never which mixer it is.
-- **Blocks that load models** (an X Air's or a WING's effect; a WING's gate, EQ, compressor and tone filter) are `modelBlocks` (`service/mixing/console/`): what a model's controls are, and what loading another resets, so one undo puts the old one back as it was.
+- **Blocks that load models** (an X Air's or a WING's effect; a WING's gate, EQ, compressor and tone filter) are `modelBlocks` (`service/mixing/console/`): what a model's controls are, and what loading another resets, so one undo puts the old one back as it was. A control is known by its number (`dyn/par/02`), and another model's second control is another thing: the change log and the automations keep which model it is of and what that calls it (`namedSetting`), and it is never written onto another (`heldValues`).
 - **The X32 and the X Air send what they always sent**: `e2e/mixing-families-unchanged.api.spec.ts` compares every address, label, range and message with a recording made before the WING came.
 
 ## Connections
@@ -18,7 +18,7 @@ Everything above the drivers speaks one language: Church Hub's addresses (`/ch/0
 | Reading and writing | OSC over UDP | 2223 (the address Church Hub saves) |
 | Changes made on the desk or in another app, and meters | the WING's own protocol: TCP, meters back over UDP | 2222 (one below the OSC port) |
 
-A WING tells only **one** OSC app about changes (the last that subscribed), so Church Hub uses its own protocol for them, which several apps can share, and falls back to the OSC subscription when that connection is refused (its remote lock).
+A WING tells only **one** OSC app about changes (the last that subscribed), so Church Hub uses its own protocol for them, which several apps can share, and falls back to the OSC subscription when that connection is refused (its remote lock). No levels come then: the status says so (`noLevels`), and the desk and the mixer's page tell the person.
 
 ## Names
 
@@ -34,6 +34,8 @@ A WING tells only **one** OSC app about changes (the last that subscribed), so C
 | `gate/mode`, `eq/mode`, `dyn/mode`, `tool/mode`, then `…/par/01`… | the model a block holds, and its controls |
 
 DCA and mute group membership is a tag in the strip's `tags` (`#D3`, `#M2`). The numbers, ranges and choices of a model's controls come from the mixer itself (`,b dd`), so a firmware with new models works too.
+
+Values are read on their control's own scale. The document gives two scales for a few controls and the WING its own once asked, so two scenes are compared to half a step (`diffLines`). A whole WING is some twelve thousand parameters: its catalogue, a read and a comparison are made in pieces of 8 ms (`pacer`).
 
 ## What works, and what waits
 

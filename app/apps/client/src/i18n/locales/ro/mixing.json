@@ -1190,7 +1190,8 @@
       "left_one": "O propunere nu s-a aplicat: e pentru alt mixer.",
       "left_few": "{{count}} propuneri nu s-au aplicat: sunt pentru alt mixer.",
       "left_other": "{{count}} de propuneri nu s-au aplicat: sunt pentru alt mixer.",
-      "decided": "Propunerea aceasta a fost deja decisă."
+      "decided": "Propunerea aceasta a fost deja decisă.",
+      "otherModel": "Poarta, EQ-ul, compresorul sau efectul pentru care e făcută are acum alt model. Renunță la propunere sau încarcă din nou modelul acela."
     },
     "review": {
       "title": "Revizie a mixului",

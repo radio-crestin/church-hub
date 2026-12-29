@@ -8,7 +8,12 @@ import {
   type WingDefinition,
 } from './wing-definitions.js'
 import { parseWingDump } from './wing-dump.js'
-import { NAMED_MODEL, type WingBlock, type WingField } from './wing-field.js'
+import {
+  NAMED_MODEL,
+  readWingField,
+  type WingBlock,
+  type WingField,
+} from './wing-field.js'
 import { WingLive } from './wing-live.js'
 import { WingMeters, wingMeterAddress } from './wing-meters.js'
 import {
@@ -185,7 +190,7 @@ export class WingDriver implements ConsoleDriver {
     }
     const field = this.field(address)
     await this.requireNamedModel(field)
-    const value = field.fromWing(await this.ask(field.path), field.meta.type)
+    const value = readWingField(field, await this.ask(field.path))
     this.noteModel(address, value)
     return this.reported(address, value)
   }
@@ -442,7 +447,7 @@ export class WingDriver implements ConsoleDriver {
       if (raw === undefined || !this.holdsNamed(field, values))
         return ABSENT_TOKEN
       known = true
-      const value = field.fromWing(raw, field.meta.type)
+      const value = readWingField(field, raw)
       this.noteModel(field.meta.address, value)
       return humanToScnToken(value, field.meta)
     })
@@ -517,7 +522,7 @@ export class WingDriver implements ConsoleDriver {
     const field = this.field(typeAddress)
     const raw = values.get(field.path)
     if (raw === undefined) return this.models.get(typeAddress) ?? null
-    return String(field.fromWing(raw, field.meta.type))
+    return String(readWingField(field, raw))
   }
 
   /** Whether a field exists in what was read: one of a block's named model, only while the block holds it. */
@@ -606,7 +611,7 @@ export class WingDriver implements ConsoleDriver {
 
   private async askModel(field: WingField): Promise<string> {
     const raw = await this.ask(field.path)
-    const model = String(field.fromWing(raw, field.meta.type))
+    const model = String(readWingField(field, raw))
     this.models.set(field.meta.address, model)
     return model
   }
@@ -643,7 +648,7 @@ export class WingDriver implements ConsoleDriver {
         this.models.get(typeAddressOf(field)) !== NAMED_MODEL[field.block]
       )
         continue
-      const value = field.fromWing(raw, field.meta.type)
+      const value = readWingField(field, raw)
       const retyped =
         isWingModelAddress(address) && this.models.get(address) !== value
       this.noteModel(address, value)

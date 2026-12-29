@@ -26,6 +26,8 @@ export interface WingField extends Codec {
   meta: ParameterMetadata
   /** The WING's path, without its leading slash. */
   path: string
+  /** Its type is what the connected WING said: only then is a number brought onto its scale. */
+  isScaled?: boolean
   /** It exists only while the block holds its named model. */
   block?: WingBlock
 }
@@ -38,7 +40,11 @@ export interface Codec {
     held?: string,
   ): string | number
   /** From a text ("-oo", "10k02", "PEQ") or a number (-3, 1; a list's choice by its index). */
-  fromWing(raw: string | number, type: ParameterType): string | number
+  fromWing(
+    raw: string | number,
+    type: ParameterType,
+    isScaled?: boolean,
+  ): string | number
   /** The WING's words Church Hub has another one for (`SHV` → `LShv`). */
   names?: Record<string, string>
 }
@@ -88,9 +94,18 @@ export const numberCodec: Codec = {
     const number = onWingStep(Number(value), type)
     return type.kind === 'level' ? wingLevel(number) : number
   },
-  fromWing: (raw, type) =>
-    onWingStep(typeof raw === 'number' ? raw : parseWingNumber(raw), type),
+  fromWing: (raw, type, isScaled) => {
+    const number = typeof raw === 'number' ? raw : parseWingNumber(raw)
+    // The document gives some scales twice, not alike: a number brought onto the wrong one would read as another later.
+    return isScaled || type.kind === 'level' || type.kind === 'int'
+      ? onWingStep(number, type)
+      : Number(number.toPrecision(4))
+  },
 }
+
+/** What the WING says of a parameter, in Church Hub's words and units. */
+export const readWingField = (field: WingField, raw: string | number) =>
+  field.fromWing(raw, field.meta.type, field.isScaled)
 
 export const textCodec: Codec = {
   toWing: (value) => String(value),
