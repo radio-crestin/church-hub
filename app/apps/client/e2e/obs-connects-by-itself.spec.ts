@@ -35,7 +35,7 @@ const oldObs = (port: number) =>
     `ServerPort=${port}`,
     'AlertsEnabled=false',
     'AuthRequired=true',
-    `ServerPassword=${PASSWORD.replace('\\', '\\\\')}`,
+    `ServerPassword=${PASSWORD.replaceAll('\\', '\\\\')}`,
     '',
     '[BasicWindow]',
     'gridMode=true',
