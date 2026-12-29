@@ -67,6 +67,8 @@
   "signIn": "Sign in",
   "signInLinkOver": "This sign-in link no longer works",
   "signInLinkOverHint": "Ask for a new code on the church computer: Settings › Phones.",
+  "computerPageOver": "This camera test is over",
+  "computerPageOverHint": "Start a new one on the church computer, then open its link.",
   "codeUnknown": "This code doesn’t open a church computer here",
   "codeUnknownHint": "Scan the code again on the church computer: Settings › Phones.",
   "pairedUnreachableHint": "Check that the computer is on, with Church Hub open. If the church has no internet, connect this device to the church Wi-Fi. The page tries again by itself.",

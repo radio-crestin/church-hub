@@ -1,3 +1,4 @@
+import { channelDrained } from '~/features/remote-access/tunnel/channelDrained'
 import { channelOpen } from '~/features/remote-access/tunnel/channelOpen'
 import { closeWhenStalled } from '~/features/remote-access/tunnel/closeWhenStalled'
 import {
@@ -61,7 +62,7 @@ export async function openDirectTunnel(link: DirectLink): Promise<Tunnel> {
     pc.close()
     throw error
   }
-  const tunnel = createTunnel(channel)
+  const tunnel = createTunnel(channel, channelDrained(channel))
   tunnel.onClose(() => pc.close())
   closeWhenStalled(pc, tunnel)
   return tunnel

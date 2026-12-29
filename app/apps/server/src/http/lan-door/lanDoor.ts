@@ -5,6 +5,7 @@ import { refuseUntrustedRequest } from '../../middleware/origins'
 import { burnReadSignIn } from '../../service/device-sign-ins/burnReadSignIn'
 import { bringToMove } from '../../service/device-sign-ins/movedSignIns'
 import { describeDirectLink } from '../../service/direct-link'
+import { getLanHttpsPort } from '../../service/lan-access'
 import type { FetchServer } from '../fetchServer'
 
 const USER_LINK = /^\/api\/auth\/user\/([^/]+)$/
@@ -15,8 +16,7 @@ const refusal = () =>
   Response.json(
     {
       error: 'encrypted_only',
-      message:
-        'Church Hub answers other devices only over an encrypted connection. Open its page in a browser, or update the app.',
+      message: `Church Hub answers other devices only over an encrypted connection. Open its page in a browser, or update the app. A program uses https on port ${getLanHttpsPort() ?? 'none'}.`,
     },
     { status: 403, headers: { 'Cache-Control': 'no-store' } },
   )
@@ -81,7 +81,13 @@ export async function lanDoor(
   const reads = req.method === 'GET' || req.method === 'HEAD'
   if (reads && pathname === '/api/direct-link') {
     return Response.json(
-      { data: { needed: true, link: await describeDirectLink() } },
+      {
+        data: {
+          needed: true,
+          link: await describeDirectLink(),
+          httpsPort: getLanHttpsPort(),
+        },
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   }

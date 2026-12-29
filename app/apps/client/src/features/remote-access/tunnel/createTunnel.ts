@@ -23,7 +23,11 @@ export interface Tunnel {
     >,
     /** Aborted: the computer stops sending, and the request is rejected. */
     signal?: AbortSignal,
+    /** Its body in parts, sent as the way there takes them (takesUploads). */
+    upload?: ReadableStream<Uint8Array>,
   ) => Promise<TunnelResponse>
+  /** Whether a large upload can go in parts: the computer said it takes them. */
+  takesUploads: () => boolean
   openSocket: (
     path: string,
     events: TunnelSocketEvents,
@@ -35,6 +39,11 @@ export interface Tunnel {
   /** Ends the tunnel: its onClose listeners are called. */
   close: () => void
 }
+
+/** Raw bytes of one part of an upload: as text it fits one channel message. */
+const UPLOAD_PART_BYTES = 8_700
+
+const fromBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 
 const toBytes = (base64: string) =>
   Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
@@ -55,12 +64,17 @@ export interface TunnelChannel {
  * Requests and WebSockets to a server over an open channel (it replays
  * them: server service/remote-access/tunnelSession.ts).
  */
-export function createTunnel(channel: TunnelChannel): Tunnel {
+export function createTunnel(
+  channel: TunnelChannel,
+  /** Resolves when `channel` can take more; without it uploads go whole. */
+  drained?: () => Promise<void>,
+): Tunnel {
   let nextId = 0
   const pending = new Map<number, (response: TunnelResponse) => void>()
   /** Bodies arriving in parts. */
   const bodies = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocketEvents>()
+  let takesBodyParts = false
   const closeListeners: Array<() => void> = []
   const send = (message: PhoneMessage) =>
     sendFramed((text) => channel.send(text), message)
@@ -70,6 +84,9 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
   const receive = createUnframer((raw) => {
     const message = raw as ComputerMessage
     switch (message.type) {
+      case 'hello':
+        takesBodyParts = message.takesBodyParts === true
+        break
       case 'http':
         pending.get(message.id)?.({
           status: message.status,
@@ -119,6 +136,26 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
     }
   })
 
+  /** Sends an upload as fast as the channel takes it, until it is answered. */
+  const sendUpload = async (
+    id: number,
+    upload: ReadableStream<Uint8Array>,
+    isOver: () => boolean,
+  ) => {
+    const reader = upload.getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      for (let at = 0; at < value.length; at += UPLOAD_PART_BYTES) {
+        await drained?.()
+        if (isOver()) return void reader.cancel()
+        const part = value.subarray(at, at + UPLOAD_PART_BYTES)
+        send({ type: 'http-body', id, data: fromBytes(part) })
+      }
+    }
+    send({ type: 'http-body-end', id })
+  }
+
   let closed = false
   /**
    * Once, whichever comes first: the channel's close event, or close() (a
@@ -144,7 +181,7 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
   // A closed tunnel answers at once, as shutdown does, rather than throwing:
   // the app may still call it until its owner swaps a new one in.
   return {
-    request: (message, signal) =>
+    request: (message, signal, upload) =>
       new Promise((resolve, reject) => {
         signal?.throwIfAborted()
         if (closed) {
@@ -166,8 +203,15 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
           },
           { once: true },
         )
-        send({ type: 'http', id, ...message, stream: true })
+        if (!upload) {
+          send({ type: 'http', id, ...message, stream: true })
+          return
+        }
+        send({ type: 'http', id, ...message, stream: true, bodyFollows: true })
+        const isOver = () => !pending.has(id) || closed
+        sendUpload(id, upload, isOver).catch(reject)
       }),
+    takesUploads: () => takesBodyParts && drained !== undefined,
     openSocket: (path, events) => {
       const id = ++nextId
       if (closed) {

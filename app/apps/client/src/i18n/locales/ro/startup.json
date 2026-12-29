@@ -67,6 +67,8 @@
   "signIn": "Conectează-te",
   "signInLinkOver": "Acest link de conectare nu mai funcționează",
   "signInLinkOverHint": "Cere un cod nou de pe calculatorul bisericii: Setări › Telefoane.",
+  "computerPageOver": "Testul camerelor s-a încheiat",
+  "computerPageOverHint": "Pornește altul pe calculatorul bisericii, apoi deschide linkul lui.",
   "codeUnknown": "Acest cod nu deschide aici calculatorul bisericii",
   "codeUnknownHint": "Scanează din nou codul de pe calculatorul bisericii: Setări › Telefoane.",
   "pairedUnreachableHint": "Verifică dacă calculatorul e pornit și Church Hub e deschis. Dacă biserica nu are internet, conectează dispozitivul la Wi-Fi-ul bisericii. Pagina încearcă din nou singură.",

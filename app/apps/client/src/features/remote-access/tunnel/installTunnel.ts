@@ -7,6 +7,13 @@ import { isTunnelOpen, onTunnelOpened, setTunnelOpen } from './tunnelState'
 /** The tunnel the page's traffic to the computer goes through now. */
 let current: { tunnel: Tunnel; apiOrigin: string } | null = null
 
+/**
+ * Whether this page reaches the computer through a tunnel, dropped for the
+ * moment or not: then only its fetch and WebSocket get there, never an
+ * address the browser itself would open (an iframe's, a link's).
+ */
+export const goesThroughTunnel = (): boolean => current !== null
+
 /** How long a request waits for a tunnel that dropped to be back. */
 const BACK_WITHIN_MS = 10_000
 

@@ -8,7 +8,6 @@ import {
 import { isOpenedByUser } from '../../middleware/origins'
 import { accessLinkUserId } from '../../service/access-links'
 import { getUserById, getUserByToken } from '../../service/users'
-import { getServerPort } from '../../utils/serverPort'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -57,10 +56,7 @@ export async function handleUserLinkRoute(
     return handleCors(req, userLinkConfirmPage(user.name))
   }
 
-  const host = req.headers.get('host')?.split(':')[0] ?? 'localhost'
-  const headers = new Headers({
-    Location: `http://${host}:${getServerPort()}/`,
-  })
+  const headers = new Headers({ Location: '/' })
   headers.append(
     'Set-Cookie',
     buildUserAuthCookie(req, token, SESSION_COOKIE_MAX_AGE_SECONDS),

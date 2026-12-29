@@ -10,6 +10,7 @@ import { moveCookieSignIn } from './moveCookieSignIn'
 import { openDirectTunnel } from './openDirectTunnel'
 import { setOpenPage } from './openPage'
 import { openSignInLink, signInLinkToken } from './openSignInLink'
+import { showComputerPage } from './showComputerPage'
 import type { DirectLink } from '../types'
 
 const logger = createLogger('direct-link')
@@ -79,7 +80,8 @@ async function dropCookie(link: DirectLink): Promise<void> {
  * open address (`http://<computer>:3000`, on the church network) goes on
  * through the direct link, encrypted, and brings along whoever was signed in
  * (docs/direct-link.md). A livestream screen stays as it is, for OBS. False
- * when a sign-in link no longer works, said on the page. True at once for
+ * when the app has nothing to start here: a sign-in link that no longer
+ * works, said on the page, or a page the computer draws itself. True at once for
  * every other page: this computer's own windows, https, the app, the web app.
  */
 export async function comeThroughDirectLink(): Promise<boolean> {
@@ -95,6 +97,7 @@ export async function comeThroughDirectLink(): Promise<boolean> {
   setOpenPage()
   const tunnel = await reachThroughLink(link)
   keepTunnelOpen(tunnel, window.location.origin, openAgain)
+  if (await showComputerPage()) return false
   const linkToken = signInLinkToken()
   if (linkToken) return openSignInLink(tunnel, linkToken)
   if (!getStoredUserToken()) {

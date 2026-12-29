@@ -604,8 +604,13 @@ async function startRealServer(): Promise<void> {
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
     hostname: serveOptions.hostname ?? '0.0.0.0',
-    serveOn: (hostname, port) =>
-      Bun.serve<WebSocketData>({ ...serveOptions, hostname, port }),
+    serveOn: (hostname, port, tls) =>
+      Bun.serve<WebSocketData>({
+        ...serveOptions,
+        hostname,
+        port,
+        ...(tls && { tls }),
+      }).port as number,
   })
   if (isLanAccessOn()) openLanListeners()
   // The phones' WebRTC tunnel reaches the server here (service/remote-access).

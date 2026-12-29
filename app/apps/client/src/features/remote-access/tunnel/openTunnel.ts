@@ -1,4 +1,5 @@
 import { timeJoinStep } from '~/utils/timeJoinStep'
+import { channelDrained } from './channelDrained'
 import { channelOpen } from './channelOpen'
 import { closeWhenStalled } from './closeWhenStalled'
 import { createTunnel, type Tunnel } from './createTunnel'
@@ -90,7 +91,7 @@ export async function openTunnel(
     pc.close()
     throw error
   }
-  const tunnel = createTunnel(channel)
+  const tunnel = createTunnel(channel, channelDrained(channel))
   tunnel.onClose(() => pc.close())
   closeWhenStalled(pc, tunnel)
   return tunnel

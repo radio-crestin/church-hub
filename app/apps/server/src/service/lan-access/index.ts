@@ -1,5 +1,9 @@
 export { isLanAccessOn } from './lanAccessState'
 export { type LanAccessStatus, lanAccessStatus } from './lanAccessStatus'
-export { openLanListeners, setLanServer } from './openLanListeners'
+export {
+  getLanHttpsPort,
+  openLanListeners,
+  setLanServer,
+} from './openLanListeners'
 export { turnOnLanAccess } from './turnOnLanAccess'
 export { withoutLanCandidates } from './withoutLanCandidates'

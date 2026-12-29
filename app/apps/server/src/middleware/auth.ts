@@ -70,6 +70,8 @@ export function buildUserAuthCookie(
   } else {
     parts.push('SameSite=Lax')
   }
+  // Given over https, it never goes to the same computer's open address.
+  if (!isLocal && req.url.startsWith('https:')) parts.push('Secure')
   parts.push(`Max-Age=${maxAgeSeconds}`, 'Path=/')
   // Only add Domain for non-localhost (IP addresses need explicit domain)
   if (!isLocal) {
