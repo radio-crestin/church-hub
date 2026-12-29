@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
-import { useOnPageReturn } from '~/hooks/useOnPageReturn'
 import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
 import { callMixingTool } from '../../agents/service/callMixingTool'
@@ -60,21 +59,16 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
   const closeRef = useRef(close)
   closeRef.current = close
 
-  // Left mid-test, its page comes back without the test.
-  useOnPageReturn(() => {
-    abort.current = new AbortController()
-    if (playingRef.current) onClose()
-  })
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current()
     }
     window.addEventListener('keydown', onKey)
-    const controller = abort.current
     return () => {
       window.removeEventListener('keydown', onKey)
-      controller.abort()
+      // Its page left mid-test: the test ends, and full screen with it.
+      if (playingRef.current && !abort.current.signal.aborted)
+        closeRef.current()
     }
   }, [])
 
@@ -102,6 +96,8 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
       void ctx.close()
       if (abort.current.signal.aborted) return
       await signal('done')
+      // Over: closing it has nothing left to cancel.
+      abort.current.abort()
       leaveFullscreen()
       onClose()
     } catch (problem) {

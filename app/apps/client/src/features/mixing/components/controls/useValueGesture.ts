@@ -105,9 +105,10 @@ export function useValueGesture({
   useEffect(
     () => () => {
       if (wheelEnd.current) clearTimeout(wheelEnd.current)
-      if (settle.current) clearTimeout(settle.current)
+      // The value may change while its page is hidden: back, it shows that one.
+      letGo()
     },
-    [],
+    [letGo],
   )
 
   const onWheelStep = useCallback(
