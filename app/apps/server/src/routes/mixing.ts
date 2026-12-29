@@ -37,6 +37,7 @@ import { readConsoleSection } from '../service/mixing/console/readConsoleSection
 import { mixingLogger } from '../service/mixing/logger'
 import type { ToolCaller } from '../service/mixing/mcp/types'
 import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
+import { playbackNow } from '../service/mixing/recordings/playback/playbackNow'
 import {
   connectMixer,
   disconnectMixer,
@@ -84,6 +85,8 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/playback':
+      return Response.json({ data: playbackNow() })
     case 'GET /api/mixing/params':
       // The console's own parameters are read by section (routing, -prefs).
       return Response.json({

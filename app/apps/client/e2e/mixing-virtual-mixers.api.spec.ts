@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectToFeed } from './helpers/feed-caller'
 import { freePort } from './helpers/free-port'
 import { hearMix } from './helpers/hear-mix'
 import { runTool, tryTool } from './helpers/mixing-tool'
@@ -91,11 +92,14 @@ const undoGroup = (
   headers: Record<string, string> = {},
 ) => request.post(`/api/mixing/changes/groups/${groupId}/undo`, { headers })
 
-/** A free port, so what is heard there is this mix and nothing else. */
+/** Sends it out on a free port, where only this mix is heard: the one asked for, or the one it got as that was taken. */
 async function goesOut(request: APIRequestContext, mixer: string) {
-  const port = await freePort()
-  await runTool(request, 'broadcast_output', { mixer, target: 'obs', port })
-  return port
+  await runTool(request, 'broadcast_output', {
+    mixer,
+    target: 'obs',
+    port: await freePort(),
+  })
+  return (await mixOf(request, mixer)).config.output.port
 }
 
 test.describe('Mixing: virtual mixers', () => {
@@ -140,7 +144,9 @@ test.describe('Mixing: virtual mixers', () => {
       'mixer_inputs',
       { refresh: true },
     )
-    expect(inputs).toMatchObject([
+    // The computer may have cards of its own (GitHub's Macs do), listed beside these.
+    const ours = inputs.filter(({ device }) => device?.id.startsWith('test:'))
+    expect(ours).toMatchObject([
       {
         kind: 'microphone',
         device: { id: 'test:microphone', name: 'USB microphone' },
@@ -308,6 +314,59 @@ test.describe('Mixing: virtual mixers', () => {
         mixer = ''
       }
     } finally {
+      if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+    }
+  })
+
+  test('whoever was connected before a microphone was unplugged gets the sound once the mix plays again', async ({
+    request,
+  }) => {
+    const pulpit = { ...MICROPHONE, id: 'pulpit', name: 'Pulpit', hz: 500 }
+    let mixer = ''
+    const callers: Awaited<ReturnType<typeof connectToFeed>>[] = []
+    try {
+      plugSoundCards([pulpit, LINE_IN])
+      ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
+        name: 'Unplugged on air',
+        inputs: [{ device: 'test:pulpit' }, { device: 'test:line' }],
+      }))
+      const at = await goesOut(request, mixer)
+      await runTool(request, 'broadcast_enable', { mixer, enabled: true })
+      const level = async (hz: number) =>
+        (await hearMix(at, [hz]))[hz]?.left ?? 0
+      await expect.poll(() => level(500)).toBeGreaterThan(-25)
+
+      const call = async (options?: { halfway: boolean }) => {
+        const caller = await connectToFeed(at, options)
+        callers.push(caller)
+        return caller
+      }
+      const before = [await call(), await call({ halfway: true })]
+      plugSoundCards([{ ...pulpit, unplugged: true }, LINE_IN])
+      await expect
+        .poll(() => runTool(request, 'broadcast_status', { mixer }), {
+          timeout: 30_000,
+        })
+        .toMatchObject({
+          running: true,
+          cards: expect.arrayContaining([
+            expect.objectContaining({ deviceId: 'test:pulpit', state: 'lost' }),
+          ]),
+        })
+
+      for (const caller of before) {
+        // Let go before it began to ask, or told to ask again (503), it calls again, as any HTTP client does.
+        const answer = await caller.ask()
+        expect(answer).not.toBe('no answer')
+        if (answer !== 200) {
+          await expect.poll(async () => (await call()).ask()).toBe(200)
+        }
+      }
+      expect(await level(300)).toBeGreaterThan(-45)
+    } finally {
+      for (const caller of callers) caller.close()
       if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
       plugSoundCards([MICROPHONE, LINE_IN])
       await runTool(request, 'mixer_inputs', { refresh: true })

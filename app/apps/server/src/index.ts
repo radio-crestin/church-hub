@@ -34,6 +34,7 @@ import { runAsRequest } from './db/actingUser'
 import { startCheckpoints } from './db/checkpoint/startCheckpoints'
 import { closeDatabaseForExit } from './db/closeDatabaseForExit'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
+import { releaseStartupCache } from './db/releaseStartupCache'
 import { saveWaitingWrites } from './db/writeSoon'
 import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
@@ -728,6 +729,9 @@ async function startRealServer(): Promise<void> {
     await warmupBibleSearchIndex()
     await warmupSongsSearchIndex()
     logTiming('fts_warmup', warmupStart)
+    const releaseStart = performance.now()
+    releaseStartupCache()
+    logTiming('release_startup_cache', releaseStart)
   }, 0)
 }
 
