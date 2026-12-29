@@ -19,11 +19,12 @@ interface ControlBarProps {
   onVirtualDialog?: (dialog: VirtualMixerDialog) => void
 }
 
-/** One with no room stays there unseen, so its width is known. */
+/**
+ * One with no room stays there unseen, so its width is known: the same as
+ * when it is shown, or a bar between the two would swap them without end.
+ */
 const partLook = (shown: boolean) =>
-  shown
-    ? 'flex shrink-0 items-center gap-0.5'
-    : 'pointer-events-none invisible absolute top-0 right-0 flex'
+  `flex shrink-0 items-center gap-0.5 ${shown ? '' : 'pointer-events-none invisible absolute top-0 right-0'}`
 
 /**
  * Over the faders: the mixer they belong to, with who hears it, and its
