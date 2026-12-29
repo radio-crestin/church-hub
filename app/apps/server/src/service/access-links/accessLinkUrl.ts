@@ -14,8 +14,10 @@ import type { CloudIdentity } from '../sync/cloud/cloudIdentityStore'
  * the church's cloud identity), at the church's address, named or not: the
  * long link would tell its holder the church's secret path, so there is no
  * link (null) until this PC has the address from the cloud. A network link
- * is this PC's sign-in page on its default network address. Both carry the
- * chat keys in the fragment, when the link's user may chat.
+ * is this PC's sign-in page on its default network address, the token in the
+ * fragment, which no browser sends: it crosses the network inside the direct
+ * link only. Both carry the chat keys there too, when the link's user may
+ * chat.
  */
 export function accessLinkUrl(
   link: AccessLink,
@@ -35,9 +37,8 @@ export function accessLinkUrl(
       : null
   }
   const address = defaultNetworkAddress() ?? 'localhost'
-  const url = `http://${address}:${getServerPort()}/api/auth/user/${encodeURIComponent(link.token)}`
+  const fragment = new URLSearchParams({ t: link.token })
   const chatKeys = chatKeyParam(identity?.churchId ?? null, link.userId)
-  return chatKeys
-    ? `${url}#${new URLSearchParams({ [CHAT_KEY_PARAM]: chatKeys })}`
-    : url
+  if (chatKeys) fragment.set(CHAT_KEY_PARAM, chatKeys)
+  return `http://${address}:${getServerPort()}/open-link#${fragment}`
 }

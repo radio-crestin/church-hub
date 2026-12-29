@@ -53,11 +53,20 @@ export interface SinkOptions {
   h264: boolean
   /** JPEG frames go in its stream (it has no MJPEG stream of its own). */
   jpegInBand: boolean
+  /**
+   * It asks for each JPEG frame once it drew the last (`next`): behind a
+   * tunnel, its own buffer never says how far behind it is.
+   */
+  asksForJpeg?: boolean
   /** It may see the picture only while that is on the screens. */
   guest?: boolean
 }
 
 interface Viewer extends SinkOptions {
+  /** It drew the last JPEG frame sent, or got none yet. */
+  readyForJpeg: boolean
+  /** The last JPEG frame sent. */
+  sentJpeg: Uint8Array | null
   needsKeyframe: boolean
   width: number
   height: number
@@ -197,14 +206,17 @@ export function createStreamRelay(mjpeg: MjpegStream) {
   function relayJpeg(jpeg: Uint8Array) {
     let message: Uint8Array | null = null
     for (const [sink, viewer] of viewers) {
-      if (!takesJpeg(viewer)) continue
-      // Still sending the last one: only the newest frame matters.
+      if (!takesJpeg(viewer) || viewer.sentJpeg === jpeg) continue
+      // Still sending or drawing the last one: only the newest frame matters.
+      if (viewer.asksForJpeg && !viewer.readyForJpeg) continue
       if (sink.bufferedAmount() > BEHIND_BYTES) continue
       if (!message) {
         message = new Uint8Array(1 + jpeg.byteLength)
         message[0] = JPEG
         message.set(jpeg, 1)
       }
+      viewer.readyForJpeg = false
+      viewer.sentJpeg = jpeg
       sink.send(message)
     }
   }
@@ -235,9 +247,12 @@ export function createStreamRelay(mjpeg: MjpegStream) {
     }
   }
 
-  function openViewer(sink: StreamSink, options: SinkOptions = SCREEN) {
+  function openViewer(sink: StreamSink, options: Partial<SinkOptions> = {}) {
     const viewer: Viewer = {
+      ...SCREEN,
       ...options,
+      readyForJpeg: true,
+      sentJpeg: null,
       needsKeyframe: true,
       width: 0,
       height: 0,
@@ -253,7 +268,7 @@ export function createStreamRelay(mjpeg: MjpegStream) {
     else requestKeyframe()
   }
 
-  /** A viewer's text message: its size in device pixels, so the stream fits it. */
+  /** A viewer's text message: its size in device pixels, so the stream fits it; ready for the next JPEG frame; a keyframe needed. */
   function viewerMessage(sink: StreamSink, text: string) {
     const viewer = viewers.get(sink)
     if (!viewer) return
@@ -270,6 +285,10 @@ export function createStreamRelay(mjpeg: MjpegStream) {
         ? Math.min(height, REMOTE_MAX_HEIGHT)
         : height
       sendViewers()
+    } else if (message.type === 'next') {
+      viewer.readyForJpeg = true
+      const jpeg = latestJpeg()
+      if (jpeg) relayJpeg(jpeg)
     } else if (message.type === 'keyframe') {
       // The viewer's decoder failed: it waits for the next keyframe.
       viewer.needsKeyframe = true

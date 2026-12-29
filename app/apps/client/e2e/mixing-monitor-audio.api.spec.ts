@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
+import { WebSocket } from 'ws'
 
-import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
+import { asEncryptedLan, LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
@@ -28,8 +29,12 @@ async function cookieOf(request: APIRequestContext): Promise<string> {
 
 function listen(baseURL: string, cookie: string, mix: string): Listener {
   const url = `${baseURL.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=${mix}`
-  // Node's WebSocket (undici) takes headers: the session cookie a browser sends by itself.
-  const socket = new WebSocket(url, { headers: { cookie } } as never)
+  // It takes headers (the session cookie a browser sends by itself), and the
+  // church computer's own certificate.
+  const socket = new WebSocket(url, {
+    headers: { cookie },
+    rejectUnauthorized: false,
+  })
   socket.binaryType = 'arraybuffer'
   const texts: Record<string, unknown>[] = []
   const packets: Uint8Array[] = []
@@ -167,8 +172,11 @@ test.describe('Mixing: Listen (practice mixer and its sound card)', () => {
     request,
     baseURL,
   }) => {
-    // The LAN stand-in by its number: Node's WebSocket can't look its name up.
-    const elsewhere = lanBaseUrl().replace(LAN_HOST, '127.0.0.1')
+    // Another device's program, over https; by its number, which needs no look-up.
+    const elsewhere = (await asEncryptedLan(lanBaseUrl())).replace(
+      LAN_HOST,
+      '127.0.0.1',
+    )
     const listenAs = async (userId: number) => {
       const token = await loginToken(baseURL as string, userId)
       const listener = listen(elsewhere, '', `main&token=${token}`)

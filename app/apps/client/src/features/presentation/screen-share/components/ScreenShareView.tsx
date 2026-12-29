@@ -4,7 +4,7 @@ import type { Constraint, VideoElementConfig } from '../../types'
 import { useShareStreamSource } from '../context/ShareStreamSourceContext'
 import { useGpuShareSurface } from '../hooks/useGpuShareSurface'
 import { useShareVideo } from '../hooks/useShareVideo'
-import { supportsShareVideo } from '../utils/playShareStream'
+import { supportsShareVideo } from '../utils/supportsShareVideo'
 
 function toCssEdge(constraint: Constraint): string | undefined {
   return constraint.enabled

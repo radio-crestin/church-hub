@@ -10,6 +10,7 @@ import {
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
+import { signInFromLan } from './helpers/lan-device'
 
 /**
  * The chat's message box stays at the bottom of the chat, on a phone and on
@@ -79,11 +80,7 @@ async function openMembersChat(
   viewport: keyof typeof VIEWPORTS,
 ) {
   const page = await newPage(browser, viewport)
-  await page.goto(
-    `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(member.token)}`,
-  )
-  await page.getByRole('button', { name: /Sign in|Conectează/ }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith('/api/'))
+  await signInFromLan(page, member.token)
   await page.goto(`${lanBaseUrl()}/chat`)
   await openRoom(page, room.name)
   return page

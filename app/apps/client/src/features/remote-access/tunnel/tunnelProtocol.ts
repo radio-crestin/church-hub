@@ -18,13 +18,19 @@ export type PhoneMessage =
       headers: Array<[string, string]>
       body?: string
       stream?: true
+      /** The body comes after it in parts (`http-body`), then `http-body-end`. */
+      bodyFollows?: true
     }
+  | { type: 'http-body'; id: number; data: string }
+  | { type: 'http-body-end'; id: number }
   | { type: 'http-cancel'; id: number }
   | { type: 'ws-open'; id: number; path: string }
   | { type: 'ws-send'; id: number; data: string }
   | { type: 'ws-close'; id: number }
 
 export type ComputerMessage =
+  /** Said once, before its first answer: what it takes that older ones don't. */
+  | { type: 'hello'; takesBodyParts: true }
   | {
       type: 'http'
       id: number

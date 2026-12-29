@@ -34,6 +34,23 @@ index b00c85d93cf07e7de0b1fb1912c9e6087c8a5fd9..d43f8aeac4fd407d829d02d5b996254d
          const buf = this.cipher.encryptPacket(packet).serialize();
          return buf;
      }
+diff --git a/lib/ice/src/ice.js b/lib/ice/src/ice.js
+index 74cf126..034b7cf 100644
+--- a/lib/ice/src/ice.js
++++ b/lib/ice/src/ice.js
+@@ -452,10 +452,8 @@ class Connection {
+             ...options,
+         };
+         const { stunServer, turnServer } = this.options;
+-        this.stunServer = (0, iceBase_1.validateAddress)(stunServer) ?? [
+-            "stun.l.google.com",
+-            19302,
+-        ];
++        // None given: none asked (offline, each connection waited 5 s for Google's).
++        this.stunServer = (0, iceBase_1.validateAddress)(stunServer);
+         this.turnServer = (0, iceBase_1.validateAddress)(turnServer);
+         this.restart();
+         log("new Connection", this.options);
 diff --git a/lib/index.mjs b/lib/index.mjs
 index 3e8b013105ef7306561a49a27712172979ad9851..3bd8f06ad17a41f7ccacc9e07e5c9ea452cb97c5 100644
 --- a/lib/index.mjs
@@ -60,3 +77,16 @@ index 3e8b013105ef7306561a49a27712172979ad9851..3bd8f06ad17a41f7ccacc9e07e5c9ea4
      const buf = this.cipher.encryptPacket(packet).serialize();
      return buf;
    }
+@@ -7711,10 +7713,8 @@ var Connection = class {
+       ...options
+     };
+     const { stunServer, turnServer } = this.options;
+-    this.stunServer = validateAddress(stunServer) ?? [
+-      "stun.l.google.com",
+-      19302
+-    ];
++    // None given: none asked (offline, each connection waited 5 s for Google's).
++    this.stunServer = validateAddress(stunServer);
+     this.turnServer = validateAddress(turnServer);
+     this.restart();
+     log22("new Connection", this.options);

@@ -42,9 +42,13 @@ use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
+#[cfg(windows)]
+use tauri::Manager;
 use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+#[cfg(windows)]
+use web_page::blocked_address::resolver_rules;
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{blocked_address::is_blocked, harden::page_view, layers, system};
+use web_page::{harden::page_view, layers, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -98,7 +102,7 @@ fn text(error: impl std::fmt::Display) -> String {
 
 fn check(app: &AppHandle) -> Result<(), String> {
     let site = Site::open();
-    let window = open_window(app, &site, "projector", SIZE.height)?;
+    let window = open_window(app, &site, "projector", SIZE.height, true)?;
     let page = add_covered(&window, &site)?;
     let (sender, wrong) = mpsc::channel();
     system::harden(&page, move |trouble| {
@@ -106,7 +110,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     })
     .map_err(text)?;
     #[cfg(windows)]
-    system::guard_frames(&page, Vec::new()).map_err(text)?;
+    system::guard_frames(&page, site.guard()).map_err(text)?;
 
     site.hears("loaded 1600x900")?;
     println!("ok: it loads at the screen's size, under the app's page");
@@ -144,17 +148,43 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears(&format!("field {written}"))?;
     println!("ok: typing, Romanian letters too");
 
+    // A projector window as the app opens it (openDisplayWindow.ts): hidden, and
+    // shown after 100 ms, when its own page may have no picture yet. Here it never
+    // gets one: its web process has ended.
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::WebViewExt;
+        let opening = open_window(app, &site, "opening", SIZE.height, false)?;
+        opening
+            .with_webview(|app_page| app_page.inner().terminate_web_process())
+            .map_err(text)?;
+        move_to(&page, &opening)?;
+        draws(&page, 90)?;
+        std::thread::sleep(Duration::from_millis(100));
+        on_window::opens_without_the_page(&opening)?;
+        site.hears("drew anew")?;
+        println!("ok: it isn't seen where the app's page has no picture");
+    }
+
     // The app's own window: larger than the page, and still by then.
-    let other = open_window(app, &site, "other", SIZE.height + 80.0)?;
+    let other = open_window(app, &site, "other", SIZE.height + 80.0, true)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, false)?;
-    move_to(&page, &other)?;
-    // Drawn again there, it takes the keys.
-    shows_green(&page)?;
+    // On Linux typed in at once, before it is laid out there.
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
-    send(&page, Input::Text { text: "!".into() })?;
+    move_then(&page, &other, |page| {
+        system::send_input(page, Input::Text { text: "!".into() })
+    })?;
+    #[cfg(not(target_os = "linux"))]
+    {
+        move_to(&page, &other)?;
+        // Drawn again there, it takes the keys.
+        shows_green(&page)?;
+        send(&page, Input::Text { text: "!".into() })?;
+    }
     site.hears(&format!("field {written}!"))?;
+    #[cfg(target_os = "linux")]
+    draws_unseen(&page, &site, &other, 2)?;
     println!("ok: moved to another window it goes on as it was");
     press(&page, Key::SelectAll, true)?;
     press(&page, Key::Backspace, false)?;
@@ -205,24 +235,36 @@ fn check(app: &AppHandle) -> Result<(), String> {
     system::set_sound(&page, false).map_err(text)?;
     layers::cover(&page)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    draws_unseen(&page, &site, &other, 3)?;
     println!("ok: it comes up and goes under again");
 
     if can_go_back(&page)? {
         return Err("a page just opened can go back".into());
     }
-    page.navigate(site.address("/second").parse().map_err(text)?)
+    page.navigate(site.address("/leads-here").parse().map_err(text)?)
         .map_err(text)?;
-    site.hears("second page")?;
+    site.hears("page with frames")?;
     if !can_go_back(&page)? {
         return Err("a second page can't go back".into());
     }
     println!("ok: it knows when it can go back");
-    if site.has_heard("framed") {
-        return Err("a frame went to this computer".into());
+    for frame in site::FRAMES {
+        site.refuses(frame)?;
     }
+    site.lets_nothing_in()?;
     println!("ok: a frame of it can't go to this computer");
+    for (way, script) in site.ways_of_the_page() {
+        page.eval(script).map_err(text)?;
+        site.refuses(way)?;
+    }
+    page.eval("say('still there')").map_err(text)?;
+    site.hears("still there")?;
+    site.lets_nothing_in()?;
+    println!("ok: nor can the page itself, by a redirect or a new tab either");
 
+    page.navigate(site.address("/second").parse().map_err(text)?)
+        .map_err(text)?;
+    site.hears("second page")?;
     click_at(&page, 0.25, 0.1)?;
     let place = site.hears_after("list")?;
     let (x, y) = place.split_once(' ').ok_or("the list has no place")?;
@@ -265,6 +307,7 @@ fn open_window(
     site: &Site,
     label: &str,
     height: f64,
+    visible: bool,
 ) -> Result<WebviewWindow, String> {
     let page = WebviewUrl::External(site.address("/app").parse().map_err(text)?);
     let window = WebviewWindowBuilder::new(app, label, page)
@@ -274,6 +317,7 @@ fn open_window(
         .decorations(false)
         .focused(false)
         .skip_taskbar(true)
+        .visible(visible)
         .build()
         .map_err(text)?;
     #[cfg(target_os = "linux")]
@@ -284,23 +328,40 @@ fn open_window(
 /// Under the app's page of its window, as src/web_page/place.rs adds it.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
-    let page = page_view("web-page-check", url)
-        // This one page is this computer's.
-        .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
+    let page = page_view("web-page-check", url).on_navigation(site.guard());
     #[cfg(target_os = "macos")]
     let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
+    // As the app does (src/web_page/open_page.rs), but for the check's own site.
+    #[cfg(windows)]
+    let page = {
+        let folder = window.path().app_local_data_dir().map_err(text)?;
+        let site = site::WEB.map(|host| format!(",EXCLUDE {host}")).concat();
+        let rules = resolver_rules(&[]) + &site;
+        page.data_directory(folder.join("web-pages"))
+            .additional_browser_args(&system::browser_args(&rules))
+    };
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 
 /// As the app does when a projector window opens or closes: on the main thread.
 fn move_to(page: &Webview, window: &WebviewWindow) -> Result<(), String> {
+    move_then(page, window, |_| Ok(()))
+}
+
+/// With something done to the page in the same turn of the main loop.
+fn move_then(
+    page: &Webview,
+    window: &WebviewWindow,
+    then: impl FnOnce(&Webview) -> tauri::Result<()> + Send + 'static,
+) -> Result<(), String> {
     let (sender, moved) = mpsc::channel();
     let (page, to) = (page.clone(), window.as_ref().window());
     window
         .run_on_main_thread(move || {
-            let _ = sender.send(layers::move_covered(&page, &to, SIZE));
+            let done = layers::move_covered(&page, &to, SIZE).and_then(|()| then(&page));
+            let _ = sender.send(done);
         })
         .map_err(text)?;
     moved
@@ -341,6 +402,32 @@ fn can_go_back(page: &Webview) -> Result<bool, String> {
     })
     .map_err(text)?;
     answer.recv_timeout(Duration::from_secs(10)).map_err(text)
+}
+
+/// Has the page draw itself anew so many times, then say so.
+#[cfg(target_os = "linux")]
+fn draws(page: &Webview, times: u32) -> Result<(), String> {
+    page.eval(format!(
+        "(function draw(left) {{
+            document.body.style.background = left % 2 ? '#eee' : '#fff'
+            left ? requestAnimationFrame(() => draw(left - 1)) : say('drew anew')
+        }})({times})"
+    ))
+    .map_err(text)
+}
+
+/// Nothing of the page is seen when it draws under the app's page, which it goes
+/// on doing there (a clock, a video).
+#[cfg(target_os = "linux")]
+fn draws_unseen(
+    page: &Webview,
+    site: &Site,
+    window: &WebviewWindow,
+    times: usize,
+) -> Result<(), String> {
+    draws(page, 5)?;
+    site.hears_again("drew anew", times)?;
+    on_window::waits_for(window, false)
 }
 
 /// The page's picture has its green button in the top left quarter. The first

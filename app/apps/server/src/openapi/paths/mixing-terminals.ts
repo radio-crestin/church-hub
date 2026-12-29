@@ -95,7 +95,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'The terminals',
       description:
-        'Every terminal, oldest first; whether this caller may start, type in and close them (`canRun`: an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token); whether other devices are allowed (`otherDevices`), and whether this caller may change that (`canChangeSettings`: an administrator at this computer). Needs `mixing.terminals_watch` or `mixing.terminals_run`, from this computer or with other devices allowed (else 403).',
+        'Every terminal, oldest first; whether this caller may start, type in and close them (`canRun`: an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token); whether other devices are allowed (`otherDevices`, on until turned off), and whether this caller may change that (`canChangeSettings`: an administrator at this computer). Needs `mixing.terminals_watch` or `mixing.terminals_run`, from this computer or with other devices allowed (else 403). Another device needs a sign-in that never crossed the network unencrypted (docs/direct-link.md): with any other it gets 403 `new_code_needed`.',
       security,
       responses: {
         '200': {

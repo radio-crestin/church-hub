@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AccessLinkList } from '~/features/access-links'
+import { NewCodeNote } from '~/features/direct-link'
 import { SettingsSection } from '~/features/settings'
 import { ScreenLinkList } from '~/features/shared-screens'
+import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button/Button'
 import { ShareDialog } from './ShareDialog'
 import { useShareKinds } from '../hooks/useShareKinds'
@@ -17,6 +19,7 @@ import type { ShareKind } from '../types'
 export function SharedLinksPage() {
   const { t } = useTranslation('settings')
   const kinds = useShareKinds()
+  const { needsNewCode } = usePermissions()
   const [sharing, setSharing] = useState<ShareKind | null>(null)
 
   const newLink = (kind: ShareKind) => (
@@ -49,10 +52,10 @@ export function SharedLinksPage() {
           title={t('sections.sharing.page.access')}
           description={t('sections.sharing.page.accessDescription')}
           icon={KeyRound}
-          actions={newLink('access')}
+          actions={!needsNewCode && newLink('access')}
           testId="shared-links-access"
         >
-          <AccessLinkList />
+          {needsNewCode ? <NewCodeNote /> : <AccessLinkList />}
         </SettingsSection>
       )}
       {sharing && (

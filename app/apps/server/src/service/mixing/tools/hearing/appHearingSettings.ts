@@ -5,6 +5,7 @@ import { publicHearingSettings } from '../../hearing/publicHearingSettings'
 import { readHearingSettings } from '../../hearing/readHearingSettings'
 import { upsertHearingSettings } from '../../hearing/upsertHearingSettings'
 import { defineTool } from '../../mcp/defineTool'
+import { refuseCopiedSignIn } from '../../mcp/refuseCopiedSignIn'
 
 export const appHearingSettingsTool = defineTool({
   name: 'app_hearing_settings',
@@ -48,6 +49,7 @@ export const appHearingSettingsTool = defineTool({
     const onlyTurnsOff = changes.every(
       (key) => key === 'allowed' && change[key] === false,
     )
+    if (!onlyTurnsOff) refuseCopiedSignIn(caller, 'change who hears the clips')
     if (!onlyTurnsOff && !canAllow) {
       throw new MixingPermissionError(
         'Only an administrator can turn hearing on or choose where clips go: ask them to, in Settings › Mixing › Listening and analysis.',

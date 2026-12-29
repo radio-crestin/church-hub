@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { whoseCode } from './helpers/whose-code'
 
 /**
  * An invite (a link or QR code that signs someone in) for an administrator's
@@ -103,8 +104,8 @@ test('Settings › Phones: picking an administrator’s account asks first; Canc
 }) => {
   const admin = `E2E Phone administrator ${stamp}`
   const singer = `E2E Phone singer ${stamp}`
-  const adminUser = await addUser(request, admin, ALL_PERMISSIONS)
-  const singerUser = await addUser(request, singer, ['songs.view'])
+  await addUser(request, admin, ALL_PERMISSIONS)
+  await addUser(request, singer, ['songs.view'])
   await page.goto('/settings/phones')
   const pick = async (name: string) => {
     await page.getByTestId('phone-account').click()
@@ -114,13 +115,13 @@ test('Settings › Phones: picking an administrator’s account asks first; Canc
       .click()
   }
   const qr = page.getByTestId('pairing-qr')
-  const tokenIn = (token: string) =>
-    new RegExp(`/api/auth/user/${encodeURIComponent(token)}`)
+  const signsIn = async () =>
+    whoseCode(request, await qr.getAttribute('data-url'))
 
   await test.step('another role: its code at once', async () => {
     await pick(singer)
     await expect(confirm(page)).toHaveCount(0)
-    await expect(qr).toHaveAttribute('data-url', tokenIn(singerUser.token))
+    await expect.poll(signsIn).toBe(singer)
   })
 
   await test.step('an administrator: asked; Cancel keeps the singer’s code', async () => {
@@ -128,13 +129,13 @@ test('Settings › Phones: picking an administrator’s account asks first; Canc
     await expectDangerAsk(page, admin)
     await confirm(page).getByRole('button', { name: 'Cancel' }).click()
     await expect(confirm(page)).toHaveCount(0)
-    await expect(qr).toHaveAttribute('data-url', tokenIn(singerUser.token))
+    await expect.poll(signsIn).toBe(singer)
   })
 
   await test.step('confirming shows the administrator’s code', async () => {
     await pick(admin)
     await confirm(page).getByRole('button', { name: 'Show the link' }).click()
-    await expect(qr).toHaveAttribute('data-url', tokenIn(adminUser.token))
+    await expect.poll(signsIn).toBe(admin)
   })
 })
 

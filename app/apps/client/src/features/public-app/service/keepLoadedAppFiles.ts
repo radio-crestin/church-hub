@@ -1,18 +1,7 @@
 import { createLogger } from '~/utils/logger'
+import { whenControlled } from '../utils/whenControlled'
 
 const logger = createLogger('public-app')
-
-/** Resolves once a service worker controls this page. */
-function whenControlled(): Promise<void> {
-  if (navigator.serviceWorker.controller) return Promise.resolve()
-  return new Promise((resolve) =>
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => resolve(),
-      { once: true },
-    ),
-  )
-}
 
 /** The app's own files (`<base>assets/…`) this page has loaded so far. */
 function loadedAppFiles(): string[] {

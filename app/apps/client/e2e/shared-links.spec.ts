@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
+import { openAccessLink, signInFromLan } from './helpers/lan-device'
 
 /**
  * "Share", step by step, for access to the app: pick the user, name the
@@ -63,7 +64,8 @@ test.describe('Shared links', () => {
           `Access as ${name}`,
         )
         const url = await modal.getByTestId('access-link-url').inputValue()
-        expect(url).toMatch(/\/api\/auth\/user\/acc_/)
+        // The sign-in is in the part of the address no browser sends.
+        expect(url).toMatch(/\/open-link#t=acc_/)
         await expect(modal.getByTestId('access-link-url-qr')).toBeVisible()
         await expect(modal.getByTestId('access-link-hint')).toHaveText(
           `Whoever opens it is signed in as ${name} until you delete the link. It works only on the church network.`,
@@ -76,12 +78,7 @@ test.describe('Shared links', () => {
           storageState: { cookies: [], origins: [] },
         })
         const laptopPage = await laptop.newPage()
-        await laptopPage.goto(`${lanBaseUrl()}${new URL(url).pathname}`)
-        await expect(
-          laptopPage.getByText(`Sign in on this device as ${name}?`),
-        ).toBeVisible()
-        await laptopPage.getByRole('button', { name: /Sign in/ }).click()
-        await laptopPage.waitForURL(/\/$/)
+        await openAccessLink(laptopPage, url)
         await expect.poll(() => signedInAs(laptopPage)).toBe(name)
 
         // Every link is on Settings › Shared links, to copy again or delete.
@@ -133,11 +130,7 @@ test.describe('Shared links', () => {
       })
       try {
         const laptopPage = await laptop.newPage()
-        await laptopPage.goto(
-          `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(data.token)}`,
-        )
-        await laptopPage.getByRole('button', { name: /Sign in/ }).click()
-        await laptopPage.waitForURL(/\/$/)
+        await signInFromLan(laptopPage, data.token)
         await laptopPage.goto(`${lanBaseUrl()}/present`)
         await laptopPage.getByTestId('control-room-share-live').click()
         // A screen is all there is to share: the dialog starts on its step.

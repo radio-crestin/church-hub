@@ -23,6 +23,7 @@ import {
   countdownPaths,
   databasePaths,
   devicesPaths,
+  directLinkPaths,
   feedbackPaths,
   healthPaths,
   heavyJobsPaths,
@@ -201,6 +202,11 @@ export const openApiSpec = {
         'Screen configuration and rendering settings. WebSocket: a window showing a screen sends `{ type: "screen_size", payload: { screenId, width, height } }`, the size its page draws at, and `screen_sizes` (`{ [screenId]: { width, height } }`, for `control_room.view`) gives those of the open screens, so a preview draws the same picture.',
     },
     {
+      name: 'Direct Link',
+      description:
+        'How other devices reach this computer encrypted on the church network, and how the sign-ins from before moved over',
+    },
+    {
       name: 'Remote Access',
       description:
         'Phones reaching this computer from anywhere: a WebRTC tunnel through the signaling relay',
@@ -316,6 +322,7 @@ export const openApiSpec = {
     ...publicPagePaths,
     ...devicesPaths,
     ...authPaths,
+    ...directLinkPaths,
     ...remoteAccessPaths,
     ...lanAccessPaths,
     ...screenLinkPaths,

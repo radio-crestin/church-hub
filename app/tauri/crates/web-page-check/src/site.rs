@@ -1,11 +1,13 @@
 //! The page the check opens, on this computer alone. The page says here what
 //! was done to it.
 
+use crate::web_page::blocked_address::is_blocked;
 use parking_lot::Mutex;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tauri::Url;
 
 const PAGE: &str = r#"<!doctype html><title>Check</title>
 <style>
@@ -42,34 +44,78 @@ const APP_PAGE: &str = r"<!doctype html><title>App</title><body style='backgroun
   onkeydown = ({ key }) => fetch('/said', { method: 'POST', body: `app key ${key}` })
 </script>";
 
-/// What a browser would open in a window of its own: a drop-down list and a new
-/// tab. And a frame of this computer, by the name a page may never go to.
-fn second_page(port: u16) -> String {
+/// Where the check's pages are, which stand for the web. All else of this
+/// computer is as closed to them as in the app; a Mac has no second address.
+pub const WEB: [&str; 2] = [
+    "127.0.0.1",
+    if cfg!(target_os = "macos") {
+        "127.0.0.1"
+    } else {
+        "127.0.0.2"
+    },
+];
+
+/// The frames of `leads_here`.
+pub const FRAMES: [&str; 9] = [
+    "name",
+    "number",
+    "ipv6",
+    "object",
+    "script",
+    "moved",
+    "nested",
+    "nested-twice",
+    "redirect",
+];
+
+/// Leads its frames to this computer, each in a way of its own.
+fn leads_here(port: u16) -> String {
+    let [near, far] = WEB.map(|host| format!("http://{host}:{port}"));
+    let here = format!("http://localhost:{port}/here");
     format!(
-        r#"<!doctype html><title>Second</title>
-<style>
-  body {{ margin: 0 }}
-  select, a {{ position: fixed; top: 0; width: 50vw; height: 25vh; font-size: 20px }}
-  select {{ left: 0 }}
-  a {{ left: 50vw; background: #ddd }}
-</style>
-<select><option>One<option>Two<option>Three</select><a href="/third" target="_blank">New tab</a>
-<iframe src="http://localhost:{port}/framed"></iframe>
+        r#"<!doctype html><title>Leads here</title>
+<iframe src="{here}/name"></iframe>
+<iframe src="http://127.0.0.3:{port}/here/number"></iframe>
+<iframe src="http://[::1]:{port}/here/ipv6"></iframe>
+<object data="{here}/object" type="text/html"></object>
+<iframe id="moved"></iframe>
+<iframe src="{near}/frames/nested"></iframe>
+<iframe src="{far}/holds/nested-twice"></iframe>
+<iframe src="{far}/redirects/redirect"></iframe>
 <script>
   const say = (what) => fetch('/said', {{ method: 'POST', body: what }})
-  const select = document.querySelector('select')
-  select.onchange = () => say(`chose ${{select.value}}`)
-  // The list is drawn in the page: where its middle row is.
-  new MutationObserver(() => {{
-    const box = document.documentElement.lastElementChild
-    if (box.localName !== 'div') return
-    const {{ x, y, height }} = box.getBoundingClientRect()
-    say(`list ${{(x + 20) / innerWidth}} ${{(y + height / 2) / innerHeight}}`)
-  }}).observe(document.documentElement, {{ childList: true }})
-  onload = () => say('second page')
+  const made = document.createElement('iframe')
+  made.src = '{here}/script'
+  document.body.append(made)
+  document.querySelector('#moved').contentWindow.location.href = '{here}/moved'
+  onload = () => say('page with frames')
 </script>"#
     )
 }
+
+/// What a browser would open in a window of its own: a drop-down list and a new
+/// tab.
+const SECOND_PAGE: &str = r#"<!doctype html><title>Second</title>
+<style>
+  body { margin: 0 }
+  select, a { position: fixed; top: 0; width: 50vw; height: 25vh; font-size: 20px }
+  select { left: 0 }
+  a { left: 50vw; background: #ddd }
+</style>
+<select><option>One<option>Two<option>Three</select><a href="/third" target="_blank">New tab</a>
+<script>
+  const say = (what) => fetch('/said', { method: 'POST', body: what })
+  const select = document.querySelector('select')
+  select.onchange = () => say(`chose ${select.value}`)
+  // The list is drawn in the page: where its middle row is.
+  new MutationObserver(() => {
+    const box = document.documentElement.lastElementChild
+    if (box.localName !== 'div') return
+    const { x, y, height } = box.getBoundingClientRect()
+    say(`list ${(x + 20) / innerWidth} ${(y + height / 2) / innerHeight}`)
+  }).observe(document.documentElement, { childList: true })
+  onload = () => say('second page')
+</script>"#;
 
 /// The page a new tab leads to. It says when it is clicked.
 const THIRD_PAGE: &str = r#"<!doctype html><title>Third</title><body style="height: 100vh">
@@ -80,29 +126,83 @@ const THIRD_PAGE: &str = r#"<!doctype html><title>Third</title><body style="heig
 </script>"#;
 
 pub struct Site {
-    pub port: u16,
+    port: u16,
     said: Arc<Mutex<Vec<String>>>,
 }
 
 impl Site {
     pub fn open() -> Site {
-        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("no free port");
-        let port = listener.local_addr().expect("no address").port();
+        let first = TcpListener::bind((WEB[0], 0)).expect("no free port");
+        let port = first.local_addr().expect("no address").port();
         let said = Arc::new(Mutex::new(Vec::new()));
-        let heard = said.clone();
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let heard = heard.clone();
-                std::thread::spawn(move || {
-                    let _ = answer(stream, port, &heard);
-                });
-            }
-        });
+        // Not every system has them all; none goes where nobody listens.
+        let others = [WEB[1], "127.0.0.3", "::1"];
+        let others = others.map(|host| TcpListener::bind((host, port)).ok());
+        for listener in others.into_iter().flatten().chain([first]) {
+            let heard = said.clone();
+            std::thread::spawn(move || {
+                for stream in listener.incoming().flatten() {
+                    let heard = heard.clone();
+                    std::thread::spawn(move || {
+                        let _ = answer(stream, port, &heard);
+                    });
+                }
+            });
+        }
         Site { port, said }
     }
 
     pub fn address(&self, path: &str) -> String {
-        format!("http://127.0.0.1:{}{path}", self.port)
+        format!("http://{}:{}{path}", WEB[0], self.port)
+    }
+
+    /// What the app asks of every address a page or its frame goes to
+    /// (src/web_page/open_page.rs), but for the check's own site. It writes down
+    /// what it refuses.
+    pub fn guard(&self) -> impl Fn(&Url) -> bool + Send + 'static {
+        let said = self.said.clone();
+        move |url| {
+            let is_web = url.host_str().is_some_and(|host| WEB.contains(&host));
+            let may_go = is_web || !is_blocked(url, &[]);
+            if !may_go {
+                said.lock().push(format!("refused {}", url.path()));
+            }
+            may_go
+        }
+    }
+
+    /// The page tried to go to this computer in this `way`, and was refused.
+    pub fn refuses(&self, way: &str) -> Result<(), String> {
+        self.hears(&format!("refused /here/{way}"))
+    }
+
+    /// Refused is not enough: nothing may arrive, nor soon after.
+    pub fn lets_nothing_in(&self) -> Result<(), String> {
+        std::thread::sleep(Duration::from_secs(1));
+        let said = self.said.lock();
+        let came: Vec<_> = said.iter().filter(|it| it.starts_with("came ")).collect();
+        if came.is_empty() {
+            return Ok(());
+        }
+        Err(format!("the page went to this computer: {came:?}"))
+    }
+
+    /// How a page itself goes to this computer: each way, and its script.
+    pub fn ways_of_the_page(&self) -> [(&'static str, String); 4] {
+        let here = format!("http://localhost:{}/here", self.port);
+        let redirects = format!("http://{}:{}/redirects", WEB[1], self.port);
+        [
+            ("page", format!("location.href = '{here}/page'")),
+            ("page-redirect", format!("location.href = '{redirects}/page-redirect'")),
+            ("window", format!("open('{here}/window')")),
+            (
+                "tab",
+                format!(
+                    "document.body.insertAdjacentHTML('beforeend', '<a href=\"{here}/tab\" target=_blank>');
+                     document.querySelector('a').click()"
+                ),
+            ),
+        ]
     }
 
     pub fn has_heard(&self, what: &str) -> bool {
@@ -160,24 +260,38 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
     }
     let mut body = vec![0; length];
     reader.read_exact(&mut body)?;
-    let page = match request.split(' ').nth(1) {
-        Some("/said") => {
+    let path = request.split(' ').nth(1).unwrap_or("/");
+    let (kind, way) = path[1..].split_once('/').unwrap_or((&path[1..], ""));
+    let here = format!("http://localhost:{port}/here/{way}");
+    let mut status = "200 OK".to_owned();
+    let page = match kind {
+        "said" => {
             said.lock()
                 .push(String::from_utf8_lossy(&body).into_owned());
             String::new()
         }
-        Some("/framed") => {
-            said.lock().push("framed".into());
+        "here" => {
+            said.lock().push(format!("came {way}"));
             String::new()
         }
-        Some("/second") => second_page(port),
-        Some("/third") => THIRD_PAGE.into(),
-        Some("/app") => APP_PAGE.into(),
+        "frames" => format!("<iframe src='{here}'></iframe>"),
+        "holds" => format!(
+            "<iframe src='http://{}:{port}/frames/{way}'></iframe>",
+            WEB[0]
+        ),
+        "redirects" => {
+            status = format!("302 Found\r\nLocation: {here}");
+            String::new()
+        }
+        "leads-here" => leads_here(port),
+        "second" => SECOND_PAGE.into(),
+        "third" => THIRD_PAGE.into(),
+        "app" => APP_PAGE.into(),
         _ => PAGE.into(),
     };
     write!(
         reader.get_mut(),
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
+        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
         page.len()
     )
 }

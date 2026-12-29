@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import { lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
+import { openTraffic } from './helpers/open-traffic'
 
 /**
  * What a person sees of the OBS camera sync (CH-296): Settings › Livestream
@@ -154,6 +156,37 @@ test.describe('OBS camera sync page', () => {
     await place.getByTestId('obs-sync-undo').click()
     await expect.poll(offset).toBe(0)
     await expect(matched).toHaveText(before)
+  })
+
+  test('a phone opens the flash page by its link and runs the test, nothing of it unencrypted', async ({
+    browser,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const started = await request.post('/api/mixing/tools/obs_sync_start', {
+      data: { cameras: ['Close-up'] },
+    })
+    const { path } = (await started.json()).data.page as { path: string }
+    const phone = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      locale: 'ro-RO',
+    })
+    const page = await phone.newPage()
+    const crossed = openTraffic(page)
+    try {
+      await page.goto(`${lanBaseUrl()}${path}`)
+      await expect(
+        page.getByRole('heading', { name: 'Test de sincronizare a camerelor' }),
+      ).toBeVisible()
+      await page.locator('#start').click()
+      // The computer's answer, which the page asks for once OBS is measured.
+      await expect(page.locator('#results')).toContainText('Close-up', {
+        timeout: 40_000,
+      })
+      expect(crossed).toEqual([])
+    } finally {
+      await phone.close()
+    }
   })
 
   test('the page left mid-test: the test ends, and full screen with it', async ({
