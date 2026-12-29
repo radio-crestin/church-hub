@@ -95,6 +95,14 @@ async function holdWrites(
   return letGo
 }
 
+/** Undo or Redo said that it did nothing. */
+const saysWhy = async (page: Page) =>
+  (await page.getByText(/^Nothing (undone|redone)/).count()) > 0
+
+/** The Undo just pressed is over: it took something back, or said why not. */
+const settled = async (page: Page, request: APIRequestContext) =>
+  (await log(request))[0]?.source === 'undo' || (await saysWhy(page))
+
 test.describe('Mixing: Undo pressed right after a change', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
@@ -106,6 +114,14 @@ test.describe('Mixing: Undo pressed right after a change', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    // A line check left running would open the panel of the next spec that uses it.
+    const started = await request.post('/api/mixing/tools/app_signal_sessions')
+    for (const { id, status } of (await started.json()).data) {
+      if (status !== 'active') continue
+      await request.post('/api/mixing/tools/signal_phone_update', {
+        data: { sessionId: id, status: 'cancelled' },
+      })
+    }
     await request.post('/api/mixing/disconnect')
   })
 
@@ -338,5 +354,102 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     await expect.poll(() => isOn(request, LEAD_VOX)).toBe(true)
     await expect(removal(page)).toHaveCount(0)
     expect(await practiceMixers(request)).toHaveLength(1)
+  })
+
+  test('a change whose answer was lost on the way back: Undo never takes back the one before it', async ({
+    page,
+    request,
+  }) => {
+    await page.route('**/api/mixing/changes?*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 5 * SLOW_MS))
+      await route.continue()
+    })
+    // The mixer gets the change; this page never hears that it did.
+    const lost = page.waitForEvent('requestfailed', (failed) =>
+      failed.url().endsWith('/api/mixing/apply'),
+    )
+    await page.route('**/api/mixing/apply', async (route) => {
+      await route.fetch()
+      await route.abort()
+    })
+    await mute(page, LEAD_VOX).click()
+    await lost
+    expect(await isOn(request, LEAD_VOX)).toBe(false)
+    await undo(page).click()
+    await expect.poll(() => settled(page, request)).toBe(true)
+    expect(await isOn(request, KICK)).toBe(false)
+  })
+
+  test('two changes that reach the mixer the other way round: Undo takes back the one made last here', async ({
+    page,
+    request,
+  }) => {
+    let letFirstGo = () => {}
+    const secondIsIn = new Promise<void>((resolve) => {
+      letFirstGo = resolve
+    })
+    let isFirst = true
+    await page.route('**/api/mixing/apply', async (route) => {
+      if (isFirst) {
+        isFirst = false
+        await secondIsIn
+      }
+      await route.continue()
+    })
+    await mute(page, 2).click()
+    await mute(page, LEAD_VOX).click()
+    await undo(page).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
+    letFirstGo()
+    await expect.poll(() => settled(page, request)).toBe(true)
+    // Either the last one goes back, or nothing does.
+    expect(await isOn(request, 2)).toBe(false)
+  })
+
+  test('while a line check waits for the phone, Undo still takes back a mute', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-tab-cables').click()
+    await page.getByTestId('line-check-start').click()
+    const session = page.getByTestId('line-check-session').first()
+    // The desk listens until the phone answers: minutes, by design.
+    const listening = page.waitForRequest('**/tools/signal_phone_check')
+    await session.getByTestId('line-check-listen').click()
+    await listening
+    await page
+      .getByRole('tab', { name: /^Mixer/ })
+      .first()
+      .click()
+    await mute(page, LEAD_VOX).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(false)
+    await undo(page).click()
+    await expect.poll(() => isOn(request, LEAD_VOX)).toBe(true)
+    expect(await isOn(request, KICK)).toBe(false)
+  })
+
+  test('Redo by its keys while the undo is still on its way brings it back, or says why not', async ({
+    page,
+    request,
+  }) => {
+    await mute(page, LEAD_VOX).click()
+    await expect(undo(page)).toHaveAccessibleName(/^Undo Lead Vox · /)
+    await slowConnection(page)
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    )
+    await page.keyboard.press(UNDO)
+    await page.keyboard.press(REDO)
+    await expect
+      .poll(async () => {
+        const backward = (await log(request)).filter(
+          ({ source }) => source === 'undo',
+        )
+        const isRedone =
+          backward.length === 2 && !(await isOn(request, LEAD_VOX))
+        return isRedone || (await saysWhy(page))
+      })
+      .toBe(true)
   })
 })
