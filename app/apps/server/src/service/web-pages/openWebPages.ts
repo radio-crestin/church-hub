@@ -1,5 +1,5 @@
 import { canReachSite } from './canReachSite'
-import { isOwnHost, ownAddresses } from './isOwnHost'
+import { isOwnHost, ownHosts } from './isOwnHost'
 import { toShell } from './shellLink'
 import type { ShellReport } from './shellMessages'
 import type { WebPage, WebPageConfig, WebPageError } from './types'
@@ -145,7 +145,7 @@ export function openWebPage(
     page: page.id,
     url: config.url,
     token: entry.token,
-    ownHosts: ownAddresses(),
+    ownHosts: ownHosts(),
     ...projectorWindows(),
   })
   canReachSite(config.url).then((answers) => {

@@ -1,3 +1,4 @@
+import { openNextWebPage } from './openNextWebPage'
 import {
   askPresentedPage,
   closeAllWebPages,
@@ -8,7 +9,7 @@ import {
   setWebPageMuted,
   takeShellReport,
 } from './openWebPages'
-import { followShell, toShell } from './shellLink'
+import { followShell, isShellLinked, toShell } from './shellLink'
 import type { WebPage, WebPageConfig, WebPageStep } from './types'
 import { rememberWebPage } from './usedWebPages'
 import { createLogger } from '../../utils/logger'
@@ -114,6 +115,7 @@ export function muteWebPage(id: string, muted: boolean) {
 
 function followScreens(state: PresentationState) {
   if (waiting && state.updatedAt !== waiting.since) waiting = null
+  if (isShellLinked()) openNextWebPage(state)
   const now = pageOnScreens(state)
   if (now === shown) return
   const before = shown

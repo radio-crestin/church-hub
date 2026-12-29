@@ -12,11 +12,13 @@ function mappedIpv4(host: string): string | null {
   return [high >> 8, high & 255, low >> 8, low & 255].join('.')
 }
 
-/** Every address of this computer, on each of its networks. */
-export function ownAddresses(): string[] {
-  return Object.values(os.networkInterfaces())
-    .flatMap((addresses) => addresses ?? [])
+/** This computer's addresses on each of its networks, and its names there. */
+export function ownHosts(): string[] {
+  const [name = ''] = os.hostname().toLowerCase().split('.')
+  const addresses = Object.values(os.networkInterfaces())
+    .flatMap((of) => of ?? [])
     .map(({ address }) => address.split('%')[0]?.toLowerCase() ?? '')
+  return [...addresses, name, `${name}.local`, `${name}.lan`]
 }
 
 /**
@@ -30,9 +32,5 @@ export function isOwnHost(hostname: string): boolean {
   const address = mappedIpv4(host) ?? host.replace(/^\[|\]$/g, '')
   if (isLoopbackHostname(address) || address === '::1') return true
   if (address === '::' || address.startsWith('0.')) return true
-  const name = os.hostname().toLowerCase().split('.')[0]
-  if (host === name || host === `${name}.local` || host === `${name}.lan`) {
-    return true
-  }
-  return ownAddresses().includes(address)
+  return ownHosts().includes(address)
 }

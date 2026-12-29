@@ -7,6 +7,9 @@ import { partOfPicture } from '../utils/partOfPicture'
 
 /** A finger that moved this far scrolls; less is a tap. */
 const DRAG_PX = 8
+/** Presses this soon after each other, in one place, are a double click. */
+const AGAIN_MS = 500
+const AGAIN_PX = 5
 
 interface WebPageStageProps {
   page: OpenWebPage
@@ -35,6 +38,7 @@ export function WebPageStage({
   const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   /** Where the button went down or was moved to: let go outside, it is let go there. */
   const heldRef = useRef<{ x: number; y: number } | null>(null)
+  const lastPressRef = useRef({ x: 0, y: 0, at: 0, clicks: 0 })
   const [hasKeys, setHasKeys] = useState(false)
   const isReady = page.status === 'ready'
   const controls = canControl && isReady
@@ -60,6 +64,17 @@ export function WebPageStage({
     return () => view.removeEventListener('wheel', onWheel)
   }, [controls, send])
 
+  /** A pointer's press doesn't say if it is a double click's second. */
+  const countClicks = ({ clientX: x, clientY: y, timeStamp }: PointerEvent) => {
+    const last = lastPressRef.current
+    const isAgain =
+      timeStamp - last.at < AGAIN_MS &&
+      Math.hypot(x - last.x, y - last.y) < AGAIN_PX
+    const clicks = isAgain ? last.clicks + 1 : 1
+    lastPressRef.current = { x, y, at: timeStamp, clicks }
+    return clicks
+  }
+
   const press = (event: PointerEvent) => {
     const part = at(event)
     if (!part || event.button !== 0) return
@@ -72,7 +87,7 @@ export function WebPageStage({
       return
     }
     heldRef.current = part
-    send({ kind: 'down', ...part, clicks: Math.max(1, event.detail) })
+    send({ kind: 'down', ...part, clicks: countClicks(event) })
   }
   const move = (event: PointerEvent) => {
     const part = at(event)
@@ -96,7 +111,11 @@ export function WebPageStage({
     heldRef.current = null
     if (!part || drag?.moved) return
     if (drag) send({ kind: 'down', ...part, clicks: 1 })
-    send({ kind: 'up', ...part, clicks: 1 })
+    send({
+      kind: 'up',
+      ...part,
+      clicks: drag ? 1 : lastPressRef.current.clicks,
+    })
   }
 
   return (

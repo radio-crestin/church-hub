@@ -65,10 +65,9 @@ export function WebPageTouchpad({
     const { width } = event.currentTarget.getBoundingClientRect()
     const step = SPEED / width
     // The picture is wider than tall: the pointer goes as far both ways.
-    const { innerWidth } = window
     const next = {
       x: within(pointer.x + dx * step),
-      y: within(pointer.y + (dy * step * innerWidth) / (innerWidth * (9 / 16))),
+      y: within(pointer.y + dy * step * (16 / 9)),
     }
     onPointerChange(next)
     send({ kind: 'move', ...next })

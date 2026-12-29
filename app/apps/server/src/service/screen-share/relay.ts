@@ -4,6 +4,8 @@ import { shareMjpeg } from './mjpeg-stream'
 export type { StreamSink } from './createStreamRelay'
 
 /** The screen share's own relay. */
+export const shareRelay = createStreamRelay(shareMjpeg)
+
 export const {
   closeIngest,
   closeRelay,
@@ -14,4 +16,4 @@ export const {
   relayIngestMessage,
   remoteViewerCount,
   viewerMessage,
-} = createStreamRelay(shareMjpeg)
+} = shareRelay

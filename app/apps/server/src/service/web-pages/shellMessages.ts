@@ -17,7 +17,7 @@ export type ShellCommand = { page: string } & (
       /** The main screen's size, while no projector window is open. */
       width: number
       height: number
-      /** This computer's own addresses, which it may never go to. */
+      /** This computer's own addresses and names, which it may never go to. */
       ownHosts: string[]
     }
   | { type: 'close' | 'back' | 'reload' }
