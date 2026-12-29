@@ -130,6 +130,7 @@ export function ConversationPane({
             key={item.id}
             item={item}
             canInput={canInput}
+            isConnected={state.connected}
             onAnswer={send}
             onOpenChanges={onOpenChanges}
           />
