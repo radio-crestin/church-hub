@@ -42,10 +42,9 @@ use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
-use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key};
-use web_page::{blocked_address::is_blocked, harden::NO_DIALOGS_SCRIPT, layers, system};
+use web_page::{blocked_address::is_blocked, harden::page_view, layers, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -227,9 +226,7 @@ fn open_window(
 /// Under the app's page of its window, as src/web_page/place.rs adds it.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
-    let page = WebviewBuilder::new("web-page-check", WebviewUrl::External(url))
-        .focused(false)
-        .initialization_script_for_all_frames(NO_DIALOGS_SCRIPT)
+    let page = page_view("web-page-check", url)
         // This one page is this computer's.
         .on_navigation(|url| url.host_str() == Some("127.0.0.1") || !is_blocked(url, &[]));
     #[cfg(target_os = "macos")]

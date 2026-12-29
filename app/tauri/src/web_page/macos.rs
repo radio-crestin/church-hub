@@ -94,9 +94,12 @@ pub fn harden(page: &Webview, on_gone: impl Fn() + Send + 'static) -> tauri::Res
                 forKey: &*NSString::from_str("fullScreenEnabled")
             ];
             // It goes on while it lies under the slides, or its window is off
-            // the screens.
+            // the screens. WebKit looks again whether it is seen only as the
+            // view hides or shows.
             if view.respondsToSelector(sel!(_setWindowOcclusionDetectionEnabled:)) {
                 let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: false];
+                view.setHidden(true);
+                view.setHidden(false);
             }
         }
     })

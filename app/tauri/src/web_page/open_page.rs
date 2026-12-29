@@ -1,7 +1,7 @@
 //! The open web pages, and what the sidecar asks of them.
 
 use super::blocked_address::is_blocked;
-use super::harden::NO_DIALOGS_SCRIPT;
+use super::harden::page_view;
 use super::messages::{Command, Report};
 use super::picture::Picture;
 use super::{input, label, place, system};
@@ -10,9 +10,8 @@ use crate::webview::CHROME_USER_AGENT;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
-use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebviewBuilder};
-use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl};
-use tauri_utils::config::BackgroundThrottlingPolicy;
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
+use tauri::{AppHandle, Manager, Url, Webview};
 
 /// An open page: its picture's stream, and the windows it may lie in.
 struct OpenPage {
@@ -138,14 +137,8 @@ fn builder(
     let popup_hosts = own_hosts.clone();
     let title_page = page.to_owned();
     let load_page = page.to_owned();
-    let builder = WebviewBuilder::new(label(page), WebviewUrl::External(url))
+    let builder = page_view(&label(page), url)
         .user_agent(CHROME_USER_AGENT)
-        // It goes on under the slides: a video, a page that updates itself.
-        .background_throttling(BackgroundThrottlingPolicy::Disabled)
-        .focused(false)
-        .devtools(false)
-        .disable_drag_drop_handler()
-        .initialization_script_for_all_frames(NO_DIALOGS_SCRIPT)
         .on_navigation(move |url| {
             let allowed = !is_blocked(url, &own_hosts);
             if !allowed {
@@ -165,8 +158,6 @@ fn builder(
             }
             NewWindowResponse::Deny
         })
-        .on_download(|_, _| false)
-        .on_permission_request(|_, _| PermissionResponse::Deny)
         .on_document_title_changed(move |webview, title| {
             report_place(&webview, &title_page, Some(title), false);
         })
