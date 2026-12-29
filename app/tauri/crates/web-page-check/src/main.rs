@@ -4,6 +4,7 @@
 //! and scrolled there. Says what worked; ends with 1 when something did not.
 
 mod site;
+mod web_page;
 
 mod commands {
     /// The app's, which page_area.rs reads (src/commands.rs).
@@ -33,28 +34,6 @@ mod page_area;
 #[path = "../../../src/page_overlay.rs"]
 #[allow(dead_code)]
 mod page_overlay;
-
-mod web_page {
-    #[path = "../../../../src/web_page/blocked_address.rs"]
-    pub mod blocked_address;
-    #[path = "../../../../src/web_page/harden.rs"]
-    pub mod harden;
-    #[path = "../../../../src/web_page/messages.rs"]
-    #[allow(dead_code)]
-    pub mod messages;
-    pub mod picture {
-        /// The app's own (src/web_page/picture.rs).
-        pub struct Taken {
-            pub width: u32,
-            pub height: u32,
-            pub pixels: crate::screen_capture::frame::Pixels,
-        }
-    }
-    #[cfg_attr(target_os = "linux", path = "../../../../src/web_page/linux.rs")]
-    #[cfg_attr(target_os = "macos", path = "../../../../src/web_page/macos.rs")]
-    #[cfg_attr(windows, path = "../../../../src/web_page/windows.rs")]
-    pub mod system;
-}
 
 use page_area::LogicalRect;
 use screen_capture::frame::{PixelFormat, Pixels};
@@ -152,6 +131,8 @@ fn check(app: &AppHandle) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     page_overlay::place_page(&page, SIZE).map_err(text)?;
     system::cover(&page).map_err(text)?;
+    // Drawn again there, it takes the keys.
+    shows_green(&page)?;
     send(&page, Input::Text { text: "!".into() })?;
     site.hears(&format!("field {written}!"))?;
     println!("ok: moved to another window it goes on as it was");

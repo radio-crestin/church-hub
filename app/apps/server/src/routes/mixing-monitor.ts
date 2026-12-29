@@ -7,7 +7,6 @@ import { listenPermission } from '../service/mixing/monitor/stream/listenPermiss
 import { monitorStreamsStatus } from '../service/mixing/monitor/stream/monitorStreamsStatus'
 import { virtualMonitor } from '../service/mixing/monitor/virtual/virtualMonitor'
 import { getActiveConsole } from '../service/mixing/tools/getActiveConsole'
-import { MONITOR_STREAM_PATH } from '../websocket/listenerSignIn'
 import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -49,7 +48,7 @@ export async function handleMixingMonitorRoutes(
     )
   }
 
-  if (url.pathname === MONITOR_STREAM_PATH) {
+  if (url.pathname === '/api/mixing/monitor/stream') {
     const mixKey = url.searchParams.get('mix') ?? ''
     if (!MIX_KEY.test(mixKey)) {
       return handleCors(

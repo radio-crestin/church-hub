@@ -248,6 +248,17 @@ test.describe
           socket.onerror = () => reject(new Error(`${what} was refused`))
         })
       const sockets = await Promise.all(['input', 'stream'].map(connect))
+      // Where there is no cookie (macOS, over the internet), by its address:
+      // these and the picture alone.
+      const token = operator.headers.Cookie.split('=')[1]
+      const byAddress = new WebSocket(
+        `${baseURL}${path}/input?token=${token}`.replace('http', 'ws'),
+      )
+      await expect.poll(() => byAddress.readyState).toBe(WebSocket.OPEN)
+      sockets.push(byAddress)
+      const list = await fetch(`${baseURL}/api/web-pages?token=${token}`)
+      expect(list.status).toBe(403)
+
       const picture = await fetch(`${baseURL}${path}/stream.mjpg`, operator)
       let pictureEnded = false
       picture.body
@@ -261,7 +272,7 @@ test.describe
       await api.put(`/api/users/${operator.id}`, { data: { isActive: false } })
       await expect
         .poll(() => sockets.map(({ readyState }) => readyState))
-        .toEqual([WebSocket.CLOSED, WebSocket.CLOSED])
+        .toEqual(Array(3).fill(WebSocket.CLOSED))
       await expect.poll(() => pictureEnded).toBe(true)
       await api.delete(`/api/users/${operator.id}`)
     })

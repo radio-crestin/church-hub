@@ -405,11 +405,8 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
-import {
-  listenerSignIn,
-  MONITOR_STREAM_PATH,
-} from '../websocket/listenerSignIn'
 import { socketHolds, socketTokens } from '../websocket/socketAuth'
+import { mayCarryToken, socketSignIn } from '../websocket/socketSignIn'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -953,10 +950,9 @@ export function createFetchHandler(): (
 
     // All other /api/* routes require authentication
     if (url.pathname.startsWith('/api/')) {
-      const authResult =
-        url.pathname === MONITOR_STREAM_PATH
-          ? await listenerSignIn(req, url)
-          : await combinedAuthMiddleware(req)
+      const authResult = mayCarryToken(req, url)
+        ? await socketSignIn(req, url)
+        : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))

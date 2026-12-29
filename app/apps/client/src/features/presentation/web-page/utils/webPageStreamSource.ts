@@ -6,12 +6,11 @@ import { webPageMjpegUrl, webPageStreamSocketUrl } from '../service/webPageUrls'
 export function webPageStreamSource(pageId: string): ShareStreamSource {
   return {
     open: (session, attempt) => {
-      const url = webPageStreamSocketUrl(pageId)
-      return url
-        ? openShareSocket(`${url}?session=${session}&attempt=${attempt}`)
-        : null
+      const query = { session: String(session), attempt: String(attempt) }
+      const url = webPageStreamSocketUrl(pageId, query)
+      return url ? openShareSocket(url) : null
     },
-    mjpegUrl: (session) => `${webPageMjpegUrl(pageId)}?session=${session}`,
+    mjpegUrl: (session) => webPageMjpegUrl(pageId, String(session)),
     jpegInBand: false,
   }
 }
