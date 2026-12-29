@@ -15,6 +15,7 @@ import {
   removeFakeAgents,
   signOutFakeCodex,
 } from './helpers/fake-agents'
+import { openAgent } from './helpers/open-agent'
 
 /**
  * Mixing › Agents as a conversation (CH-282): Claude Code and Codex run
@@ -33,9 +34,7 @@ async function closeAll(request: APIRequestContext) {
 }
 
 async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
-  await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-new-menu').click()
-  await page.getByTestId(`mixing-terminal-new-${agent}`).click()
+  await openAgent(page, agent)
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-connected', 'true')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')
@@ -110,13 +109,31 @@ test.describe('Mixing › Agents: a conversation', () => {
     expect((await connect.json()).data.state).toBe('connected')
     await startAgent(page, 'claude-code')
     await expect(page.getByText('Write to Claude')).toBeVisible()
+    // Nobody wrote yet: a tap on a start says it.
+    const starts = page.getByTestId('mixing-conversation-starts')
+    await expect(starts.getByRole('button')).toHaveText([
+      'What should I do next?',
+      'Mix everything together',
+      'Make the voices clear',
+      'Check how it sounds now',
+    ])
+    await starts
+      .getByRole('button', { name: 'Mix everything together' })
+      .click()
+    await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
+      'Mix everything together',
+    )
+    await expect(starts).toHaveCount(0)
+    await expect(
+      page.getByTestId('mixing-conversation-end').last(),
+    ).toHaveAttribute('data-ok', 'true')
 
     // Enter sends; the reply is Markdown, drawn as such.
     await page.getByTestId('mixing-conversation-input').fill('hello hub')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
-      'hello hub',
-    )
+    await expect(
+      page.getByTestId('mixing-conversation-user').last(),
+    ).toHaveText('hello hub')
     const reply = page.getByTestId('mixing-conversation-text').last()
     await expect(reply.locator('strong')).toHaveText('Echo:')
     await expect(reply).toContainText('hello hub')
@@ -137,13 +154,30 @@ test.describe('Mixing › Agents: a conversation', () => {
     await expect(tool.locator('pre')).toHaveText('church-42')
     await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
 
-    // Allow always hands Claude Code its suggested rule; Deny refuses.
+    // Allow always lets that one command go from now on, in this session
+    // only, and never switches the mode; Deny refuses.
     await write(page, 'ask always')
     await page.getByTestId('mixing-conversation-allow-always').click()
-    await expect(page.getByText('Ran it, and I may from now on.')).toBeVisible()
-    await write(page, 'ask again')
+    await expect(
+      page.getByText(
+        `Ran it, and I may from now on: ${JSON.stringify([
+          {
+            type: 'addRules',
+            rules: [{ toolName: 'Bash', ruleContent: 'echo church-42' }],
+            behavior: 'allow',
+            destination: 'session',
+          },
+        ])}`,
+      ),
+    ).toBeVisible()
+    // A long command is shown to its end before it is allowed.
+    await write(page, 'ask long')
+    await expect(ask).toContainText('&& echo the-end')
     await page.getByTestId('mixing-conversation-deny').click()
     await expect(page.getByText("Fine, I won't.")).toBeVisible()
+    await write(page, 'ask again')
+    await page.getByTestId('mixing-conversation-deny').click()
+    await expect(page.getByText("Fine, I won't.")).toHaveCount(2)
     await expect(
       page.getByTestId('mixing-conversation-tool').last(),
     ).toHaveAttribute('data-status', 'failed')
@@ -266,6 +300,58 @@ test.describe('Mixing › Agents: a conversation', () => {
     expect(fakeAgentCalls('claude').at(-1)).toContain('--resume ')
   })
 
+  test('a message written right after switching to the conversation, while the terminal still ends, is answered', async ({
+    page,
+  }) => {
+    installFakeAgent('claude', { endsSlowly: true })
+    try {
+      await openAgent(page, 'claude-code', 'terminal')
+      await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+      await page.getByTestId('mixing-session-mode-conversation').click()
+      await write(page, 'written early')
+      await expect(page.getByText('Echo: written early')).toBeVisible()
+      await expect(page.getByTestId('mixing-conversation-working')).toHaveCount(
+        0,
+      )
+    } finally {
+      installFakeAgent('claude')
+    }
+  })
+
+  test('the box says an administrator writes only to who may just watch, never while it still connects', async ({
+    page,
+  }) => {
+    const box = page.getByTestId('mixing-conversation-input')
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route('**/api/mixing/terminals/*/ticket', async (route) => {
+      await held
+      await route.continue()
+    })
+    await openAgent(page, 'claude-code')
+    await expect(box).toBeDisabled()
+    await expect(box).toHaveAttribute('placeholder', 'Write to Claude…')
+    answer()
+    await expect(box).toBeEnabled()
+
+    // The server says this person only watches.
+    await page.routeWebSocket(/\/ws\/terminal/, (ws) => {
+      const server = ws.connectToServer()
+      server.onMessage((message) =>
+        ws.send(
+          typeof message === 'string'
+            ? message.replace('"canInput":true', '"canInput":false')
+            : message,
+        ),
+      )
+    })
+    await page.reload()
+    await expect(box).toHaveAttribute('placeholder', /an administrator writes/)
+    await expect(box).toBeDisabled()
+  })
+
   test('Codex answers through its app server, and its approvals are Allow and Deny', async ({
     page,
   }) => {
@@ -287,6 +373,32 @@ test.describe('Mixing › Agents: a conversation', () => {
     await expect(end).toHaveAttribute('data-ok', 'true')
     await expect(end).toHaveText(/^Done in \d+ seconds?$/)
   })
+
+  for (const agent of ['claude-code', 'codex'] as const) {
+    test(`${agent} asks before it adds a Python package by name, each time, and Deny leaves it out`, async ({
+      page,
+    }) => {
+      await startAgent(page, agent)
+      await write(page, 'install some-package')
+      const ask = page.getByTestId('mixing-conversation-ask').last()
+      await expect(ask).toHaveAttribute('data-status', 'pending')
+      await expect(ask).toContainText(/python.install/i)
+      await expect(ask).toContainText('some-package')
+      // Always would cover any package from then on.
+      await expect(
+        page.getByTestId('mixing-conversation-allow-always'),
+      ).toHaveCount(0)
+      await page.getByTestId('mixing-conversation-deny').click()
+      await expect(ask).toHaveAttribute('data-status', 'denied')
+      await expect(page.getByText("Then I won't install it.")).toBeVisible()
+
+      await write(page, 'install other-package')
+      await expect(ask).toContainText('other-package')
+      await page.getByTestId('mixing-conversation-allow').click()
+      await expect(ask).toHaveAttribute('data-status', 'allowed')
+      await expect(page.getByText('It is being installed.')).toBeVisible()
+    })
+  }
 
   test('Codex resumes in its permission mode, and one not signed in ends its turn instead of working on', async ({
     page,
@@ -410,7 +522,8 @@ test.describe('Mixing › Agents: a conversation', () => {
           ),
       )
     await startAgent(page, 'claude-code')
-    await startAgent(page, 'codex')
+    await page.getByTestId('mixing-terminal-new').click()
+    await page.getByTestId('mixing-terminal-new-codex').click()
     await expect(chats).toHaveCount(2)
     await chats.first().click()
     await input.fill('not sent yet')
@@ -467,6 +580,17 @@ test.describe('Mixing › Agents: a conversation', () => {
     }) => {
       await startAgent(page, 'claude-code')
       const input = page.getByTestId('mixing-conversation-input')
+      // The whole box shows above the app's bottom menu, with nothing to scroll.
+      const toScroll = () =>
+        input.evaluate((box) => {
+          let page = box.parentElement
+          while (page && getComputedStyle(page).overflowY !== 'auto') {
+            page = page.parentElement
+          }
+          return page ? page.scrollHeight - page.clientHeight : null
+        })
+      await expect.poll(toScroll).toBe(0)
+      await expect(input).toBeInViewport({ ratio: 1 })
       await input.tap()
       await input.fill('from the phone')
       const send = page.getByTestId('mixing-conversation-send')

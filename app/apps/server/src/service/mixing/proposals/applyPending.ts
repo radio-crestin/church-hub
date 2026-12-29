@@ -16,6 +16,7 @@ function writeProposal(
     reason: proposal.reason,
     userId,
     agent: proposal.agent,
+    sessionId: proposal.sessionId,
   }
   const hostFx = proposal.changes.filter(isHostFxValue)
   if (proposal.target.kind === 'virtual') {

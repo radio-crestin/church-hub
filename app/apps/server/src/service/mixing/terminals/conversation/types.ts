@@ -55,6 +55,8 @@ export type ConversationItem =
       /** Its result, cut to TOOL_OUTPUT_MAX characters; null while it runs. */
       output: string | null
       status: 'running' | 'done' | 'failed'
+      /** One of Church Hub's own tools that can write to a mixer. */
+      writesMixer?: true
     }
   | {
       id: string
@@ -129,6 +131,8 @@ export type NoticeKey =
   | 'codexNoThread'
   | 'codexFailed'
   | 'audioSent'
+  | 'listening'
+  | 'listeningSolo'
 
 /** What a viewer answers to an `ask` or `question` item. */
 export type ConversationAnswer =

@@ -1,5 +1,7 @@
 import { type ClaudeMessageLine, claudeItems } from './claudeItems'
 import { userContent } from './userContent'
+import { OTHERS_CODE_TOOLS } from '../../../agents/permissions/othersCodeTools'
+import { MCP_SERVER_NAME } from '../../constants'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
 import { toolDetail } from '../toolDetail'
 import type { AgentQuestion, ConversationAnswer, EndErrorKey } from '../types'
@@ -35,17 +37,27 @@ const END_ERRORS: Record<string, EndErrorKey> = {
   error_during_execution: 'stopped',
 }
 
+interface RuleSuggestion {
+  type: 'addRules'
+}
+
+/** A tool that takes any package's name: each one is asked for, as a rule would cover them all. */
+const isOthersCode = (name: string | undefined) =>
+  OTHERS_CODE_TOOLS.some((tool) => name === `mcp__${MCP_SERVER_NAME}__${tool}`)
+
 /**
- * Claude Code's suggested rules for "Allow always", kept to this session:
- * its suggestions usually name `localSettings`, which would write a lasting
- * rule into the session folder's `.claude/settings.local.json`.
+ * What "Allow always" gives: Claude Code's suggested rules for this very
+ * command, kept to this session (it names `localSettings`, a lasting rule in
+ * the session folder). Its other suggestions are left out: `setMode` would
+ * let every edit and several commands (`touch`, `mv`, `rm`) go unasked.
  */
-const forThisSession = (suggestions: unknown[]) =>
-  suggestions.map((suggestion) =>
-    suggestion && typeof suggestion === 'object'
-      ? { ...suggestion, destination: 'session' }
-      : suggestion,
-  )
+const alwaysRules = (suggestions: unknown[]) =>
+  suggestions
+    .filter(
+      (suggestion): suggestion is RuleSuggestion =>
+        (suggestion as { type?: unknown } | null)?.type === 'addRules',
+    )
+    .map((rule) => ({ ...rule, destination: 'session' }))
 
 /**
  * Claude Code headless, as the Agent SDK runs it: stream-json both ways and
@@ -101,8 +113,12 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
       kind: 'ask',
       requestId,
       name: request.tool_name ?? '',
-      detail: toolDetail(input),
-      canAlways: (request.permission_suggestions ?? []).length > 0,
+      // The whole command: what is cut off could be what matters.
+      detail:
+        typeof input.command === 'string' ? input.command : toolDetail(input),
+      canAlways:
+        !isOthersCode(request.tool_name) &&
+        alwaysRules(request.permission_suggestions ?? []).length > 0,
       status: 'pending',
     })
   }
@@ -197,7 +213,7 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
               behavior: 'allow',
               updatedInput: waiting.input,
               ...(answer.always && {
-                updatedPermissions: forThisSession(waiting.suggestions),
+                updatedPermissions: alwaysRules(waiting.suggestions),
               }),
               toolUseID: waiting.toolUseId,
             }

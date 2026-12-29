@@ -1,12 +1,13 @@
-import { existsSync } from 'node:fs'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import {
-  fakeCodexOverrides,
-  fakeCodexSteers,
+  fakeCodexHeard,
+  fakeCodexThreads,
+  finishFakeCodexSignIn,
   installFakeAgent,
   removeFakeAgents,
+  setFakeCodexEar,
 } from './helpers/fake-agents'
 import { createUser, loginToken } from './helpers/mixing-user'
 import {
@@ -17,12 +18,14 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
- * Hearing for the mixing agents (CH-327): audio_hear sends a capture's clip
- * to an audio model only while an administrator allows audio to leave this
- * computer (Settings › Mixing › Listening and analysis). Claude Code gets the model's answer
- * (here a stand-in OpenRouter); Codex runs on GPT-6.3 Astra and hears the clip
- * itself, steered into its running turn. Either way the chat says what left
- * and where, and what was heard becomes a proposal's evidence for its mixer.
+ * Hearing for the mixing agents (CH-327, CH-413): audio_hear sends a
+ * capture's clip to be heard, on unless someone turned it off (Settings ›
+ * Mixing › Listening and analysis). This computer's Codex hears it with its ChatGPT sign-in
+ * and no key, in a thread that can do nothing but listen, whichever agent
+ * asks; or a service with a key, once an administrator chooses one (here a
+ * stand-in OpenRouter). Either way the chat says what left and where, and
+ * what was heard becomes a proposal's evidence for its mixer. What a fresh or
+ * an updated install starts with is in mixing-agents-defaults.api.spec.ts.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -31,6 +34,7 @@ const HEARD = 'Muddy around 300 Hz, a little boxy; no feedback.'
 const OPENROUTER_KEY = 'sk-or-e2e-hearing-key'
 
 interface Proposal {
+  id: string
   sessionId: string | null
   evidence: string | null
   status: string
@@ -67,11 +71,10 @@ async function startChat(
   return (await started.json()).data.id as string
 }
 
-/** Hearing on, through the mock OpenRouter, with Codex hearing for itself or not. */
-async function allowHearing(
+/** Hearing on, through the mock OpenRouter. */
+async function hearThroughOpenRouter(
   request: APIRequestContext,
   baseUrl: string,
-  codex: boolean,
 ) {
   await tool(request, 'app_hearing_settings', {
     allowed: true,
@@ -79,7 +82,15 @@ async function allowHearing(
     model: '',
     openrouterBaseUrl: baseUrl,
     openrouterApiKey: OPENROUTER_KEY,
-    codex,
+  })
+}
+
+/** Hearing as it is until someone changes it: on, through Codex. */
+async function hearThroughCodex(request: APIRequestContext) {
+  await tool(request, 'app_hearing_settings', {
+    allowed: true,
+    provider: 'codex',
+    openrouterApiKey: '',
   })
 }
 
@@ -126,33 +137,177 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
   test.afterAll(async ({ request }) => {
     await closeTerminals(request)
     removeFakeAgents()
-    await tool(request, 'app_hearing_settings', {
-      allowed: false,
-      provider: 'gemini',
-      openrouterApiKey: '',
-    })
+    await hearThroughCodex(request)
     await request.post('/api/mixing/disconnect')
     await provider.close()
   })
 
-  test('off by default: audio_hear is refused and nothing leaves the computer', async ({
+  test('Codex hears for every agent, with no key and nothing else it could do, and the chat says the clip left', async ({
+    page,
     request,
   }) => {
-    const settings = await tool<{ allowed: boolean; canAllow: boolean }>(
-      request,
-      'app_hearing_settings',
-    )
-    expect(settings.allowed).toBe(false)
-    expect(settings.canAllow).toBe(true)
+    for (const agent of ['codex', 'claude-code'] as const) {
+      removeFakeAgents()
+      installFakeAgent('codex')
+      installFakeAgent('claude')
+      setFakeCodexEar({ says: HEARD })
+      const sessionId = await startChat(request, agent, `hear ${captureId}`)
+      const saved = await proposalOf(request, sessionId)
+      expect(saved.evidence).toContain('Codex (gpt-e2e-ear)')
+      expect(saved.evidence).toContain(HEARD)
+      expect(saved.target.kind).toBe('console')
 
-    const refused = await request.post('/api/mixing/tools/audio_hear', {
-      data: { captureId, track: 1, question: 'Is it muddy?' },
-    })
-    expect(refused.status()).toBe(403)
-    expect(await refused.text()).toContain(
+      const heard = fakeCodexHeard()
+      expect(heard).toHaveLength(1)
+      expect(heard[0]?.text).toContain('Is it muddy?')
+      // 2 s or more of 16-bit mono at 48 kHz.
+      expect(heard[0]?.bytes).toBeGreaterThan(48_000 * 2 * 1.5)
+      expect(heard[0]?.keys).toEqual([])
+      expect(heard[0]?.thread).toMatchObject({
+        model: 'gpt-e2e-ear',
+        ephemeral: true,
+        environments: [],
+        sandbox: 'read-only',
+        approvalPolicy: 'never',
+        config: {
+          mcp_servers: {
+            'church-hub': { enabled: false },
+            mail: { enabled: false },
+          },
+          features: { shell_tool: false, apps: false, plugins: false },
+          web_search: 'disabled',
+        },
+      })
+      if (agent === 'codex') {
+        // Its own chat stays on the model the person chose.
+        expect(fakeCodexThreads().at(-1)).not.toHaveProperty('model')
+      }
+      await page.goto('/mixing?view=agents')
+      await expect(
+        page.getByTestId('mixing-conversation-notice').filter({
+          hasText: 'went to Codex (gpt-e2e-ear) to be heard',
+        }),
+      ).toBeVisible()
+      await tool(request, 'app_proposal_decide', {
+        id: saved.id,
+        decision: 'dismiss',
+      })
+      await closeTerminals(request)
+    }
+    expect(provider.requests).toHaveLength(0)
+  })
+
+  test('an agent listens to a channel by itself, and the chat says to what, in plain words', async ({
+    page,
+    request,
+  }) => {
+    installFakeAgent('claude')
+    await startChat(request, 'claude-code', 'listen to channel 1')
+    await page.goto('/mixing?view=agents')
+    await expect(
+      page.getByTestId('mixing-conversation-notice').filter({
+        hasText:
+          /^Listening to Ch 1.* for 2 s\. The hall and the stream hear no difference\.$/,
+      }),
+    ).toBeVisible()
+    await expect(page.getByTestId('mixing-conversation')).toContainText(
+      /Ch 1 .*on its own, after its processing, before the fader/,
+    )
+  })
+
+  test("turned off, or where Codex can't listen, nothing is sent and the agent is told to measure; what OpenAI refuses is said as it is", async ({
+    request,
+  }) => {
+    const hear = () =>
+      request.post('/api/mixing/tools/audio_hear', {
+        data: { captureId, track: 1, question: 'Is it muddy?' },
+      })
+    await tool(request, 'app_hearing_settings', { allowed: false })
+    installFakeAgent('codex')
+    const off = await hear()
+    expect(off.status()).toBe(403)
+    expect(await off.text()).toContain(
       'Settings › Mixing › Listening and analysis',
     )
+    await tool(request, 'app_hearing_settings', { allowed: true })
+
+    const cases = [
+      { ear: { account: null }, says: "Codex isn't signed in" },
+      { ear: { account: 'apiKey' as const }, says: 'only a ChatGPT sign-in' },
+      { ear: { audio: false }, says: 'too old to take sound in' },
+    ]
+    for (const { ear, says } of cases) {
+      setFakeCodexEar(ear)
+      const refused = await hear()
+      expect(refused.status(), says).toBe(409)
+      const text = await refused.text()
+      expect(text).toContain(says)
+      expect(text).toContain('audio_analyze')
+    }
+    expect(fakeCodexHeard()).toHaveLength(0)
+
+    setFakeCodexEar({ refuses: 'Audio input is not supported by this model' })
+    const failed = await hear()
+    expect(failed.status()).toBe(409)
+    expect(await failed.text()).toContain(
+      'Audio input is not supported by this model',
+    )
+
+    removeFakeAgents()
+    const missing = await hear()
+    expect(missing.status()).toBe(409)
+    expect(await missing.text()).toContain("Codex isn't installed")
     expect(provider.requests).toHaveLength(0)
+  })
+
+  test('Settings › Mixing › Listening and analysis: on, it says clips go to OpenAI, and one button sets up what is missing', async ({
+    page,
+    request,
+  }) => {
+    await hearThroughCodex(request)
+    await page.goto('/settings/mixing/analysis')
+    await expect(page.getByTestId('mixing-hearing-allow')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await expect(page.getByTestId('mixing-hearing-sends')).toContainText(
+      'Short clips go to OpenAI',
+    )
+    await expect(page.getByTestId('mixing-hearing-model')).toHaveCount(0)
+    const codex = page.getByTestId('mixing-hearing-codex')
+    await expect(codex).toHaveAttribute('data-state', 'notInstalled')
+    await expect(codex.getByRole('button')).toHaveText('Get Codex')
+
+    installFakeAgent('codex')
+    setFakeCodexEar({ account: null })
+    await page.reload()
+    await expect(codex).toHaveAttribute('data-state', 'signedOut')
+    await expect(codex.getByRole('button')).toHaveText('Sign in with ChatGPT')
+    await page
+      .context()
+      .route('https://auth.openai.test/**', (route) =>
+        route.fulfill({ body: 'Sign in' }),
+      )
+    const [signInPage] = await Promise.all([
+      page.waitForEvent('popup'),
+      codex.getByRole('button').click(),
+    ])
+    await signInPage.waitForURL('**/codex-sign-in')
+    // Once the person signed in there, this page knows by itself.
+    finishFakeCodexSignIn()
+    await expect(codex).toHaveAttribute('data-state', 'ready')
+    await expect(codex.getByRole('button')).toHaveCount(0)
+
+    // Off: nothing about Codex, and it stays off.
+    await page.getByTestId('mixing-hearing-allow').click()
+    await expect(codex).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByTestId('mixing-hearing-allow')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
+    await page.getByTestId('mixing-hearing-allow').click()
+    await expect(codex).toBeVisible()
   })
 
   test('only an administrator turns it on or chooses where clips go; anyone who sets up Mixing can turn it off', async ({
@@ -177,17 +332,34 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     expect((await call({ allowed: true })).status).toBe(403)
     expect((await call({ provider: 'openai' })).status).toBe(403)
     expect((await call({ allowed: false })).status).toBe(200)
+    const signIn = await rawRequest(
+      baseURL as string,
+      '/api/mixing/tools/app_hearing_codex_sign_in',
+      {
+        method: 'POST',
+        headers: {
+          Cookie: `user_auth=${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      },
+    )
+    expect(signIn.status).toBe(403)
+    // Nor sideways, through the plain settings.
+    const sideways = await request.post('/api/settings/app_settings', {
+      data: { key: 'mixing_hearing', value: '{"allowed":true}' },
+    })
+    expect(sideways.status()).toBe(403)
+    await hearThroughCodex(request)
   })
 
-  test('in Settings › Mixing › Listening and analysis the administrator turns it on for OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
+  test('in Settings › Mixing › Listening and analysis the administrator chooses OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
     page,
     request,
   }) => {
     await page.goto('/settings/mixing/analysis')
     const card = page.getByTestId('mixing-hearing')
     await expect(card).toBeVisible()
-    await expect(page.getByTestId('mixing-hearing-sends')).toHaveCount(0)
-
     await page.getByTestId('mixing-hearing-provider').click()
     await page
       .getByTestId('mixing-hearing-provider-option')
@@ -201,7 +373,6 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     await page.getByTestId('mixing-hearing-openrouter-key-save').click()
     await expect(card).toContainText('A key is saved.')
 
-    await page.getByTestId('mixing-hearing-allow').click()
     await expect(page.getByTestId('mixing-hearing-sends')).toHaveText(
       'On: clips leave this computer for Gemini through OpenRouter (~google/gemini-flash-latest).',
     )
@@ -230,7 +401,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     page,
     request,
   }) => {
-    await allowHearing(request, provider.baseUrl, true)
+    await hearThroughOpenRouter(request, provider.baseUrl)
     installFakeAgent('claude')
     const before = provider.requests.length
     const sessionId = await startChat(
@@ -263,38 +434,8 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     ).toBeVisible()
     await expect(page.getByText(/heard/).first()).toBeVisible()
     await tool(request, 'app_proposal_decide', {
-      id: (saved as unknown as { id: string }).id,
+      id: saved.id,
       decision: 'dismiss',
     })
-  })
-
-  test('Codex runs on GPT-6.3 Astra and hears the clip itself, in its own turn: nothing goes to the provider', async ({
-    request,
-  }) => {
-    await allowHearing(request, provider.baseUrl, true)
-    installFakeAgent('codex')
-    const before = provider.requests.length
-    const sessionId = await startChat(request, 'codex', `hear ${captureId}`)
-
-    const saved = await proposalOf(request, sessionId)
-    expect(fakeCodexOverrides().at(-1)).toContain("model='gpt-6.3-astra'")
-    expect(saved.evidence).toMatch(/^Heard myself \(hear-1-\d+\.wav\)$/)
-    const steered = fakeCodexSteers().at(-1)
-    const audio = steered?.input.find((part) => part.type === 'localAudio')
-    expect(audio?.path && existsSync(audio.path)).toBe(true)
-    expect(steered?.input[0]?.text).toContain('Is it muddy?')
-    expect(provider.requests).toHaveLength(before)
-    await tool(request, 'app_proposal_decide', {
-      id: (saved as unknown as { id: string }).id,
-      decision: 'dismiss',
-    })
-
-    // With Codex's own hearing off, a new chat keeps Codex's default model.
-    await tool(request, 'app_hearing_settings', { codex: false })
-    await closeTerminals(request)
-    const starts = fakeCodexOverrides().length
-    await startChat(request, 'codex', 'hello')
-    await expect.poll(() => fakeCodexOverrides().length).toBe(starts + 1)
-    expect(fakeCodexOverrides().at(-1)?.join(' ')).not.toContain('model=')
   })
 })

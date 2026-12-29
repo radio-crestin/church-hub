@@ -121,6 +121,7 @@ async function undoConsoleChanges(
       reason: null,
       userId: options.userId,
       agent: options.agent ?? null,
+      confirmSoloLoop: options.confirmSoloLoop,
     },
     newestFirst.map((change) => change.id),
   )

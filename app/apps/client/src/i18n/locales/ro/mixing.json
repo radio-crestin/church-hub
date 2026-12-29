@@ -226,6 +226,16 @@
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
     "countOn_other": "{{count}} de modificări pe {{name}}",
+    "scope": {
+      "label": "Ale cui modificări",
+      "session": "Sesiunea aceasta",
+      "agent": "Tot de la {{agent}}",
+      "everyone": "Toți",
+      "empty": {
+        "session": "{{agent}} nu a schimbat nimic la mixer în sesiunea aceasta.",
+        "agent": "{{agent}} nu a schimbat încă nimic la mixer."
+      }
+    },
     "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui.",
     "redo": "Refă"
   },
@@ -386,7 +396,9 @@
     "geqBand": "EQ grafic {{band}}",
     "console": {
       "chlink": "Legătura stereo, canalele {{pair}}",
-      "buslink": "Legătura stereo, busurile {{pair}}"
+      "buslink": "Legătura stereo, busurile {{pair}}",
+      "channelSolo": "Solo pe canalul {{channel}}",
+      "solo": "Solo"
     }
   },
   "detail": {
@@ -796,12 +808,10 @@
     },
     "analysis": {
       "title": "Analiză",
-      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Nu se instalează nimic până nu permiți.",
+      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Fiecare se descarcă prima dată când un agent are nevoie de el, niciodată doar pentru că Church Hub pornește sau se actualizează.",
       "allow": "Permite agenților să instaleze Python și Rust",
-      "allowHint": "Doar pe acest calculator. Agenții nu pot activa singuri această opțiune.",
+      "allowHint": "Doar pe acest calculator; este activată până o dezactivezi. Agenții le instalează când au nevoie, fără să te întrebe. O bibliotecă în plus e ca o comandă: cere voie la fel.",
       "allowAdminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
-      "autoInstall": "Instalează Python automat",
-      "autoInstallHint": "Acum și la pornirea Church Hub, dacă lipsește sau i s-au schimbat bibliotecile.",
       "python": "Python",
       "rust": "Rust",
       "libraries_one": "{{count}} bibliotecă",
@@ -971,38 +981,23 @@
       "empty": "Nicio notă încă. Scrie cum se aude, pentru tine și pentru agenți."
     },
     "permissions": {
-      "title": "Permisiuni",
-      "description": "Cât are voie fiecare agent să facă fără să te întrebe, când Church Hub îl pornește în Terminale.",
-      "adminOnly": "Doar un administrator le poate schimba.",
+      "title": "Comenzi pe acest calculator",
+      "description": "Claude Code și Codex pot rula orice comandă pe calculatorul pe care rulează Church Hub, nu doar uneltele Church Hub. Acestea nu întreabă niciodată. O schimbare se aplică de la următoarea pornire a agentului.",
+      "adminOnly": "Doar un administrator care poate folosi terminalele de pe acest calculator poate schimba asta.",
+      "codexSetsApproval": "Fișierul de setări al lui Codex de pe acest calculator stabilește când întreabă (approval_policy), așa că în Terminal nu rulează comenzi. În Conversație întreabă întâi, ca de obicei. Ca să întrebe și în Terminal, șterge acea linie din config.toml al lui Codex.",
       "failed": "Nu s-a putut salva. Încearcă din nou.",
       "modes": {
-        "claudeCode": {
-          "bypass": {
-            "label": "Fără întrebări",
-            "description": "Rulează orice unealtă și orice comandă fără să te întrebe."
-          },
-          "accept-edits": {
-            "label": "Acceptă modificările",
-            "description": "Modifică fișierele din dosarul lui fără să întrebe și te întreabă înainte de comenzi și alte unelte. Implicit."
-          },
-          "ask": {
-            "label": "Întreabă de fiecare dată",
-            "description": "Te întreabă înainte de orice modificare, comandă sau unealtă care cere permisiune."
-          },
-          "plan": {
-            "label": "Doar plan",
-            "description": "Doar citește și face un plan; nu schimbă nimic până nu aprobi planul."
-          }
+        "ask": {
+          "label": "Întreabă întâi",
+          "description": "Îți arată fiecare comandă și așteaptă să alegi Permite, Permite mereu sau Refuză. Doar pentru a citi fișiere poate să nu întrebe."
         },
-        "codex": {
-          "full-access": {
-            "label": "Acces complet",
-            "description": "Rulează orice comandă fără să întrebe, în afara mediului izolat."
-          },
-          "ask": {
-            "label": "Cere aprobare",
-            "description": "Lucrează într-un mediu izolat, limitat la dosarul lui, și te întreabă înainte de orice altceva. Implicit."
-          }
+        "free": {
+          "label": "Rulează fără să întrebe",
+          "description": "Rulează imediat orice comandă. Ceva ce citește, de exemplu o pagină web sau un mesaj, l-ar putea face să ruleze una pe care nu o vrei."
+        },
+        "off": {
+          "label": "Niciodată",
+          "description": "Nu rulează comenzi: folosește doar uneltele Church Hub."
         }
       }
     },
@@ -1049,13 +1044,14 @@
     },
     "hearing": {
       "title": "Ascultare",
-      "description": "Agenții măsoară sunetul pe acest calculator. Ca să audă un fragment cum l-ar auzi un om, îl pot trimite unui model audio, iar atunci sunetul pleacă de pe calculator.",
-      "allow": "Lasă agenții să trimită fragmente spre ascultare",
-      "allowHint": "Cel mult 30 de secunde o dată, din canalul despre care întreabă. Agenții nu pot activa singuri această opțiune.",
+      "description": "Agenții măsoară sunetul pe acest calculator. Ca să audă un fragment cum l-ar auzi un om, îl întreabă pe Codex, fără nicio cheie API.",
+      "allow": "Lasă agenții să asculte fragmente scurte",
+      "allowHint": "Pornit dacă nu îl oprești. Un agent trimite cel mult 30 de secunde o dată, din canalul despre care întreabă, și doar când are nevoie să audă.",
       "adminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
       "sendsTo": "Pornit: fragmentele pleacă de pe acest calculator la {{provider}} ({{model}}).",
       "provider": "Cine ascultă fragmentele",
       "providers": {
+        "codex": "Codex (ChatGPT)",
         "gemini": "Gemini",
         "openrouter": "Gemini prin OpenRouter",
         "openai": "OpenAI"
@@ -1074,9 +1070,42 @@
       "removeKey": "Șterge",
       "address": "Adresă",
       "addressHint": "A OpenRouter sau alta compatibilă cu OpenAI. Dacă o schimbi, cheia salvată se șterge.",
-      "codex": "Codex ascultă singur fragmentele",
-      "codexHint": "Conversațiile Codex rulează pe GPT-6.3 Astra, care acceptă sunet, și aud direct fiecare fragment. Doar conversațiile noi.",
-      "off": "Oprit"
+      "off": "Oprit",
+      "sendsToCodex": "Fragmentele scurte ajung la OpenAI, prin contul ChatGPT conectat în Codex pe acest calculator, și se scad din limita contului. Cât timp niciun agent nu întreabă, nu se trimite nimic.",
+      "codex": {
+        "checking": {
+          "title": "Verific Codex…",
+          "hint": "Îl întreb dacă poate asculta."
+        },
+        "ready": {
+          "title": "Codex poate asculta",
+          "hint": "E conectat cu ChatGPT pe acest calculator."
+        },
+        "notInstalled": {
+          "title": "Codex nu e instalat pe acest calculator",
+          "hint": "Până atunci, agenții doar măsoară sunetul: niveluri, volum perceput și spectru.",
+          "button": "Instalează Codex"
+        },
+        "signedOut": {
+          "title": "Codex nu e conectat la un cont",
+          "hint": "Până atunci, agenții doar măsoară sunetul: niveluri, volum perceput și spectru."
+        },
+        "apiKey": {
+          "title": "Codex e conectat cu o cheie API",
+          "hint": "Ascultarea nu folosește niciodată o cheie. Conectează-l cu ChatGPT; până atunci, agenții doar măsoară sunetul."
+        },
+        "tooOld": {
+          "title": "Această versiune de Codex nu poate asculta",
+          "hint": "Până o actualizezi, agenții doar măsoară sunetul: niveluri, volum perceput și spectru.",
+          "button": "Actualizează Codex"
+        },
+        "failed": {
+          "title": "Codex nu a răspuns",
+          "hint": "Agenții măsoară în continuare sunetul: niveluri, volum perceput și spectru."
+        },
+        "signIn": "Conectează-te cu ChatGPT",
+        "signInThere": "Ca să te conectezi, deschide această pagină pe calculatorul pe care rulează Church Hub."
+      }
     }
   },
   "settings": {
@@ -1319,7 +1348,7 @@
       "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
       "playbooks": "Lucrări pas cu pas, pe care un agent le face cu tine",
       "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
-      "analysis": "Dacă un model audio poate asculta fragmente și cu ce măsoară agenții sunetul",
+      "analysis": "Codex ascultă fragmente scurte pentru agenți și cu ce măsoară ei sunetul",
       "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv"
     },
     "groups": {
@@ -1981,7 +2010,8 @@
       "soloLoop": "bucla de solo",
       "recordingHolder": "înregistrarea „{{name}}”",
       "playbackHolder": "redarea",
-      "listeningHolder": "captura pentru analiza mixului"
+      "listeningHolder": "captura pentru analiza mixului",
+      "virtualMixer": "mixerul virtual"
     },
     "value": {
       "tap": {
@@ -2525,7 +2555,7 @@
   "terminals": {
     "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
     "empty": "Niciun terminal nu rulează.",
-    "emptyHint": "Apăsați + de sus ca să porniți unul.",
+    "opening": "Se deschide un terminal…",
     "sessions": "Terminale",
     "watching_one": "{{count}} urmărește",
     "watching_few": "{{count}} urmăresc",
@@ -2555,11 +2585,14 @@
       "shell": "Shell"
     },
     "new": {
-      "start": "{{agent}} nou ({{shortcut}})",
-      "choose": "Alegeți ce porniți",
-      "withPlus": "Pornește cu +",
-      "notInstalled": "Nu este instalat",
-      "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
+      "open": "Terminal nou ({{shortcut}})",
+      "title": "Terminal nou",
+      "about": {
+        "claude-code": "Vorbiți cu Claude Code. Poate citi mixerul și lucra la el.",
+        "codex": "Vorbiți cu Codex. Poate citi mixerul și lucra la el.",
+        "shell": "O linie de comandă simplă pe acest calculator."
+      },
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
       "dismiss": "Închide mesajul"
     },
@@ -2649,7 +2682,16 @@
         "codexRefused": "Codex a refuzat mesajul.",
         "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
         "codexFailed": "Codex a întâmpinat o eroare.",
-        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator."
+        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator.",
+        "listening": "Ascultă {{what}}, {{seconds}} s. În sală și pe stream nu se aude nicio diferență.",
+        "listeningSolo": "Ascultă {{what}} prin solo-ul mixerului, {{seconds}} s. Se aude doar în căști; apoi solo-urile revin cum erau."
+      },
+      "starts": {
+        "label": "Începeți cu",
+        "next": "Ce urmează de făcut?",
+        "fullMix": "Mixează totul împreună",
+        "voices": "Fă vocile clare",
+        "review": "Verifică cum sună acum"
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la pagina Mixer. Trageți sau lipiți fișiere ca să i le dați.",

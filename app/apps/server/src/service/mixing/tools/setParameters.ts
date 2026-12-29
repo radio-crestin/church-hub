@@ -14,7 +14,7 @@ export type ParameterWrite =
  * control dragged by hand) the drag is logged as one change. AI Mixing:
  * osc_set_parameter, osc_set_live, /osc-set.
  */
-export function setParameters(
+export async function setParameters(
   writes: ParameterWrite[],
   writer: ToolWriter,
 ): Promise<TrackedResult> {

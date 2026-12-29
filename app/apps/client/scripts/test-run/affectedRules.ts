@@ -240,6 +240,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // How agents hear and measure the mixer: on the server and in the audio process.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/mixing\/(mixAnalysis|hearing|tools\/mixAnalysis)\/|^app\/tauri\/crates\/audio-io\/src\/(practice|null)\.rs/,
+    specs:
+      /^mixing-(agents-listen|audio-analysis|x32-output-taps|hearing|mix-review)/,
+  },
   // The pinned preview on a tablet, and the menus opened from it.
   {
     files:

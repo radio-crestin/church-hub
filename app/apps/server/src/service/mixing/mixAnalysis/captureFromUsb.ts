@@ -3,9 +3,11 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { captureDir } from './capturePaths'
+import { playAsRouted } from './practice/playAsRouted'
 import type { Capture, UsbSend } from './types'
 import { audioRequest } from '../audio/audioSidecarClient'
 import { MixingConflictError } from '../console/mixingErrors'
+import { PRACTICE_AUDIO_DEVICE } from '../listen/practiceAudioDevice'
 import type { PickedAudioDevice } from '../recordings/recorder/pickAudioDevice'
 
 /** One USB capture at a time: a second waits for nothing, it is refused. */
@@ -33,36 +35,49 @@ export async function captureFromUsb(
   }
   running = id
   try {
-    const dir = captureDir(id)
-    mkdirSync(dir, { recursive: true })
-    const tracks = sends.map((send, i) => ({
-      ...send,
-      track: i + 1,
-      path: join(dir, `${String(send.usb).padStart(2, '0')}.wav`),
-    }))
-    const started = await audioRequest<{ sampleRate: number }>('record.start', {
-      id,
-      deviceId: card.device.id,
-      tracks: tracks.map((t) => ({ input: t.usb - 1, path: t.path })),
-      sampleRate: card.sampleRate ?? card.device.defaultSampleRate ?? 48000,
-      levelsMs: 0,
-    })
-    try {
-      await sleep(seconds * 1000, undefined, { signal })
-    } catch {
-      // stopped early: what came in is kept
-    }
-    const stopped = await audioRequest<{ frames: number }>('record.stop', {
-      id,
-    })
-    return {
-      source: 'usb',
-      sampleRate: started.sampleRate,
-      startS: 0,
-      durationS: stopped.frames / started.sampleRate,
-      tracks,
-    }
+    const take = () => record(id, card, sends, seconds, signal)
+    return card.device.id === PRACTICE_AUDIO_DEVICE.id
+      ? await playAsRouted(take)
+      : await take()
   } finally {
     running = null
+  }
+}
+
+async function record(
+  id: string,
+  card: PickedAudioDevice,
+  sends: UsbSend[],
+  seconds: number,
+  signal: AbortSignal | undefined,
+) {
+  const dir = captureDir(id)
+  mkdirSync(dir, { recursive: true })
+  const tracks = sends.map((send, i) => ({
+    ...send,
+    track: i + 1,
+    path: join(dir, `${String(send.usb).padStart(2, '0')}.wav`),
+  }))
+  const started = await audioRequest<{ sampleRate: number }>('record.start', {
+    id,
+    deviceId: card.device.id,
+    tracks: tracks.map((t) => ({ input: t.usb - 1, path: t.path })),
+    sampleRate: card.sampleRate ?? card.device.defaultSampleRate ?? 48000,
+    levelsMs: 0,
+  })
+  try {
+    await sleep(seconds * 1000, undefined, { signal })
+  } catch {
+    // stopped early: what came in is kept
+  }
+  const stopped = await audioRequest<{ frames: number }>('record.stop', {
+    id,
+  })
+  return {
+    source: 'usb' as const,
+    sampleRate: started.sampleRate,
+    startS: 0,
+    durationS: stopped.frames / started.sampleRate,
+    tracks,
   }
 }

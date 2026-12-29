@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Composer } from './Composer'
 import { ConversationItemView } from './ConversationItemView'
+import { ConversationStarts } from './ConversationStarts'
 import { TerminalExitBar } from '../../components/TerminalExitBar'
 import { UnsentMessagesContext } from '../../context/UnsentMessagesContext'
 import { useDroppedFiles } from '../../hooks/useDroppedFiles'
@@ -52,13 +53,19 @@ export function ConversationPane({
   const [files, setFiles] = useState(() => unsent.of(terminal.id).files)
   const list = useRef<HTMLDivElement>(null)
   const following = useRef(true)
-  const canInput = state.canInput && state.running
+  const canInput = state.canInput === true && state.running
 
   const attach = useCallback(
     (paths: string[]) => setFiles((current) => [...current, ...paths]),
     [],
   )
   const dropped = useDroppedFiles(terminal.id, canInput, attach)
+
+  const say = (text: string, withFiles: string[]) => {
+    if (!send({ t: 'say', text, files: withFiles })) return false
+    following.current = true
+    return true
+  }
 
   useLayoutEffect(() => {
     const element = list.current
@@ -110,6 +117,12 @@ export function ConversationPane({
             <p className="mt-1 text-sm text-fg-hint">
               {t('terminals.conversation.emptyHint')}
             </p>
+            {canInput && (
+              <ConversationStarts
+                disabled={!state.connected}
+                onSay={(text) => void say(text, [])}
+              />
+            )}
           </div>
         )}
         {state.items.map((item) => (
@@ -171,14 +184,14 @@ export function ConversationPane({
           }
           onAttach={dropped.give}
           onSend={(text) => {
-            if (!send({ t: 'say', text, files })) return false
-            following.current = true
+            if (!say(text, files)) return false
             setFiles([])
             return true
           }}
           onStop={() => send({ t: 'stop' })}
           busy={state.busy}
           canInput={canInput}
+          watching={state.canInput === false}
           connected={state.connected}
           uploading={dropped.uploading > 0}
         />

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { removeFakeAgents } from './helpers/fake-agents'
+import { removeFakeAgents, writeFakeAgentConfig } from './helpers/fake-agents'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -29,7 +29,7 @@ const PAGES = [
   'layout',
 ]
 
-const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
+const DEFAULT_MODES = { claudeCode: 'ask', codex: 'ask' }
 
 test.describe('Settings › Mixing', () => {
   test.beforeEach(async ({ page }) => {
@@ -139,7 +139,7 @@ test.describe('Settings › Mixing', () => {
     page,
   }) => {
     await page.goto('/mixing?view=agents')
-    await expect(page.getByTestId('mixing-terminals-external')).toBeVisible()
+    await expect(page.getByTestId('mixing-terminals-window')).toBeVisible()
     await expect(page.getByRole('switch')).toHaveCount(0)
     await page.goto('/settings/mixing/agents')
     await expect(
@@ -318,33 +318,74 @@ test.describe('Settings › Mixing', () => {
 
     const claude = page.getByTestId('mixing-permission-claudeCode')
     const codex = page.getByTestId('mixing-permission-codex')
-    await expect(claude).toHaveValue('accept-edits')
+    await expect(claude).toHaveValue('ask')
     await expect(codex).toHaveValue('ask')
     await expect(
       page.getByTestId('mixing-permission-codex-description'),
-    ).toContainText('sandbox')
+    ).toContainText('waits for Allow, Allow always or Deny')
 
-    await codex.selectOption('full-access')
+    // A person's own rule in Codex's settings wins over ours, so its terminal is held back, and that is said.
+    const note = page.getByTestId('mixing-permission-codex-note')
+    await expect(note).toHaveCount(0)
+    writeFakeAgentConfig('codex', "approval_policy = 'on-request'\n")
+    try {
+      await page.reload()
+      await expect(note).toContainText('in Terminal it runs no commands')
+    } finally {
+      removeFakeAgents()
+    }
+
+    await codex.selectOption('free')
+    await expect(note).toHaveCount(0)
     await expect(
       page.getByTestId('mixing-permission-codex-description'),
-    ).toContainText('without asking')
+    ).toContainText('Runs every command at once')
     await expect
       .poll(
         async () =>
           (await (await request.get('/api/mixing/agents/permissions')).json())
             .data.codex,
       )
-      .toBe('full-access')
+      .toBe('free')
     await page.reload()
-    await expect(codex).toHaveValue('full-access')
-    await claude.selectOption('plan')
+    await expect(codex).toHaveValue('free')
+    await claude.selectOption('off')
     await expect
       .poll(
         async () =>
           (await (await request.get('/api/mixing/agents/permissions')).json())
             .data.claudeCode,
       )
-      .toBe('plan')
+      .toBe('off')
+  })
+  test('who reaches the terminals from other devices is set here, on by default, and no longer in Mixing › Agents', async ({
+    page,
+    request,
+  }) => {
+    const otherDevices = async () =>
+      (await (await request.get('/api/mixing/terminals')).json()).data
+        .otherDevices
+    await page.goto('/settings/mixing/agents')
+    const row = page.getByTestId('mixing-terminals-other-devices')
+    await expect(row).toBeVisible()
+    await expect(row).toHaveAttribute('aria-checked', 'true')
+    try {
+      await row.click()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
+      await expect.poll(otherDevices).toBe(false)
+      await page.reload()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
+      await row.click()
+      await expect.poll(otherDevices).toBe(true)
+    } finally {
+      await request.put('/api/mixing/terminals/settings', {
+        data: { otherDevices: true },
+      })
+    }
+
+    await page.goto('/mixing?view=agents')
+    await expect(page.getByTestId('mixing-terminals-row')).toBeVisible()
+    await expect(row).toHaveCount(0)
   })
 
   test('AI agents: an administrator turns terminals from other devices on and off', async ({

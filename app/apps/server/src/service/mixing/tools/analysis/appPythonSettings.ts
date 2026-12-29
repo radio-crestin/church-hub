@@ -1,18 +1,16 @@
 import { z } from 'zod'
 
-import { ensurePythonEnv } from '../../analysis/ensurePythonEnv'
 import { readAnalysisSettings } from '../../analysis/readAnalysisSettings'
 import { upsertAnalysisSettings } from '../../analysis/upsertAnalysisSettings'
 import { MixingPermissionError } from '../../console/mixingErrors'
-import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
 
 export const appPythonSettingsTool = defineTool({
   name: 'app_python_settings',
   description:
-    'The analysis setting in the app (Settings › Mixing › Listening and analysis): allowed (whether agents may install Python and Rust on this computer at all; ' +
-    'off until a person turns it on) and autoInstall (once allowed, the app installs Python by itself, now and at start). ' +
-    'Omit both to read them (canAllow: whether this caller may turn them on). Only an administrator can turn either on; an agent may turn them off.',
+    'The analysis setting in the app (Settings › Mixing › Listening and analysis): allowed, whether agents may install Python and Rust on this computer ' +
+    '(on unless a person turned it off; nothing is installed until python_env or rust_env is asked to). ' +
+    'Omit it to read it (canAllow: whether this caller may turn it on). Only an administrator can turn it on; an agent may turn it off.',
   input: z.object({
     allowed: z
       .boolean()
@@ -20,33 +18,17 @@ export const appPythonSettingsTool = defineTool({
       .describe(
         'Allow installing Python and Rust for agents; omitted: unchanged',
       ),
-    autoInstall: z
-      .boolean()
-      .optional()
-      .describe('Install Python by itself once allowed; omitted: unchanged'),
   }),
   permission: 'mixing.setup',
-  run: ({ allowed, autoInstall }, caller) => {
+  run: ({ allowed }, caller) => {
     // Turning installs on runs code from PyPI on this computer: an administrator's call.
     const canAllow = caller.kind === 'user' && caller.admin
-    if (allowed === undefined && autoInstall === undefined)
-      return { ...readAnalysisSettings(), canAllow }
-    if ((allowed || autoInstall) && !canAllow) {
+    if (allowed === undefined) return { ...readAnalysisSettings(), canAllow }
+    if (allowed && !canAllow) {
       throw new MixingPermissionError(
         'Only an administrator can allow installs: ask them to turn it on in Settings › Mixing › Listening and analysis.',
       )
     }
-    const settings = upsertAnalysisSettings({
-      ...(allowed !== undefined && { allowed }),
-      ...(autoInstall !== undefined && { autoInstall }),
-    })
-    if (settings.allowed && settings.autoInstall) {
-      ensurePythonEnv().catch((error) =>
-        mixingLogger.error('Python for agents could not start installing', {
-          error: String(error),
-        }),
-      )
-    }
-    return { ...settings, canAllow }
+    return { ...upsertAnalysisSettings({ allowed }), canAllow }
   },
 })

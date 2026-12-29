@@ -237,6 +237,11 @@ export interface MixChange {
   at: number
 }
 
+/** Which changes of the log: by who made them, an agent by its name in it, or one session of an agent (a terminal's id). */
+export type ChangeLogFilter = Partial<
+  Record<'agent' | 'session', string> & { source: ChangeSource }
+>
+
 export interface ChangePage {
   changes: MixChange[]
   /** Pass as `before` for the older page; null on the last one. */

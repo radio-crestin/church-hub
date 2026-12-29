@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
@@ -41,6 +41,7 @@ import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
+import { ShownAgentProvider } from '../hooks/useShownAgent'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
@@ -138,19 +139,21 @@ export function MixingPage(props: MixingPageProps) {
     <PagePermissionGuard permission="mixing.view">
       <MixSelectionProvider>
         <MixComparisonProvider>
-          <MixingPanesProvider view={props.view} isWide={isWide}>
-            <OpenMixerProvider
-              view={props.view}
-              addressed={props.mixerId}
-              onShow={(id) =>
-                props.onNavigate('mixer', { mixerId: id ?? undefined })
-              }
-            >
-              <AddMixerProvider>
-                <MixingWorkspace {...props} isWide={isWide} />
-              </AddMixerProvider>
-            </OpenMixerProvider>
-          </MixingPanesProvider>
+          <ShownAgentProvider>
+            <MixingPanesProvider view={props.view} isWide={isWide}>
+              <OpenMixerProvider
+                view={props.view}
+                addressed={props.mixerId}
+                onShow={(id) =>
+                  props.onNavigate('mixer', { mixerId: id ?? undefined })
+                }
+              >
+                <AddMixerProvider>
+                  <MixingWorkspace {...props} isWide={isWide} />
+                </AddMixerProvider>
+              </OpenMixerProvider>
+            </MixingPanesProvider>
+          </ShownAgentProvider>
         </MixComparisonProvider>
       </MixSelectionProvider>
     </PagePermissionGuard>
@@ -209,13 +212,8 @@ function MixingWorkspace({
   const hiddenPanes = showsVirtual ? DETAIL_PANE : NONE
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
-  // The control bar's places for the view's own controls (ControlBarPortal)
-  const [barTabs, barTabsRef] = useSlot()
+  // The control bar's place for the view's own controls (ControlBarPortal)
   const [barTools, barToolsRef] = useSlot()
-  const barSlots = useMemo(
-    () => ({ tabs: barTabs, tools: barTools }),
-    [barTabs, barTools],
-  )
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
@@ -352,7 +350,11 @@ function MixingWorkspace({
         defaultSize: DETAIL_HEIGHT,
       },
     ),
-    pane('changes', t('panes.changes'), <ChangesPane />),
+    pane(
+      'changes',
+      t('panes.changes'),
+      <ChangesPane byAgents={view === 'agents'} />,
+    ),
     {
       ...pane('agent', t('panes.agent'), <AgentPane />),
       tabBadge: agentIsMixing && (
@@ -369,7 +371,7 @@ function MixingWorkspace({
     : allPanels
   return (
     <VirtualMixerContext value={showsVirtual ? openMixer.id : null}>
-      <ControlBarSlotContext.Provider value={barSlots}>
+      <ControlBarSlotContext.Provider value={barTools}>
         <Page testId="mixing-page">
           {!isPhone ? (
             <h1 className="sr-only">{t('title')}</h1>
@@ -389,7 +391,6 @@ function MixingWorkspace({
             isWide={isWide}
             hiddenPanes={hiddenPanes}
             showViews={showViews}
-            tabsRef={barTabsRef}
             toolsRef={barToolsRef}
             onVirtualDialog={onVirtualDialog}
           />

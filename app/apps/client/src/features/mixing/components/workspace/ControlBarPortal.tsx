@@ -1,21 +1,10 @@
 import { type ReactNode, useContext } from 'react'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
-import {
-  ControlBarSlotContext,
-  type ControlBarSlots,
-} from './controlBarSlotContext'
-
-interface ControlBarPortalProps {
-  place?: keyof ControlBarSlots
-  children: ReactNode
-}
+import { ControlBarSlotContext } from './controlBarSlotContext'
 
 /** Draws a view's own controls in the control bar, so they take no row of the view's height. */
-export function ControlBarPortal({
-  place = 'tools',
-  children,
-}: ControlBarPortalProps) {
-  const slot = useContext(ControlBarSlotContext)[place]
+export function ControlBarPortal({ children }: { children: ReactNode }) {
+  const slot = useContext(ControlBarSlotContext)
   return slot ? createPagePortal(children, slot) : null
 }

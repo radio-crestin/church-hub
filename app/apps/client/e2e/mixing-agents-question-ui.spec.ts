@@ -8,6 +8,7 @@ import {
 import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { openAgent } from './helpers/open-agent'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -59,9 +60,7 @@ async function freshPowerUp(request: APIRequestContext) {
 }
 
 async function startClaude(page: Page) {
-  await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-new-menu').click()
-  await page.getByTestId('mixing-terminal-new-claude-code').click()
+  await openAgent(page, 'claude-code')
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-connected', 'true')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')

@@ -285,15 +285,16 @@ test.describe('Mixing: the panes as a workspace', () => {
       expect(Math.min(width, height), id).toBeGreaterThanOrEqual(44)
     }
 
-    // In Agents the open terminals go under the rest, never More alone.
+    // In Agents the open terminals are in the view, under a bar that stays one row.
     await page.goto('/mixing?view=agents')
     await expect(page.getByTestId('mixing-terminal-new')).toBeVisible()
     await expect(async () => {
       const mixer = await boxOf(page, 'mixing-console-badge')
       const more = await boxOf(page, 'mixing-actions-menu')
-      const terminals = await boxOf(page, 'mixing-control-bar-tabs')
+      const bar = await boxOf(page, 'mixing-control-bar')
+      const terminals = await boxOf(page, 'mixing-terminals-window')
       expect(more.y).toBeLessThan(mixer.y + mixer.height)
-      expect(terminals.y).toBeGreaterThanOrEqual(more.y + more.height)
+      expect(terminals.y).toBeGreaterThanOrEqual(bar.y + bar.height)
     }).toPass({ timeout: 15_000 })
     await tablet.close()
   })

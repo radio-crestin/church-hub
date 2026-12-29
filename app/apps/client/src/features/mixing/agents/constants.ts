@@ -45,3 +45,6 @@ export const AGENT_PERMISSIONS_QUERY_KEY = [
   'agents',
   'permissions',
 ] as const
+
+/** Where Codex says how to install or update it. */
+export const CODEX_INSTALL_URL = 'https://learn.chatgpt.com/docs/codex/cli'

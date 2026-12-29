@@ -6,13 +6,14 @@ import {
 } from '@playwright/test'
 
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { openAgent } from './helpers/open-agent'
 import { openMixingView } from './helpers/open-mixing-view'
 import { startShell as startShellByApi } from './helpers/terminal-shell'
 
 /**
- * Mixing › Agents (CH-282): a view of its own in the top bar, its terminals
- * as tabs there (CH-379). + starts the kind used last at once, the arrow
- * beside it offers Claude, Codex and Shell; nothing asks for a folder. Start
+ * Mixing › Agents (CH-282): a view of its own, with a terminal opened by
+ * itself when none runs, and its tabs in the row right above it, where +
+ * asks which kind to start (CH-413); nothing asks for a folder. Start
  * a shell, type in it, leave and come back to the same session, close it;
  * drop a file on it; on a phone, the key bar types what a phone's keyboard
  * can't. The socket itself is covered by
@@ -71,9 +72,7 @@ function typedBy(page: Page): () => string {
 }
 
 async function startShell(page: Page): Promise<string> {
-  await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-new-menu').click()
-  await page.getByTestId('mixing-terminal-new-shell').click()
+  await openAgent(page, 'shell')
   const terminal = page.getByTestId('mixing-terminal')
   await expect(terminal).toHaveAttribute('data-connected', 'true')
   await expect(terminal).toHaveAttribute('data-can-input', 'true')
@@ -111,7 +110,7 @@ test.describe('Mixing › Agents', () => {
       .toContain('church-42-hub')
     await expect(page).toHaveURL(/view=agents/)
 
-    // Find opens from the control bar and closes with Escape.
+    // Find opens from the tabs' row and closes with Escape.
     await page.getByTestId('mixing-terminal-search-open').click()
     await expect(page.getByTestId('mixing-terminal-search')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -135,39 +134,120 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminals-empty')).toBeVisible()
   })
 
-  test('+ starts the kind used last at once, Claude the first time, and says how to install one that is missing', async ({
+  test('opens one terminal by itself, the kind used last, and none again once it is closed', async ({
+    page,
+    request,
+  }) => {
+    installFakeAgent('claude')
+    installFakeAgent('codex')
+    try {
+      await openAgent(page, 'codex')
+      const tabs = page.getByTestId('mixing-terminal-sessions').getByRole('tab')
+      await expect(tabs).toHaveText([/^Codex/])
+      await expect(page.getByTestId('mixing-conversation-input')).toBeFocused()
+
+      // One that runs is shown, never joined by another.
+      await page.reload()
+      await expect(tabs).toHaveText([/^Codex/])
+      await expect(page.getByTestId('mixing-conversation')).toHaveAttribute(
+        'data-connected',
+        'true',
+      )
+      const running = async () =>
+        (await (await request.get('/api/mixing/terminals')).json()).data
+          .terminals.length
+      expect(await running()).toBe(1)
+
+      // The last one closed stays closed; the page offers a new one.
+      await page.locator('[data-testid^="mixing-terminal-close-"]').click()
+      await page
+        .getByTestId('mixing-terminal-confirm-close')
+        .getByRole('button', { name: /^(Close|Închide)$/ })
+        .click()
+      const empty = page.getByTestId('mixing-terminals-empty')
+      await expect(empty).toBeVisible()
+      await empty.getByRole('button').click()
+      await expect(page.getByTestId('mixing-terminal-new-dialog')).toBeVisible()
+      expect(await running()).toBe(0)
+      await page.keyboard.press('Escape')
+
+      const away = async () => {
+        await page.getByTestId('sidebar-link-songs').click()
+        await expect(page).toHaveURL(/\/songs/)
+      }
+      const back = () => page.getByTestId('sidebar-link-mixing').click()
+      await test.step('back on the page, one started elsewhere meanwhile is shown, alone', async () => {
+        await away()
+        const id = await startShellByApi(request)
+        let started = 0
+        page.on('request', (sent) => {
+          if (sent.method() !== 'POST') return
+          if (new URL(sent.url()).pathname === '/api/mixing/terminals')
+            started++
+        })
+        await back()
+        await expect(page.getByTestId('mixing-terminal')).toHaveAttribute(
+          'data-terminal-id',
+          id,
+        )
+        await expect(page.getByTestId('mixing-terminal')).toHaveAttribute(
+          'data-connected',
+          'true',
+        )
+        expect(started).toBe(0)
+        await away()
+        await request.delete(`/api/mixing/terminals/${id}`)
+      })
+      await test.step('back on the page with none left, one opens again', async () => {
+        await back()
+        await expect(tabs).toHaveText([/^Codex/])
+        expect(await running()).toBe(1)
+      })
+    } finally {
+      removeFakeAgents()
+    }
+  })
+
+  test('+ always asks which kind to start, and says how to install one that is missing', async ({
     page,
   }) => {
     removeFakeAgents()
     try {
-      await page.goto('/mixing?view=agents')
+      await openAgent(page, 'claude-code', 'terminal')
       const add = page.getByTestId('mixing-terminal-new')
       const tabs = page.getByTestId('mixing-terminal-sessions').getByRole('tab')
-      await add.click()
-      const problem = page.getByTestId('mixing-terminal-problem')
-      await expect(problem).toContainText('@anthropic-ai/claude-code')
-      await expect(tabs).toHaveCount(0)
+      const dialog = page.getByTestId('mixing-terminal-new-dialog')
+      const kind = (id: string) =>
+        dialog.getByTestId(`mixing-terminal-new-${id}`)
+      // No agent is installed, so a shell opened by itself.
+      await expect(tabs).toHaveText([/^Shell/])
 
-      // Installed since: the same press starts it, and the notice goes.
+      await add.click()
+      await expect(dialog).toContainText('@anthropic-ai/claude-code')
+      await expect(kind('claude-code')).toBeDisabled()
+      await expect(kind('codex')).toBeDisabled()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(tabs).toHaveCount(1)
+
+      // Installed since: the next + finds it, and it opens as a terminal, as last seen here.
       installFakeAgent('claude')
       await add.click()
-      await expect(tabs).toHaveText([/^Claude/])
-      await expect(problem).toHaveCount(0)
-      await expect(page.getByTestId('mixing-conversation-input')).toBeFocused()
+      await kind('claude-code').click()
+      await expect(dialog).toHaveCount(0)
+      await expect(tabs).toHaveText([/^Shell/, /^Claude/])
+      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByTestId('mixing-terminal')).toBeVisible()
 
-      // The menu has the three kinds, nothing else.
-      const menu = page.getByTestId('mixing-terminal-new-menu')
-      await menu.click()
-      await expect(page.getByRole('menuitem')).toHaveText([
-        /^Claude/,
-        /^Codex/,
-        /^Shell/,
-      ])
-      await page.getByTestId('mixing-terminal-new-shell').click()
-      await expect(tabs).toHaveCount(2)
+      // The kind used last changes nothing: + asks again, from the keyboard too.
       await add.click()
-      await expect(tabs).toHaveText([/^Claude/, /^Shell/, /^Shell 2/])
-      await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
+      await expect(dialog).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      const mod = process.platform === 'darwin' ? 'Meta' : 'Control+Shift'
+      await page.keyboard.press(`${mod}+t`)
+      await kind('shell').click()
+      await expect(tabs).toHaveText([/^Shell/, /^Claude/, /^Shell 2/])
     } finally {
       removeFakeAgents()
     }
@@ -223,18 +303,42 @@ test.describe('Mixing › Agents', () => {
     await expect(tab(third)).toHaveAttribute('data-running', 'true')
   })
 
-  test('Agents is a view with its own New terminal, and the key 6 opens it', async ({
+  test('the tabs, + and the Conversation / Terminal toggle sit right above the terminal, not in the top bar', async ({
     page,
   }) => {
-    await page.goto('/mixing')
-    await openMixingView(page, 'agents')
-    await expect(page).toHaveURL(/view=agents/)
-    await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
-    await expect(
-      page.getByTestId('mixing-control-bar').getByTestId('mixing-terminal-new'),
-    ).toBeVisible()
+    installFakeAgent('claude')
+    try {
+      await openAgent(page, 'claude-code')
+      const bar = page.getByTestId('mixing-control-bar')
+      const row = page.getByTestId('mixing-terminals-row')
+      for (const id of [
+        'mixing-terminal-sessions',
+        'mixing-terminal-new',
+        'mixing-session-mode-terminal',
+      ]) {
+        await expect(row.getByTestId(id)).toBeVisible()
+        await expect(bar.getByTestId(id)).toHaveCount(0)
+      }
+      // All in one row, with the terminal right under it and to the bottom of the view.
+      const rowBox = await row.boundingBox()
+      const session = await page
+        .getByTestId('mixing-conversation')
+        .boundingBox()
+      const view = await page
+        .getByTestId('mixing-view-panel-agents')
+        .boundingBox()
+      if (!rowBox || !session || !view) throw new Error('not laid out')
+      expect(rowBox.height).toBeLessThan(50)
+      expect(session.y - (rowBox.y + rowBox.height)).toBeLessThan(2)
+      expect(view.y + view.height - (session.y + session.height)).toBeLessThan(
+        3,
+      )
+    } finally {
+      removeFakeAgents()
+    }
     await openMixingView(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
+    // The number keys reach it too.
     await page.keyboard.press('6')
     await expect(page).toHaveURL(/view=agents/)
   })
@@ -421,7 +525,6 @@ test.describe('Mixing › Agents', () => {
       await expect(tab(ids[0])).not.toBeInViewport()
       for (const id of [
         'mixing-terminal-new',
-        'mixing-terminal-new-menu',
         `mixing-terminal-close-${ids[7]}`,
       ]) {
         const target = page.getByTestId(id)

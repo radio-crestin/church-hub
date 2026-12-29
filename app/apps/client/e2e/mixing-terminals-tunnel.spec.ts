@@ -108,7 +108,7 @@ test('a phone over the tunnel watches a terminal only while other devices are al
         )
         .catch(() => null)
 
-    // Off (the default): the phone, signed in through the tunnel, gets nothing.
+    // Off, by an administrator here: the phone, signed in through the tunnel, gets nothing.
     await expect
       .poll(() => status('GET', '/api/mixing/terminals'), { timeout: 30_000 })
       .toBe(403)
@@ -159,7 +159,7 @@ test('a phone over the tunnel watches a terminal only while other devices are al
     expect(await closed).toBe(true)
     await phone.close()
   } finally {
-    await otherDevices(page, false)
+    await otherDevices(page, true)
     await page.request.delete(`/api/mixing/terminals/${id}`)
     await page.request.put('/api/remote-access', { data: { enabled: false } })
     await page.request.delete(`/api/users/${data.user.id}`)

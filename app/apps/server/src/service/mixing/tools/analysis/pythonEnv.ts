@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { analysisPaths } from '../../analysis/analysisPaths'
 import { ensurePythonEnv } from '../../analysis/ensurePythonEnv'
 import { installRuns } from '../../analysis/installRuns'
+import { listHash } from '../../analysis/listHash'
 import { packageName } from '../../analysis/packageName'
 import { pythonDirSize } from '../../analysis/pythonDirSize'
 import { readAddedPackages } from '../../analysis/readAddedPackages'
@@ -10,15 +11,17 @@ import { readAnalysisSettings } from '../../analysis/readAnalysisSettings'
 import { readLibraryList } from '../../analysis/readLibraryList'
 import { readPythonState } from '../../analysis/readPythonState'
 import type { Library } from '../../analysis/types'
+import { updatePythonEnv } from '../../analysis/updatePythonEnv'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
 import { requirePermission } from '../../mcp/requirePermission'
 
 function nextStep(status: string, allowed: boolean): string {
   if (status === 'installing')
     return 'Installing: call python_env again in a minute.'
   if (!allowed) {
-    return 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Settings › Mixing › Listening and analysis.'
+    return 'Not installed, and installing is turned off on this computer: ask the person at it to turn it on in Settings › Mixing › Listening and analysis.'
   }
   return 'Call python_env with install: true.'
 }
@@ -29,14 +32,14 @@ export const pythonEnvTool = defineTool({
     'The Python 3.12 for analysis scripts, with numpy, scipy, pandas, soundfile, librosa, pyloudnorm (LUFS), matplotlib, plotly and more, ' +
     'and the church_hub package: every Church Hub mixing tool from Python (`import church_hub; mx = church_hub.connect(); mx.osc_get_meters()`; ' +
     'church_hub.show(...) makes a page). Returns the interpreter to run scripts with, the libraries (versions, what each is for) and the status. ' +
-    'Nothing is installed until a person allows it in Settings › Mixing › Listening and analysis; then the app installs it in the background, and install: true starts it ' +
-    'when missing or failed (minutes; call again to see it ready). A library it lacks: python_install. Never touches the console.',
+    'install: true sets it up in the background the first time, or again when it failed (minutes; call again to see it ready); one that a Church Hub update left outdated is updated when you ask here. Neither when a person turned installs off in ' +
+    'Settings › Mixing › Listening and analysis. A library it lacks: python_install. Never touches the console.',
   input: z.object({
     install: z
       .boolean()
       .optional()
       .describe(
-        'Start the install when it is missing or failed (default false)',
+        'Install it when it is missing, failed or outdated (default false)',
       ),
     reinstall: z.boolean().optional().describe('Install again even when ready'),
     size: z
@@ -49,14 +52,18 @@ export const pythonEnvTool = defineTool({
   run: async ({ install, reinstall, size }, caller) => {
     if (install || reinstall) {
       requirePermission(caller, 'mixing.setup', 'Installing Python')
+      requireAdminOrLocalAgent(caller, 'install Python')
     }
-    if (reinstall || (install && readPythonState().status !== 'ready')) {
+    if (install || reinstall) {
+      // Nothing to do when it is ready with this app's libraries.
       // Runs in the background; its outcome goes to state.json and the log.
       ensurePythonEnv(reinstall).catch((error) =>
         mixingLogger.error('Python for agents could not install', {
           error: String(error),
         }),
       )
+    } else {
+      updatePythonEnv(caller)
     }
     const state = readPythonState()
     const settings = readAnalysisSettings()
@@ -82,6 +89,10 @@ export const pythonEnvTool = defineTool({
       })),
       ...(status === 'ready'
         ? {
+            ...(state.listHash !== listHash(list) && {
+              outdated:
+                'An update changed its libraries: install: true gets them.',
+            }),
             run: `"${state.python}" script.py (import church_hub; church_hub.connect() reaches every tool)`,
           }
         : { next: nextStep(status, settings.allowed) }),

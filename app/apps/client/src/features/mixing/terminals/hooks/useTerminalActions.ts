@@ -1,7 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { mixingRequest } from '../../service/mixingRequest'
-import { TERMINALS_QUERY_KEY } from '../constants'
+import {
+  LAST_MODE_KEY,
+  START_TERMINAL_KEY,
+  TERMINALS_QUERY_KEY,
+} from '../constants'
 import type { SessionMode } from '../conversation/types'
 import type { TerminalAgent, TerminalInfo } from '../types'
 
@@ -24,6 +28,7 @@ export function useTerminalActions() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: TERMINALS_QUERY_KEY })
   const start = useMutation({
+    mutationKey: START_TERMINAL_KEY,
     mutationFn: (request: StartTerminal) =>
       mixingRequest<TerminalInfo>('terminals', request),
     onSettled: refresh,
@@ -41,6 +46,7 @@ export function useTerminalActions() {
   const switchMode = useMutation({
     mutationFn: ({ id, mode }: { id: string; mode: SessionMode }) =>
       mixingRequest<TerminalInfo>(`terminals/${id}/mode`, { mode }),
+    onSuccess: (_, { mode }) => localStorage.setItem(LAST_MODE_KEY, mode),
     onSettled: refresh,
   })
   const otherDevices = useMutation({

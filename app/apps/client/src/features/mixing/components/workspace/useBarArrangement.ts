@@ -10,12 +10,8 @@ import {
 /** The space between two parts of the bar (its gap-x-2). */
 const GAP = 8
 
-/** The least the terminals' tabs need. */
-const LEAST_TABS = 240
-
 const ONE_ROW: BarArrangement = {
   viewsAbove: false,
-  tabsBelow: false,
   showsHistory: true,
   showsClipboard: true,
   showsPanes: true,
@@ -28,13 +24,11 @@ const isSame = (a: BarArrangement, b: BarArrangement) =>
  * What the control bar shows at its width (arrangeBar). Its parts are the
  * elements marked `data-bar-part`; one with no room stays there unseen, so
  * its width is known when there is room again. `isMeasured`: false on a
- * phone, where the bar is rows. `hasTabs`: the open terminals are in it, in
- * all the room left.
+ * phone, where the bar is rows.
  */
 export function useBarArrangement(
   barRef: RefObject<HTMLElement | null>,
   isMeasured: boolean,
-  hasTabs: boolean,
 ): BarArrangement {
   const [arrangement, setArrangement] = useState(ONE_ROW)
 
@@ -55,7 +49,6 @@ export function useBarArrangement(
           Number.parseFloat(paddingRight),
         mixer: 0,
         views: 0,
-        tabs: hasTabs ? LEAST_TABS + GAP : 0,
         tools: 0,
         history: 0,
         clipboard: 0,
@@ -96,7 +89,7 @@ export function useBarArrangement(
       contents.disconnect()
       sizes.disconnect()
     }
-  }, [barRef, isMeasured, hasTabs])
+  }, [barRef, isMeasured])
 
   return isMeasured ? arrangement : ONE_ROW
 }

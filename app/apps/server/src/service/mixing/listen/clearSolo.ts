@@ -1,3 +1,4 @@
+import { agentAsksFirst } from './agentAsksFirst'
 import { currentListen } from './currentListen'
 import { endListen } from './endListen'
 import { readSoloState } from './readSoloState'
@@ -12,12 +13,20 @@ import { mixingLogger } from '../logger'
  * Clear solo, as the console's own button: a listen on now ends first, then
  * every solo switch still on goes off, as one change-log group
  * (writeSoloValues: undo solos them again). Runs in the console's turn, so a
- * listen starting meanwhile waits. Returns how many switches it turned off.
+ * listen starting meanwhile waits; an agent asks first. Returns how many switches it turned off.
  */
-export function clearSolo(by: Listener): Promise<{ cleared: number }> {
+export function clearSolo(
+  by: Listener,
+  personAgreed = false,
+): Promise<{ cleared: number }> {
   return inConsoleTurn(async () => {
+    await agentAsksFirst(by, personAgreed)
     const listen = currentListen()
-    if (listen) await endListen(listen)
+    if (listen) {
+      await endListen(listen)
+      // The solos an agent's own listen had remembered are the person's.
+      await agentAsksFirst(by, personAgreed)
+    }
     const { switches } = await readSoloState(connectedSession())
     const on = switches.filter((s) => s.value === 'ON')
     if (on.length > 0) {

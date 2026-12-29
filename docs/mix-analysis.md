@@ -1,7 +1,7 @@
 # Mix analysis (CH-313)
 
-How the mixing agents (Claude Code, Codex) measure the console's channels. They capture the audio without changing
-anything on the console (or, at a tap point on an X32, changing the routing for the capture's seconds only), then
+How the mixing agents (Claude Code, Codex) hear and measure the mixer. They take one channel on its own, or what the
+mixer sends each speaker, without changing what anyone in the hall or on the stream hears, then
 measure it per channel and between channels in Rust. This is the first part of Mix review: CH-325 adds proposals and
 gating, CH-326 the Mix review mode, and CH-327 native listening (the simulated after, hearing, and the X32's output
 taps).
@@ -11,11 +11,16 @@ taps).
 | Tool | Permission | What it does |
 | --- | --- | --- |
 | `audio_capture {channels?, main?, at?, seconds, audioDevice?}` | `mixing.control` | Takes the channels' audio and returns a `captureId`. The last 10 captures are kept. With `at` (X32), it takes the channels at that point of their processing. |
+| `audio_listen {sources[1-8], seconds?, audioDevice?}` | `mixing.control` | Listens to a channel on its own, the main, a bus, a matrix, an output, a speaker by name or a part of the virtual mixer, each as a track of one capture (CH-413, below). |
+| `solo_buses` | `mixing.view` | The console's solo bus: whether and how it reaches this computer, what is soloed now, whether to ask first, and mix buses named as solo buses. |
+| `solo_loop_find {personAgreed?}` | `mixing.control` | Finds the X Air inputs its headphones output is cabled into. |
 | `audio_analyze {captureId \| recordingId, tracks?, startS?, durationS?, pairs?, masking?}` | `mixing.view` | Measures a capture or a recording (the audio process's `acoustics.analyzeMix`). |
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
-| `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, only while an administrator allows it (CH-327, below). |
-| `app_hearing_settings {allowed?, provider?, model?, codex?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Listening and analysis; turning it on or choosing where clips go is an administrator's. |
+| `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, unless hearing was turned off (CH-327, CH-413, below). |
+| `app_hearing_settings {allowed?, provider?, model?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Listening and analysis; turning it on or choosing where clips go is an administrator's. |
+| `app_hearing_codex` | `mixing.setup` | Whether this computer's Codex can listen, or what is missing. |
+| `app_hearing_codex_sign_in` | `mixing.setup` | Starts Codex's "Sign in with ChatGPT" and returns its page; an administrator's, never an agent's. |
 
 All of them are MCP tools and also `POST /api/mixing/tools/{name}`, both in the OpenAPI spec.
 
@@ -55,17 +60,85 @@ It is `mixAnalysis/taps/`:
   first, then a free one; a stock X32 has every output patched, so failing that it borrows one (P16 16 down, then
   aux, then XLR). Each borrowed output, and each output whose tap moves under someone listening, is a `warning`.
   Host FX slots, monitors, the solo loop and other owners' pending restores are planned around; a clash refuses it.
-- **Apply** (`applyTaps.ts`): it holds the console's routing as the owner `listening` (`claimRouting`), so a
+- **Apply** (`applyTaps.ts`, through `setListeningRouting.ts`, which a listen shares): it holds the console's routing as the owner `listening` (`claimRouting`), so a
   recording, the playback, a measurement or a ring-out refuses it and it them, then writes the plan as one
   change-log group, saving what it overwrote first in its restore point (`mixing_routing_restores`).
 - **Capture, then put back** (`captureAtTaps.ts`): the USB sends are recorded for `seconds`, then the restore point is
   written back as one change-log group (`Put back: Capture of ...`), whatever happened in between. Each track's
   `point` is `at` and its `tap` the X32's token.
-- **After a crash** the restore point stays in the database: Mixing › Recordings offers to put it back, and
-  `usb_routing_restore` does. The next capture at a tap point takes it over and puts it back at its end.
+- **After a crash** the restore point stays in the database, and the next connection to that console writes it back by
+  itself (`listen/restoreListeningOnConnect.ts`). When that fails, Mixing › Recordings offers it, and
+  `usb_routing_restore` does it.
 - **Refused** while a recording runs on the console (a capture without `at` reads its files instead), on an X Air
   (each USB send has its own tap already), for the main mix, in a proposals-only session, and within the agent's 10 s
   pace (setting the taps is one change set).
+
+## Listening to one channel or speaker (CH-413)
+
+`audio_listen` is what an agent uses first: it says what it wants to hear, and `mixAnalysis/listen/` finds how the
+computer can get it. It asks the person nothing, and never uses an output, a tap someone
+hears or a fader; the solo and the headphones only when asked for `{solo}` (below). Only what the computer gets over USB is set, for the listen's seconds.
+
+- **What was asked** (`listenWants.ts`): each source is one mix or channel. An output (`{port, number}`) or a speaker
+  (its `output` in the active room) is the mix the console's routing sends to that socket now.
+- **What already comes in**: a USB send that carries it is used as it is, and nothing is set.
+- **X32, M32** (`planX32Listen.ts`): the card takes blocks of eight. A block that carries inputs is pointed at an output
+  set (XLR, aux, P16) that already carries the source, then put back. A stock console has channels 1-16 on P16 and
+  the buses and the main on its XLR outputs. A source no output carries can't be given on its own: an output is
+  never patched for a listen. Its channel then comes as its input socket, and the answer's words say so.
+- **X Air** (`planXairListen.ts`): each USB send has a source and a tap of its own, so a free send is pointed at the
+  channel (PRE), the bus or the main (POST). It has 18 sends, and no matrices.
+- **What is never taken** (`keptSends.ts`): USB 1-2 (what another program opens first), a send carrying a mix (a
+  livestream may take it), what Host FX, a monitor, the solo loop, the running virtual mixer, a recording or a playback
+  holds, and, while a service is live, a named channel's send. On an X32, any block that carries no inputs.
+- **What it can't give** is in `missing`, with why; with nothing to give, the call is refused with the same words. It
+  never gives another sound instead.
+- **While a recording runs** it reads the recording's files and sets nothing. A recording or a playback that starts
+  ends a listen first (`endListening.ts`) and doesn't wait for its seconds.
+- **It ends** by itself, when its caller goes away or after a crash (above): the restore point is written back each time.
+- **The virtual mixer** (`captureVirtual.ts`): a channel (after its inserts, before its fader), group, effects bus or
+  the Master, recorded inside the engine (`broadcast.record`), beside its solo and its output.
+- In a session where the person approves each change it sets nothing: it listens to what already comes in.
+- The conversation shows a line with what the agent listens to and for how long.
+
+What each console can send over USB is from Behringer's own manuals (the X AIR's Routing page; the X32's Card and Analog
+Out tabs) and was tried on the practice mixer and the XR18 emulator, never on a church's console.
+
+The practice mixer's sound card plays its band on fixed inputs. For a capture's seconds `mixAnalysis/practice/` tells
+it (`devices.practice`) what the console's routing and mix send to each USB input, so a listen can be measured.
+
+### Through the solo
+
+`audio_listen {sources: [{solo: "ch/05"}]}` hears one strip as the operator's headphones play it (`mixAnalysis/listen/solo/`).
+It is for what no send gives alone: a DCA's group, an effect's return, an X32 channel no output carries.
+
+- **How the solo bus reaches the computer** (`soloRoute.ts`): an X32 or M32 has it on the card beside its aux outputs,
+  as channels 7-8 of the `AUX1-6/Mon` block, so a free block is pointed there and no output changes. An X Air's USB
+  sends have no solo or monitor source, so it needs the solo loop: the headphones output cabled into one or two
+  inputs, kept muted and off the main.
+- **Finding that cable** (`findSoloLoop.ts`): the solo bus is muted three times for about a second, and the inputs that
+  go quiet each time are the loop. Nothing is soloed, so an input that is still on the main can't feed back.
+- **When it is refused**: while someone has something soloed or a service is live, until the person agrees
+  (`personAgreed`); while anyone listens already; while a recording runs; while the solo bus is muted or the loop
+  could feed back; and in a session where the person approves each change. An agent's other ways to the headphones
+  (`listen`, `mixing_listen`, `mixing_clear_solo`) wait for the same yes (`listen/agentAsksFirst.ts`), and so does
+  every write of a solo switch or setting, an undo's and a restore's too (`listen/phonesWriteAsksFirst.ts`, in
+  `applyTracked`; `confirm: true`). A listen the agent began earlier doesn't count as a yes: it may only end it. A
+  person in the app is never held back.
+- **Someone solos something else meanwhile**: their listen stays on, and the agent is given nothing, since what came in
+  isn't only what it asked for.
+- **What it changes**: the solo switches, PFL or AFL when asked, and at most one block of what the computer gets.
+  `withSolo.ts` puts the solos back when it ends, fails, is stopped or gives way to a recording. After a crash,
+  `endInterruptedSolo.ts` does when the console connects; the search for the cable keeps the muted solo bus the same way
+  (`keptForCrash.ts`). A person's own listen is never ended.
+- **What the level is worth**: the solo bus has its own level, so loudness is judged from the console's meters.
+- The conversation says it goes through the solo and that the headphones play it.
+
+The practice mixer's sound card plays the solo bus too (`practice/practiceSolo.ts`). None of this was tried on a real
+console: that the X32 card's channels 7-8 are Monitor L/R follows from the block's name and size, and an XR18's solo mute reaching its
+headphones output from its routing.
+
+## Every capture
 
 A channel sent at two points is measured pre against post on its own (`prepostPairs.ts`). Each tool call is the whole
 lifecycle: no timer, poll or stream runs before or after it (CH-259).
@@ -140,21 +213,27 @@ the build-up is gone, that a send in the proposal is listed in `notSimulated`, a
 Every Windows build of the audio process has the ASIO host. The SDK is used under its GPLv3 licence; see
 `audio-process.md`, under "Build and bundle".
 
-## Hearing (CH-327)
+## Hearing (CH-327, CH-413)
 
 Measures say what the numbers are; `audio_hear {captureId, track, question, fromS?, seconds?}` says what a listener
 would notice. It cuts one capture track to a 16-bit mono WAV of at most 30 s (the audio process's `acoustics.render`
 with no operations) and has an audio model hear it with the agent's question.
 
-- **Off until an administrator turns it on**, in Settings › Mixing › Listening and analysis (`app_hearing_settings`), because the
-  audio leaves the computer. Only an administrator can turn it on or choose where clips go; anyone who may set up
-  Mixing, agents included, can turn it off. While it is off, `audio_hear` is refused and nothing is sent.
-- **Where clips go:** Gemini with Settings › Live translation's key, Gemini through OpenRouter with its own key (sealed
-  in `mixing_hearing`, sent only to the address it was saved for; a new address drops it), or OpenAI with Live
-  translation's key. OpenRouter and OpenAI get the clip as an `input_audio` part in Chat Completions; Gemini as inline
-  data. The model is the provider's default unless one is set.
-- **Codex hears natively.** While hearing is on with Codex's own hearing (the default), a new Codex conversation runs
-  on `gpt-6.3-astra` (`-c model=…`), the only Codex model that takes audio in. Its `audio_hear` puts the clip into the
-  turn running now (app-server `turn/steer` with a `localAudio` item), so the model hears it right after the tool
-  result; nothing goes to the other providers. A terminal (PTY) session can't be given audio and keeps Codex's default.
+- **On until someone turns it off**, in Settings › Mixing › Listening and analysis (`app_hearing_settings`). Only an administrator can
+  turn it on again or choose where clips go; anyone who may set up Mixing, agents included, can turn it off. While it is
+  off, `audio_hear` is refused and nothing is sent. The page says in plain words that clips go to OpenAI.
+- **Codex listens, with no key.** By default the clip goes to this computer's Codex, signed in with ChatGPT, whichever
+  agent asks: `codex app-server` runs for that one question and ends with it (`hearing/codex/`). Its thread is kept
+  nowhere and can only listen: no commands, files, web, apps or MCP servers (Church Hub's own included), and no API key
+  from the environment. The clip is a `localAudio` part of its turn, so the model hears the sound itself, and the
+  answer comes back in words. The model is the first in Codex's `model/list` that takes audio in (`gpt-6.3-astra` in
+  0.180). Codex missing, signed out, signed in with a key, or too old: nothing is sent, the agent is told to measure,
+  and the page shows the one button that fixes it.
+- **Why Claude Code asks Codex:** Claude takes no sound in. Its Read tool refuses a .wav, and an MCP tool's
+  `AudioContent` is saved to a file whose name is all the model gets (tried on 2.1.358, December 2026).
+- **A service with a key** hears instead when an administrator chooses one: Gemini with Settings › Live translation's
+  key, Gemini through OpenRouter with its own key (sealed in `mixing_hearing`, sent only to the address it was saved
+  for; a new address drops it), or OpenAI with Live translation's key. OpenRouter and OpenAI get the clip as an
+  `input_audio` part in Chat Completions; Gemini as inline data.
+- **From v0.1.119:** a service saved without its key becomes Codex; one with its key stays, and off stays off.
 - **The chat says so.** Before a clip leaves, the caller's chat shows how many seconds of which channel went where.

@@ -222,6 +222,16 @@
     "count_other": "{{count}} changes",
     "countOn_one": "{{count}} change on {{name}}",
     "countOn_other": "{{count}} changes on {{name}}",
+    "scope": {
+      "label": "Whose changes",
+      "session": "This session",
+      "agent": "All by {{agent}}",
+      "everyone": "Everyone",
+      "empty": {
+        "session": "{{agent}} hasn't changed anything on the mixer in this session.",
+        "agent": "{{agent}} hasn't changed anything on the mixer yet."
+      }
+    },
     "mixerRemoved": "Not undone: that mixer was removed since. Undo its removal first.",
     "redo": "Redo"
   },
@@ -380,7 +390,9 @@
     "geqBand": "Graphic EQ {{band}}",
     "console": {
       "chlink": "Ch {{pair}} stereo link",
-      "buslink": "Bus {{pair}} stereo link"
+      "buslink": "Bus {{pair}} stereo link",
+      "channelSolo": "Ch {{channel}} solo",
+      "solo": "Solo"
     }
   },
   "detail": {
@@ -786,12 +798,10 @@
     },
     "analysis": {
       "title": "Analysis",
-      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
+      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Each is downloaded the first time an agent needs it, never just because Church Hub starts or updates.",
       "allow": "Let agents install Python and Rust",
-      "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "allowHint": "On this computer only, and on unless you turn it off. Agents then install them when they need them, without asking you. An extra library counts as a command, so it asks like one.",
       "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
-      "autoInstall": "Install Python by itself",
-      "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
       "python": "Python",
       "rust": "Rust",
       "libraries_one": "{{count}} library",
@@ -958,38 +968,23 @@
       "empty": "No notes yet. Write how it sounds, for you and for agents."
     },
     "permissions": {
-      "title": "Permissions",
-      "description": "How much each agent may do without asking you, when Church Hub starts it in Terminals.",
-      "adminOnly": "Only an administrator can change these.",
+      "title": "Commands on this computer",
+      "description": "Claude Code and Codex can run any command on the computer that runs Church Hub, not only Church Hub’s own tools. Those never ask. A change counts from an agent’s next start.",
+      "adminOnly": "Only an administrator who may use the terminals on this computer can change this.",
+      "codexSetsApproval": "Codex’s own settings file on this computer says when it asks (approval_policy), so in Terminal it runs no commands. In Conversation it asks first as usual. To have Terminal ask too, delete that line from Codex’s config.toml.",
       "failed": "Couldn’t save. Try again.",
       "modes": {
-        "claudeCode": {
-          "bypass": {
-            "label": "Bypass",
-            "description": "Runs every tool and command without asking you."
-          },
-          "accept-edits": {
-            "label": "Accept edits",
-            "description": "Edits files in its folder without asking, and asks before commands and other tools. The default."
-          },
-          "ask": {
-            "label": "Ask every time",
-            "description": "Asks before every edit, command or tool that needs permission."
-          },
-          "plan": {
-            "label": "Plan",
-            "description": "Only reads and plans, and changes nothing until you approve the plan."
-          }
+        "ask": {
+          "label": "Asks first",
+          "description": "Shows you each command and waits for Allow, Allow always or Deny. Only looking at files can go without asking."
         },
-        "codex": {
-          "full-access": {
-            "label": "Full access",
-            "description": "Runs every command without asking, outside its sandbox."
-          },
-          "ask": {
-            "label": "Ask for approval",
-            "description": "Works in a sandbox limited to its folder, and asks before anything more. The default."
-          }
+        "free": {
+          "label": "Runs without asking",
+          "description": "Runs every command at once. Something it reads, such as a web page or a message, could make it run one you don’t want."
+        },
+        "off": {
+          "label": "Never",
+          "description": "Runs no commands: it uses only Church Hub’s own tools."
         }
       }
     },
@@ -1035,13 +1030,14 @@
     },
     "hearing": {
       "title": "Hearing",
-      "description": "Agents measure sound on this computer. To hear a clip the way a person would, they can send it to an audio model, and then the audio leaves this computer.",
-      "allow": "Let agents send clips to be heard",
-      "allowHint": "Up to 30 seconds at a time, of the channel they ask about. Agents can’t turn this on themselves.",
+      "description": "Agents measure sound on this computer. To hear a clip the way a person would, they ask Codex, and no API key is needed.",
+      "allow": "Let agents hear short clips",
+      "allowHint": "On unless you turn it off. An agent sends at most 30 seconds at a time, of the channel it asks about, and only when it needs to hear it.",
       "adminOnly": "Only an administrator can turn this on. Agents can’t turn it on themselves.",
       "sendsTo": "On: clips leave this computer for {{provider}} ({{model}}).",
       "provider": "Who hears the clips",
       "providers": {
+        "codex": "Codex (ChatGPT)",
         "gemini": "Gemini",
         "openrouter": "Gemini through OpenRouter",
         "openai": "OpenAI"
@@ -1060,9 +1056,42 @@
       "removeKey": "Remove",
       "address": "Address",
       "addressHint": "OpenRouter’s, or another OpenAI-compatible one. Changing it removes the saved key.",
-      "codex": "Codex hears clips itself",
-      "codexHint": "Codex chats run on GPT-6.3 Astra, which takes audio in, and hear each clip directly. New chats only.",
-      "off": "Off"
+      "off": "Off",
+      "sendsToCodex": "Short clips go to OpenAI, through the ChatGPT account signed in to Codex on this computer, and count towards its usage. Nothing is sent while no agent asks.",
+      "codex": {
+        "checking": {
+          "title": "Checking Codex…",
+          "hint": "Asking it whether it can listen."
+        },
+        "ready": {
+          "title": "Codex can listen",
+          "hint": "It is signed in with ChatGPT on this computer."
+        },
+        "notInstalled": {
+          "title": "Codex isn’t installed on this computer",
+          "hint": "Until it is, agents only measure the sound: levels, loudness and spectrum.",
+          "button": "Get Codex"
+        },
+        "signedOut": {
+          "title": "Codex isn’t signed in",
+          "hint": "Until it is, agents only measure the sound: levels, loudness and spectrum."
+        },
+        "apiKey": {
+          "title": "Codex is signed in with an API key",
+          "hint": "Listening never uses a key. Sign in with ChatGPT instead; until then agents only measure the sound."
+        },
+        "tooOld": {
+          "title": "This version of Codex can’t listen",
+          "hint": "Until you update it, agents only measure the sound: levels, loudness and spectrum.",
+          "button": "Update Codex"
+        },
+        "failed": {
+          "title": "Codex didn’t answer",
+          "hint": "Agents still measure the sound: levels, loudness and spectrum."
+        },
+        "signIn": "Sign in with ChatGPT",
+        "signInThere": "Open this page on the computer that runs Church Hub to sign in."
+      }
     }
   },
   "settings": {
@@ -1301,7 +1330,7 @@
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
       "playbooks": "Step-by-step jobs an agent does with you",
       "memory": "What agents remember about the mixer, the room and how you mix",
-      "analysis": "Whether an audio model may hear clips, and the tools agents measure sound with",
+      "analysis": "Codex hears short clips for the agents, and the tools they measure sound with",
       "layout": "Strips, the info line and the panes, on this device"
     },
     "groups": {
@@ -1936,7 +1965,8 @@
       "soloLoop": "the solo loop",
       "recordingHolder": "the recording \"{{name}}\"",
       "playbackHolder": "the playback",
-      "listeningHolder": "the capture for the mix analysis"
+      "listeningHolder": "the capture for the mix analysis",
+      "virtualMixer": "the virtual mixer"
     },
     "value": {
       "tap": {
@@ -2466,7 +2496,7 @@
   "terminals": {
     "locked": "Ask someone who may use terminals to give you access.",
     "empty": "No terminals are running.",
-    "emptyHint": "Press + at the top to start one.",
+    "opening": "Opening a terminal…",
     "sessions": "Terminals",
     "watching_one": "{{count}} watching",
     "watching_other": "{{count}} watching",
@@ -2495,11 +2525,14 @@
       "shell": "Shell"
     },
     "new": {
-      "start": "New {{agent}} ({{shortcut}})",
-      "choose": "Choose what to start",
-      "withPlus": "Starts with +",
-      "notInstalled": "Not installed",
-      "missing": "{{agent}} isn't installed on this computer. Install it with:",
+      "open": "New terminal ({{shortcut}})",
+      "title": "New terminal",
+      "about": {
+        "claude-code": "Talk to Claude Code. It can read the mixer and work on it.",
+        "codex": "Talk to Codex. It can read the mixer and work on it.",
+        "shell": "A plain command line on this computer."
+      },
+      "missing": "Not installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",
       "dismiss": "Dismiss"
     },
@@ -2587,7 +2620,16 @@
         "codexRefused": "Codex refused the message.",
         "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
         "codexFailed": "Codex ran into an error.",
-        "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer."
+        "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer.",
+        "listening": "Listening to {{what}} for {{seconds}} s. The hall and the stream hear no difference.",
+        "listeningSolo": "Listening to {{what}} through the mixer's solo for {{seconds}} s. Only the headphones play it; then the solos go back as they were."
+      },
+      "starts": {
+        "label": "Start with",
+        "next": "What should I do next?",
+        "fullMix": "Mix everything together",
+        "voices": "Make the voices clear",
+        "review": "Check how it sounds now"
       },
       "emptyTitle": "Write to {{agent}}",
       "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",

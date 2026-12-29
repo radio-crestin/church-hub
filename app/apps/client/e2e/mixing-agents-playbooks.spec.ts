@@ -25,6 +25,7 @@ const BUILTINS = [
   'ring-out',
   'room-measurement',
   'stage-inputs',
+  'full-mix',
   'vocal-blend',
   'mix-review',
 ]

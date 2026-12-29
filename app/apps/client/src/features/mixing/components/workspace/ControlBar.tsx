@@ -25,8 +25,7 @@ interface ControlBarProps {
   hiddenPanes: ReadonlySet<MixingPane>
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
-  /** Where the view shown puts the terminals' tabs and its tools (ControlBarPortal); on a phone its tools are in the top bar. */
-  tabsRef: (slot: HTMLElement | null) => void
+  /** Where the view shown puts its own tools (ControlBarPortal); on a phone they are in the top bar. */
   toolsRef: (slot: HTMLElement | null) => void
   /** On a virtual mixer's desk: opens what sets it up. */
   onVirtualDialog?: (dialog: VirtualMixerDialog) => void
@@ -41,8 +40,7 @@ const partLook = (shown: boolean) =>
 /**
  * Over the panes, always in view, with what belongs to the whole page: the
  * mixer shown and its configuration, the views (where the sidebar doesn't
- * list them), the open terminals, Undo and Redo, Copy and Paste, the panes
- * used often and one menu with the rest. What the mixer shows is in a row of
+ * list them), Undo and Redo, Copy and Paste, the panes used often and one menu with the rest. What the mixer shows is in a row of
  * its own, over its faders (MixerBar). What doesn't fit is in the menu (arrangeBar). On a phone the
  * mixer, its configuration and the menu are in the page's top bar
  * (MixingPhoneHeader), and nothing is left here with no views to list.
@@ -54,7 +52,6 @@ export function ControlBar({
   isWide,
   hiddenPanes,
   showViews,
-  tabsRef,
   toolsRef,
   onVirtualDialog,
 }: ControlBarProps) {
@@ -63,10 +60,8 @@ export function ControlBar({
   const { canControl } = useMixingConsole()
   const agentIsMixing = useAgentIsMixing()
   const barRef = useRef<HTMLDivElement>(null)
-  const hasTerminals = view === 'agents'
-  const { viewsAbove, tabsBelow, showsHistory, showsClipboard, showsPanes } =
-    useBarArrangement(barRef, !isPhone, hasTerminals)
-  const hasHistory = !hasTerminals && canControl
+  const { viewsAbove, showsHistory, showsClipboard, showsPanes } =
+    useBarArrangement(barRef, !isPhone)
 
   return (
     <div
@@ -94,15 +89,6 @@ export function ControlBar({
           <ViewSwitcher value={view} onChange={onView} />
         </div>
       )}
-      <div
-        ref={tabsRef}
-        data-testid="mixing-control-bar-tabs"
-        className={`flex items-center gap-1 empty:hidden max-md:order-last max-md:w-full max-md:min-w-0 ${
-          tabsBelow
-            ? 'md:order-last md:min-w-0 md:basis-full'
-            : 'md:min-w-60 md:flex-1'
-        }`}
-      />
       {!isPhone && (
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <div
@@ -111,7 +97,7 @@ export function ControlBar({
             data-testid="mixing-control-bar-tools"
             className="flex shrink-0 items-center gap-1 empty:hidden"
           />
-          {hasHistory && (
+          {canControl && (
             <div data-bar-part="history" className={partLook(showsHistory)}>
               <HistoryButtons />
             </div>
@@ -126,7 +112,7 @@ export function ControlBar({
               {/* Parts them from what is before; as wide with nothing there, so the bar's sums hold. */}
               <span
                 aria-hidden="true"
-                className={`mr-1 h-5 w-px ${hasHistory && showsHistory ? 'bg-line' : ''}`}
+                className={`mr-1 h-5 w-px ${canControl && showsHistory ? 'bg-line' : ''}`}
               />
               <PaneButtons marksAgent={agentIsMixing} />
             </div>
@@ -138,7 +124,7 @@ export function ControlBar({
               hiddenPanes={hiddenPanes}
               onVirtualDialog={onVirtualDialog}
               inBar={{
-                history: hasHistory && showsHistory,
+                history: canControl && showsHistory,
                 clipboard: showsClipboard,
                 panes: isWide && showsPanes,
               }}

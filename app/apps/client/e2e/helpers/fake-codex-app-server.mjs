@@ -3,15 +3,16 @@
 // `codex-threads.jsonl` beside it (the permission mode goes with the thread)
 // and answers each turn from a word in it:
 // - "ask": a command that needs approval (item/commandExecution/requestApproval);
+// - "install <package>": Church Hub's python_install, after a question
+//   (mcpServer/elicitation/request) where the overrides say that tool asks;
 // - "review": as a Mix review would, through the Church Hub MCP server its
 //   `-c mcp_servers…` overrides name (with only that one server, it says
 //   "strict"): pans channel 5, or proposes it where that is refused;
 // - anything else: an agent message, streamed in two deltas.
-// - "hear <captureId>": calls audio_hear on track 1; told it hears the clip
-//   itself, it waits for the clip Church Hub steers into the turn, then
-//   proposes a fix with what it heard as the evidence.
-// Each turn/steer's params go in `codex-steers.jsonl`, and the `-c`
-// overrides of each start in `codex-overrides.jsonl` (the model).
+// - "hear <captureId>": calls audio_hear on track 1, then proposes a fix with
+//   what was heard as the evidence.
+// The `-c` overrides of each start go in `codex-overrides.jsonl`. Run by
+// audio_hear or Settings › Hearing, it plays Codex's ear (FakeEar).
 // Each thread/resume's params go in `codex-resumes.jsonl`; with a
 // `codex-signed-out` file beside it, a thread can't start, as when Codex
 // isn't signed in.
@@ -20,11 +21,12 @@ import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
+import { FakeEar } from './fake-codex-ear.mjs'
+
 const dir =
   process.env.FAKE_AGENTS_BIN ?? dirname(fileURLToPath(import.meta.url))
 const log = join(dir, 'codex-threads.jsonl')
 const resumes = join(dir, 'codex-resumes.jsonl')
-const steers = join(dir, 'codex-steers.jsonl')
 const signedOut = () => existsSync(join(dir, 'codex-signed-out'))
 const out = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
 const notify = (method, params) => out({ method, params })
@@ -38,13 +40,13 @@ const waiting = new Map()
 const overrides = process.argv
   .slice(2)
   .flatMap((arg, i, args) => (arg === '-c' ? [args[i + 1]] : []))
-appendFileSync(
-  join(dir, 'codex-overrides.jsonl'),
-  `${JSON.stringify(overrides)}\n`,
-)
-/** The audio Church Hub steers into the running turn, once it comes. */
-let steered = null
-const nextSteer = () => new Promise((resolve) => (steered = resolve))
+if (overrides.length > 0) {
+  appendFileSync(
+    join(dir, 'codex-overrides.jsonl'),
+    `${JSON.stringify(overrides)}\n`,
+  )
+}
+const ear = new FakeEar(dir, out)
 /**
  * Church Hub's MCP server as Codex would read it from those overrides: the
  * whole `mcp_servers` table (a Mix review: no other server) or its keys.
@@ -91,9 +93,8 @@ async function review() {
     : `proposal_save failed: ${await proposed.text()}`
 }
 
-/** audio_hear, the clip heard (steered in, or the provider's answer), and a proposal with it as the evidence. */
+/** audio_hear, and a proposal with what was heard as the evidence. */
 async function hear(captureId) {
-  const coming = nextSteer()
   const res = await callTool('audio_hear', {
     captureId,
     track: 1,
@@ -102,22 +103,49 @@ async function hear(captureId) {
   })
   if (!res.ok) return `audio_hear was refused (${res.status}).`
   const { data } = await res.json()
-  const heard =
-    data.heard === 'yourself'
-      ? `myself (${(await coming)
-          .find((part) => part.type === 'localAudio')
-          ?.path.split(/[\\/]/)
-          .pop()})`
-      : `${data.heard}: ${data.answer}`
   const proposed = await callTool('proposal_save', {
     reason: 'Cut the low mids on channel 1',
-    evidence: `Heard ${heard}`,
+    evidence: `Heard ${data.heard}: ${data.answer}`,
     changes: [{ target: 'channel:1', param: 'mix/pan', value: -10 }],
   })
-  const who = data.heard === 'yourself' ? 'myself' : `through ${data.heard}`
   return proposed.ok
-    ? `I heard it ${who} and proposed a fix.`
+    ? `I heard it through ${data.heard} and proposed a fix.`
     : `proposal_save failed: ${await proposed.text()}`
+}
+
+/** python_install, asked about first as Codex 0.180.0 does when its approval_mode is `prompt`. */
+async function install(name, turnId) {
+  if (
+    !/python_install\s*=\s*\{\s*approval_mode\s*=\s*'prompt'/.test(
+      overrides.join('\n'),
+    )
+  )
+    return 'It is being installed.'
+  const requestId = 900 + n++
+  const result = await new Promise((resolve) => {
+    waiting.set(requestId, resolve)
+    out({
+      id: requestId,
+      method: 'mcpServer/elicitation/request',
+      params: {
+        threadId,
+        turnId,
+        serverName: 'church-hub',
+        environmentId: null,
+        mode: 'form',
+        message:
+          'Allow the church-hub MCP server to run tool "python_install"?',
+        requestedSchema: { type: 'object', properties: {} },
+        _meta: {
+          codex_approval_kind: 'mcp_tool_call',
+          tool_params: { packages: [name] },
+        },
+      },
+    })
+  })
+  return result?.action === 'accept'
+    ? 'It is being installed.'
+    : "Then I won't install it."
 }
 
 async function turn(text, turnId) {
@@ -133,7 +161,7 @@ async function turn(text, turnId) {
     }
     notify('item/started', { threadId, turnId, item })
     const requestId = 900 + n++
-    const decision = await new Promise((resolve) => {
+    const { decision } = await new Promise((resolve) => {
       waiting.set(requestId, resolve)
       out({
         id: requestId,
@@ -153,11 +181,14 @@ async function turn(text, turnId) {
     })
   } else {
     const hearing = /\bhear (cap-[\w-]+)/.exec(text)
-    const reply = hearing
-      ? await hear(hearing[1])
-      : /\breview\b/.test(text)
-        ? await review()
-        : null
+    const adding = /\binstall (\S+)/.exec(text)
+    const reply = adding
+      ? await install(adding[1], turnId)
+      : hearing
+        ? await hear(hearing[1])
+        : /\breview\b/.test(text)
+          ? await review()
+          : null
     const itemId = id('msg')
     notify('item/started', {
       threadId,
@@ -188,10 +219,11 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return
   const message = JSON.parse(line)
   if (message.method === undefined && waiting.has(message.id)) {
-    waiting.get(message.id)(message.result?.decision)
+    waiting.get(message.id)(message.result ?? {})
     waiting.delete(message.id)
     return
   }
+  if (ear.answers(message)) return
   switch (message.method) {
     case 'initialize':
       out({ id: message.id, result: { userAgent: 'fake-codex' } })
@@ -222,10 +254,5 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       void turn(text, turnId)
       return
     }
-    case 'turn/steer':
-      appendFileSync(steers, `${JSON.stringify(message.params)}\n`)
-      out({ id: message.id, result: { turnId: message.params.expectedTurnId } })
-      steered?.(message.params.input)
-      return
   }
 })
