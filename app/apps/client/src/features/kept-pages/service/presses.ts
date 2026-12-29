@@ -33,5 +33,7 @@ export function endPressesIn({ box, portals }: KeptPage): void {
     target.dispatchEvent(
       new PointerEvent('pointercancel', { pointerId, bubbles: true }),
     )
+    // Some drags wait for the mouse's release on the document instead.
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
   }
 }

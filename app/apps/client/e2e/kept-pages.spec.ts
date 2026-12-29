@@ -876,6 +876,44 @@ test.describe('on a computer', () => {
     }
   })
 
+  test('a piece of a slide held while its page is left stays where it was dragged', async ({
+    page,
+    request,
+  }) => {
+    const screens = (await (await request.get('/api/screens')).json()).data
+    const { id } = screens.find((s: { type: string }) => s.type === 'primary')
+    await page.goto('/songs')
+    await openPath(page, `/settings/screens?screen=${id}`)
+    await page
+      .locator(`[data-testid="screen-card"][data-screen-id="${id}"]`)
+      .getByRole('button', { name: 'Edit' })
+      .first()
+      .click()
+    const piece = page.getByTestId('screen-editor-canvas-mainText')
+    await piece.hover()
+    const place = async () => {
+      const box = await piece.boundingBox()
+      return [Math.round(box?.x ?? 0), Math.round(box?.y ?? 0)]
+    }
+    const opened = await place()
+    const at = await piece.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    })
+    await page.mouse.down()
+    await page.mouse.move(at.x + 15, at.y + 15, { steps: 5 })
+    const dragged = await place()
+    expect(dragged).not.toEqual(opened)
+    await openPath(page, '/songs')
+    await expect(page.getByTestId('songs-search')).toBeVisible()
+    await page.mouse.up()
+
+    await page.goBack()
+    await expect(piece).toBeVisible()
+    await page.mouse.move(at.x + 60, at.y - 20, { steps: 5 })
+    expect(await place()).toEqual(dragged)
+  })
+
   test('what changed meanwhile is there on return, and what changes next', async ({
     page,
     request,
