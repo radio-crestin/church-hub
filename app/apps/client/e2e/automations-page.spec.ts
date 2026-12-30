@@ -16,6 +16,7 @@ import {
   switchAutomation,
   type TestAutomation,
 } from './helpers/automations'
+import { holdSockets } from './helpers/hold-sockets'
 import { createScene, selectScene } from './helpers/livestream-scenes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -326,6 +327,23 @@ test.describe('The Automations page', () => {
     await expect(pause).toHaveText('Resume')
     await pause.click()
     await expect(page.getByTestId('automations-paused')).toHaveCount(0)
+  })
+
+  test('one switched off elsewhere just as the page opens shows as off', async ({
+    page,
+    request,
+  }) => {
+    const id = await save(request, {
+      trigger: during(SERMON),
+      values: [on(LEAD, false)],
+    })
+    // The page reads the list, and listens for changes only later.
+    const sockets = await holdSockets(page)
+    await openAutomations(page)
+    await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'true')
+    await switchAutomation(request, `mixer:${id}`, false)
+    sockets.release()
+    await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'false')
   })
 
   test('who may only look sees them with their switches off limits, and nothing to make or pause', async ({
