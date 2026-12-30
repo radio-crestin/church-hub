@@ -2,7 +2,7 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
-## v0.1.122 — 2026-12-29
+## v0.1.122 — 2026-12-30
 
 ### What's new
 
@@ -44,7 +44,7 @@
 
 <!-- church-hub-notes {"en":{"highlights":[{"title":"A web page on the screens","text":"Add it by its address, get it ready where only you see it, then show it."},{"title":"Control it from the preview","text":"Click, scroll and type in the preview, or from your phone. Everyone sees the same page."},{"title":"Add anything with one search","text":"Press Ctrl+K, type a song, a verse or a web address, and press Enter."}],"features":["Put a web page in a presentation, next to songs and verses, and show it on the projector from the Church Hub app.","A web page never comes on the screens by itself. Hide, Esc or anything else you show takes it off at once.","Get the next web page ready in the preview while the church sees something else.","From your phone, move, click and type in the web page on the screens.","Add opens with one search for songs, Bible verses, web pages, videos, presentations and OBS scenes. The arrows choose, Enter adds.","Phones and screens opened in a browser show the web page too, without its sound.","Signing in with Google doesn't work inside a web page on the screens, nor do the page's own date, color and file pickers.","While Church Hub reads the mixer, the screen says so, and the faders can't be moved until they are right.","A small X Air mixer connects about twice as fast."],"bugFixes":["If the network drops while Church Hub connects to the mixer, the faders no longer stay in the wrong place.","After the mixer comes back, a fader no longer jumps from its old place when you move it."],"videoSeconds":43},"ro":{"highlights":[{"title":"O pagină web pe ecrane","text":"O adaugi după adresă, o pregătești văzând-o doar tu, apoi o arăți tuturor."},{"title":"O folosești din previzualizare","text":"Dai clic, derulezi și scrii în previzualizare sau de pe telefon. Toți văd aceeași pagină."},{"title":"Adaugi orice dintr-o singură căutare","text":"Apasă Ctrl+K, scrie o cântare, un verset sau o adresă web și apasă Enter."}],"features":["Poți pune o pagină web într-o prezentare, lângă cântări și versete, și o poți arăta pe proiector din aplicația Church Hub.","O pagină web nu apare niciodată singură pe ecrane. Dispare imediat când apeși Ascunde sau Esc ori când arăți altceva.","Poți pregăti următoarea pagină web în previzualizare cât timp biserica vede altceva.","De pe telefon poți mișca cursorul, da clic și scrie în pagina web de pe ecrane.","Adaugă se deschide cu o singură căutare pentru cântări, versete, pagini web, videoclipuri, prezentări și scene OBS. Alegi cu săgețile și adaugi cu Enter.","Pagina web se vede și pe telefoane și pe ecranele deschise în browser, dar fără sunet.","Într-o pagină web de pe ecrane nu te poți conecta cu Google și nu merg ferestrele ei de ales data, culoarea sau un fișier.","Cât timp Church Hub citește mixerul, ecranul îți spune asta, iar faderele rămân blocate până sunt toate la locul lor.","Un mixer X Air mic se conectează cam de două ori mai repede."],"bugFixes":["Dacă se întrerupe rețeaua cât timp Church Hub se conectează la mixer, faderele nu mai rămân într-o poziție greșită.","După ce mixerul revine, un fader nu mai sare din poziția lui veche când îl miști."],"videoSeconds":44}} -->
 
-## v0.1.121 — 2026-12-29
+## v0.1.121 — 2026-12-30
 
 ### What's new
 

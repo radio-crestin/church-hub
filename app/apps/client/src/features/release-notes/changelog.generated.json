@@ -1,29 +1,13 @@
 [
   {
     "version": "0.1.122",
-    "date": "2026-12-29T19:44:39+00:00",
+    "date": "2026-12-30T05:49:34+02:00",
     "features": [],
     "bugFixes": [],
     "changes": [
       {
         "scope": null,
-        "message": "T-436 Show a web page on the screens and control it from the preview"
-      },
-      {
-        "scope": null,
-        "message": "what's new in v0.1.122, in English and Romanian, with its video"
-      },
-      {
-        "scope": null,
-        "message": "T-444 Church Hub uses no more memory than the version before"
-      },
-      {
-        "scope": null,
-        "message": "T-445 The mixer says \"connected\" only once every fader is right"
-      },
-      {
-        "scope": null,
-        "message": "T-436 Show a web page on the screens and control it from the preview"
+        "message": "T-447 Release v0.1.122"
       }
     ],
     "written": {
@@ -95,222 +79,13 @@
   },
   {
     "version": "0.1.121",
-    "date": "2026-12-29T19:36:41+00:00",
+    "date": "2026-12-30T00:18:29+02:00",
     "features": [],
-    "bugFixes": [
-      {
-        "scope": "mixing",
-        "message": "Mixer's bar comes to rest at every width"
-      },
-      {
-        "scope": "server",
-        "message": "the start's database cache is let go once the app is up"
-      },
-      {
-        "scope": "mixing",
-        "message": "opening a window no longer loads every AI Mixing tool"
-      },
-      {
-        "scope": null,
-        "message": "a What's new scene filmed too short stops with its reason"
-      },
-      {
-        "scope": "feedback",
-        "message": "a picture taken while the app starts is no longer pushed down"
-      },
-      {
-        "scope": "obs",
-        "message": "an address that isn't valid no longer drops the next connection"
-      }
-    ],
+    "bugFixes": [],
     "changes": [
       {
         "scope": null,
-        "message": "T-413 Mixer's agents: a terminal opens by itself, + asks which kind, more room"
-      },
-      {
-        "scope": "server",
-        "message": "the start fills the database cache every time, not only the first"
-      },
-      {
-        "scope": null,
-        "message": "the lengths of v0.1.121's What's new videos"
-      },
-      {
-        "scope": null,
-        "message": "the notes of v0.1.121 cover v0.1.120 too, which was never published"
-      },
-      {
-        "scope": null,
-        "message": "what's new in v0.1.121, in English and Romanian"
-      },
-      {
-        "scope": null,
-        "message": "T-413 Mixer's agents: a terminal opens by itself, + asks which kind, more room"
-      },
-      {
-        "scope": null,
-        "message": "T-441 The stream's sound comes back at once after a microphone is unplugged"
-      },
-      {
-        "scope": null,
-        "message": "T-428 Mixer: a simple structure anyone can follow"
-      },
-      {
-        "scope": null,
-        "message": "T-438 Church Hub works with the Behringer WING mixer too"
-      },
-      {
-        "scope": null,
-        "message": "T-442 The Bible page comes back as you left it, with what you typed, every time"
-      },
-      {
-        "scope": null,
-        "message": "T-413 Mixer's agents: a terminal opens by itself, + asks which kind, more room"
-      },
-      {
-        "scope": null,
-        "message": "T-428 Mixer: a simple structure anyone can follow"
-      },
-      {
-        "scope": null,
-        "message": "T-438 Church Hub works with the Behringer WING mixer too"
-      },
-      {
-        "scope": null,
-        "message": "list the last fixes in the changelog of 0.1.120"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-421 A virtual mixer is there from the start, and the agent can create and set up mixers"
-      },
-      {
-        "scope": null,
-        "message": "what's new in v0.1.120, in English and Romanian, with its video"
-      },
-      {
-        "scope": null,
-        "message": "T-422 Settings is back in the menu's list, right below Mixer"
-      },
-      {
-        "scope": null,
-        "message": "T-426 All mixing settings in one place: Settings › Mixing"
-      },
-      {
-        "scope": null,
-        "message": "T-425 Speakers: monitoring works with the connected mixer, and can be heard in a browser"
-      },
-      {
-        "scope": null,
-        "message": "T-421 A virtual mixer is there from the start, and the agent can create and set up mixers"
-      },
-      {
-        "scope": null,
-        "message": "T-421 A virtual mixer is there from the start, and the agent can create and set up mixers"
-      },
-      {
-        "scope": null,
-        "message": "T-419 Livestream page: a big red start/stop button, and the top cards on one row"
-      },
-      {
-        "scope": null,
-        "message": "T-427 Recordings brought from AI Mixing have their sound"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-419 Livestream page: a big red start/stop button, and the top cards on one row"
-      },
-      {
-        "scope": null,
-        "message": "T-424 Mixer: no icon buttons at the top right, their actions sit where they are used"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-432 Going back to a page shows it at once, as you left it"
-      },
-      {
-        "scope": null,
-        "message": "T-419 Livestream page: a big red start/stop button, and the top cards on one row"
-      },
-      {
-        "scope": null,
-        "message": "T-435 Two mixer tests that measure time pass on a busy computer too"
-      },
-      {
-        "scope": null,
-        "message": "T-416 OBS sends to Church Hub without reconnecting again and again"
-      },
-      {
-        "scope": null,
-        "message": "T-431 v0.1.119: make the version, and get tomorrow's server update ready"
-      },
-      {
-        "scope": null,
-        "message": "T-349 Clean up the tests: fast, reliable, written from the requirements"
-      },
-      {
-        "scope": null,
-        "message": "T-429 An Automations page: everything Church Hub does by itself, in one place"
-      },
-      {
-        "scope": null,
-        "message": "T-417 The HLS link always opens the livestream in your bucket"
-      },
-      {
-        "scope": null,
-        "message": "T-423 OBS sound settings: no more AI Mixing, only Church Hub's mixer or the console"
-      },
-      {
-        "scope": null,
-        "message": "T-434 Church Hub works fully on Linux, so agents can build and test it there"
-      },
-      {
-        "scope": null,
-        "message": "T-429 An Automations page: everything Church Hub does by itself, in one place"
-      },
-      {
-        "scope": null,
-        "message": "T-422 Settings is back in the menu's list, right below Mixer"
-      },
-      {
-        "scope": null,
-        "message": "T-412 Church Hub no longer uses up Cloudflare's free KV limit"
-      },
-      {
-        "scope": null,
-        "message": "T-420 YouTube description and timeline: only Bible verses by default, each once, chosen in Settings"
-      },
-      {
-        "scope": null,
-        "message": "T-418 The camera source starts, or says clearly why the camera won't open"
-      },
-      {
-        "scope": null,
-        "message": "T-422 Settings is back in the menu's list, right below Mixer"
-      },
-      {
-        "scope": null,
-        "message": "T-414 The What's new video plays, or says truly why it can't"
+        "message": "T-439 Release v0.1.121"
       }
     ],
     "written": {
