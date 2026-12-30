@@ -34,6 +34,22 @@ async function boxOf(page: Page, testId: string) {
   return box
 }
 
+/**
+ * The bar has put in More what has no room at the page's new width: it does so
+ * as the page is laid out, just before an observer added later hears of it.
+ */
+async function barIsArranged(page: Page) {
+  await page.getByTestId('mixing-control-bar').evaluate(
+    (bar) =>
+      new Promise<void>((done) => {
+        new ResizeObserver((_, observer) => {
+          observer.disconnect()
+          done()
+        }).observe(bar)
+      }),
+  )
+}
+
 /** Drags with enough steps for dnd-kit to follow. */
 async function dragTo(
   page: Page,
@@ -327,6 +343,7 @@ test.describe('What opens around the faders', () => {
       for (const width of [1920, 1440, 1366, 1280, 1024, 900]) {
         await page.setViewportSize({ width, height: 800 })
         await expect(mark, `${width}`).toHaveCount(isMixing ? 1 : 0)
+        await barIsArranged(page)
         found[width] = [
           await boxOf(page, 'mixing-strip-ch/01-fader'),
           await boxOf(page, 'mixing-undo'),
