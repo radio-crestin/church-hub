@@ -9,7 +9,7 @@ import {
 } from '../service/device-sign-ins/oldSignIns'
 import { describeDirectLink } from '../service/direct-link'
 import { makeDirectCode } from '../service/direct-link/directCodes'
-import { turnOnLanAccess } from '../service/lan-access'
+import { letNetworkIn } from '../service/lan-access'
 
 /**
  * GET /api/direct-link, for a request that came encrypted or from this
@@ -59,7 +59,7 @@ export async function handleDirectSignInRoutes(
         { status: 403 },
       )
     }
-    await turnOnLanAccess()
+    await letNetworkIn()
     return Response.json({ data: makeDirectCode(body.userId) }, { status: 201 })
   }
   if (url.pathname !== '/api/old-sign-ins') return null

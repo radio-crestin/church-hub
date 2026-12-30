@@ -39,6 +39,7 @@ import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
 import { isSlideRequest } from './http/isSlideRequest'
+import { sendsBody } from './http/sendsBody'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
 import { startBackendStatusBroadcast } from './service/backend-status'
@@ -176,6 +177,8 @@ import {
 
 // Startup timing helper
 const startupStart = performance.now()
+/** How long an answer may send nothing before its connection is closed (Bun's own default). */
+const IDLE_SECONDS = 10
 const logTiming = (label: string, start: number) => {
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log(`[startup] ${label}: ${(performance.now() - start).toFixed(1)}ms`)
@@ -462,6 +465,7 @@ async function startRealServer(): Promise<void> {
     port: getServerPort(),
     hostname: getListenHost(),
     reusePort: true,
+    idleTimeout: IDLE_SECONDS,
     // Bun's 128 MiB default would reject background video uploads (up to
     // 1 GiB) with a bare 413 before the route runs. Uploads are streamed to
     // disk and the route enforces the real per-kind limits itself.
@@ -493,29 +497,39 @@ async function startRealServer(): Promise<void> {
       backpressureLimit: WEBSOCKET_BACKPRESSURE_LIMIT,
     },
   }
-  // Each request has its own actor: the user its changes are stamped with.
   const handleRequest = serveOptions.fetch
-  serveOptions.fetch = function (req, server) {
-    // A backup or an import may send nothing for minutes before it answers.
-    if (isLongRunningRequest(req)) server.timeout(req, 0)
-    // Asked now: once its page is gone, a request that waited its turn has no
-    // address, and what only this machine may do would be refused.
-    setRequestPeer(req, peerAddress(req, server))
-    const { pathname } = new URL(req.url)
-    const answer = async () => {
-      const ended = nameWork(`${req.method} ${pathname}`)
-      try {
-        return await runAsRequest(() => handleRequest.call(this, req, server))
-      } finally {
-        ended()
+  // `idleSeconds`: how long the answer may send nothing before Bun closes the
+  // connection; 0, no limit. A request's wait for its turn, on a computer busy
+  // with heavy work, doesn't count: it comes late rather than fail.
+  const answerWithin = (idleSeconds: number): typeof handleRequest =>
+    function (req, server) {
+      // A backup or an import may send nothing for minutes before it answers.
+      const isLong = isLongRunningRequest(req)
+      // Bun ends the limit itself once a body is in: set again, it would cut
+      // a save that takes longer.
+      const hasLimit = !isLong && !sendsBody(req)
+      if (isLong || hasLimit) server.timeout(req, 0)
+      // Asked now: once its page is gone, a request that waited its turn has no
+      // address, and what only this machine may do would be refused.
+      setRequestPeer(req, peerAddress(req, server))
+      const { pathname } = new URL(req.url)
+      const answer = async () => {
+        if (hasLimit) server.timeout(req, idleSeconds)
+        const ended = nameWork(`${req.method} ${pathname}`)
+        try {
+          // Each request has its own actor: the user its changes are stamped with.
+          return await runAsRequest(() => handleRequest.call(this, req, server))
+        } finally {
+          ended()
+        }
       }
+      if (isSlideRequest(pathname)) return answer()
+      const isSave = maySave(req.method)
+      return beginInTurn(isSave).then(() =>
+        isSave ? saveInTurn(answer) : answer(),
+      )
     }
-    if (isSlideRequest(pathname)) return answer()
-    const isSave = maySave(req.method)
-    return beginInTurn(isSave).then(() =>
-      isSave ? saveInTurn(answer) : answer(),
-    )
-  }
+  serveOptions.fetch = answerWithin(IDLE_SECONDS)
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
     hostname: serveOptions.hostname ?? '0.0.0.0',
@@ -536,6 +550,7 @@ async function startRealServer(): Promise<void> {
     // A slow phone takes nothing of a large file for a while: its link's end
     // is what stops the request, never a wait.
     idleTimeout: 0,
+    fetch: answerWithin(0),
   })
   registerRemoteAccessListener(remoteAccessListener.port as number)
   void applyRemoteAccess()

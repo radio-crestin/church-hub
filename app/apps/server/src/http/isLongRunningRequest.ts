@@ -68,6 +68,10 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['POST', /^\/api\/livestream\/obs\/stream\/(start|stop)$/],
   // An OBS still trying Church Hub ends its stream before it takes settings.
   ['POST', /^\/api\/livestream\/source\/obs\/(use-church-hub|restore)$/],
+  // Windows' firewall rules are read through PowerShell, which a slow PC
+  // answers in up to 15 s (service/lan-access/isFirewallBlocking).
+  ['GET', /^\/api\/network\/lan-access$/],
+  ['POST', /^\/api\/network\/lan-access$/],
   // An open phone test-signal page's live stream.
   ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]

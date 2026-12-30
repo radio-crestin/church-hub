@@ -55,6 +55,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /slides-under-heavy-work/,
     addsToNames: true,
   },
+  // How a request waits its turn on a busy computer.
+  {
+    files:
+      /^app\/apps\/(server\/src\/(index|utils\/nextTurn|db\/writeTurns|http\/isLongRunningRequest)\.ts|client\/e2e\/helpers\/long-line)/,
+    specs: /waiting-requests-come-late/,
+    addsToNames: true,
+  },
   // The copy of a song the screens show, when the song changes behind them.
   {
     files: /^app\/apps\/server\/src\/service\/presented-song\//,
@@ -130,8 +137,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // Named by their path, never imported: a spec runs them in another process.
   {
     files:
-      /^app\/apps\/client\/e2e\/helpers\/(network-adapters|firewall-reading)/,
-    specs: /network-default-address|lan-access-firewall/,
+      /^app\/apps\/client\/e2e\/helpers\/(network-adapters|firewall-reading|slow-firewall)/,
+    specs: /network-default-address|lan-access-(slow-)?firewall/,
   },
   {
     files: /^app\/scripts\/check-case-collisions/,
@@ -369,12 +376,17 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|full-run\/|e2e-shard|test-affected|test-full|test-smoke|ensure-client-build)/,
-    specs: /test-affected|full-run/,
+    specs: /test-affected|full-run|e2e-shard/,
   },
   {
     files:
-      /^(scripts\/release|docs\/release-notes|app\/scripts\/generate-changelog)/,
-    specs: /release-notes-written/,
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/(workflows\/(build-release|test|test-os)\.yml|actions\/))/,
+    specs: /release-notes-written|generate-changelog|tested-everywhere/,
+  },
+  {
+    files: /^\.github\/(workflows|actions|scripts)\//,
+    specs: /ci-time-limits/,
+    addsToNames: true,
   },
   // The one Bun the app is tested and built with, wherever it is named.
   {

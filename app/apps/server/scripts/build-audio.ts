@@ -15,6 +15,10 @@
  * - `--if-cargo` (postinstall, e2e): a machine without Rust, or whose build
  *   fails (no ALSA headers…), skips it with a warning instead of failing;
  *   one that reaches the time limit fails all the same.
+ * - CHURCH_HUB_AUDIO_PREBUILT=true: `--if-cargo` builds nothing. GitHub's
+ *   test jobs set it: one job per system builds the programs, the others
+ *   download them; so does the installers' build, which needs only the
+ *   release ones.
  * - Windows: always with the ASIO host (every USB channel of an X32 or XR18
  *   on the driver's clock), from Steinberg's SDK under GPLv3 (asioSdk.ts:
  *   CPAL_ASIO_DIR, else the pinned download). bindgen needs LLVM's libclang.
@@ -84,6 +88,10 @@ async function main() {
     host
   const release = flags.includes('--release')
   const optional = flags.includes('--if-cargo')
+  if (optional && process.env.CHURCH_HUB_AUDIO_PREBUILT === 'true') {
+    console.log('church-hub-audio: built elsewhere, not built here')
+    return
+  }
   if (optional && !hasCargo()) {
     console.log(
       'church-hub-audio: no cargo here, not built (Recordings and the other audio features need it: install Rust, then `bun run build:audio` in app/apps/server)',

@@ -67,6 +67,7 @@ const UNDECIDED = {
   TEST_PARALLEL_INDEX: '',
   SF_TEST_WORKERS: '',
   E2E_WORKERS: '',
+  GITHUB_ACTIONS: '',
 }
 
 /** How many workers a new run gets, and how many a process it starts then counts. */
@@ -206,5 +207,9 @@ test.describe('test:affected', () => {
     expect(workerCounts({ SF_TEST_WORKERS: '24' })).toEqual([8, 8])
     // A number of workers stays one.
     expect(workerCounts({ E2E_WORKERS: '2' })).toEqual([2, 2])
+  })
+
+  test("GitHub's machines run two tests at once, whatever load the job's own build left", () => {
+    expect(workerCounts({ GITHUB_ACTIONS: 'true' })).toEqual([2, 2])
   })
 })

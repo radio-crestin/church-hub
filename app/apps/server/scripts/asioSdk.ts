@@ -16,6 +16,8 @@ import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
+import { SYSTEM_TAR } from './systemTar'
+
 /**
  * 2.3.4, the first under GPLv3: asio-sys 0.4.0 can't compile 2.3.5, whose host headers include from the SDK's root
  * (cpal fixed it in 8472a714b, not released yet). Move to 2.3.5 with the asio-sys release that carries that fix.
@@ -35,10 +37,10 @@ function cacheRoot(): string {
   return path.join(base, 'church-hub', 'asio-sdk')
 }
 
-/** Unpacks a zip: Windows 10+ ships bsdtar (reads zips); elsewhere unzip. */
+/** Unpacks a zip: Windows' own tar reads zips; elsewhere unzip. */
 function extract(zip: string, into: string) {
   if (process.platform === 'win32') {
-    execFileSync('tar', ['-xf', zip, '-C', into], {
+    execFileSync(SYSTEM_TAR, ['-xf', zip, '-C', into], {
       stdio: 'pipe',
       timeout: EXTRACT_TIMEOUT_MS,
     })

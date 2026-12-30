@@ -1,14 +1,20 @@
 name: Main build
 
-# Builds main for all four targets, the Intel Mac included, uploading
-# nothing: proves main still builds and that its compiled sidecar answers
-# /ping, and refreshes the shared caches. By hand only: GitHub Actions run
-# before a release (build-release.yml, which also saves the caches), not on
-# every push.
+# Refreshes the caches every branch and tag reads (only a run on main can):
+# what the tests share (the audio programs, the packages, the browsers) and,
+# with `installers`, the Rust dependencies of all four installers, which
+# also proves main still builds. Uploads nothing. build-release.yml starts it
+# after each release, with the installers when their dependencies changed;
+# by hand:
 #   gh workflow run main-build.yml --ref main
 
 on:
   workflow_dispatch:
+    inputs:
+      installers:
+        description: Also build the four installers.
+        type: boolean
+        default: true
 
 # One at a time; a newer run replaces the waiting one, never the running one
 # (a cancelled run would save no cache).
@@ -20,7 +26,22 @@ permissions:
   contents: read
 
 jobs:
+  test-caches:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/test-os.yml
+    secrets: inherit
+    with:
+      os: ${{ matrix.os }}
+      e2e: false
+
   build:
+    if: inputs.installers
     # build-desktop.yml's build job asks for contents: write (the release
     # upload, skipped here); a caller granting less fails at startup.
     permissions:
