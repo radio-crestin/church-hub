@@ -32,8 +32,8 @@ jobs:
         include:
           - { os: ubuntu-latest, parts: '[1,2,3,4,5]', e2e: true }
           - { os: windows-latest, parts: '[1,2,3,4,5,6]', e2e: true }
-          - { os: macos-latest, parts: '[1,2,3,4]', e2e: true }
-          - { os: macos-15-intel, parts: '[1]', e2e: false }
+          # TRIAL on this branch only, taken out by the next commit: no Macs,
+          # which v0.1.125 and v0.1.126 need. Such a run counts for no version.
     uses: ./.github/workflows/test-os.yml
     secrets: inherit
     with:
