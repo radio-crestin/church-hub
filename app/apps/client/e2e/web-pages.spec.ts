@@ -485,6 +485,11 @@ test('left for another page, the preview lets go of the page and takes no key', 
   }).toPass()
   const opened = openedOn(app)
   await expect.poll(() => watched.size).toBe(1)
+  // More than one click may be on its way: all have come once the key after them has.
+  await page.keyboard.type('a')
+  await expect
+    .poll(() => app.inputsOf(opened).some(({ kind }) => kind === 'text'))
+    .toBe(true)
 
   // Left with the button down, as by a shortcut: it is let go in the page.
   app.commands.length = 0
