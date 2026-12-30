@@ -45,7 +45,13 @@ export async function rawRequest(
         lookup: lanLookup,
         path: url.pathname + url.search,
         method: options.method ?? 'GET',
-        headers: options.headers,
+        headers: {
+          // Node adds none for a DELETE, and Bun 1.4.2 answers such a body 400.
+          ...(options.body && {
+            'Content-Length': String(Buffer.byteLength(options.body)),
+          }),
+          ...options.headers,
+        },
       },
       (res) => {
         let body = ''
