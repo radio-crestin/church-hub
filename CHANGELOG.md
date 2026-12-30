@@ -2,6 +2,38 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.125 — 2026-12-30
+
+### What's new
+
+**New**
+
+- Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.
+- If a second Church Hub on the same computer can't change the sound in OBS, it says why.
+- If another program keeps Church Hub from starting, a message names that program and says what to do.
+
+**Fixed**
+
+- A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.
+- When it starts, Church Hub no longer closes other programs, such as OBS or a browser.
+- A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there.
+
+### Ce e nou
+
+**Noutăți**
+
+- Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.
+- Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.
+- Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut.
+
+**Corectări**
+
+- Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.
+- La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.
+- O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"OBS keeps its sound","text":"Opening a second Church Hub no longer takes the sound out of your livestream."},{"title":"Web pages can't reach your computer","text":"A page on the screens can't open other programs on the church computer."}],"features":["Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.","If a second Church Hub on the same computer can't change the sound in OBS, it says why.","If another program keeps Church Hub from starting, a message names that program and says what to do."],"bugFixes":["A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.","When it starts, Church Hub no longer closes other programs, such as OBS or a browser.","A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."],"videoSeconds":22},"ro":{"highlights":[{"title":"Sunetul din OBS rămâne intact","text":"Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."},{"title":"Paginile web nu-ți pot accesa calculatorul","text":"O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."}],"features":["Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.","Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.","Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."],"bugFixes":["Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.","La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.","O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."],"videoSeconds":24}} -->
+
 ## v0.1.124 — 2026-12-30
 
 ### What's new
