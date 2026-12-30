@@ -55,6 +55,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /slides-under-heavy-work/,
     addsToNames: true,
   },
+  // How a request waits its turn on a busy computer.
+  {
+    files:
+      /^app\/apps\/(server\/src\/(index|utils\/nextTurn|db\/writeTurns|http\/isLongRunningRequest)\.ts|client\/e2e\/helpers\/long-line)/,
+    specs: /waiting-requests-come-late/,
+    addsToNames: true,
+  },
   // The copy of a song the screens show, when the song changes behind them.
   {
     files: /^app\/apps\/server\/src\/service\/presented-song\//,
