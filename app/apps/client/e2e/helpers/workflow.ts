@@ -12,6 +12,9 @@ interface WorkflowStep {
 interface WorkflowJob {
   if: string
   steps: WorkflowStep[]
+  strategy: {
+    matrix: { include: { os: string; parts: string; e2e: boolean }[] }
+  }
   'continue-on-error'?: boolean
 }
 

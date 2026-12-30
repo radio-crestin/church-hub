@@ -77,7 +77,7 @@ test('a version is made only when its tests passed: here, or in the run found', 
       }
 })
 
-test('in a part, only saving or fetching files may fail: never the tests', () => {
+test('an unsaved report never fails a part, and a failed test always does', () => {
   const { jobs } = readWorkflow('test-os.yml')
   const uploads = jobs.e2e.steps.filter((step) =>
     step.uses?.startsWith('actions/upload-artifact@'),
@@ -85,9 +85,35 @@ test('in a part, only saving or fetching files may fail: never the tests', () =>
   expect(uploads.length).toBeGreaterThan(0)
   for (const step of uploads)
     expect(step['continue-on-error'], step.name).toBe(true)
-  for (const job of Object.values(jobs)) {
+
+  for (const job of Object.values(jobs))
     expect(job['continue-on-error']).toBeUndefined()
-    for (const step of job.steps.filter((each) => each.run))
+  const steps = Object.values(jobs).flatMap((job) => job.steps)
+  for (const check of ['playwright test', 'smoke:sidecar']) {
+    const runs = steps.filter((step) => step.run?.includes(check))
+    expect(runs.length, check).toBeGreaterThan(0)
+    for (const step of runs)
       expect(step['continue-on-error'], step.name).toBeUndefined()
   }
+})
+
+test('the tests GitHub runs are the whole suite, on every system', () => {
+  // The jobs test.yml starts, named as GitHub names them, all passed.
+  const { matrix } = readWorkflow('test.yml').jobs.system.strategy
+  const jobs = matrix.include.flatMap(({ os, parts, e2e }) => {
+    const caller = `system (${os}, ${parts}, ${e2e})`
+    const numbers = JSON.parse(parts) as number[]
+    return [
+      passed(`${caller} / Release build smoke (${os})`),
+      ...(e2e ? numbers : []).map((part) =>
+        passed(`${caller} / E2E (${os}, ${part}/${numbers.length})`),
+      ),
+    ]
+  })
+  expect(
+    testedEverywhere([
+      ...jobs,
+      passed('Kept unit tests (sync merge, backend)'),
+    ]),
+  ).toBe(true)
 })
