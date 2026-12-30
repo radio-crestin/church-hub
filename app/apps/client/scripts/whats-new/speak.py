@@ -17,8 +17,8 @@ from pathlib import Path
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 PIPER = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium"
 
-# Names the Romanian voice reads as if they were Romanian: spelled as they sound.
-ROMANIAN_SPELLING = {"Church Hub": "Cerci Hab"}
+# Names and English words the Romanian voice reads as if they were Romanian: spelled as they sound.
+ROMANIAN_SPELLING = {"Church Hub": "Cerci Hab", "slide": "slaid"}
 
 lines = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 voices = Path(sys.argv[2])
