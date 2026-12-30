@@ -27,8 +27,12 @@ const PARTS = { 'ubuntu-latest': 3, 'macos-latest': 2, 'windows-latest': 3 }
 test('the whole suite, passed on every system, counts', () => {
   expect(testedEverywhere(suite(PARTS))).toBe(true)
   // The Intel Mac only starts the compiled server.
-  const intel = { name: 'x / E2E (macos-15-intel, 1/1)', conclusion: 'skipped' }
-  expect(testedEverywhere([...suite(PARTS), intel])).toBe(true)
+  const intel = (conclusion: string) => ({
+    name: 'system (macos-15-intel, [1], false) / E2E (${{ inputs.os }}, 1)',
+    conclusion,
+  })
+  expect(testedEverywhere([...suite(PARTS), intel('skipped')])).toBe(true)
+  expect(testedEverywhere([...suite(PARTS), intel('failure')])).toBe(false)
 })
 
 test('it never counts with any one job missing, failed, skipped or without a machine', () => {
