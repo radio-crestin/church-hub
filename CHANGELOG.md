@@ -2,7 +2,75 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
-## v0.1.122 — 2026-12-29
+## v0.1.124 — 2026-12-30
+
+### What's new
+
+**New**
+
+- What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.
+- A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.
+- Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.
+- Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.
+- Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.
+- A program on another computer that uses an API key needs a new address: https, port 3443.
+- On Linux with the firewall on, also allow port 3000 for UDP.
+
+**Fixed**
+
+- The app's log no longer shows anyone's sign-in.
+
+### Ce e nou
+
+**Noutăți**
+
+- Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.
+- Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.
+- Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.
+- De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.
+- Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.
+- Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.
+- Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.
+
+**Corectări**
+
+- În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Encrypted on the church Wi-Fi","text":"Nobody else on the network can read what your phones and computers send to Church Hub."},{"title":"Stop the old codes","text":"Give your phones and screens new codes, then end all the old ones with one button."},{"title":"Terminals on your other devices","text":"Open the terminals in Mixer › Agents on a phone connected with a new code."}],"features":["What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.","A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.","Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.","Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.","Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.","A program on another computer that uses an API key needs a new address: https, port 3443.","On Linux with the firewall on, also allow port 3000 for UDP."],"bugFixes":["The app's log no longer shows anyone's sign-in."],"videoSeconds":29},"ro":{"highlights":[{"title":"Criptare pe Wi-Fi-ul bisericii","text":"Nimeni din rețea nu mai poate citi ce trimit telefoanele și calculatoarele către Church Hub."},{"title":"Oprește codurile vechi","text":"Dă telefoanelor și ecranelor coduri noi, apoi oprește-le pe cele vechi dintr-o singură apăsare."},{"title":"Terminale pe celelalte dispozitive","text":"Deschide terminalele din Mixer › Agenți pe un telefon conectat cu un cod nou."}],"features":["Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.","Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.","Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.","De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.","Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.","Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.","Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000."],"bugFixes":["În jurnalul aplicației nu mai apar datele de autentificare ale nimănui."],"videoSeconds":32}} -->
+
+## v0.1.123 — 2026-12-30
+
+### What's new
+
+**New**
+
+- If Undo or Redo in Mixer can't be sure what to take back, it changes nothing and says why.
+- When Undo goes back as far as adding a mixer, it asks before removing it.
+- When Redo brings a mixer back, a message offers to connect it.
+
+**Fixed**
+
+- In Mixer, Undo pressed right after a change no longer takes back an older one.
+- Undo two changes or more, and Redo now brings all of them back, one by one.
+- Undo works while a line check waits for the phone.
+
+### Ce e nou
+
+**Noutăți**
+
+- Dacă în Mixer nu e clar ce modificare trebuie anulată sau refăcută, aplicația nu schimbă nimic și îți explică de ce.
+- Când ajungi cu Anulează la adăugarea mixerului, aplicația te întreabă înainte să îl elimine.
+- Când aduci înapoi un mixer cu Refă, apare un mesaj din care îl poți conecta.
+
+**Corectări**
+
+- În Mixer, dacă apeși Anulează imediat după o modificare, nu se mai anulează una mai veche.
+- Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.
+- Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Undo takes back your last change","text":"However soon you press it in Mixer, on a slow computer or phone too."},{"title":"Redo, one change at a time","text":"Undid too much? Each press of Redo brings one change back."},{"title":"It asks before removing a mixer","text":"If Undo would remove a mixer from Church Hub, you choose: remove it or keep it."}],"features":["If Undo or Redo in Mixer can't be sure what to take back, it changes nothing and says why.","When Undo goes back as far as adding a mixer, it asks before removing it.","When Redo brings a mixer back, a message offers to connect it."],"bugFixes":["In Mixer, Undo pressed right after a change no longer takes back an older one.","Undo two changes or more, and Redo now brings all of them back, one by one.","Undo works while a line check waits for the phone."],"videoSeconds":31},"ro":{"highlights":[{"title":"Anulezi mereu ultima ta modificare","text":"În Mixer, poți apăsa imediat pe Anulează, chiar și pe un calculator sau telefon lent."},{"title":"Refă câte o modificare","text":"Ai anulat prea mult? De fiecare dată când apeși Refă, recuperezi o modificare."},{"title":"Tu alegi dacă elimini mixerul","text":"Dacă Anulează ar elimina un mixer din Church Hub, alegi dacă îl elimini sau îl păstrezi."}],"features":["Dacă în Mixer nu e clar ce modificare trebuie anulată sau refăcută, aplicația nu schimbă nimic și îți explică de ce.","Când ajungi cu Anulează la adăugarea mixerului, aplicația te întreabă înainte să îl elimine.","Când aduci înapoi un mixer cu Refă, apare un mesaj din care îl poți conecta."],"bugFixes":["În Mixer, dacă apeși Anulează imediat după o modificare, nu se mai anulează una mai veche.","Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.","Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon."],"videoSeconds":33}} -->
+
+## v0.1.122 — 2026-12-30
 
 ### What's new
 
@@ -44,7 +112,7 @@
 
 <!-- church-hub-notes {"en":{"highlights":[{"title":"A web page on the screens","text":"Add it by its address, get it ready where only you see it, then show it."},{"title":"Control it from the preview","text":"Click, scroll and type in the preview, or from your phone. Everyone sees the same page."},{"title":"Add anything with one search","text":"Press Ctrl+K, type a song, a verse or a web address, and press Enter."}],"features":["Put a web page in a presentation, next to songs and verses, and show it on the projector from the Church Hub app.","A web page never comes on the screens by itself. Hide, Esc or anything else you show takes it off at once.","Get the next web page ready in the preview while the church sees something else.","From your phone, move, click and type in the web page on the screens.","Add opens with one search for songs, Bible verses, web pages, videos, presentations and OBS scenes. The arrows choose, Enter adds.","Phones and screens opened in a browser show the web page too, without its sound.","Signing in with Google doesn't work inside a web page on the screens, nor do the page's own date, color and file pickers.","While Church Hub reads the mixer, the screen says so, and the faders can't be moved until they are right.","A small X Air mixer connects about twice as fast."],"bugFixes":["If the network drops while Church Hub connects to the mixer, the faders no longer stay in the wrong place.","After the mixer comes back, a fader no longer jumps from its old place when you move it."],"videoSeconds":43},"ro":{"highlights":[{"title":"O pagină web pe ecrane","text":"O adaugi după adresă, o pregătești văzând-o doar tu, apoi o arăți tuturor."},{"title":"O folosești din previzualizare","text":"Dai clic, derulezi și scrii în previzualizare sau de pe telefon. Toți văd aceeași pagină."},{"title":"Adaugi orice dintr-o singură căutare","text":"Apasă Ctrl+K, scrie o cântare, un verset sau o adresă web și apasă Enter."}],"features":["Poți pune o pagină web într-o prezentare, lângă cântări și versete, și o poți arăta pe proiector din aplicația Church Hub.","O pagină web nu apare niciodată singură pe ecrane. Dispare imediat când apeși Ascunde sau Esc ori când arăți altceva.","Poți pregăti următoarea pagină web în previzualizare cât timp biserica vede altceva.","De pe telefon poți mișca cursorul, da clic și scrie în pagina web de pe ecrane.","Adaugă se deschide cu o singură căutare pentru cântări, versete, pagini web, videoclipuri, prezentări și scene OBS. Alegi cu săgețile și adaugi cu Enter.","Pagina web se vede și pe telefoane și pe ecranele deschise în browser, dar fără sunet.","Într-o pagină web de pe ecrane nu te poți conecta cu Google și nu merg ferestrele ei de ales data, culoarea sau un fișier.","Cât timp Church Hub citește mixerul, ecranul îți spune asta, iar faderele rămân blocate până sunt toate la locul lor.","Un mixer X Air mic se conectează cam de două ori mai repede."],"bugFixes":["Dacă se întrerupe rețeaua cât timp Church Hub se conectează la mixer, faderele nu mai rămân într-o poziție greșită.","După ce mixerul revine, un fader nu mai sare din poziția lui veche când îl miști."],"videoSeconds":44}} -->
 
-## v0.1.121 — 2026-12-29
+## v0.1.121 — 2026-12-30
 
 ### What's new
 
