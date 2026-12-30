@@ -97,6 +97,20 @@ test.describe('test:affected', () => {
     expect(specs).toContain(`${E2E}church-videos.spec.ts`)
   })
 
+  test('the door and the connection of other devices bring in every spec that asks from one, whatever its name', () => {
+    for (const changed of [
+      'app/apps/server/src/http/lan-door/lanDoor.ts',
+      'app/apps/server/src/service/remote-access/tunnelSession.ts',
+      'app/apps/client/src/features/direct-link/service/openComputerTunnel.ts',
+    ]) {
+      const specs = affectedSpecs([changed])
+      expect(specs).toContain(`${E2E}phone-sleeps-in-background.spec.ts`)
+      expect(specs).toContain(`${E2E}livestream-youtube-state.spec.ts`)
+      expect(specs).toContain(`${E2E}lan-door.api.spec.ts`)
+      expect(specs).not.toContain(`${E2E}bible.spec.ts`)
+    }
+  })
+
   test('a changed spec runs itself', () => {
     expect(affectedSpecs([`${E2E}chat.spec.ts`])).toEqual([
       `${E2E}chat.spec.ts`,

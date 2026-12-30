@@ -5,6 +5,7 @@ import { asEncryptedLan, LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
+import { trustingAgent } from './helpers/trusted-computer'
 
 /**
  * Listen (service/mixing/monitor/stream/): a mix on the console's USB
@@ -29,11 +30,10 @@ async function cookieOf(request: APIRequestContext): Promise<string> {
 
 function listen(baseURL: string, cookie: string, mix: string): Listener {
   const url = `${baseURL.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=${mix}`
-  // It takes headers (the session cookie a browser sends by itself), and the
-  // church computer's own certificate.
+  // It takes headers: the session cookie a browser sends by itself.
   const socket = new WebSocket(url, {
     headers: { cookie },
-    rejectUnauthorized: false,
+    ...(baseURL.startsWith('https:') && { agent: trustingAgent(baseURL) }),
   })
   socket.binaryType = 'arraybuffer'
   const texts: Record<string, unknown>[] = []

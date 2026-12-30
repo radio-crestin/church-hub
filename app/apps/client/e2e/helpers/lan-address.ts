@@ -1,5 +1,6 @@
 import type { LookupFunction } from 'node:net'
 
+import { trustComputer } from './trusted-computer'
 import { TEST_LAN_PORT } from '../../playwright.config'
 
 /**
@@ -22,16 +23,22 @@ export function lanBaseUrl(): string {
   return `http://${LAN_HOST}:${TEST_LAN_PORT}`
 }
 
-let encryptedLan: Promise<string> | null = null
-
-/** The https address the test server gives programs on the network. */
-async function readEncryptedLan(): Promise<string> {
-  const response = await fetch(
-    `http://127.0.0.1:${TEST_LAN_PORT}/api/direct-link`,
-  )
-  const { data } = (await response.json()) as { data: { httpsPort: number } }
-  return `https://${LAN_HOST}:${data.httpsPort}`
+/**
+ * The https address a server gives programs on the network, asked at its open
+ * one; the certificate there is trusted from then on (trustingAgent), if it is the
+ * one the server says is its own.
+ */
+export async function encryptedAddressOf(openURL: string): Promise<string> {
+  const { hostname, port } = new URL(openURL)
+  const response = await fetch(`http://127.0.0.1:${port}/api/direct-link`)
+  const { data } = (await response.json()) as {
+    data: { httpsPort: number; link: { fingerprint: string } }
+  }
+  await trustComputer(data.httpsPort, data.link.fingerprint)
+  return `https://${hostname}:${data.httpsPort}`
 }
+
+let encryptedLan: Promise<string> | null = null
 
 /**
  * The LAN stand-in's https address for its open one, where only what the door
@@ -39,7 +46,7 @@ async function readEncryptedLan(): Promise<string> {
  */
 export async function asEncryptedLan(baseURL: string): Promise<string> {
   if (new URL(baseURL).port !== TEST_LAN_PORT) return baseURL
-  encryptedLan ??= readEncryptedLan().catch((error) => {
+  encryptedLan ??= encryptedAddressOf(lanBaseUrl()).catch((error) => {
     encryptedLan = null
     throw error
   })
