@@ -193,7 +193,8 @@ get it only once it is promoted.
    says how they are written, translated by Codex, and filmed.
 2. `scripts/release.sh tag`, on the computer that made the videos: makes the
    v<version> release as a pre-release draft with the videos in it, then tags
-   the merge commit on main. CI runs the gate, builds the
+   the merge commit on main. CI runs the gate (the tests only when no green
+   run of `test.yml` had exactly these files), builds the
    installers for every platform (macOS Apple Silicon and Intel, Windows,
    Linux), writes `latest.json` and publishes the release, keeping the
    pre-release flag.

@@ -26,13 +26,15 @@
 #
 # CI takes over from the tag push (build-release.yml): first the pre-release
 # gate — the e2e suite and the compiled-sidecar smoke on macOS, Windows and
-# Linux, and CodeQL — and only if all are green it builds the installers for
-# every platform, publishes the release (a pre-release stays one), then runs
+# Linux — and only if it is green it builds the installers for every platform;
+# with CodeQL green too, it publishes the release (a pre-release stays one), then runs
 # `sync-version-back` (a no-op: main already has the bump).
 #
 # A red gate publishes nothing: fix main, then tag the next version. To catch
-# a platform failure before tagging, run the gate on main first:
-#   gh workflow run test.yml --ref main
+# a platform failure before the merge, run the tests on the release branch,
+# main merged in:
+#   gh workflow run test.yml --ref <release branch>
+# Green on exactly the files the tag has, they aren't run again for the tag.
 #
 # Usage:
 #   ./scripts/release.sh patch       # 0.1.71 -> 0.1.72, on the current branch
