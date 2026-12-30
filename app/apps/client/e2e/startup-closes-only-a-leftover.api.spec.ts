@@ -88,6 +88,8 @@ function startServer() {
       ...process.env,
       PORT: String(port),
       DATABASE_PATH: join(folder, 'app.db'),
+      // Playwright has what it starts write in colour; the desktop app doesn't.
+      FORCE_COLOR: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

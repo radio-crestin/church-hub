@@ -94,8 +94,10 @@ const opensAgain = (request: APIRequestContext, devices: unknown[]) =>
   expect
     .poll(
       async () => {
-        await look(request)
-        return reopened()
+        const run = await look(request)
+        const got = reopened()
+        console.log(`BITE ${new Date().toISOString()} ${run} ${JSON.stringify(got)}`)
+        return got
       },
       { timeout: 15_000 },
     )
