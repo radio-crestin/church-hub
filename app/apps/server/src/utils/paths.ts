@@ -51,6 +51,10 @@ export function getLogsDir(): string {
   return join(import.meta.dir, '..', '..', '..', '..', 'logs')
 }
 
+/** The desktop app with its data where every version keeps it, not a trial build with a folder of its own. */
+export const isInstalledApp = (): boolean =>
+  process.env.TAURI_MODE === 'true' && !process.env.CHURCH_HUB_DATA_DIR
+
 /**
  * Gets the database file path
  */

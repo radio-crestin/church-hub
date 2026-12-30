@@ -16,7 +16,9 @@ const STALE_AFTER_MS = 3 * 60 * 60 * 1000
  * finds its ports free, and removes their folders, from the disk and from
  * memory: our own on these ports at once, others' once untouched
  * for three hours. Only runs whose runner is gone; the age matters too, since
- * a run in another pid namespace (a task session) looks gone from here.
+ * a run in another pid namespace (a task session) looks gone from here. The
+ * parts of a run start side by side and all clean up: a folder one of them
+ * removed first is done with.
  */
 export function reapStaleRunDirs(): void {
   for (const base of new Set([tmpdir(), MEMORY_DISK])) {
@@ -38,7 +40,7 @@ function reapIn(base: string): void {
       const isStale = Date.now() - folder.mtimeMs >= STALE_AFTER_MS
       if (isStale || isOwnRunDir(name)) removeTempDir(dir)
     } catch (error) {
-      // One in another pid namespace may be cleaning up its own just now.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
       process.stderr.write(
         `[e2e] could not clean up the run folder ${dir}: ${error}\n`,
       )

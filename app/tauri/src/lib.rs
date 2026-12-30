@@ -22,8 +22,6 @@ pub mod page_area;
 mod page_overlay;
 #[cfg(desktop)]
 pub mod page_title;
-#[cfg(target_os = "linux")]
-mod port_listeners;
 #[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
@@ -50,8 +48,6 @@ use commands::{clear_pending_import, get_pending_import, get_server_config};
 use commands::PendingImport;
 #[cfg(desktop)]
 use commands::{reset_zoom, restart_server, toggle_devtools, zoom_in, zoom_out, ZoomState};
-#[cfg(all(desktop, not(debug_assertions)))]
-use server::auto_cleanup_port;
 #[cfg(desktop)]
 use webview::{
     close_child_webview, create_child_webview, create_native_page_window, hide_child_webview,
@@ -449,29 +445,8 @@ pub fn run() {
         // In release mode, start the sidecar server
         #[cfg(not(debug_assertions))]
         {
-            // Automatically clean up port if in use (kill stale processes, wait for ghost PIDs)
-            let t = Instant::now();
-            if let Err(e) = auto_cleanup_port(server_port) {
-                println!("[port-conflict] Auto-cleanup failed: {}", e);
-                report::error(
-                    "port-cleanup",
-                    &format!("port {} auto-cleanup failed: {}", server_port, e),
-                );
-                use tauri_plugin_dialog::DialogExt;
-                app.dialog()
-                    .message(format!(
-                        "Could not free port {}:\n\n{}\n\nPlease manually close the application using this port and try again.",
-                        server_port, e
-                    ))
-                    .title("Port Conflict")
-                    .kind(tauri_plugin_dialog::MessageDialogKind::Error)
-                    // Never blocking here: this is the thread that draws it.
-                    .show(|_| std::process::exit(1));
-                return Ok(());
-            }
-            println!("[startup] port_cleanup: {:?}", t.elapsed());
-
-            // Start the sidecar server
+            // Start the sidecar server. It closes what an earlier Church Hub
+            // left on its port, and tells when another program has it.
             let t = Instant::now();
             if let Err(err) = server::start_server(app.handle(), server_port) {
                 println!("[sidecar] Failed to start the server: {err}");

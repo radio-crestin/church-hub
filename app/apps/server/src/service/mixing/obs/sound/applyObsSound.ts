@@ -12,6 +12,7 @@ import type { BroadcastWriter } from '../../broadcast/changes/types'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { obsRequester } from '../obsRequester'
+import { requireOwnSound } from '../owner/requireOwnSound'
 
 const ROUTES: Record<ObsSoundSource, ObsSoundRoute> = {
   'church-hub': churchHubRoute,
@@ -30,6 +31,7 @@ export async function applyObsSound(
   mixerId: string = playingMixerId(),
 ): Promise<void> {
   const obs = obsRequester()
+  await requireOwnSound(obs)
   if (serviceLiveNow()) {
     const isNow =
       source === (await obsSoundSource(obs)) &&

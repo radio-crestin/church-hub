@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, utimesSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -86,6 +94,23 @@ test('the suite keeps its temp folders in one run folder and reaps killed runs',
           removeTempDir(dir)
       }
     })
+
+  await test.step('a folder another run removed at the same moment stops nothing, and the rest is still reaped', () => {
+    // Listed, but gone once looked at, as when two parts of a run start together.
+    const gone = join(tmpdir(), `${RUN_DIR_PREFIX}4000003-t446`)
+    symlinkSync(join(tmpdir(), 'church-hub-no-such-folder'), gone, 'junction')
+    const killed = join(tmpdir(), `${RUN_DIR_PREFIX}4000004-t446`)
+    mkdirSync(killed)
+    const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000)
+    utimesSync(killed, fourHoursAgo, fourHoursAgo)
+    try {
+      reapStaleRunDirs()
+      expect(existsSync(killed)).toBe(false)
+    } finally {
+      rmSync(gone, { force: true })
+      removeTempDir(killed)
+    }
+  })
 })
 
 test('a temp folder is kept in memory only while the machine has plenty', () => {

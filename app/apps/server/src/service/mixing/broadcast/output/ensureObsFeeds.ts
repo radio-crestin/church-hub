@@ -13,11 +13,12 @@ import type { ObsFeedStatus } from '../types'
 async function pointAtFeed(obs: ObsRequester, port: number): Promise<void> {
   const wanted = obsFeedSettings(port)
   const { inputSettings } = await obs.request<{
-    inputSettings: { input?: string; ffmpeg_options?: string }
+    inputSettings: Partial<typeof wanted>
   }>('GetInputSettings', { inputName: OBS_FEED })
   if (
     inputSettings.input === wanted.input &&
-    inputSettings.ffmpeg_options === wanted.ffmpeg_options
+    inputSettings.ffmpeg_options === wanted.ffmpeg_options &&
+    inputSettings.church_hub === wanted.church_hub
   )
     return
   await obs.request('SetInputSettings', {

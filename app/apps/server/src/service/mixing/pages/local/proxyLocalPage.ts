@@ -1,6 +1,6 @@
 import { isPageSecret } from './isPageSecret'
-import { portOwnedBy } from './portOwnedBy'
 import { copyHeaders, REQUEST_DROPPED, RESPONSE_DROPPED } from './proxyHeaders'
+import { portOwnedBy } from '../../../../utils/port/portOwnedBy'
 import { mixingLogger } from '../../logger'
 import { readPage } from '../readPages'
 import { stopPageLive } from '../stopPageLive'

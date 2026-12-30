@@ -14,6 +14,7 @@ import { text } from '../../planText/planText'
 import { ifInObs } from '../inventory/ifInObs'
 import { removeInput } from '../inventory/removeInput'
 import { obsRequester } from '../obsRequester'
+import { requireOwnSound } from '../owner/requireOwnSound'
 import { saveSyncState, syncState } from '../run/syncState'
 import { placeCameras } from '../sync/placeCameras'
 import { setAudioOffset } from '../sync/setAudioOffset'
@@ -24,6 +25,7 @@ import { setAudioOffset } from '../sync/setAudioOffset'
  */
 export async function putObsBack(writer: BroadcastWriter): Promise<void> {
   const obs = obsRequester()
+  await requireOwnSound(obs)
   if (serviceLiveNow()) {
     throw new MixingConflictError(
       'A service is live: OBS is put back once it ends.',

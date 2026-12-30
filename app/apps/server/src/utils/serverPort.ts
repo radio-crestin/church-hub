@@ -1,8 +1,8 @@
 /**
  * Default ports: the installed app keeps 3000 (phones and remote screens are
  * set up with it); the dev server (`bun dev`) uses 3001, so both can run at
- * once. Each kills whatever holds its port on start, so sharing one port made
- * the older window read the other app's database (T-096).
+ * once. On one port only one of them could run, and a window left open by the
+ * other would read its database (T-096).
  */
 export const INSTALLED_APP_PORT = 3000
 export const DEV_SERVER_PORT = 3001

@@ -2749,6 +2749,7 @@
       "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
       "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
       "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
+      "otherChurchHub": "Alt Church Hub de pe acest calculator își trimite sunetul în OBS, așa că acesta lasă OBS așa cum e. Schimbă sunetul acolo. Dacă nu-l mai folosești pe acela, șterge din OBS sursele lui „Church Hub”.",
       "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc.",
       "anotherPlays": "Acum merge alt mixer virtual, iar pe rând merge doar unul. Oprește-l pe acela ca să-l auzi pe acesta.",
       "heardTwice": "OBS redă acest mixer și înregistrează și sunetul acestui calculator („{{name}}”), deci mixerul s-ar auzi de două ori. Ascultă-l pe un telefon sau oprește „{{name}}” în OBS."

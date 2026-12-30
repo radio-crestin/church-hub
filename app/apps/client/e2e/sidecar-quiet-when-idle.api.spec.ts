@@ -91,7 +91,7 @@ test('a missing OBS is tried after ever longer waits, and at once from its setti
   const obs = await refusingObs()
   try {
     const saved = await api!.put('/api/livestream/obs/config', {
-      data: { host: '127.0.0.1', port: obs.port },
+      data: { host: '127.0.0.1', port: obs.port, autoConnect: true },
     })
     expect(saved.ok()).toBe(true)
     // The connection is made at start

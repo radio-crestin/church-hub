@@ -21,6 +21,8 @@
   "pcUnreachableHint": "The app will try again automatically. It connects directly on the church Wi-Fi.",
   "errorBootFailed": "Church Hub couldn’t start",
   "errorServerStopped": "Church Hub's local server stopped",
+  "portTaken": "Church Hub can’t start: {{program}} is using port {{port}}. Close that program, then open Church Hub again.",
+  "portTakenByUnknown": "another program",
   "retry": "Try again",
   "restart": "Restart the server",
   "retryHint": "Choose “Try again” or close Church Hub completely and reopen it.",

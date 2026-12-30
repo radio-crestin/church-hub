@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { portOwnedBy } from './portOwnedBy'
+import { portOwnedBy } from '../../../../utils/port/portOwnedBy'
 import { MixingInputError } from '../../console/mixingErrors'
 import { newPageId } from '../newPageId'
 import { readPage } from '../readPages'

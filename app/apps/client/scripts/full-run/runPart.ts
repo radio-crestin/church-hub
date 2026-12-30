@@ -5,13 +5,16 @@ import { createInterface } from 'node:readline'
 
 import { PARTS_DIR } from './partsDir'
 import { WORKERS_DECIDED } from '../../e2e/helpers/e2e-workers'
+import { RUN_PREPARED } from '../../e2e/helpers/run-prepared'
 import { CLIENT_DIR } from '../test-run/repoPaths'
 
 export interface PartRun {
   number: number
-  files: string[]
+  /** Its tests, as lines of a `--test-list`. */
+  tests: string[]
   /** Its test server's first port. */
   port: number
+  retries: number
   /** Extra Playwright arguments, e.g. `--grep`. */
   args: string[]
   /** Called with each line that reports a test. */
@@ -29,19 +32,20 @@ export function stopParts(): void {
 }
 
 /**
- * Runs some spec files as a Playwright run of their own: one worker, one test
+ * Runs some specs as a Playwright run of their own: one worker, one test
  * server. Its output goes to `part-<n>.log` in the parts folder, its results
  * to `blobs/part-<n>.zip`. Resolves to its exit code.
  */
 export function runPart({
   number,
-  files,
+  tests,
   port,
+  retries,
   args,
   onTest,
 }: PartRun): Promise<number> {
   const name = `${PARTS_DIR}part-${number}`
-  writeFileSync(`${name}.txt`, `${files.join('\n')}\n`)
+  writeFileSync(`${name}.txt`, `${tests.join('\n')}\n`)
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
   const run = spawn(
     'node',
@@ -49,7 +53,7 @@ export function runPart({
       cli,
       'test',
       '--workers=1',
-      '--retries=2',
+      `--retries=${retries}`,
       '--reporter=list,blob',
       `--output=test-results/part-${number}`,
       ...args,
@@ -63,6 +67,7 @@ export function runPart({
         ...process.env,
         CI: '1',
         [WORKERS_DECIDED]: '1',
+        [RUN_PREPARED]: '1',
         TEST_PORT: String(port),
         PLAYWRIGHT_BLOB_OUTPUT_FILE: `${PARTS_DIR}blobs/part-${number}.zip`,
       },
