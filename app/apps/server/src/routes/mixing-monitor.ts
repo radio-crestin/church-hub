@@ -7,6 +7,7 @@ import { listenPermission } from '../service/mixing/monitor/stream/listenPermiss
 import { monitorStreamsStatus } from '../service/mixing/monitor/stream/monitorStreamsStatus'
 import { virtualMonitor } from '../service/mixing/monitor/virtual/virtualMonitor'
 import { getActiveConsole } from '../service/mixing/tools/getActiveConsole'
+import { linkBehind } from '../service/remote-access/linkSockets'
 import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -80,6 +81,7 @@ export async function handleMixingMonitorRoutes(
     const upgraded = server.upgrade(req, {
       data: {
         clientId: '',
+        link: linkBehind(req),
         local: isLocalhost(req),
         tokens: socketTokens(req, url),
         monitor: { mixKey },

@@ -41,7 +41,10 @@ import {
 } from '../../../../../server/src/service/live-sync'
 import { startMixing } from '../../../../../server/src/service/mixing'
 import { setScheduleCountdownResolver } from '../../../../../server/src/service/presentation/presentation-state'
-import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
+import {
+  createTunnelSession,
+  pageLink,
+} from '../../../../../server/src/service/remote-access/tunnelSession'
 import { stepCountdown } from '../../../../../server/src/service/schedule-automation'
 import {
   cloudSyncSettled,
@@ -100,7 +103,7 @@ async function start(message: StartMessage): Promise<void> {
       refusedRoutes(message.mode),
       isDemo ? startDemoStandIns() : undefined,
     )
-    session = createTunnelSession(post, target)
+    session = createTunnelSession(pageLink(post), target)
     post({
       type: 'ready',
       userToken: booted.userToken,
@@ -141,7 +144,10 @@ async function start(message: StartMessage): Promise<void> {
 /** A display window's own session, on the port the page handed over. */
 function connect(port: MessagePort | undefined): void {
   if (!port || !target) return
-  const display = createTunnelSession((text) => port.postMessage(text), target)
+  const display = createTunnelSession(
+    pageLink((text) => port.postMessage(text)),
+    target,
+  )
   port.onmessage = (event: MessageEvent<string>) => display.receive(event.data)
 }
 

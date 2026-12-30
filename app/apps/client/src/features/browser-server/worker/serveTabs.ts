@@ -2,6 +2,7 @@ import type { ServerEvent, TabMessage, TabSharing } from './protocol'
 import { leaderLockName, tabLockName } from './serverNames'
 import {
   createTunnelSession,
+  pageLink,
   type TunnelTarget,
 } from '../../../../../server/src/service/remote-access/tunnelSession'
 
@@ -64,7 +65,7 @@ export async function serveTabs({ channel: name, leader }: TabSharing) {
       post({ type: 'toTab', leader, tab, session, text })
     sessions.set(tab, {
       id: session,
-      tunnel: createTunnelSession(send, target),
+      tunnel: createTunnelSession(pageLink(send), target),
     })
     return session
   }

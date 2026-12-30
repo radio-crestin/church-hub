@@ -271,6 +271,7 @@ import {
   rescaleVerseLoop,
 } from '../service/presentation/verse-loop'
 import { announceSavedSong } from '../service/presented-song/announceSavedSong'
+import { linkBehind } from '../service/remote-access/linkSockets'
 import {
   getScheduleAutomationState,
   startDaysChanged,
@@ -596,7 +597,13 @@ export function createFetchHandler(): (
           requirePermission('mixing.view')(auth.context) === null) ||
         (await socketHolds({ tokens }, ['mixing.view']))
       const success = server.upgrade(req, {
-        data: { clientId: '', local, tokens, mixingView },
+        data: {
+          clientId: '',
+          link: linkBehind(req),
+          local,
+          tokens,
+          mixingView,
+        },
       })
 
       if (success) {
@@ -626,6 +633,7 @@ export function createFetchHandler(): (
       const upgraded = server.upgrade(req, {
         data: {
           clientId: '',
+          link: linkBehind(req),
           terminal: {
             terminalId: ticket.terminalId,
             canInput: ticket.canInput,

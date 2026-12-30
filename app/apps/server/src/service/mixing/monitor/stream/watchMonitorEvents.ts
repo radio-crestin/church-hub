@@ -2,8 +2,8 @@ import { endMonitorStream } from './endMonitorStream'
 import { monitorStreams } from './monitorStreams'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 
-/** Queued past this, a listener skips packets until it catches up (its jitter buffer covers the gap). */
-const MAX_BUFFERED = 64 * 1024
+/** Queued past this (a second or two of sound), a listener skips packets until it catches up: sound that late is of no use. */
+const MAX_BUFFERED = 32 * 1024
 
 let watching = false
 
