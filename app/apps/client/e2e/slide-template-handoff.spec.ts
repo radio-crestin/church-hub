@@ -11,6 +11,8 @@ import {
   PNG,
   uploadMedia,
 } from './helpers/background-media'
+import { heldBy } from './helpers/held-by'
+import { holdTimers } from './helpers/hold-timers'
 import {
   backgroundOpacity,
   sampleTransition,
@@ -112,46 +114,6 @@ function readingBody(templateId: number) {
   }
 }
 
-/**
- * The page's timers of `ms` to a second wait from now on, and `release` runs those due at once: how a busy computer
- * catches up after it stalled. Longer ones (a request's time limit) aren't due yet.
- */
-async function holdTimers(page: Page) {
-  await page.addInitScript(() => {
-    const realSet = window.setTimeout.bind(window)
-    const realClear = window.clearTimeout.bind(window)
-    const held = new Map<unknown, () => void>()
-    const timers = { from: Number.POSITIVE_INFINITY, held }
-    Object.assign(window, { heldTimers: timers })
-    window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
-      if (ms < timers.from || ms > 1000) return realSet(run, ms, ...rest)
-      const id = realSet(() => {}, 0)
-      held.set(id, run)
-      return id
-    }) as typeof window.setTimeout
-    window.clearTimeout = ((id?: number) => {
-      held.delete(id)
-      realClear(id)
-    }) as typeof window.clearTimeout
-  })
-  type Held = { heldTimers: { from: number; held: Map<unknown, () => void> } }
-  const hold = (ms: number) =>
-    page.evaluate((from) => {
-      ;(window as unknown as Held).heldTimers.from = from
-    }, ms)
-  const count = () =>
-    page.evaluate(() => (window as unknown as Held).heldTimers.held.size)
-  const release = () =>
-    page.evaluate(() => {
-      const timers = (window as unknown as Held).heldTimers
-      timers.from = Number.POSITIVE_INFINITY
-      const due = [...timers.held.values()]
-      timers.held.clear()
-      for (const run of due) run()
-    })
-  return { hold, count, release }
-}
-
 /** Old and new are never on screen together, text or background. */
 function expectNoOverlap(
   frames: TransitionFrame[],
@@ -173,28 +135,6 @@ function seenBetween(frames: TransitionFrame[]) {
   )
   expect(between.length).toBeGreaterThan(0)
   return [...new Set(between.map((frame) => frame.behind))]
-}
-
-/**
- * All that `root` holds, seen or not: each piece of text, picture and video,
- * the clock's time aside. A slide left behind shows up here twice.
- */
-function heldBy(page: Page, root: string): Promise<string[]> {
-  return page.locator(root).evaluate((element) => {
-    const held: string[] = []
-    const nodes = document.createTreeWalker(element)
-    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
-      if (node instanceof Element) {
-        const media = node.matches('img, video, canvas, iframe')
-        const src = node.getAttribute('src')
-        if (media) held.push(`${node.tagName} ${src}`)
-      } else if (node.textContent?.trim()) {
-        const text = node.textContent.trim()
-        held.push(text.replace(/^\d{1,2}:\d{2}(:\d{2})?$/, 'the clock'))
-      }
-    }
-    return held.sort()
-  })
 }
 
 test.describe('A slide in another template replaces the slide', () => {
