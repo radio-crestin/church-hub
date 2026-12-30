@@ -129,7 +129,11 @@ const config = {
       type: 'boolean',
       description: 'In place of `password`, without `settings.edit`',
     },
-    autoConnect: { type: 'boolean' },
+    autoConnect: {
+      type: 'boolean',
+      description:
+        'Church Hub connects to OBS each time it starts. Off on a new install, on once someone connected OBS',
+    },
   },
 }
 

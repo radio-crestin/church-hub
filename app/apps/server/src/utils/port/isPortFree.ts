@@ -1,6 +1,6 @@
 import { connect, createServer } from 'node:net'
 
-import { getListenHost } from './listenHost'
+import { getListenHost } from '../listenHost'
 
 function canListen(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {

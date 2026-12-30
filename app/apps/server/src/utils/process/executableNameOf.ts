@@ -13,7 +13,11 @@ const run = (command: string, args: string[]) =>
 export function executableNameOf(pid: number): string | null {
   try {
     if (process.platform === 'linux') {
-      return basename(readlinkSync(`/proc/${pid}/exe`))
+      // An update replaces the file of a program that still runs.
+      return basename(readlinkSync(`/proc/${pid}/exe`)).replace(
+        / \(deleted\)$/,
+        '',
+      )
     }
     if (process.platform === 'win32') {
       const row = run('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'])

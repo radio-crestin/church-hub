@@ -11,6 +11,7 @@ import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { mixingLogger } from '../../logger'
 import { readAudioState } from '../inventory/readAudioState'
 import { obsRequester } from '../obsRequester'
+import { anothersSound } from '../owner/anothersSound'
 import { isSyncTestRunning } from '../run/isSyncTestRunning'
 import { syncState } from '../run/syncState'
 import { maybeLive } from '../sound/applyWaiting'
@@ -28,7 +29,20 @@ let settling: ReturnType<typeof setTimeout> | null = null
 /** One look at a time: two at once would each line up the same sound, and take the other's offset for the user's. */
 const inTurn = turns()
 
+/** Another Church Hub's sound is in OBS, which this one leaves as it is; or OBS doesn't say. */
+async function isAnothers(): Promise<boolean> {
+  try {
+    return await anothersSound(obsRequester())
+  } catch (error) {
+    mixingLogger.debug('OBS sound: not known whose it is', {
+      error: String(error),
+    })
+    return true
+  }
+}
+
 async function lookNow(now?: number): Promise<CardLook | null> {
+  if (await isAnothers()) return null
   await settleObsSound(now)
   try {
     const output = await mixOutput()
@@ -82,6 +96,7 @@ export function watchSounds(connected: boolean): void {
  * own: OBS is left alone.
  */
 async function settle(): Promise<void> {
+  if (await isAnothers()) return
   try {
     const obs = obsRequester()
     const mix = await readAudioState(obs, OBS_FEED)

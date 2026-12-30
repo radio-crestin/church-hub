@@ -1,6 +1,6 @@
-import { executableNameOf } from './executableNameOf'
 import { forgetFfmpegPid, readFfmpegPid } from './ffmpegPidFile'
 import { createLogger } from '../../../../utils/logger'
+import { executableNameOf } from '../../../../utils/process/executableNameOf'
 import { FFMPEG_BINARY } from '../ffmpeg/ffmpegBinFile'
 
 const logger = createLogger('stream-engine')

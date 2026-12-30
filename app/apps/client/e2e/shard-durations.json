@@ -481,7 +481,7 @@
   "spawned-processes-never-outlive-the-run.api.spec.ts": 2,
   "stacked-layout.spec.ts": 3,
   "start-on-days.api.spec.ts": 92,
-  "startup-kills-only-the-port-listener.api.spec.ts": 14,
+  "startup-closes-only-a-leftover.api.spec.ts": 25,
   "startup-loading-page.spec.ts": 3,
   "stream-engine-device-lists.api.spec.ts": 0,
   "stream-source-camera-problems.spec.ts": 84,

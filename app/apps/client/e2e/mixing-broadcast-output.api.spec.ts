@@ -23,6 +23,7 @@ test.describe.configure({ mode: 'serial' })
 
 const MIX = 'Church Hub · Broadcast mix'
 const BACKUP = 'Church Hub · Backup'
+const OLD_SOUNDS = 'obs_old_sounds'
 
 interface Feed {
   port: number
@@ -84,6 +85,17 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
         muted: inputName === BACKUP,
       })
     }
+    // What the update to this version notes: that OBS's sounds are its own.
+    const databaseId = (await request.get('/health')).headers()[
+      'x-church-hub-database'
+    ]
+    const noted = await request.post('/api/settings/app_settings', {
+      data: {
+        key: OLD_SOUNDS,
+        value: JSON.stringify({ databaseId, ports: [9], straight: false }),
+      },
+    })
+    expect(noted.ok(), await noted.text()).toBe(true)
     savedObsConfig = (
       await (await request.get('/api/livestream/obs/config')).json()
     ).data
@@ -105,6 +117,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     await tool(request, 'broadcast_output', { target: 'none' })
     await tool(request, 'broadcast_enable', { enabled: false })
     await forgetObsSound(request)
+    await request.delete(`/api/settings/app_settings/${OLD_SOUNDS}`)
     await request.post('/api/livestream/obs/disconnect')
     await request.put('/api/livestream/obs/config', { data: savedObsConfig })
     await obs.close()

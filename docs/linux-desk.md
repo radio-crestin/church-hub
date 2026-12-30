@@ -21,7 +21,7 @@ $desk stop                       # ends it and all that runs in it
 ## The app in it
 
 - **Your branch**: the review build (`bun app/scripts/review-build.ts <task>`), which has its own port and data, then `$desk run "<the file it prints>"`.
-- **The AppImage**, the file a church installs: only through the update trial below. A plain release build uses port 3000 and stops whatever holds that port.
+- **The AppImage**, the file a church installs: only through the update trial below. A plain release build uses port 3000, the installed app's, and doesn't start while another program holds it.
 - **An update**: `bun app/scripts/linux/update-trial.ts <task>` builds 0.1.900 and 0.1.901 with a key of its own and serves the second one as the update of the first. With `--wrong-key` the app must refuse it; `--built` serves the last two again.
 
 ## Sound

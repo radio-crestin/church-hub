@@ -1,3 +1,5 @@
+import { obsMark } from '../../obs/owner/obsMark'
+
 /** Where OBS reads the mix: the audio process's own feed on this computer. */
 export const obsFeedUrl = (port: number) => `http://127.0.0.1:${port}/mix.wav`
 
@@ -17,4 +19,5 @@ export const obsFeedSettings = (port: number) => ({
   restart_on_activate: false,
   close_when_inactive: false,
   hw_decode: false,
+  ...obsMark(),
 })

@@ -21,6 +21,8 @@
   "pcUnreachableHint": "Aplicația va încerca din nou automat. Prin Wi-Fi-ul bisericii se conectează direct.",
   "errorBootFailed": "Church Hub nu a putut porni",
   "errorServerStopped": "Serverul local al aplicației Church Hub s-a oprit",
+  "portTaken": "Church Hub nu poate porni: portul {{port}} este folosit de {{program}}. Închide programul acela, apoi deschide din nou Church Hub.",
+  "portTakenByUnknown": "alt program",
   "retry": "Încearcă din nou",
   "restart": "Repornește serverul",
   "retryHint": "Apasă „Încearcă din nou” sau închide complet Church Hub și deschide-l din nou.",
