@@ -177,6 +177,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /\b(lanBaseUrl|LAN_HOST|CHURCH_HUB_TEST_LAN_PORT|TEST_LAN_PORT)\b|helpers\/(paired-phone|signaling-relay|relay-to-service)'/,
     addsToNames: true,
   },
+  // What waits for a device that is gone or slow, whoever sends it.
+  {
+    files:
+      /^app\/patches\/werift|^app\/apps\/server\/src\/(service\/(signaling|remote-access|mixing\/monitor\/stream)\/|websocket\/(sendToClient|waitingBytes)\.ts)/,
+    specs:
+      /^(remote-access|mixing-monitor-(audio|browser)|mixing-terminals-tunnel|shared-screen-live|live-translation-listener)[.-]/,
+    addsToNames: true,
+  },
   // What a crash leaves behind: kept at boot, forgotten on a normal quit.
   {
     files:
