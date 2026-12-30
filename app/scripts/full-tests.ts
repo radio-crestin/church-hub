@@ -47,6 +47,7 @@ const CHECKS: Check[] = [
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/client'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/server'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/landing'] },
+  { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'scripts'] },
   { cwd: 'churchhub-backend', command: ['bun', 'run', 'typecheck'] },
   {
     cwd: 'app/tauri/crates',

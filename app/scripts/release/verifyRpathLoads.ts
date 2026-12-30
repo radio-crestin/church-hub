@@ -15,7 +15,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
 import { filesUnder } from '../../apps/server/scripts/check-bundle-archs'
-import { nativeArchs } from '../../apps/server/scripts/nativeArch'
+import { nativeArchs } from '../../apps/server/src/utils/nativeArch'
 
 /** Libraries dyld finds in its shared cache, not on disk, since macOS 11. */
 const SYSTEM_PREFIXES = ['/usr/lib/', '/System/Library/']
