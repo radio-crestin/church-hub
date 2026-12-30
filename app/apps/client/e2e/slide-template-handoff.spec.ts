@@ -6,6 +6,12 @@ import {
 } from '@playwright/test'
 
 import {
+  BUILT_IN_VIDEO,
+  deleteUploadedMedia,
+  PNG,
+  uploadMedia,
+} from './helpers/background-media'
+import {
   backgroundOpacity,
   sampleTransition,
   type TransitionFrame,
@@ -20,6 +26,8 @@ import {
  * other one's template mid-transition. Between the two the screen is black:
  * the page behind it is light in the light theme, a flash in a dark room.
  * One that comes just as a fade ends shows too, however busy the computer.
+ * And however fast slides follow each other, nothing of an old one is left:
+ * the page ends up holding what a screen opened now would.
  */
 
 const RED = 'rgb(255, 0, 0)'
@@ -167,6 +175,28 @@ function seenBetween(frames: TransitionFrame[]) {
   return [...new Set(between.map((frame) => frame.behind))]
 }
 
+/**
+ * All that `root` holds, seen or not: each piece of text, picture and video,
+ * the clock's time aside. A slide left behind shows up here twice.
+ */
+function heldBy(page: Page, root: string): Promise<string[]> {
+  return page.locator(root).evaluate((element) => {
+    const held: string[] = []
+    const nodes = document.createTreeWalker(element)
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      if (node instanceof Element) {
+        const media = node.matches('img, video, canvas, iframe')
+        const src = node.getAttribute('src')
+        if (media) held.push(`${node.tagName} ${src}`)
+      } else if (node.textContent?.trim()) {
+        const text = node.textContent.trim()
+        held.push(text.replace(/^\d{1,2}:\d{2}(:\d{2})?$/, 'the clock'))
+      }
+    }
+    return held.sort()
+  })
+}
+
 test.describe('A slide in another template replaces the slide', () => {
   let screenId: number | undefined
   let songId: number | undefined
@@ -192,6 +222,7 @@ test.describe('A slide in another template replaces the slide', () => {
 
   test.afterAll(async ({ request }) => {
     await request.post('/api/presentation/stop').catch(() => {})
+    await deleteUploadedMedia(request)
     if (screenId) await request.delete(`/api/screens/${screenId}`)
     if (songId) await request.delete(`/api/songs/${songId}`)
     if (templateId) await request.delete(`/api/slide-templates/${templateId}`)
@@ -243,6 +274,114 @@ test.describe('A slide in another template replaces the slide', () => {
     await atRest(page, lyric)
     await expect(leaving).toHaveCount(0)
   })
+
+  for (const { surface, path, root } of [
+    { surface: 'the projector', path: () => `/screen/${screenId}`, root: ROOT },
+    {
+      surface: "the app's preview",
+      path: () => '/present',
+      root: '[data-testid="live-preview"]',
+    },
+  ]) {
+    test(`back to the slide before while it still fades out: nothing of it is left on ${surface}`, async ({
+      page,
+      request,
+    }) => {
+      const image = await uploadMedia(request, PNG, 'image/png', 'handoff.png')
+      const show = async (path: string, data?: unknown) => {
+        const shown = await request.post(`/api/presentation/${path}`, { data })
+        expect(shown.ok(), path).toBe(true)
+      }
+      const slides = {
+        song: () => show('temporary-song', { songId, slideIndex: 0 }),
+        verse: () =>
+          show('temporary-bible', {
+            verseId: 9138,
+            reference: 'Ioan 3:16',
+            text: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+            translationAbbreviation: 'VDC',
+            bookName: 'Ioan',
+            translationId: 1,
+            bookId: 43,
+            bookCode: 'JHN',
+            chapter: 3,
+            currentVerseIndex: 15,
+          }),
+        reading: () =>
+          show('temporary-versete-tineri', readingBody(templateId as number)),
+        image: () => show('temporary-image', { mediaId: image.id }),
+        video: () => show('temporary-video', { mediaId: BUILT_IN_VIDEO.id }),
+      }
+      type Slide = keyof typeof slides
+      const kinds = Object.keys(slides) as Slide[]
+
+      await show('stop')
+      const timers = await holdTimers(page)
+      await page.goto(path())
+      await expect(page.locator(root)).toBeVisible()
+
+      // What each slide holds on a screen that never showed another.
+      const alone = {} as Record<Slide | 'nothing', string[]>
+      const opened = async () => {
+        await page.reload()
+        await expect(page.locator(root)).toBeVisible()
+        // One slide, its content there: nothing comes or goes for 300 ms.
+        await expect(async () => {
+          const before = await heldBy(page, root)
+          await page.waitForTimeout(300)
+          expect(await heldBy(page, root)).toEqual(before)
+          await expect(page.locator(`${root} [data-slide-layer]`)).toHaveCount(
+            1,
+          )
+        }).toPass()
+        return heldBy(page, root)
+      }
+      alone.nothing = await opened()
+      for (const kind of kinds) {
+        await slides[kind]()
+        alone[kind] = await opened()
+        expect(alone[kind], kind).not.toEqual(alone.nothing)
+      }
+
+      // The slides that fade out before the next comes in; around a picture or
+      // a video there is only ever the one slide on the page.
+      const drawnAs: Partial<Record<Slide, string>> = {
+        song: 'song',
+        verse: 'bible',
+        reading: 'versete_tineri',
+      }
+      const coming = (kind: Slide) =>
+        page.locator(
+          `${root} [data-slide-layer^="${drawnAs[kind]}"]:not([aria-hidden])`,
+        )
+      const leaving = page.locator(`${root} [data-slide-layer][aria-hidden]`)
+
+      for (const from of kinds) {
+        for (const over of kinds.filter((kind) => kind !== from)) {
+          await test.step(`${from}, ${over}, ${from}`, async () => {
+            const handsOff = !!drawnAs[from] && !!drawnAs[over]
+            await slides[from]()
+            await expect.poll(() => heldBy(page, root)).toEqual(alone[from])
+            // The end of its fade is held until it is back.
+            await timers.hold(100)
+            await slides[over]()
+            if (handsOff) {
+              await expect(leaving).toBeAttached()
+              await expect(coming(over)).toBeAttached()
+            }
+            await slides[from]()
+            if (handsOff) await expect(coming(from)).toBeAttached()
+            await timers.release()
+            await expect
+              .poll(() => heldBy(page, root), `${from} after ${over}`)
+              .toEqual(alone[from])
+          })
+        }
+      }
+      await show('stop')
+      await expect.poll(() => heldBy(page, root)).toEqual(alone.nothing)
+    })
+  }
 
   test('a song, a reading in its own theme, and back: each fades out in its own template, through black', async ({
     page,
