@@ -1,0 +1,51 @@
+name: Rerun parts without a machine
+
+# GitHub drops a job no machine took after 15 to 25 minutes, mostly one for a
+# Mac. When that is all that stopped a test run started by hand, this starts
+# the dropped parts again. A run with a failed test is left as it is, and so
+# is a release's own (build-release.yml): there, who starts it again counts.
+#
+# workflow_run runs the copy of this file on main, never a branch's.
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  rerun:
+    # A run somebody cancelled ends as cancelled, not as a failure.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Start the dropped parts again
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const run_id = context.payload.workflow_run.id
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              ...context.repo, run_id, filter: 'latest', per_page: 100,
+            })
+            const stopped = jobs.filter((job) => !['success', 'skipped'].includes(job.conclusion))
+            const neverStarted = async (job) => {
+              if (job.conclusion !== 'cancelled') return false
+              const { data } = await github.rest.checks.listAnnotations({ ...context.repo, check_run_id: job.id })
+              return data.some(({ message }) => message.includes('was not acquired by Runner'))
+            }
+            for (const job of stopped) {
+              if (await neverStarted(job)) continue
+              core.info(`Left as it is: ${job.name} (${job.conclusion}) had a machine.`)
+              return
+            }
+            if (stopped.length === 0) return
+            core.info(`No machine took: ${stopped.map((job) => job.name).join(', ')}. Starting them again.`)
+            await github.rest.actions.reRunWorkflowFailedJobs({ ...context.repo, run_id })

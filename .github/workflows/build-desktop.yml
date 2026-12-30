@@ -13,10 +13,10 @@ name: Build desktop app
 #
 # Caches, shared by every workflow and ref: Rust (rust-cache, one key per
 # target), bun's download cache (same key as test.yml), Tauri's bundler
-# tools. Saved only by trusted builds of trusted code: a v* release (the tag
-# rule set decides who pushes one) and a main build run by hand on main
-# itself. PR builds only restore, so they never evict those from the 10 GB
-# budget or plant PR code in a cache a release restores.
+# tools. Saved only by a main build (main-build.yml) on main itself, which
+# every branch and tag can read: one that a tag saves is read by no other
+# tag. All other builds only restore, so they never evict those from the
+# 10 GB budget or plant PR code in a cache a release restores.
 
 on:
   workflow_call:
@@ -184,7 +184,7 @@ jobs:
       # Caches are written only by a v* release or by main building its own
       # commit. A PR build started by hand also runs as main but checks out
       # the PR's code, which must never end up in a cache a release restores.
-      SAVE_CACHES: ${{ (github.ref == 'refs/heads/main' && inputs.ref == '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+      SAVE_CACHES: ${{ github.ref == 'refs/heads/main' && inputs.ref == '' }}
 
     steps:
       - name: Checkout repository
@@ -284,9 +284,22 @@ jobs:
           shared-key: ${{ matrix.rust_target }}
           save-if: ${{ env.SAVE_CACHES == 'true' }}
 
+      # Not the debug audio programs dev and tests use (minutes of Rust).
       - name: Install dependencies
         working-directory: app
         run: bun install --frozen-lockfile
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
+
+      # Those the installer ships, which the smoke test starts too; the Tauri
+      # build below finds them built.
+      - name: Build the audio programs
+        if: matrix.smoke
+        shell: bash
+        working-directory: app/apps/server
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+        run: bun scripts/build-audio.ts "$RUST_TARGET" --release
 
       # The v0.1.60 lesson: a sidecar that runs from source can still die
       # when compiled. Launch the compiled one, laid out like the bundle,

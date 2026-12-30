@@ -1,15 +1,18 @@
 name: Test
 
-# The pre-release gate, on macOS, Windows and Linux:
+# The pre-release gate, on macOS, Windows and Linux (test-os.yml, once per
+# system):
 #   - e2e: the Playwright suite (app/apps/client/e2e), the project's only tests,
 #   - smoke: the COMPILED sidecar boots and serves the API (the v0.1.60
 #     lesson: a sidecar that runs from source can die once compiled).
 #
-# Runs only before a release: build-release.yml calls it on every v* tag and
+# Runs only before a release: build-release.yml calls it on a v* tag, unless
+# a run started by hand already passed on exactly the tag's files, and
 # publishes nothing unless it is green. Pull requests and pushes run no tests
-# here: every task is accepted on the full e2e suite run locally. Run it by
-# hand on main ahead of tagging to catch a platform failure early:
-#   gh workflow run test.yml --ref main
+# here. Run it on the release branch, main merged in, before the merge:
+#   gh workflow run test.yml --ref <release branch>
+# It takes no input that would leave a test out: a green run must always mean
+# the whole suite (app/scripts/release/findTestedRun.ts counts on it).
 
 on:
   workflow_call:
@@ -18,205 +21,25 @@ on:
 permissions:
   contents: read
 
-env:
-  NODE_VERSION: 22
-  # Public PostHog tokens — write-only client-side keys, safe to embed in
-  # the bundle. Forks override via repository secrets. These need to be in
-  # the env when the client builds (Vite inlines VITE_PUBLIC_*) and when
-  # the compiled sidecar runs (it initialises posthog-node on import).
-  VITE_PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN || 'phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK' }}
-  VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com' }}
-  VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN || '4GDD07pVU98dgX9qHiFHNswimJuq7gD1hE6nvTHXMBY' }}
-  # One browser folder on every OS, so the cache path is the same.
-  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../ms-playwright
-  # Caches are saved only by main or a v* tag testing its own commit (there
-  # is no input to test another commit), never by a run of another branch:
-  # a release restores them.
-  TRUSTED_RUN: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
-
 jobs:
-  e2e:
-    # The suite outgrew one job's 90 minutes on hosted runners (2 workers
-    # each), so every OS runs it in four shards, split by each spec file's
-    # measured time (scripts/e2e-shard.ts).
-    name: E2E (${{ matrix.os }}, ${{ matrix.shard }}/4)
+  # GitHub's Free plan runs 20 jobs at once, 5 of them on Macs: the four Mac
+  # parts and the Intel Mac's smoke are five. Linux and Windows have room for
+  # more parts, so theirs are shorter.
+  system:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        shard: [1, 2, 3, 4]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # The changelog spec lists every version tag and the commits between them.
-          fetch-depth: 0
-
-      - name: Install Linux audio + MIDI deps and a virtual display
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            libpulse-dev libasound2-dev libjack-jackd2-dev xvfb
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-
-      # Not on Windows: unpacking the cache there is slower than downloading.
-      # Exact key only, and saved below only by trusted runs (TRUSTED_RUN).
-      - name: Restore Bun dependencies
-        if: runner.os != 'Windows'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: bun-cache
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
-
-      # WebKit runs the preview/projection specs (the macOS desktop app's
-      # engine). The browser set is part of the key.
-      - name: Restore Playwright browsers
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: playwright-cache
-        with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
-
-      - name: Install dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
-
-      - name: Save Bun dependencies
-        if: runner.os != 'Windows' && env.TRUSTED_RUN == 'true' && steps.bun-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ steps.bun-cache.outputs.cache-primary-key }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        working-directory: app/apps/client
-        run: npx playwright install --with-deps chromium webkit
-
-      - name: Save Playwright browsers
-        if: env.TRUSTED_RUN == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
-
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
-        working-directory: app/apps/client
-        run: npx playwright install-deps chromium webkit
-
-      - name: Build client
-        working-directory: app
-        run: bun run --filter client build
-
-      - name: Pick this shard's spec files
-        working-directory: app/apps/client
-        run: bun scripts/e2e-shard.ts ${{ matrix.shard }}/4 e2e-shard.txt --grep-invert "@obs"
-        env:
-          CI: true
-
-      - name: Run E2E tests (Linux, virtual display)
-        if: runner.os == 'Linux'
-        working-directory: app/apps/client
-        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
-        env:
-          CI: true
-
-      - name: Run E2E tests
-        if: runner.os != 'Linux'
-        working-directory: app/apps/client
-        run: npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
-        env:
-          CI: true
-
-      # Each spec file's time, for refreshing the shards' split
-      # (scripts/e2e-durations.ts), from every run that got to the end.
-      - name: Upload spec durations
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: success() || failure()
-        with:
-          name: e2e-durations-${{ matrix.os }}-${{ matrix.shard }}
-          path: app/apps/client/e2e-report.json
-          retention-days: 30
-          if-no-files-found: ignore
-
-      - name: Upload Playwright report and traces
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: failure()
-        with:
-          name: playwright-${{ matrix.os }}-${{ matrix.shard }}
-          path: |
-            app/apps/client/playwright-report/
-            app/apps/client/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
-  smoke:
-    name: Release build smoke (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Linux audio + MIDI deps
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libpulse-dev libasound2-dev libjack-jackd2-dev
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-
-      # Exact key only, and saved below only by trusted runs (TRUSTED_RUN).
-      - name: Restore Bun dependencies
-        if: runner.os != 'Windows'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: bun-cache
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
-
-      - name: Install dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
-
-      - name: Save Bun dependencies
-        if: runner.os != 'Windows' && env.TRUSTED_RUN == 'true' && steps.bun-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ steps.bun-cache.outputs.cache-primary-key }}
-
-      - name: Smoke-test the compiled sidecar
-        working-directory: app/apps/server
-        timeout-minutes: 10
-        run: bun run smoke:sidecar
+        include:
+          - { os: ubuntu-latest, parts: '[1,2,3,4,5]', e2e: true }
+          - { os: windows-latest, parts: '[1,2,3,4,5,6]', e2e: true }
+          - { os: macos-latest, parts: '[1,2,3,4]', e2e: true }
+          - { os: macos-15-intel, parts: '[1]', e2e: false }
+    uses: ./.github/workflows/test-os.yml
+    secrets: inherit
+    with:
+      os: ${{ matrix.os }}
+      parts: ${{ matrix.parts }}
+      e2e: ${{ matrix.e2e }}
 
   # The few unit tests kept on purpose: data-safety and security logic no
   # e2e spec can reach (sync merge needs Google Drive; the backend's limits
@@ -233,7 +56,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: 22
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
