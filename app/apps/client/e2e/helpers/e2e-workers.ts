@@ -15,8 +15,13 @@ export const WORKERS_DECIDED = 'CHURCH_HUB_E2E_WORKERS_DECIDED'
  * GitHub's hosted machines (3 or 4 CPUs) run nothing but the job: the load
  * there is what the job's own build just left behind, and says nothing about
  * room for the tests.
+ *
+ * The Macs are the smallest, and two at once make each test there about 1.45
+ * times as long. The rule: when a run's four Mac parts together have more
+ * than 6 tests that passed only on a second try, or one that needed a third,
+ * the Mac goes back to 1 (its parts then take about an hour).
  */
-const WORKERS_ON_GITHUB = 2
+const WORKERS_ON_GITHUB = { mac: 2, others: 2 }
 
 /** The CPU cores Superfactory's machine-wide test queue gave the run. */
 const QUEUE_CORES = 'SF_TEST_WORKERS'
@@ -52,7 +57,9 @@ export function e2eWorkers(): number {
   if (cores >= 1) return Math.max(1, Math.floor(cores / CPUS_PER_WORKER))
   const given = fromEnv('E2E_WORKERS')
   if (given >= 1) return Math.floor(given)
-  if (process.env.GITHUB_ACTIONS === 'true') return WORKERS_ON_GITHUB
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    return WORKERS_ON_GITHUB[process.platform === 'darwin' ? 'mac' : 'others']
+  }
   return withinLoad(
     Math.min(MAX_AUTO_WORKERS, Math.floor(availableParallelism() / 2)),
   )
