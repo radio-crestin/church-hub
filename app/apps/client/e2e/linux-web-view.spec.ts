@@ -34,6 +34,8 @@ test.describe('The Linux app’s web view', () => {
     // Each layout of the whole page took a second there, once for each of the
     // seventy meters, and the window stood still for over a minute.
     await page.goto('/mixing?view=mixer')
+    // Only the tests' own WebKit takes this long. In the Linux app itself the
+    // panel is there 0.6 to 1.2 s after its page is opened (measured in CH-458).
     await expect(page.getByTestId('mixing-strip-ch/01')).toBeVisible({
       timeout: 20_000,
     })
