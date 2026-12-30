@@ -17,6 +17,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [dev-dependencies]
 # Builds the app on a mock runtime in tests (save_file.rs).
 tauri = { version = "2.11.1", features = ["test"] }
+tokio = { version = "1.48.0", features = ["macros"] }
 
 [build-dependencies]
 tauri-build = { version = "2.5.1", features = [] }
@@ -51,7 +52,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # client alone, connected to a computer, and these crates don't build there.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-window-state = "2.0.2"
-tokio = { version = "1.48.0", features = ["time"] }
+# net and the rest: what the web pages go through (src/web_page/page_proxy.rs).
+tokio = { version = "1.48.0", features = ["io-util", "net", "rt", "time"] }
 tauri-plugin-global-shortcut = "2"
 tauri-utils = "2"
 url = "2"
@@ -106,8 +108,8 @@ futures-util = { version = "0.3", default-features = false }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSObject", "NSProcessInfo", "NSRange", "NSString", "NSValue"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKNavigationDelegate", "WKPreferences", "WKSnapshotConfiguration", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSObject", "NSProcessInfo", "NSRange", "NSString", "NSUUID", "NSValue"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-app-kit", "WKContentRuleList", "WKContentRuleListStore", "WKNavigationDelegate", "WKPreferences", "WKSnapshotConfiguration", "WKUserContentController", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
 # Web pages on the projector (src/web_page/macos.rs): their clicks, keys and
 # pictures. The version wry builds.
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSScreen", "NSView", "NSWindow"] }
@@ -129,7 +131,8 @@ dispatch2 = "0.3"
 # UNUserNotificationCenter backend on.
 mac-usernotifications = "0.3.1"
 # The updater asks `sysctl.proc_translated` whether the Intel build runs under
-# Rosetta (src/updater_plugin.rs).
+# Rosetta (src/updater_plugin.rs); the web pages' proxy, for what macOS 13
+# doesn't have (src/web_page/macos.rs).
 libc = "0.2"
 
 # Screen sharing on Windows: Windows.Graphics.Capture captures, Media

@@ -4,12 +4,13 @@
 //! forward or takes the keyboard.
 
 use super::messages::{Input, Key, Trouble};
+use super::page_proxy::PageProxy;
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use block2::RcBlock;
-use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol};
-use objc2::{msg_send, sel, MainThreadMarker};
+use objc2::rc::{Allocated, Retained};
+use objc2::runtime::{AnyClass, AnyObject, NSObjectProtocol};
+use objc2::{msg_send, sel, ClassType, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSScreen, NSWindowOrderingMode,
 };
@@ -18,21 +19,220 @@ use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGEvent, CGImage, CGImageAlphaInfo,
     CGImageByteOrderInfo, CGScrollEventUnit,
 };
-use objc2_foundation::{NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange, NSString};
-use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
+use objc2_foundation::{
+    NSArray, NSDictionary, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange,
+    NSString, NSUUID,
+};
+use objc2_web_kit::{
+    WKContentRuleList, WKContentRuleListStore, WKSnapshotConfiguration, WKWebView,
+    WKWebViewConfiguration, WKWebsiteDataStore,
+};
+use serde_json::json;
+use std::cell::Cell;
+use std::ffi::{c_char, CStr, CString};
+use std::net::IpAddr;
 use std::ptr::null_mut;
+use std::sync::mpsc;
+use std::time::Duration;
 use tauri::webview::WebviewBuilder;
-use tauri::Webview;
+use tauri::{AppHandle, Webview, Wry};
 
 /// The data store the web pages share, apart from the app's own. macOS keeps
 /// named stores from version 14; before it the pages keep nothing.
 const DATA_STORE: [u8; 16] = *b"church-hub-pages";
 
-pub fn profile(builder: WebviewBuilder<tauri::Wry>) -> WebviewBuilder<tauri::Wry> {
-    if objc2::available!(macos = 14.0) {
-        builder.data_store_identifier(DATA_STORE)
+/// The page keeps what it keeps in a store of its own, and all it loads goes
+/// through `proxy` (page_proxy.rs), but for what is written as this computer:
+/// WebKit asks no proxy for that, so its own rules block it. Not Tauri's own way
+/// (its `macos-proxy`): an app linked with it doesn't start on macOS 13. Never
+/// called on the main thread, which does it.
+pub fn through_proxy(
+    app: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: PageProxy,
+    own_hosts: &[String],
+) -> Result<WebviewBuilder<Wry>, String> {
+    let own_addresses: Vec<IpAddr> = own_hosts.iter().filter_map(|h| h.parse().ok()).collect();
+    let port = proxy.port;
+    let (sender, done) = mpsc::channel();
+    app.run_on_main_thread(move || {
+        let failed = sender.clone();
+        let page = Cell::new(Some(page));
+        let asked = compile_rules(&proxy, &own_addresses, move |rules| {
+            let Some(page) = page.take() else { return };
+            let how = rules.and_then(|rules| proxied(port, rules));
+            let _ = sender.send(how.map(|how| page.with_webview_configuration(how)));
+        });
+        if let Err(e) = asked {
+            let _ = failed.send(Err(e));
+        }
+    })
+    .map_err(|e| e.to_string())?;
+    done.recv_timeout(Duration::from_secs(10))
+        .map_err(|e| format!("the proxy was not set: {e}"))?
+}
+
+/// WebKit's rules against this computer as an address writes it, once WebKit
+/// has normalized it: 127.1 is 127.0.0.1 by then. `own_addresses`: the ones it
+/// has on its networks.
+fn compile_rules(
+    proxy: &PageProxy,
+    own_addresses: &[IpAddr],
+    take: impl Fn(Result<&WKContentRuleList, String>) + 'static,
+) -> Result<(), String> {
+    const HERE: [&str; 6] = [
+        r"localhost\.?",
+        r"127\.[0-9]+\.[0-9]+\.[0-9]+",
+        r"0\.0\.0\.0",
+        r"\[::1?\]",
+        r"\[::ffff:7f[0-9a-f]+:[0-9a-f]+\]",
+        r"\[::ffff:[0-9a-f][0-9a-f]?:[0-9a-f]+\]",
+    ];
+    let own = own_addresses.iter().flat_map(|address| match address {
+        IpAddr::V4(v4) => {
+            let [.., high, low] = v4.to_ipv6_mapped().segments();
+            let mapped = format!(r"\[::ffff:{high:x}:{low:x}\]");
+            vec![v4.to_string().replace('.', r"\."), mapped]
+        }
+        IpAddr::V6(v6) => vec![format!(r"\[{v6}\]")],
+    });
+    let mut rules: Vec<_> = HERE
+        .map(String::from)
+        .into_iter()
+        .chain(own)
+        .map(|host| {
+            let filter = format!("^[a-z]+://([^/]*@)?{host}[:/]");
+            json!({ "trigger": { "url-filter": filter }, "action": { "type": "block" } })
+        })
+        .collect();
+    for except in &proxy.except {
+        let filter = format!("^http://{}/", except.to_string().replace('.', r"\."));
+        let action = json!({ "type": "ignore-previous-rules" });
+        rules.push(json!({ "trigger": { "url-filter": filter }, "action": action }));
+    }
+    let rules = NSString::from_str(&json!(rules).to_string());
+    let name = NSString::from_str("church-hub-pages");
+    let main_thread = MainThreadMarker::new().ok_or("not on the main thread")?;
+    let done = RcBlock::new(move |rules: *mut WKContentRuleList, error: *mut NSError| {
+        // SAFETY: WebKit hands over one of the two, live during the call.
+        take(match unsafe { (rules.as_ref(), error.as_ref()) } {
+            (Some(rules), _) => Ok(rules),
+            (None, why) => Err(format!("WebKit took no rules: {why:?}")),
+        });
+    });
+    // SAFETY: on the main thread, which the block comes back to as well.
+    unsafe {
+        WKContentRuleListStore::defaultStore(main_thread)
+            .ok_or("WebKit keeps no rules")?
+            .compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(
+                Some(&name),
+                Some(&rules),
+                Some(&done),
+            );
+    }
+    Ok(())
+}
+
+fn proxied(
+    port: u16,
+    rules: &WKContentRuleList,
+) -> Result<Retained<WKWebViewConfiguration>, String> {
+    let main_thread = MainThreadMarker::new().ok_or("not on the main thread")?;
+    let store = if objc2::available!(macos = 14.0) {
+        named_store(port, main_thread)?
     } else {
-        builder.incognito(true)
+        store_of_macos_13(port, main_thread)?
+    };
+    // SAFETY: on the main thread.
+    unsafe {
+        let how = WKWebViewConfiguration::new(main_thread);
+        how.setWebsiteDataStore(&store);
+        how.userContentController().addContentRuleList(rules);
+        Ok(how)
+    }
+}
+
+/// macOS 14 and later. Pages open together share one store: the first sets it.
+fn named_store(
+    port: u16,
+    main_thread: MainThreadMarker,
+) -> Result<Retained<WKWebsiteDataStore>, String> {
+    let id = NSUUID::from_bytes(DATA_STORE);
+    // SAFETY: on the main thread; this macOS has all three.
+    unsafe {
+        let store = WKWebsiteDataStore::dataStoreForIdentifier(&id, main_thread);
+        let proxies: Option<Retained<NSArray>> = msg_send![&store, proxyConfigurations];
+        if proxies.is_none_or(|proxies| proxies.count() == 0) {
+            let proxies = NSArray::from_retained_slice(&[socks_proxy(port)?]);
+            let _: () = msg_send![&store, setProxyConfigurations: &*proxies];
+        }
+        Ok(store)
+    }
+}
+
+/// On macOS 13 only methods WebKit does not publish give a store a proxy. It
+/// gets no other ones any more; without them no page opens.
+fn store_of_macos_13(
+    port: u16,
+    main_thread: MainThreadMarker,
+) -> Result<Retained<WKWebsiteDataStore>, String> {
+    let on = NSNumber::new_i32(1);
+    let host = NSString::from_str("127.0.0.1");
+    let port = NSNumber::new_u16(port);
+    let proxy = NSDictionary::<NSString, AnyObject>::from_slices(
+        &[
+            &*NSString::from_str("SOCKSEnable"),
+            &*NSString::from_str("SOCKSProxy"),
+            &*NSString::from_str("SOCKSPort"),
+        ],
+        &[&on, &host, &port],
+    );
+    let kind = AnyClass::get(c"_WKWebsiteDataStoreConfiguration")
+        .filter(|kind| {
+            kind.instance_method(sel!(initNonPersistentConfiguration))
+                .is_some()
+                && kind.instance_method(sel!(setProxyConfiguration:)).is_some()
+                && WKWebsiteDataStore::class()
+                    .instance_method(sel!(_initWithConfiguration:))
+                    .is_some()
+        })
+        .ok_or("this macOS gives web pages no proxy")?;
+    // SAFETY: on the main thread; the methods are there, and take these.
+    unsafe {
+        let how: Allocated<AnyObject> = msg_send![kind, alloc];
+        let how: Retained<AnyObject> = msg_send![how, initNonPersistentConfiguration];
+        let _: () = msg_send![&how, setProxyConfiguration: &*proxy];
+        let store = WKWebsiteDataStore::alloc(main_thread);
+        Ok(msg_send![store, _initWithConfiguration: &*how])
+    }
+}
+
+/// The nw_proxy_config_t of the SOCKS5 proxy at `port` of this computer. Looked
+/// up as the app runs: macOS 13 has no such function to link with.
+fn socks_proxy(port: u16) -> Result<Retained<AnyObject>, String> {
+    type CreateHost = unsafe extern "C" fn(*const c_char, *const c_char) -> *mut AnyObject;
+    type CreateSocks = unsafe extern "C" fn(*mut AnyObject) -> *mut AnyObject;
+    const NETWORK: &CStr = c"/System/Library/Frameworks/Network.framework/Network";
+
+    let port = CString::new(port.to_string()).map_err(|e| e.to_string())?;
+    // SAFETY: Network.framework's own functions, with the types its headers
+    // give them; both answers are the caller's to release, or null.
+    unsafe {
+        let network = libc::dlopen(NETWORK.as_ptr(), libc::RTLD_LAZY);
+        let find = |name: &CStr| {
+            let function = libc::dlsym(network, name.as_ptr());
+            (!function.is_null())
+                .then_some(function)
+                .ok_or_else(|| format!("this macOS has no {name:?}"))
+        };
+        let create_host = find(c"nw_endpoint_create_host")?;
+        let create_host = std::mem::transmute::<*mut libc::c_void, CreateHost>(create_host);
+        let create_socks = find(c"nw_proxy_config_create_socksv5")?;
+        let create_socks = std::mem::transmute::<*mut libc::c_void, CreateSocks>(create_socks);
+        let host = Retained::from_raw(create_host(c"127.0.0.1".as_ptr(), port.as_ptr()))
+            .ok_or("no address of the proxy")?;
+        Retained::from_raw(create_socks(Retained::as_ptr(&host).cast_mut()))
+            .ok_or_else(|| "no proxy".into())
     }
 }
 

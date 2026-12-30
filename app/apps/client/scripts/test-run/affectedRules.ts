@@ -297,6 +297,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/(client\/src\/features\/presentation\/web-page|server\/src\/(service|routes)\/web-pages)/,
     specs: /^web-pages\./,
   },
+  // What the desktop app does with it, in this system's own web view.
+  {
+    files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
+    specs: /^web-page-native\./,
+  },
   // The countdown before the service, in presentations that run by themselves.
   {
     files:
