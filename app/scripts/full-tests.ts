@@ -5,8 +5,9 @@
  * each one's output printed whole as it ends, and app's own test:full (the
  * kept unit tests and the whole e2e suite). None waits for another or stops
  * at another's failure, so one run tells everything. The checks give way to
- * the suite, whose specs wait for a browser. The audio sidecar's tests count
- * live sound against the clock: they are built meanwhile and run last, alone.
+ * the suite, whose specs wait for a browser. The tests of live sound (the
+ * audio sidecar's and Host FX's) go by the clock on the wall: they are built
+ * meanwhile and run last, alone.
  *
  * It installs the dependencies first (nothing to do when they are there):
  * Superfactory runs a release's tests in a fresh copy that has none.
@@ -44,7 +45,11 @@ interface Check {
   env?: object
 }
 
-const AUDIO = ['cargo', 'test', '-p', 'church-hub-audio', '--no-fail-fast']
+const LIVE_SOUND = ['church-hub-audio', 'church-hub-hostfx']
+const LIVE_SOUND_TESTS = [
+  ...['cargo', 'test', '--no-fail-fast'],
+  ...LIVE_SOUND.flatMap((crate) => ['-p', crate]),
+]
 
 const CHECKS: Check[] = [
   { cwd: 'app', command: ['bun', 'run', 'lint'] },
@@ -57,10 +62,10 @@ const CHECKS: Check[] = [
     cwd: 'app/tauri/crates',
     command: [
       ...['cargo', 'test', '--workspace', '--no-fail-fast'],
-      ...['--exclude', 'church-hub-audio'],
+      ...LIVE_SOUND.flatMap((crate) => ['--exclude', crate]),
     ],
   },
-  { cwd: 'app/tauri/crates', command: [...AUDIO, '--no-run'] },
+  { cwd: 'app/tauri/crates', command: [...LIVE_SOUND_TESTS, '--no-run'] },
   {
     cwd: 'app/tauri',
     command: ['cargo', 'test', '--no-fail-fast'],
@@ -99,6 +104,6 @@ const passed = await Promise.all([
   suite.exited.then((code) => code === 0),
   ...CHECKS.map((check) => run(check, constants.priority.PRIORITY_LOW)),
 ])
-passed.push(await run({ cwd: 'app/tauri/crates', command: AUDIO }))
+passed.push(await run({ cwd: 'app/tauri/crates', command: LIVE_SOUND_TESTS }))
 
 process.exit(passed.every(Boolean) ? 0 : 1)
