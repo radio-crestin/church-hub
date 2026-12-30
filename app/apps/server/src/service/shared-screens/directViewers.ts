@@ -11,6 +11,7 @@ import type { DirectMessage, WatchRequest } from './types'
 import { log } from '../../utils/fileLogger'
 import { withoutLanCandidates } from '../lan-access'
 import { createUnframer, sendFramed } from '../remote-access/framing'
+import { closeWhenGone } from '../signaling/closeWhenGone'
 import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
 
@@ -194,6 +195,7 @@ export async function answerViewerOffer(
   pc.connectionStateChange.subscribe((state) => {
     if (state === 'failed' || state === 'closed') forget()
   })
+  closeWhenGone(pc)
   setTimeout(() => {
     const watching = [...viewers].some(
       (viewer) => viewer.pc === pc && viewer.watching !== null,

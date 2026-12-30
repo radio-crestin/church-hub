@@ -2,6 +2,7 @@ import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
 import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
+import { linkBehind } from '../service/remote-access/linkSockets'
 import { inBandViewer } from '../service/screen-share/inBandViewer'
 import {
   canReachSite,
@@ -55,7 +56,12 @@ function upgrade(
   data: Omit<WebSocketData, 'clientId' | 'webPage'> = {},
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', webPage, ...data },
+    data: {
+      clientId: '',
+      link: linkBehind(req),
+      webPage,
+      ...data,
+    },
   })
   return upgraded
     ? SOCKET_UPGRADED

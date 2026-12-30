@@ -5,6 +5,7 @@ import {
   getPresentationState,
   presentTemporaryScreenShare,
 } from '../service/presentation'
+import { linkBehind } from '../service/remote-access/linkSockets'
 import {
   acceptFrame,
   checkIngestToken,
@@ -40,7 +41,12 @@ function upgrade(
   data: Pick<WebSocketData, 'screenShareVideo' | 'inBand' | 'guest'>,
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', screenShare: role, ...data },
+    data: {
+      clientId: '',
+      link: linkBehind(req),
+      screenShare: role,
+      ...data,
+    },
   })
   return upgraded
     ? SOCKET_UPGRADED

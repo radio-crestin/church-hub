@@ -31,6 +31,11 @@ const OPENING_MS = 10_000
  * goes on asking.
  */
 const MAX_OPENING_PER_ADDRESS = 6
+/**
+ * Connections one address may have in all: half of everyone's places
+ * (devicePeers), so no single device takes the others'.
+ */
+const MAX_PER_ADDRESS = 40
 
 interface Device {
   metAt: number
@@ -100,10 +105,13 @@ export async function openFront(
     return device
   }
 
-  const openingFrom = (address: string) =>
-    [...devices.values()].filter(
-      (device) => !device.isOpen && device.address === address,
-    ).length
+  const isFull = (address: string) => {
+    const its = [...devices.values()].filter((d) => d.address === address)
+    return (
+      its.length >= MAX_PER_ADDRESS ||
+      its.filter((d) => !d.isOpen).length >= MAX_OPENING_PER_ADDRESS
+    )
+  }
 
   const answerCheck = (check: StunMessage, from: RemoteInfo) => {
     if (check.type !== STUN_BINDING_REQUEST) return
@@ -112,7 +120,7 @@ export async function openFront(
     if (called !== identity.ufrag || !name) return
     if (!check.isSignedWith(identity.pwd)) return
     const known = devices.get(name)
-    if (!known && openingFrom(from.address) >= MAX_OPENING_PER_ADDRESS) return
+    if (!known && isFull(from.address)) return
     const mapped = xorMappedAddress(from.address, from.port)
     socket.send(
       buildStun(

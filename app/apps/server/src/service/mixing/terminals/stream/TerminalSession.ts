@@ -22,6 +22,8 @@ interface Viewer {
   cols: number
   rows: number
   lastActive: number
+  /** How much may wait for it before it is too far behind. */
+  mayWait: number
 }
 
 export interface TerminalSessionInit {
@@ -144,9 +146,19 @@ export class TerminalSession {
     { from, cols, rows, canInput }: AttachOptions,
   ): number {
     const id = this.nextViewer++
-    this.viewers.set(id, { sink, canInput, cols, rows, lastActive: 0 })
-    if (this.owner === null && canInput) this.owner = id
     const replay = this.log.since(from)
+    this.viewers.set(id, {
+      sink,
+      canInput,
+      cols,
+      rows,
+      lastActive: 0,
+      // What it is given now, in full, may take a slow phone a while: closed
+      // for that, it would open and be given it again (over the encrypted
+      // link as text, a third longer).
+      mayWait: VIEWER_MAX_PENDING + 2 * replay.bytes.length,
+    })
+    if (this.owner === null && canInput) this.owner = id
     sink.control({
       t: 'hello',
       protocol: 1,
@@ -235,7 +247,7 @@ export class TerminalSession {
     this.log.append(chunk)
     for (const viewer of this.viewers.values()) {
       // Too far behind (a slow phone): it reconnects from what it has.
-      if (viewer.sink.pending() > VIEWER_MAX_PENDING) viewer.sink.close()
+      if (viewer.sink.pending() > viewer.mayWait) viewer.sink.close()
       else viewer.sink.output(chunk)
     }
   }
