@@ -72,9 +72,7 @@
         "A program on another computer that uses an API key needs a new address: https, port 3443.",
         "On Linux with the firewall on, also allow port 3000 for UDP."
       ],
-      "bugFixes": [
-        "The app's log no longer shows anyone's sign-in."
-      ],
+      "bugFixes": ["The app's log no longer shows anyone's sign-in."],
       "videoSeconds": 29
     },
     "ro": {

@@ -22,7 +22,7 @@ import { startDemoServer } from './demoServer'
 import { drawCaption, drawTitle } from './drawFrames'
 import { type Clip, filmScene } from './filmScene'
 import { joinVideo, type Section, savePoster, secondsOf } from './joinVideo'
-import { missingTools } from './runTool'
+import { missingTools, runTool } from './runTool'
 import { videoScript } from './scenes'
 import { speak } from './speak'
 import type { Language, Scene } from './types'
@@ -199,6 +199,8 @@ LANGUAGES.forEach((language, i) => {
   notes[language].videoSeconds = seconds[i]
 })
 writeFileSync(WRITTEN_NOTES_FILE, `${JSON.stringify(all, null, 2)}\n`)
+// JSON.stringify gives a short list a line per entry, which lint refuses.
+await runTool('bun', ['x', 'biome', 'format', '--write', WRITTEN_NOTES_FILE])
 writeFileSync(join(outDir, MADE_FROM_FILE), captionsOf(notes))
 say(`made ${seconds.map((s, i) => `${LANGUAGES[i]} ${s} s`).join(', ')}`)
 say(`watch both before the release: ${outDir}`)
