@@ -8,5 +8,6 @@ export const TIMED_SPECS: readonly (readonly RegExp[])[] = [
     /^resource-budgets\.spec\.ts$/,
     /^(relay-signalling-budget|mixing-meter-latency)\.spec\.ts$/,
   ],
+  [/^remote-access-gone-devices\.spec\.ts$/],
   [/^slides-under-heavy-work\.api\.spec\.ts$/],
 ]

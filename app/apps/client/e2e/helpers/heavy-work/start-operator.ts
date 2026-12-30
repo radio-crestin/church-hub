@@ -11,7 +11,7 @@ const OPERATOR = fileURLToPath(new URL('operator.process.ts', import.meta.url))
 
 /** Someone who changes the song's slides until `stop`, which answers how that went. */
 export async function startOperator(
-  server: ExtraServer,
+  server: Pick<ExtraServer, 'baseURL' | 'log'>,
   api: APIRequestContext,
   songId: number,
 ): Promise<{ stop: () => Promise<OperatorReport> }> {

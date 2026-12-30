@@ -1,7 +1,7 @@
 {
   "name": "church-hub",
   "private": true,
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.4.3",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -53,7 +53,7 @@
     "@biomejs/biome": "2.4.10",
     "@playwright/test": "^1.65.1",
     "@tauri-apps/cli": "^2.12.6",
-    "bun-types": "^1.4.2",
+    "bun-types": "1.4.3",
     "client": "workspace:*",
     "concurrently": "^9.2.4",
     "cross-env": "^7.0.3",

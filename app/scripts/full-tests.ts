@@ -16,7 +16,11 @@
 import { constants, getPriority, setPriority } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
+import { requireProjectBun } from './requireProjectBun'
+
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+
+requireProjectBun()
 
 for (const cwd of ['app', 'churchhub-backend']) {
   const install = Bun.spawn(['bun', 'install', '--frozen-lockfile'], {

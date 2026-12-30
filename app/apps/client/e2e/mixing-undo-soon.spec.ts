@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { cancelRunningChecks } from './helpers/cancel-running-checks'
 import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { openTraffic } from './helpers/open-traffic'
@@ -126,14 +127,7 @@ test.describe('Mixing: Undo pressed right after a change', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    // A line check left running would open the panel of the next spec that uses it.
-    const started = await request.post('/api/mixing/tools/app_signal_sessions')
-    for (const { id, status } of (await started.json()).data) {
-      if (status !== 'active') continue
-      await request.post('/api/mixing/tools/signal_phone_update', {
-        data: { sessionId: id, status: 'cancelled' },
-      })
-    }
+    await cancelRunningChecks(request)
     await request.post('/api/mixing/disconnect')
   })
 
@@ -465,6 +459,7 @@ test.describe('Mixing: Undo pressed right after a change', () => {
     page,
     request,
   }) => {
+    await cancelRunningChecks(request)
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-tab-cables').click()
     await page.getByTestId('line-check-start').click()

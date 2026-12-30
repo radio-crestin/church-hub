@@ -1,12 +1,11 @@
 import { type PeerConfig, type RTCDataChannel, RTCPeerConnection } from 'werift'
 
-import { asciiJson } from './asciiJson'
-import { channelDrained } from './channelDrained'
+import { openDeviceLink } from './openDeviceLink'
 import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
 import { dtlsKeys } from '../direct-link/linkIdentity'
-import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
+import { closeWhenGone } from '../signaling/closeWhenGone'
 
 /** How a device came: introduced by the relay, or by itself on the network. */
 export type DeviceWay = 'relay' | 'direct'
@@ -40,13 +39,10 @@ const devicesBy = (way: DeviceWay) =>
   [...peers.values()].filter((peer) => peer.way === way).length
 
 /** Its data channel becomes a tunnel to this server (createTunnelSession). */
-function serveChannel(channel: RTCDataChannel) {
+function serveChannel(pc: RTCPeerConnection, channel: RTCDataChannel) {
   const session = createTunnelSession(
-    (text) => {
-      if (channel.readyState === 'open') channel.send(asciiJson(text))
-    },
+    openDeviceLink(channel, () => void pc.close()),
     remoteAccessTarget(),
-    channelDrained(channel),
   )
   logger.info('Device connected over the encrypted link')
   channel.onMessage.subscribe((data) => {
@@ -85,8 +81,11 @@ export async function openDevicePeer(
   const channels = new Set<RTCDataChannel>()
   peers.set(pc, { way, channels })
   pc.onDataChannel.subscribe((channel) => {
+    // Ours open one, on which what waits for the device is counted: another
+    // is never answered.
+    if (channels.size > 0) return
     channels.add(channel)
-    serveChannel(channel)
+    serveChannel(pc, channel)
   })
   pc.connectionStateChange.subscribe((state) => {
     if (state === 'failed' || state === 'closed') {
@@ -94,7 +93,7 @@ export async function openDevicePeer(
       logger.info('Encrypted link closed', { state })
     }
   })
-  closeIfNeverConnected(pc)
+  closeWhenGone(pc)
   return pc
 }
 

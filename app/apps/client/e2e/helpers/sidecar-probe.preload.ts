@@ -1,11 +1,13 @@
 /**
  * Loaded into a spec's sidecar (`bun --preload`, ExtraServer's `preload`),
- * never part of the app. It counts the outbound fetches and WebSockets the
- * sidecar makes and starts sidecar-probe.worker.ts, which writes them with
+ * never part of the app. It counts the outbound fetches, node:http requests
+ * and WebSockets the sidecar makes and starts sidecar-probe.worker.ts, which writes them with
  * the process's CPU time and memory (heldMemoryMb) to SIDECAR_PROBE_FILE
  * every second: the resource budgets spec needs no /proc and no ps on macOS,
  * Windows and Linux.
  */
+import http from 'node:http'
+
 if (!process.env.SIDECAR_PROBE_FILE) {
   throw new Error('sidecar-probe.preload needs SIDECAR_PROBE_FILE')
 }
@@ -31,6 +33,18 @@ globalThis.fetch = Object.assign(
   },
   realFetch,
 )
+
+// Every node:http request goes through its agent, however it was imported.
+type AddRequest = (
+  request: http.ClientRequest,
+  options: { host: string; port: number },
+) => void
+const agents = http.Agent.prototype as unknown as { addRequest: AddRequest }
+const realAddRequest = agents.addRequest
+agents.addRequest = function (request, options) {
+  count(`http ${options.host}:${options.port}`)
+  realAddRequest.call(this, request, options)
+}
 
 const RealWebSocket = globalThis.WebSocket
 globalThis.WebSocket = class extends RealWebSocket {
