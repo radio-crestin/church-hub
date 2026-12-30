@@ -26,6 +26,12 @@ members = [
     "plugin-host/test-plugins/*",
 ]
 
+# Of the debug information, only the lines a crash report names: every checkout builds these crates, and
+# whole debug information made that 5 GB of target/ and a 500 MB program, against 2 GB and 200 MB. The code
+# itself is the same, as fast.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 lto = "thin"
 codegen-units = 4

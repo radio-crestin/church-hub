@@ -1,34 +1,47 @@
-import { cpus, freemem } from 'node:os'
+import { cpus } from 'node:os'
 
+import { freeMemoryGb } from './freeMemoryGb'
 import type { MachineRoom } from './nextLaneCount'
+import { ownCpus } from './ownCpus'
 
-const cpuTimes = () => {
-  const times = cpus().map((cpu) => cpu.times)
-  const idle = times.reduce((sum, time) => sum + time.idle, 0)
-  const all = times.reduce(
-    (sum, { user, nice, sys, idle, irq }) =>
-      sum + user + nice + sys + idle + irq,
-    0,
-  )
-  return { idle, all }
+const cpuTimes = () =>
+  cpus().map(({ times }) => ({
+    idle: times.idle,
+    all: times.user + times.nice + times.sys + times.idle + times.irq,
+  }))
+
+type CpuTimes = ReturnType<typeof cpuTimes>
+
+/** How many of the CPUs `ids` nobody used between two readings. */
+function idleCpus(ids: number[], before: CpuTimes, after: CpuTimes): number {
+  const passed = (key: 'idle' | 'all') =>
+    ids.reduce(
+      (sum, id) => sum + (after[id]?.[key] ?? 0) - (before[id]?.[key] ?? 0),
+      0,
+    )
+  const all = passed('all')
+  return all > 0 ? (passed('idle') / all) * ids.length : 0
 }
 
 /**
  * Measures the machine between one call and the next: the CPUs nobody used
- * meanwhile (on every OS; Windows has no load average) and its free memory.
+ * meanwhile, over all and among the run's own (on every OS; Windows has no
+ * load average, and Linux's also counts what waits for the disk), and its
+ * free memory.
  */
 export function watchMachine(): () => MachineRoom {
   let last = cpuTimes()
+  const every = [...last.keys()]
+  const own = ownCpus() ?? every
   return () => {
-    const now = cpuTimes()
-    const all = now.all - last.all
-    const idleShare = all > 0 ? (now.idle - last.idle) / all : 0
-    last = now
-    const count = cpus().length
+    const before = last
+    last = cpuTimes()
     return {
-      cpus: count,
-      idleCpus: idleShare * count,
-      freeGb: freemem() / 1024 ** 3,
+      cpus: every.length,
+      idleCpus: idleCpus(every, before, last),
+      ownCpus: own.length,
+      ownIdleCpus: idleCpus(own, before, last),
+      freeGb: freeMemoryGb(),
     }
   }
 }
