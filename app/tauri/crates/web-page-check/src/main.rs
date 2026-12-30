@@ -42,13 +42,9 @@ use screen_capture::frame::{PixelFormat, Pixels};
 use site::Site;
 use std::sync::mpsc;
 use std::time::Duration;
-#[cfg(windows)]
-use tauri::Manager;
-use tauri::{AppHandle, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-#[cfg(windows)]
-use web_page::blocked_address::resolver_rules;
+use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{harden::page_view, layers, system};
+use web_page::{harden::page_view, layers, page_proxy, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -249,6 +245,10 @@ fn check(app: &AppHandle) -> Result<(), String> {
     }
     println!("ok: it knows when it can go back");
     for frame in site::FRAMES {
+        // On a Mac, WebKit's rules (macos.rs) block it before the app is asked.
+        if cfg!(target_os = "macos") && frame == "object" {
+            continue;
+        }
         site.refuses(frame)?;
     }
     site.lets_nothing_in()?;
@@ -291,6 +291,18 @@ fn check(app: &AppHandle) -> Result<(), String> {
     {
         return Err(format!("it told of {troubles:?}"));
     }
+
+    for (what, path) in [
+        ("a redirect", "name-leads-here"),
+        ("what it loads", "asks-here"),
+    ] {
+        page.navigate(site.address(&format!("/{path}")).parse().map_err(text)?)
+            .map_err(text)?;
+        site.hears(&format!("asked {path}"))?;
+        std::thread::sleep(Duration::from_secs(2));
+        site.lets_nothing_in()?;
+        println!("ok: {what} can't reach this computer by a name either");
+    }
     Ok(())
 }
 
@@ -325,23 +337,21 @@ fn open_window(
     Ok(window)
 }
 
-/// Under the app's page of its window, as src/web_page/place.rs adds it.
+/// Under the app's page of its window, as src/web_page/place.rs adds it, and
+/// through the proxy, as open_page.rs has it, but for the check's own site.
 fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
     let url: Url = site.address("/").parse().map_err(text)?;
     let page = page_view("web-page-check", url).on_navigation(site.guard());
-    #[cfg(target_os = "macos")]
-    let page = system::profile(page);
     #[cfg(not(target_os = "macos"))]
     let page = page.incognito(true);
-    // As the app does (src/web_page/open_page.rs), but for the check's own site.
+    // Its browser starts with other arguments than the window's.
     #[cfg(windows)]
     let page = {
         let folder = window.path().app_local_data_dir().map_err(text)?;
-        let site = site::WEB.map(|host| format!(",EXCLUDE {host}")).concat();
-        let rules = resolver_rules(&[]) + &site;
         page.data_directory(folder.join("web-pages"))
-            .additional_browser_args(&system::browser_args(&rules))
     };
+    let proxy = page_proxy::start(site.web()).map_err(text)?;
+    let page = system::through_proxy(window.app_handle(), page, proxy, &[])?;
     layers::add_covered(&window.as_ref().window(), page, SCREEN)
 }
 

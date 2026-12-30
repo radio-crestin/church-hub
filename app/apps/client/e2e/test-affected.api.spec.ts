@@ -201,10 +201,9 @@ test.describe('test:affected', () => {
   test('the queue gives CPU cores, about three to a worker; every process of a run counts the same workers', () => {
     expect(workerCounts({ SF_TEST_WORKERS: '1' })).toEqual([1, 1])
     expect(workerCounts({ SF_TEST_WORKERS: '2' })).toEqual([1, 1])
-    // 2 on a quiet machine, 1 on a busy one.
-    const [workers, again] = workerCounts({ SF_TEST_WORKERS: '6' })
-    expect([1, 2]).toContain(workers)
-    expect(again).toBe(workers)
+    // However busy the machine is: the cores are the run's own.
+    expect(workerCounts({ SF_TEST_WORKERS: '6' })).toEqual([2, 2])
+    expect(workerCounts({ SF_TEST_WORKERS: '24' })).toEqual([8, 8])
     // A number of workers stays one.
     expect(workerCounts({ E2E_WORKERS: '2' })).toEqual([2, 2])
   })

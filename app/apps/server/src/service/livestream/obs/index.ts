@@ -136,16 +136,17 @@ export function initializeOBSCallbacks() {
   }))
 }
 
+/** At start, where that is switched on: OBS is connected, and again whenever it comes back. */
 export async function initializeOBSAutoConnect() {
   try {
     const config = await getOBSConfig()
+    if (!config.autoConnect) return
 
     // biome-ignore lint/suspicious/noConsole: Startup logging
     console.log(
       `[obs] Initializing OBS connection to ${config.host}:${config.port}...`,
     )
 
-    // Always enable auto-reconnect to maintain permanent connection
     obsConnection.enableAutoReconnect(true)
 
     // Attempt initial connection

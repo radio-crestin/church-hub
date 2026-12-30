@@ -96,7 +96,12 @@ export function mediaJobs({
           }),
         )
         const sounds = () => globSync(join(MIDI_CACHE, `${hash}-*.wav`))
-        await expect.poll(sounds, SLOW).toHaveLength(1)
+        // Asked each time, so that the wait ends with a server that was stopped.
+        const whileServerRuns = async () => {
+          await api.get('/ping')
+          return sounds()
+        }
+        await expect.poll(whileServerRuns, SLOW).toHaveLength(1)
         const [sound] = sounds() as [string]
         const wav = readFileSync(sound)
         rmSync(sound)

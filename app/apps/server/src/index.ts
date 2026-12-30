@@ -25,7 +25,6 @@ import {
 // the sidecar's outbound path is healthy after every release.
 captureAppStarted()
 
-import { execFileSync, execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import process from 'node:process'
 
@@ -147,12 +146,13 @@ import {
   setBootStep,
 } from './utils/bootState'
 import { logToFile } from './utils/fileLogger'
-import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
 import { setLogSink } from './utils/logger'
 import { beginInTurn } from './utils/nextTurn'
 import { getDatabasePath } from './utils/paths'
 import { peerAddress } from './utils/peerAddress'
+import { freeServerPort, PortTakenError } from './utils/port/freeServerPort'
+import { portTakenText } from './utils/port/portTakenText'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
 import { setRequestPeer } from './utils/request-peer'
@@ -215,91 +215,6 @@ async function serveWithRetry<T>(
   throw new Error('serveWithRetry: exhausted retries')
 }
 
-/**
- * Waits for a port to become available, retrying up to maxRetries times.
- * Handles ghost PIDs on Windows where the process is gone but the binding lingers.
- */
-async function waitForPortAvailable(
-  port: number,
-  maxRetries = 6,
-  delayMs = 500,
-): Promise<void> {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    if (await isPortFree(port)) return
-    // biome-ignore lint/suspicious/noConsole: Startup info
-    console.log(
-      `[startup] Port ${port} still in use, waiting... (${attempt}/${maxRetries})`,
-    )
-    await new Promise((r) => setTimeout(r, delayMs))
-  }
-}
-
-/**
- * Kills any process listening on the specified port
- * Uses execFileSync for safety (no shell interpolation)
- */
-function killProcessOnPort(port: number): void {
-  const platform = process.platform
-  const portStr = String(port)
-
-  try {
-    if (platform === 'darwin' || platform === 'linux') {
-      // macOS/Linux: the process LISTENING on the port, as on Windows. A bare
-      // `lsof -ti :port` also lists every client connected to it (the desktop
-      // shell, a test polling it), which were killed with it.
-      // Using execFileSync with args array prevents shell injection
-      const result = execFileSync(
-        'lsof',
-        ['-ti', `tcp:${portStr}`, '-sTCP:LISTEN'],
-        { encoding: 'utf-8' },
-      ).trim()
-      if (result) {
-        const pids = result.split('\n').filter(Boolean)
-        for (const pid of pids) {
-          if (/^\d+$/.test(pid) && Number(pid) !== process.pid) {
-            try {
-              execFileSync('kill', ['-9', pid])
-              // biome-ignore lint/suspicious/noConsole: Startup info
-              console.log(`[startup] Killed process ${pid} on port ${portStr}`)
-            } catch {
-              // Process might have already exited
-            }
-          }
-        }
-      }
-    } else if (platform === 'win32') {
-      // Windows: Find PID using netstat and kill with taskkill
-      // Note: netstat requires shell piping, but we sanitize the port number
-      const result = execSync(
-        `netstat -ano | findstr :${portStr} | findstr LISTENING`,
-        { encoding: 'utf-8' },
-      ).trim()
-      if (result) {
-        const lines = result.split('\n').filter(Boolean)
-        const pids = new Set<string>()
-        for (const line of lines) {
-          const parts = line.trim().split(/\s+/)
-          const pid = parts[parts.length - 1]
-          if (pid && /^\d+$/.test(pid)) {
-            pids.add(pid)
-          }
-        }
-        for (const pid of pids) {
-          try {
-            execFileSync('taskkill', ['/F', '/PID', pid])
-            // biome-ignore lint/suspicious/noConsole: Startup info
-            console.log(`[startup] Killed process ${pid} on port ${portStr}`)
-          } catch {
-            // Process might have already exited
-          }
-        }
-      }
-    }
-  } catch {
-    // No process found on port or command failed - that's fine
-  }
-}
-
 async function main() {
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log('[startup] === Server Starting ===')
@@ -315,17 +230,12 @@ async function main() {
   process.on('SIGTERM', () => shutdown('interrupted'))
   exitWithParent(shutdown)
 
-  // A stale server on the port (a crashed run) is killed first. The kill
-  // looks it up with lsof/netstat (slow on Windows), so only when it is held.
   const serverPort = getServerPort()
   // Before anything binds or creates the database: whether this install
   // listens on the network (an existing one, whose database is there, does).
   isLanAccessOn()
   let t = performance.now()
-  if (!(await isPortFree(serverPort))) {
-    killProcessOnPort(serverPort)
-    await waitForPortAvailable(serverPort)
-  }
+  await freeServerPort(serverPort)
   logTiming('port_check', t)
 
   // Bind the port at once with the boot server (in a worker thread), so the
@@ -792,7 +702,15 @@ async function shutdown(reason: ShutdownReason) {
   process.exit()
 }
 
+/** The exit code the desktop app tells a taken port by (tauri/src/server.rs). */
+const PORT_TAKEN_EXIT_CODE = 98
+
 main().catch((error) => {
+  if (error instanceof PortTakenError) {
+    // biome-ignore lint/suspicious/noConsole: the desktop app shows this line
+    console.error(portTakenText(error))
+    process.exit(PORT_TAKEN_EXIT_CODE)
+  }
   // biome-ignore lint/suspicious/noConsole: Need to log startup errors
   console.error('Server failed to start:', error)
   process.exit(1)

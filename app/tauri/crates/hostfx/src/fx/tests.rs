@@ -6,7 +6,10 @@ use super::{create, IDS};
 use crate::dsp::{db, to_db};
 use crate::plugin::{AudioBlock, Params, Plugin};
 use std::f32::consts::PI;
-use std::time::Instant;
+use thread_seconds::thread_seconds;
+
+#[path = "../../tests/support/thread_seconds.rs"]
+mod thread_seconds;
 
 const SR: f32 = 48_000.0;
 const BLOCK: usize = 64;
@@ -336,11 +339,11 @@ fn every_effect_fits_its_cpu_budget() {
         let mut rig = Rig::new(id, 2, &[]);
         let mut best = f64::MAX;
         for _ in 0..5 {
-            let started = Instant::now();
+            let started = thread_seconds();
             for _ in 0..400 {
                 std::hint::black_box(rig.block(&input));
             }
-            best = best.min(started.elapsed().as_secs_f64() / 400.0);
+            best = best.min((thread_seconds() - started) / 400.0);
         }
         let percent = best / period * 100.0;
         println!("cpu {id:<12} {:>6.2} µs per 64-sample stereo block = {percent:.2}% of the period", best * 1e6);

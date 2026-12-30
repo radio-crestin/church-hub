@@ -15,6 +15,7 @@
       "!**/dist",
       "!src-tauri/src",
       "!**/src/routeTree.gen.ts",
+      "!**/release-notes/changelog.generated.json",
       "!**/db/fixtures/*.json",
       "!**/hostfx/catalog/effects.json",
       "!**/playwright-report/**",

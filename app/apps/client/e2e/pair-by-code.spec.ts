@@ -9,10 +9,11 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { createUser } from './helpers/mixing-user'
 import { PublicAppServer } from './helpers/public-app'
+import { impersonateComputer } from './helpers/relay-impostor'
 import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { pageApi } from './helpers/web-app'
-import { PUBLIC_APP_URL } from '../playwright.config'
+import { PUBLIC_APP_URL, SIGNALING_RELAY_URL } from '../playwright.config'
 
 /**
  * A phone connected by the code on Settings › Phones (CH-443): it opens the
@@ -178,6 +179,48 @@ test('a computer with another certificate is never connected to', async ({
     ).toBeVisible({ timeout: 60_000 })
     expect(await signedInAs(page)).toBeUndefined()
   } finally {
+    await context.close()
+  }
+})
+
+test('a relay that answers in the computer’s place, naming a certificate of its own beside the computer’s, gets nothing', async ({
+  page: computer,
+  browser,
+}) => {
+  // Away from the church, only the relay leads to the computer: nothing
+  // answers at the address the code names (TEST-NET-1).
+  const code = new URL(await codeOnComputer(computer))
+  const said = new URLSearchParams(code.hash.slice(1))
+  said.set('at', '192.0.2.1:9')
+  code.hash = said.toString()
+
+  const { context, page } = await phone(browser)
+  const impostor = await impersonateComputer(
+    context,
+    SIGNALING_RELAY_URL,
+    said.get('key') as string,
+  )
+  try {
+    await openCode(page, code.href)
+    const refused = page.getByText(/Can’t connect to the church computer/)
+    await expect
+      .poll(
+        async () =>
+          impostor.seen.received.length > 0 || (await refused.isVisible()),
+        { timeout: 60_000 },
+      )
+      .toBe(true)
+    expect(impostor.seen.answered).toBeGreaterThan(0)
+    expect(impostor.seen.received).toEqual([])
+
+    // The same code, once the relay is honest: the computer itself, with
+    // nothing to ask, as this browser said yes to it.
+    await impostor.stop()
+    await page.goto('about:blank')
+    await page.goto(code.href)
+    await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
+  } finally {
+    await impostor.stop()
     await context.close()
   }
 })

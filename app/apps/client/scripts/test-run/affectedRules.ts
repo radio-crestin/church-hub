@@ -106,7 +106,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
-    specs: /sidecar|startup-kills-only-the-port-listener/,
+    specs: /sidecar|startup-closes-only-a-leftover/,
   },
   // What a window that makes invitations knows of the Google sign-in, and
   // what an update offers whoever isn't signed in.
@@ -208,6 +208,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
     specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
   },
+  // Whether it connects at start, and whose the sound in OBS is.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/(livestream\/obs\/(index|config|connectObs)|mixing\/(obs\/(owner|sound)|broadcast\/output)\/)|db\/migrations\/connect-obs-at-start)/,
+    specs: /second-church-hub-obs|mixing-obs-sound|mixing-broadcast-output/,
+    addsToNames: true,
+  },
   // What a stream writes into the YouTube video's description.
   {
     files:
@@ -308,6 +315,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/(client\/src\/features\/presentation\/web-page|server\/src\/(service|routes)\/web-pages)/,
     specs: /^web-pages\./,
+  },
+  // What the desktop app does with it, in this system's own web view.
+  {
+    files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
+    specs: /^web-page-native\./,
   },
   // The countdown before the service, in presentations that run by themselves.
   {

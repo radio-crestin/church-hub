@@ -11,6 +11,17 @@ import type { HeavyChurch, HeavyJobCase } from '../types'
 /** As long as a loaded machine may take for any of them. */
 const SLOW = { timeout: 300_000 }
 const SONGS = 500
+/** Many more: they go so fast that a job of few is over before it is seen half way. */
+const SONGS_TO_DELETE = 1500
+/** How many the server saves, or deletes, in one write (SONGS_PER_WRITE of each job). */
+const [ADDED_AT_ONCE, DELETED_AT_ONCE] = [50, 200]
+
+/**
+ * Some of it is saved, and more than two writes are left: the one at work may
+ * end before the job is stopped, and there must be something left to stop.
+ */
+const isHalfway = (done: number, all: number, perWrite: number) =>
+  done > 0 && all - done > 2 * perWrite
 
 /** The songs named after the round: whole, each once, and found by a search. */
 export function songJobs({
@@ -39,10 +50,8 @@ export function songJobs({
       slides: songs * SLIDES_PER_SONG,
       indexed: songs,
     })
-  const isPartThere = (round: string) => {
-    const { songs } = found(round)
-    return songs > 0 && songs < SONGS
-  }
+  const isPartAdded = (round: string) =>
+    isHalfway(found(round).songs, SONGS, ADDED_AT_ONCE)
 
   const categories = new Map<string, number>()
   const addCategory = async (round: string) => {
@@ -52,10 +61,10 @@ export function songJobs({
     categories.set(round, id)
     return id
   }
-  const addSongs = async (round: string, categoryId?: number) =>
+  const addSongs = async (round: string, categoryId?: number, from = 0) =>
     answerOf(
       await api.post('/api/songs/batch', {
-        data: { songs: inventedSongs(round, SONGS), categoryId },
+        data: { songs: inventedSongs(round, SONGS, from), categoryId },
         ...SLOW,
       }),
     )
@@ -68,20 +77,28 @@ export function songJobs({
       run: async (round) => {
         await addSongs(round, categories.get(round))
       },
-      isHalfway: isPartThere,
+      isHalfway: isPartAdded,
       check: (round) => allThere(round, SONGS),
     },
     {
       job: 'songs-delete',
       prepare: async (round) => {
-        await addSongs(round, await addCategory(round))
+        const categoryId = await addCategory(round)
+        for (let from = 0; from < SONGS_TO_DELETE; from += SONGS) {
+          await addSongs(round, categoryId, from)
+        }
       },
       run: async (round) => {
         await answerOf(
           await api.delete(`/api/categories/${categories.get(round)}`, SLOW),
         )
       },
-      isHalfway: isPartThere,
+      isHalfway: (round) =>
+        isHalfway(
+          SONGS_TO_DELETE - found(round).songs,
+          SONGS_TO_DELETE,
+          DELETED_AT_ONCE,
+        ),
       check: (round) => allThere(round, 0),
     },
     {
@@ -151,7 +168,7 @@ export function songJobs({
         await expect.poll(async () => (await state()).running, SLOW).toBe(false)
         expect((await state()).stopped).toBeNull()
       },
-      isHalfway: isPartThere,
+      isHalfway: isPartAdded,
       check: (round) => {
         const { songs, titles, indexed } = found(round)
         expect({ songs, titles, indexed }).toEqual({

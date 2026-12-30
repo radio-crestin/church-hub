@@ -1,5 +1,11 @@
 import type { Database } from 'bun:sqlite'
 
+/** This computer's language, of the two the app has; English else. */
+export function systemLanguage(): 'en' | 'ro' {
+  const system = Intl.DateTimeFormat().resolvedOptions().locale
+  return system.toLowerCase().startsWith('ro') ? 'ro' : 'en'
+}
+
 /**
  * The app's language, as the client resolves it (service/locale): its
  * setting, or this computer's when it follows the system; English else.
@@ -11,6 +17,5 @@ export function appLanguage(db: Database): 'en' | 'ro' {
     )
     .get()?.value
   if (setting === 'en' || setting === 'ro') return setting
-  const system = Intl.DateTimeFormat().resolvedOptions().locale
-  return system.toLowerCase().startsWith('ro') ? 'ro' : 'en'
+  return systemLanguage()
 }

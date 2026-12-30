@@ -490,7 +490,12 @@ pub fn scrub_value(value: Value, known: &Known) -> Value {
 }
 
 #[cfg(test)]
+#[path = "../../crates/hostfx/tests/support/thread_seconds.rs"]
+mod thread_seconds;
+
+#[cfg(test)]
 mod tests {
+    use super::thread_seconds::thread_seconds;
     use super::*;
     use serde_json::json;
 
@@ -827,11 +832,11 @@ mod tests {
         let known = Known::default();
         scrub_text("warm up", &known);
         for text in cases {
-            let start = std::time::Instant::now();
+            let start = thread_seconds();
             let scrubbed = scrub_text(&text, &known);
-            let took = start.elapsed();
+            let took = thread_seconds() - start;
             let head: String = scrubbed.chars().take(20).collect();
-            assert!(took.as_millis() < 100, "{took:?} for {head}…");
+            assert!(took < 0.1, "{took:.3} s for {head}…");
             assert!(scrubbed.ends_with(TRUNCATED));
             assert!(scrubbed.len() <= MAX_TEXT + TRUNCATED.len());
         }

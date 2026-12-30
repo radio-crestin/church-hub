@@ -22,6 +22,7 @@ The computer makes one certificate, once, and keeps it as a server secret (`dire
 - The page writes the computer's WebRTC answer itself (`openDirectTunnel.ts`), so nobody has to introduce the two: no relay, no internet.
 - A device that also knows the relay calls it only when the direct way failed or isn't open within 0.4 s (`openComputerTunnel.ts`): at church the hub hears nothing.
 - The computer listens on that one UDP port (`service/direct-link/openFront.ts`), and hands each device to a WebRTC connection of its own.
+- Introduced by the relay instead, the device checks the answer it is handed (`requireComputer` in `openTunnel.ts`): every certificate it names, by whatever hash, must be that one.
 - Inside runs the same tunnel phones use from anywhere (`features/remote-access/tunnel/`): `fetch` and `WebSocket` go through it. What a page would load by an address (an `<iframe>`, `EventSource`) can't, and is read with `fetch` instead.
 
 At most 80 devices at once this way; 40 of them, and 6 opening, from one address.

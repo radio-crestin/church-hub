@@ -67,9 +67,12 @@ export async function updateOBSConfig(
         ...(data.password !== undefined && {
           password: sealSecret(data.password, secretPlaces.obsPassword),
         }),
-        ...(data.autoConnect !== undefined && {
-          autoConnect: data.autoConnect,
-        }),
+        // A form saves it with the address: only another value is a choice.
+        ...(data.autoConnect !== undefined &&
+          data.autoConnect !== current.autoConnect && {
+            autoConnect: data.autoConnect,
+            autoConnectChosen: true,
+          }),
         updatedAt: new Date(),
       })
       .where(eq(obsConfig.id, current.id!))
@@ -77,4 +80,18 @@ export async function updateOBSConfig(
   )
   if (!updated) throw new Error(`OBS config ${current.id} not found`)
   return toOBSConfig(updated)
+}
+
+/**
+ * Someone connected OBS for the first time: from now on Church Hub connects
+ * at start, until they switch that off.
+ */
+export async function connectAtStartFromNowOn(): Promise<void> {
+  const db = getDatabase()
+  await saveInBackground(() =>
+    db
+      .update(obsConfig)
+      .set({ autoConnect: true, autoConnectChosen: true })
+      .where(eq(obsConfig.autoConnectChosen, false)),
+  )
 }
