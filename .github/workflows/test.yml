@@ -23,17 +23,17 @@ permissions:
 
 jobs:
   # GitHub's Free plan runs 20 jobs at once, 5 of them on Macs: the four Mac
-  # parts and the Intel Mac's smoke are five. Linux and Windows have room for
-  # more parts, so theirs are shorter.
+  # parts and the Intel Mac's smoke are five. Windows is slowest to build and
+  # to test, so it gets the most parts: about eight end with Linux's four.
   system:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, parts: '[1,2,3,4,5]', e2e: true }
-          - { os: windows-latest, parts: '[1,2,3,4,5,6]', e2e: true }
-          # TRIAL on this branch only, taken out by the next commit: no Macs,
-          # which v0.1.125 and v0.1.126 need. Such a run counts for no version.
+          - { os: ubuntu-latest, parts: '[1,2,3,4]', e2e: true }
+          - { os: windows-latest, parts: '[1,2,3,4,5,6,7,8]', e2e: true }
+          - { os: macos-latest, parts: '[1,2,3,4]', e2e: true }
+          - { os: macos-15-intel, parts: '[1]', e2e: false }
     uses: ./.github/workflows/test-os.yml
     secrets: inherit
     with:
