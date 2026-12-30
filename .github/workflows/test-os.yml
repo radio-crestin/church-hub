@@ -48,7 +48,7 @@ jobs:
     name: Release build smoke (${{ inputs.os }})
     if: ${{ !inputs.e2e }}
     runs-on: ${{ inputs.os }}
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,7 +114,7 @@ jobs:
       matrix:
         part: ${{ fromJSON(inputs.parts) }}
     runs-on: ${{ inputs.os }}
-    timeout-minutes: 75
+    timeout-minutes: 65
     env:
       CI: true
     steps:
@@ -160,22 +160,11 @@ jobs:
         run: npx playwright install chromium ${{ steps.pick.outputs.webkit == 'true' && 'webkit' || '' }}
 
       # About 100 packages, for WebKit only (GitHub's machines have what
-      # Chromium needs). Their server is slow at times: 17 minutes once, for
-      # what takes half a minute. A second try goes on from what it has.
+      # Chromium needs).
       - name: Install WebKit's system packages
-        id: webkit-packages
         if: runner.os == 'Linux' && steps.pick.outputs.webkit == 'true'
-        continue-on-error: true
-        timeout-minutes: 4
         working-directory: app/apps/client
-        run: npx playwright install-deps chromium webkit
-
-      - name: Install WebKit's system packages, second try
-        if: steps.webkit-packages.outcome == 'failure'
-        working-directory: app/apps/client
-        run: |
-          sudo dpkg --configure -a
-          npx playwright install-deps chromium webkit
+        run: bash ../../../.github/scripts/apt-retry.sh npx playwright install-deps chromium webkit
 
       - name: Get the audio programs
         if: matrix.part != 1

@@ -106,6 +106,7 @@ jobs:
   # `include` after `exclude` and adds the platform straight back.
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       platforms: ${{ steps.plan.outputs.platforms }}
     steps:
@@ -127,6 +128,7 @@ jobs:
           WANTED: ${{ inputs.platforms }}
           # smoke: launch the compiled sidecar first. Not on the Intel Mac
           #   build, cross-compiled on an ARM runner that can't run it.
+          # minutes: its time limit, a little above its longest build.
           # optional: Linux is new and not in the updater manifest yet, so a
           #   failed Linux build must not hold back the macOS/Windows release.
           # Linux ships an AppImage (one file for most distros), built on
@@ -134,19 +136,19 @@ jobs:
           #   and Windows bundles, hence --bundles.
           PLATFORMS: |
             [
-              { "target": "macos-arm64", "platform": "macos-latest",
+              { "target": "macos-arm64", "minutes": 45, "platform": "macos-latest",
                 "rust_target": "aarch64-apple-darwin",
                 "artifact_base": "church-hub-macos-arm64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": true, "optional": false },
-              { "target": "macos-x64", "platform": "macos-latest",
+              { "target": "macos-x64", "minutes": 45, "platform": "macos-latest",
                 "rust_target": "x86_64-apple-darwin",
                 "artifact_base": "church-hub-macos-x64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": false, "optional": false },
-              { "target": "windows-x64", "platform": "windows-latest",
+              { "target": "windows-x64", "minutes": 55, "platform": "windows-latest",
                 "rust_target": "x86_64-pc-windows-msvc",
                 "artifact_base": "church-hub-windows-x64", "artifact_ext": "exe",
                 "tauri_args": "", "smoke": true, "optional": false },
-              { "target": "linux-x64", "platform": "ubuntu-22.04",
+              { "target": "linux-x64", "minutes": 40, "platform": "ubuntu-22.04",
                 "rust_target": "x86_64-unknown-linux-gnu",
                 "artifact_base": "church-hub-linux-x64", "artifact_ext": "AppImage",
                 "tauri_args": "--bundles appimage", "smoke": true, "optional": true }
@@ -171,6 +173,7 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.platforms) }}
 
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: ${{ matrix.minutes }}
     # A release build (the v* tag push of build-release.yml) takes the
     # updater signing key from the `release` environment, which only v* tags
     # may use. Every other build (PRs, main, by hand) runs without it and
@@ -228,8 +231,7 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          bash .github/scripts/apt-retry.sh apt-get install -y \
             build-essential file patchelf \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libssl-dev libxdo-dev \
