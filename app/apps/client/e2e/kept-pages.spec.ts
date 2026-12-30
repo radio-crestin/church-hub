@@ -188,7 +188,11 @@ const markPage = (page: Page, name: string) =>
     win.__left[name] = { box, text: box.innerText.replace(/\d+/g, '#') }
   }, name)
 
-/** Follows the frames after the click until the marked page is painted. */
+/**
+ * Follows the frames after the click until the marked page is painted. Its
+ * text is read once the browser laid that frame out, right before it paints:
+ * earlier, what is drawn only in view (the mixer's strips) isn't in it yet.
+ */
 const watchReturn = (page: Page, name: string) =>
   page.evaluate((name) => {
     const { box, text } = (
@@ -201,9 +205,12 @@ const watchReturn = (page: Page, name: string) =>
       if (location.href !== href) probe.frames++
       const el = box as HTMLElement
       if (el.isConnected && el.style.display !== 'none') {
-        const now = el.innerText.replace(/\d+/g, '#')
-        probe.firstText =
-          now === text ? 'as left' : `was: ${text}\n\nis: ${now}`
+        new ResizeObserver((_, observer) => {
+          observer.disconnect()
+          const now = el.innerText.replace(/\d+/g, '#')
+          probe.firstText =
+            now === text ? 'as left' : `was: ${text}\n\nis: ${now}`
+        }).observe(document.body)
         return
       }
       if (probe.frames < 300) requestAnimationFrame(tick)
@@ -270,6 +277,7 @@ test.beforeAll(async ({ request }) => {
 })
 
 test.afterAll(async ({ request }) => {
+  await resetPracticeMixer(request)
   await request.post('/api/presentation/clear-temporary')
   await request.delete(`/api/schedules/${programId}`)
   for (const songId of songIds) await request.delete(`/api/songs/${songId}`)
@@ -290,6 +298,8 @@ test.describe('on a computer', () => {
     request,
   }) => {
     test.setTimeout(120_000)
+    // With a mixer: its page is the fullest one, and draws only what is in view.
+    await connectFreshPracticeMixer(request)
     await page.goto('/bible?book=43&bookName=Ioan&chapter=3')
     await expect(page.locator('[data-verse]').first()).toBeVisible()
     await page.goto(`/schedules/${programId}`)
