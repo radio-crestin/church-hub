@@ -1,9 +1,13 @@
 [
   {
     "version": "0.1.125",
-    "date": "2026-12-30T07:39:01+02:00",
+    "date": "2026-12-30T13:49:01+02:00",
     "features": [],
     "bugFixes": [
+      {
+        "scope": "network",
+        "message": "the relay can't answer in the church computer's place with a second certificate"
+      },
       {
         "scope": null,
         "message": "the What's new videos leave the notes laid out as lint wants them"
@@ -12,7 +16,47 @@
     "changes": [
       {
         "scope": null,
+        "message": "T-443 Church Hub is encrypted on the church's own network too"
+      },
+      {
+        "scope": null,
+        "message": "the notes of v0.1.125 cover v0.1.124 too, which was never published"
+      },
+      {
+        "scope": null,
+        "message": "T-467 Bring main into Release v0.1.125"
+      },
+      {
+        "scope": null,
+        "message": "T-466 Bring main into Release v0.1.124"
+      },
+      {
+        "scope": null,
+        "message": "T-450 Release v0.1.123"
+      },
+      {
+        "scope": null,
+        "message": "the full tests and the builds stop under another Bun"
+      },
+      {
+        "scope": null,
+        "message": "Bun 1.4.3 everywhere"
+      },
+      {
+        "scope": null,
+        "message": "T-436 test: the clicks before leaving a web page have all come before they are forgotten"
+      },
+      {
+        "scope": null,
+        "message": "lint leaves the generated changelog as it is"
+      },
+      {
+        "scope": null,
         "message": "one command serves the app for people to try"
+      },
+      {
+        "scope": null,
+        "message": "T-443 Church Hub is encrypted on the church's own network too"
       },
       {
         "scope": null,
@@ -21,6 +65,10 @@
       {
         "scope": null,
         "message": "what's new in v0.1.125, in English and Romanian, with its video's scenes"
+      },
+      {
+        "scope": null,
+        "message": "the notes of v0.1.124 in the linter's layout"
       },
       {
         "scope": null,
@@ -45,70 +93,6 @@
       {
         "scope": null,
         "message": "T-452 Security: Web pages can reach this computer through a DNS name that resolves to 127.0.0.1"
-      }
-    ],
-    "written": {
-      "en": {
-        "highlights": [
-          {
-            "title": "OBS keeps its sound",
-            "text": "Opening a second Church Hub no longer takes the sound out of your livestream."
-          },
-          {
-            "title": "Web pages can't reach your computer",
-            "text": "A page on the screens can't open other programs on the church computer."
-          }
-        ],
-        "features": [
-          "Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.",
-          "If a second Church Hub on the same computer can't change the sound in OBS, it says why.",
-          "If another program keeps Church Hub from starting, a message names that program and says what to do."
-        ],
-        "bugFixes": [
-          "A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.",
-          "When it starts, Church Hub no longer closes other programs, such as OBS or a browser.",
-          "A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."
-        ],
-        "videoSeconds": 22
-      },
-      "ro": {
-        "highlights": [
-          {
-            "title": "Sunetul din OBS rămâne intact",
-            "text": "Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."
-          },
-          {
-            "title": "Paginile web nu-ți pot accesa calculatorul",
-            "text": "O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."
-          }
-        ],
-        "features": [
-          "Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.",
-          "Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.",
-          "Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."
-        ],
-        "bugFixes": [
-          "Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.",
-          "La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.",
-          "O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."
-        ],
-        "videoSeconds": 24
-      }
-    }
-  },
-  {
-    "version": "0.1.124",
-    "date": "2026-12-30T06:44:36+02:00",
-    "features": [],
-    "bugFixes": [],
-    "changes": [
-      {
-        "scope": null,
-        "message": "T-443 Church Hub is encrypted on the church's own network too"
-      },
-      {
-        "scope": null,
-        "message": "the notes of v0.1.124 in the linter's layout"
       },
       {
         "scope": null,
@@ -137,6 +121,14 @@
           {
             "title": "Terminals on your other devices",
             "text": "Open the terminals in Mixer › Agents on a phone connected with a new code."
+          },
+          {
+            "title": "OBS keeps its sound",
+            "text": "Opening a second Church Hub no longer takes the sound out of your livestream."
+          },
+          {
+            "title": "Web pages can't reach your computer",
+            "text": "A page on the screens can't open other programs on the church computer."
           }
         ],
         "features": [
@@ -146,12 +138,18 @@
           "Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.",
           "Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.",
           "A program on another computer that uses an API key needs a new address: https, port 3443.",
-          "On Linux with the firewall on, also allow port 3000 for UDP."
+          "On Linux with the firewall on, also allow port 3000 for UDP.",
+          "Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.",
+          "If a second Church Hub on the same computer can't change the sound in OBS, it says why.",
+          "If another program keeps Church Hub from starting, a message names that program and says what to do."
         ],
         "bugFixes": [
-          "The app's log no longer shows anyone's sign-in."
+          "The app's log no longer shows anyone's sign-in.",
+          "A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.",
+          "When it starts, Church Hub no longer closes other programs, such as OBS or a browser.",
+          "A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."
         ],
-        "videoSeconds": 29
+        "videoSeconds": 49
       },
       "ro": {
         "highlights": [
@@ -166,6 +164,14 @@
           {
             "title": "Terminale pe celelalte dispozitive",
             "text": "Deschide terminalele din Mixer › Agenți pe un telefon conectat cu un cod nou."
+          },
+          {
+            "title": "Sunetul din OBS rămâne intact",
+            "text": "Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."
+          },
+          {
+            "title": "Paginile web nu-ți pot accesa calculatorul",
+            "text": "O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."
           }
         ],
         "features": [
@@ -175,12 +181,18 @@
           "De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.",
           "Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.",
           "Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.",
-          "Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000."
+          "Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.",
+          "Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.",
+          "Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.",
+          "Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."
         ],
         "bugFixes": [
-          "În jurnalul aplicației nu mai apar datele de autentificare ale nimănui."
+          "În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.",
+          "Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.",
+          "La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.",
+          "O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."
         ],
-        "videoSeconds": 32
+        "videoSeconds": 53
       }
     }
   },
