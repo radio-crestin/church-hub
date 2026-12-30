@@ -531,7 +531,8 @@ export function createFetchHandler(): (
 
   /** The client app: its files in production, Vite's in development. */
   async function serveClient(req: Request, url: URL): Promise<Response> {
-    if (canServeStaticFiles && clientDistPath) {
+    const isRead = req.method === 'GET' || req.method === 'HEAD'
+    if (canServeStaticFiles && clientDistPath && isRead) {
       const file = await serveStaticFile(url, clientDistPath, req.headers)
       if (file) return handleCors(req, file)
     } else if (shouldProxyToVite) {

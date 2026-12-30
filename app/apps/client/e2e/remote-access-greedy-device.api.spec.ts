@@ -1,10 +1,20 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { freePort } from './helpers/free-port'
-import { openLinkDevice } from './helpers/link-device'
+import { inventedSongs } from './helpers/heavy-work/invented-songs'
+import { type LinkDevice, openLinkDevice } from './helpers/link-device'
+import { openNetwork } from './helpers/link-network'
+import { createUser, loginToken } from './helpers/mixing-user'
 import {
   readSidecarProbe,
   SIDECAR_PROBE_PRELOAD,
@@ -14,19 +24,35 @@ import {
 /**
  * A device that asks for file after file over the encrypted link and takes
  * none, whoever sends it: the computer reads a few of them and no more, so
- * neither its memory nor the slides pay for it. Taken after all, each file
- * comes whole.
+ * neither its memory nor the slides pay for it, and every other device is
+ * answered beside it. Taken after all, each file comes whole.
  */
 
 const ASSETS = fileURLToPath(new URL('../dist/assets/', import.meta.url))
 /** More than one goes with, none so large that all of them take long. */
 const FILE_BYTES = [100_000, 300_000] as const
 const ASKED = 100
-/** The most a device gets read at once (tunnelSession's MAX_READS). */
-const READ_AT_ONCE = 24
+/** The most a device gets read, and changed, at once (tunnelSession's MAX_READS and MAX_CHANGES). */
+const READ_AT_ONCE = 8
+const CHANGED_AT_ONCE = 24
 
-const server = new ExtraServer()
-test.afterAll(() => server.dispose())
+/** With all of those under way on each, more than the 256 fetches Bun has at once. */
+const CONNECTIONS = 9
+/** Far more than waits unread between two ends of this computer. */
+const LARGE_BYTES = 24 * 1024 * 1024
+/** Longer than Bun leaves a connection on which nothing moves (10 s). */
+const TAKES_NOTHING_MS = 15_000
+
+const WEAK_BYTES_PER_SECOND = 60_000
+/** What it takes meanwhile, and the slides put up beside. */
+const FILES = 24
+const SLIDES = 6
+
+let server = new ExtraServer()
+test.beforeEach(() => {
+  server = new ExtraServer()
+})
+test.afterEach(() => server.dispose())
 
 test('files asked for and not taken are left unread but for a few; taken, each is whole', async () => {
   test.setTimeout(180_000)
@@ -44,7 +70,7 @@ test('files asked for and not taken are left unread but for a few; taken, each i
   const read = () =>
     Math.max(
       ...Object.entries(probe()?.outbound ?? {})
-        .filter(([key]) => key.startsWith('fetch 127.0.0.1'))
+        .filter(([key]) => key.startsWith('http 127.0.0.1'))
         .map(([, count]) => count),
       0,
     )
@@ -61,7 +87,8 @@ test('files asked for and not taken are left unread but for a few; taken, each i
       device.say({
         type: 'http',
         id,
-        method: 'GET',
+        // However it is written, it is one of the same few.
+        method: id % 2 ? 'GET' : 'get',
         path: `/assets/${file}`,
         headers: [],
       })
@@ -92,5 +119,158 @@ test('files asked for and not taken are left unread but for a few; taken, each i
     expect(aside).toEqual([])
   } finally {
     await device.close()
+  }
+})
+
+test('beside a device that takes nothing on any of its connections, another is answered, and gets a large file whole however late it takes it', async () => {
+  test.setTimeout(180_000)
+  const lanPort = await freePort()
+  const pages = join(server.dataDir, 'pages')
+  mkdirSync(pages, { recursive: true })
+  writeFileSync(join(pages, 'large.bin'), Buffer.alloc(LARGE_BYTES, 7))
+  await server.start({
+    CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
+    CLIENT_DIST_PATH: pages,
+  })
+  const ask = (device: LinkDevice, id: number, path: string) =>
+    device.say({
+      type: 'http',
+      id,
+      method: 'GET',
+      path,
+      headers: [],
+      stream: true,
+    })
+
+  const other = await openLinkDevice(lanPort)
+  const greedy: LinkDevice[] = []
+  try {
+    for (let at = 0; at < CONNECTIONS; at++) {
+      const device = await openLinkDevice(lanPort)
+      greedy.push(device)
+      device.takes = false
+      // Sign-ins begun and never ended, and files.
+      for (let id = 1; id <= CHANGED_AT_ONCE; id++) {
+        device.say({
+          type: 'http',
+          id,
+          method: 'POST',
+          path: '/api/auth/login',
+          headers: [['content-type', 'application/json']],
+          bodyFollows: true,
+        })
+      }
+      for (let id = 1; id <= READ_AT_ONCE; id++) {
+        ask(device, CHANGED_AT_ONCE + id, '/large.bin')
+      }
+      // The first part is on its way: the files are being read.
+      await expect.poll(() => device.answers.length).toBeGreaterThan(0)
+    }
+
+    ask(other, 1, '/ping')
+    await expect
+      .poll(() => other.answers.find((answer) => answer.type === 'http'))
+      .toMatchObject({ id: 1, status: 200 })
+
+    ask(other, 2, '/large.bin')
+    await expect
+      .poll(() => other.answers.some(({ type }) => type === 'http-data'))
+      .toBe(true)
+    other.takes = false
+    // Time is what is tested: nothing of the file moves for this long.
+    await new Promise((resolve) => setTimeout(resolve, TAKES_NOTHING_MS))
+    other.takes = true
+    await expect
+      .poll(() => other.answers.find(({ type }) => type === 'http-end'), {
+        timeout: 90_000,
+      })
+      .toEqual({ type: 'http-end', id: 2 })
+    const bytes = other.answers.reduce(
+      (sum, answer) =>
+        answer.type === 'http-data'
+          ? sum + Buffer.byteLength(answer.data, 'base64')
+          : sum,
+      0,
+    )
+    expect(bytes).toBe(LARGE_BYTES)
+  } finally {
+    await Promise.all([other, ...greedy].map((device) => device.close()))
+  }
+})
+
+test('a device with a weak Wi-Fi that takes many large files has each slide after a few pieces of them', async () => {
+  test.setTimeout(180_000)
+  const lanPort = await freePort()
+  const pages = join(server.dataDir, 'pages')
+  mkdirSync(pages, { recursive: true })
+  writeFileSync(join(pages, 'large.bin'), Buffer.alloc(LARGE_BYTES, 7))
+  await server.start({
+    CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
+    CLIENT_DIST_PATH: pages,
+  })
+  const api = await server.adminRequest()
+  const [song] = inventedSongs('Weak', 1, 0)
+  const saved = await api.post('/api/songs', { data: song })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  const songId = (await saved.json()).data.id as number
+  const token = await loginToken(
+    server.baseURL,
+    await createUser(api, ['control_room.view']),
+  )
+
+  const door = await fetch(`http://127.0.0.1:${lanPort}/api/direct-link`)
+  const { data } = (await door.json()) as { data: { link: { port: number } } }
+  const network = await openNetwork(data.link.port)
+  network.bytesPerSecond = WEAK_BYTES_PER_SECOND
+  const device = await openLinkDevice(lanPort, network.port)
+  const pieces = () =>
+    device.answers.filter(({ type }) => type === 'http-data').length
+  /** When the slide it has now was put up, by the computer's clock. */
+  const shownAt = () => {
+    const states = device.answers.flatMap((answer) => {
+      if (answer.type !== 'ws-message') return []
+      const { type, payload } = JSON.parse(answer.data)
+      return type === 'presentation_state' ? [payload.updatedAt as number] : []
+    })
+    return states.at(-1) ?? 0
+  }
+  try {
+    device.say({ type: 'ws-open', id: 1, path: `/ws?token=${token}` })
+    await expect.poll(shownAt).toBeGreaterThan(0)
+    for (let id = 1; id <= FILES; id++) {
+      device.say({
+        type: 'http',
+        id,
+        method: 'GET',
+        path: '/large.bin',
+        headers: [],
+        stream: true,
+      })
+    }
+    await expect.poll(pieces, { timeout: 60_000 }).toBeGreaterThan(FILES)
+
+    const waited: number[] = []
+    for (let slideIndex = 0; slideIndex < SLIDES; slideIndex++) {
+      const shown = await api.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: slideIndex % 4 },
+      })
+      expect(shown.ok(), await shown.text()).toBe(true)
+      const { updatedAt } = (await shown.json()).data as { updatedAt: number }
+      const before = pieces()
+      await expect
+        .poll(shownAt, { timeout: 60_000, intervals: [20] })
+        .toBeGreaterThanOrEqual(updatedAt)
+      waited.push(pieces() - before)
+    }
+    const measured = `pieces of files before each slide: ${waited.join(', ')}`
+    test.info().annotations.push({ type: 'slides', description: measured })
+    // The middle one: the first come while the link still finds out how
+    // little this Wi-Fi takes. In line behind the files each waits for all.
+    const middle = waited.sort((a, b) => a - b)[SLIDES / 2]
+    expect(middle, measured).toBeLessThan(READ_AT_ONCE)
+  } finally {
+    await device.close()
+    network.close()
+    await api.dispose()
   }
 })

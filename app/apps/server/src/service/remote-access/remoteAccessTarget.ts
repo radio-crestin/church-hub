@@ -1,3 +1,4 @@
+import { askServer } from './askServer'
 import { announceLinkSocket, LINK_SOCKET_HEADER } from './linkSockets'
 import { getRemoteAccessOrigin } from './remoteAccessListener'
 import type { TunnelSocket, TunnelTarget } from './tunnelSession'
@@ -9,7 +10,7 @@ import type { TunnelSocket, TunnelTarget } from './tunnelSession'
 export function remoteAccessTarget(): TunnelTarget {
   return {
     origin: getRemoteAccessOrigin(),
-    fetch: (url, init) => fetch(url, init),
+    fetch: askServer,
     openSocket: (url, link) => {
       const { key, forget } = announceLinkSocket(link)
       const socket = new WebSocket(url, {

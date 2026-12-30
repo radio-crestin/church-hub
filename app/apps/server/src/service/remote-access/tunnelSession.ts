@@ -34,11 +34,17 @@ const DATA_BYTES = 8_700
 const MAX_PAGE_WAITING = 16 * 1024 * 1024
 
 /**
- * Requests to read under way at once for one device (a browser asks a
- * computer six at a time); the next ones wait their turn, unasked. What
- * changes something, a click, never waits.
+ * Requests to read under way at once for one device, two more than a browser
+ * asks a computer; the next ones wait their turn, unasked. Each holds a part
+ * of its answer in memory for as long as the device doesn't take it.
  */
-const MAX_READS = 24
+const MAX_READS = 8
+/**
+ * What changes something, a click, has turns of its own: it never waits for
+ * what is being read, and only a flood of them waits at all.
+ */
+const MAX_CHANGES = 24
+const CHANGES = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 /** Requests of one device that may wait: far past what a page asks. */
 const MAX_REQUESTS = 1000
 /**
@@ -60,32 +66,42 @@ export interface TunnelSocket {
   close(): void
 }
 
+/** One request a tunnel session replays. */
+export interface TunnelRequest {
+  method: string
+  headers: Array<[string, string]>
+  body?: Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>
+  signal: AbortSignal
+}
+
 /** Where a tunnel session replays what comes in. */
 export interface TunnelTarget {
   /** The server's origin: requests only ever reach it. */
   origin: string
-  fetch(url: URL, init: RequestInit): Promise<Response>
+  fetch(url: URL, request: TunnelRequest): Promise<Response>
   openSocket(url: URL, link: LinkShare): TunnelSocket
 }
 
-/** The way back to the device: it takes text in order, whatever waits. */
+/** What waits for a device: what its live pages are sent, and the parts of its files. */
+export type LinkLine = 'page' | 'file'
+
+/** The way back to the device. */
 export interface TunnelLink {
+  /** Sends it now, whatever waits. */
   send(text: string): void
   /**
-   * Whether little waits. A large body and the live pages ask before each
-   * piece, so whatever else is said (a click's answer) goes between them
+   * Sends it when its turn comes and little waits before it; resolves then
+   * (or once the link is closed). A large body and the live pages send each
+   * piece so, and whatever else is said (a click's answer) goes between them
    * rather than after a whole video.
    */
-  hasRoom(): boolean
-  /** Resolves once it has room, or is closed. */
-  room(): Promise<void>
+  sendInLine(line: LinkLine, text: string): Promise<void>
 }
 
 /** A page of the same browser: it takes all at once, nothing waits. */
 export const pageLink = (send: (text: string) => void): TunnelLink => ({
   send,
-  hasRoom: () => true,
-  room: async () => {},
+  sendInLine: async (_line, text) => send(text),
 })
 
 /** The engine's own where it has it, as Bun does: by hand, 2.6 MB held the server for 150 ms. */
@@ -112,6 +128,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
   /** Requests under way, to stop when the phone cancels or goes. */
   const requests = new Map<number, AbortController>()
   const reads = createTurns(MAX_READS)
+  const changes = createTurns(MAX_CHANGES)
   /** Uploads arriving in parts. */
   const uploads = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocket>()
@@ -149,8 +166,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     const sent = largeAnswers.then(async () => {
       if (signal.aborted) return
       for (const text of framed(await answer())) {
-        if (!link.hasRoom()) await link.room()
-        link.send(text)
+        await link.sendInLine('file', text)
       }
     })
     largeAnswers = sent.catch(() => {})
@@ -171,10 +187,10 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
         const read = await reader?.read()
         if (!read || read.done) break
         for (let at = 0; at < read.value.length; at += DATA_BYTES) {
-          if (!link.hasRoom()) await link.room()
+          const data = toBase64(read.value.subarray(at, at + DATA_BYTES))
+          const part: ComputerMessage = { type: 'http-data', id, data }
+          await link.sendInLine('file', JSON.stringify(part))
           if (signal.aborted) return
-          const part = read.value.subarray(at, at + DATA_BYTES)
-          send({ type: 'http-data', id, data: toBase64(part) })
         }
       }
       send({ type: 'http-end', id })
@@ -200,6 +216,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
 
   const forwardHttp = async (
     message: Extract<PhoneMessage, { type: 'http' }>,
+    body: TunnelRequest['body'],
     abort: AbortController,
   ) => {
     const url = toServerUrl(message.path)
@@ -214,8 +231,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     const response = await target.fetch(url, {
       method: message.method,
       headers,
-      body: bodyOf(message),
-      redirect: 'manual',
+      body,
       signal: abort.signal,
     })
     const responseHeaders: Array<[string, string]> = []
@@ -246,28 +262,41 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
   const answerHttp = async (
     message: Extract<PhoneMessage, { type: 'http' }>,
   ) => {
+    // Its answer could not be told from the one under way.
+    if (requests.has(message.id)) return
     if (requests.size >= MAX_REQUESTS) {
       send({ type: 'http', id: message.id, status: 503, headers: [], body: '' })
       return
     }
     const abort = new AbortController()
     requests.set(message.id, abort)
-    const isRead = message.method === 'GET'
+    const method = message.method.toUpperCase()
+    const turns = CHANGES.has(method) ? changes : reads
     try {
-      if (isRead) await reads.begin()
-      if (!abort.signal.aborted) await forwardHttp(message, abort)
+      // Taken before its turn: the parts of an upload come meanwhile.
+      const body = bodyOf(message)
+      await turns.begin()
+      try {
+        if (!abort.signal.aborted) {
+          await forwardHttp({ ...message, method }, body, abort)
+        }
+      } finally {
+        turns.end()
+      }
     } catch (error) {
       if (abort.signal.aborted) return
       logger.warn('Tunneled request failed', { error: String(error) })
       send({ type: 'http', id: message.id, status: 502, headers: [], body: '' })
     } finally {
-      if (isRead) reads.end()
+      // Answered before it was all here (too large): nobody takes the rest.
+      uploads.get(message.id)?.error(new Error('Answered before its end'))
       uploads.delete(message.id)
       requests.delete(message.id)
     }
   }
 
   const openSocket = (id: number, path: string) => {
+    if (sockets.has(id)) return
     const url = toServerUrl(path)
     if (!url || sockets.size >= MAX_PAGES) {
       send({ type: 'ws-close', id })

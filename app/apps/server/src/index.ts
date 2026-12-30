@@ -623,6 +623,9 @@ async function startRealServer(): Promise<void> {
     ...serveOptions,
     port: 0,
     hostname: '127.0.0.1',
+    // A slow phone takes nothing of a large file for a while: its link's end
+    // is what stops the request, never a wait.
+    idleTimeout: 0,
   })
   registerRemoteAccessListener(remoteAccessListener.port as number)
   void applyRemoteAccess()

@@ -15,6 +15,8 @@ export interface LinkNetwork {
   isCut: boolean
   /** A weak Wi-Fi: what reaches the device in a second; null: all of it. */
   bytesPerSecond: number | null
+  /** The port a device calls instead of the direct link's. */
+  port: number
   close(): void
 }
 
@@ -27,14 +29,8 @@ async function openSocket(): Promise<Socket> {
   return socket
 }
 
-/**
- * Puts a network between `page` and the computer's direct link, which a test
- * can cut or slow down: the page is told to call the network's own port.
- */
-export async function acrossNetwork(
-  page: Page,
-  linkPort: number,
-): Promise<LinkNetwork> {
+/** A network before the computer's direct link, which a test can cut or slow down. */
+export async function openNetwork(linkPort: number): Promise<LinkNetwork> {
   const front = await openSocket()
   /** A way to the computer for each port the device calls from. */
   const backs = new Map<number, Promise<Socket>>()
@@ -43,6 +39,7 @@ export async function acrossNetwork(
   const network: LinkNetwork = {
     isCut: false,
     bytesPerSecond: null,
+    port: (front.address() as AddressInfo).port,
     close: () => {
       network.isCut = true
       front.close()
@@ -77,7 +74,16 @@ export async function acrossNetwork(
     })
   })
 
-  const { port } = front.address() as AddressInfo
+  return network
+}
+
+/** Puts a network between `page` and the computer: the page is told to call the network's own port. */
+export async function acrossNetwork(
+  page: Page,
+  linkPort: number,
+): Promise<LinkNetwork> {
+  const network = await openNetwork(linkPort)
+  const { port } = network
   await page.route(`${lanBaseUrl()}/api/direct-link`, async (route) => {
     const door = await fetch(`http://${LOOPBACK}:${linkPort}/api/direct-link`)
     const { data } = (await door.json()) as { data: { link: object } }

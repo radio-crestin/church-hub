@@ -28,11 +28,15 @@ export interface LinkDevice {
   close(): Promise<void>
 }
 
-/** Calls the computer on its direct link, as openDirectTunnel.ts does. */
-export async function openLinkDevice(lanPort: number): Promise<LinkDevice> {
+/** Calls the computer on its direct link, as openDirectTunnel.ts does; `networkPort`: across that network (openNetwork). */
+export async function openLinkDevice(
+  lanPort: number,
+  networkPort?: number,
+): Promise<LinkDevice> {
   const door = await fetch(`http://127.0.0.1:${lanPort}/api/direct-link`)
   const { data } = (await door.json()) as { data: { link: DirectLink } }
-  const { port, ufrag, pwd, fingerprint } = data.link
+  const { ufrag, pwd, fingerprint } = data.link
+  const port = networkPort ?? data.link.port
   const pc = new RTCPeerConnection({
     iceServers: [],
     iceUseIpv6: false,
