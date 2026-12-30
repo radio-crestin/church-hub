@@ -213,10 +213,11 @@ test('a relay that answers in the computer’s place, naming a certificate of it
     expect(impostor.seen.answered).toBeGreaterThan(0)
     expect(impostor.seen.received).toEqual([])
 
-    // The same code, once the relay is honest: the computer itself.
+    // The same code, once the relay is honest: the computer itself, with
+    // nothing to ask, as this browser said yes to it.
     await impostor.stop()
     await page.goto('about:blank')
-    await openCode(page, code.href)
+    await page.goto(code.href)
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
   } finally {
     await impostor.stop()
