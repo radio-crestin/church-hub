@@ -3,6 +3,7 @@ import { OnScreenShare } from './OnScreenShare'
 import { ScreenContent, type ScreenContentProps } from './ScreenContent'
 import type { ContentData, NextSlideData } from './types'
 import type { ShownContent } from '../../hooks/useContentTypeHandoff'
+import { useLeavingCount } from '../../hooks/useLeavingCount'
 import type { ShareOnScreen } from '../../hooks/useShareOnScreen'
 import { slideLayerKey } from '../../utils/slideKind'
 
@@ -20,13 +21,16 @@ const LAYER_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 }
  * verse, or another template), the old one fading out before it, drawn with
  * the template it was shown in. Each kind keeps its own ScreenContent, so the
  * old one plays its exit while the new one waits hidden
- * (useContentTypeHandoff), then enters.
+ * (useContentTypeHandoff), then enters. Each layer has a key of its own, kept
+ * from its entrance to its exit: two with one key, as when a song comes back
+ * while it still fades out, would leave the old one on the page for good.
  */
 export function ScreenContentLayers({
-  leaving,
+  leaving = null,
   share,
   ...props
 }: ScreenContentLayersProps) {
+  const left = useLeavingCount(leaving)
   return (
     <div
       className="relative"
@@ -34,7 +38,8 @@ export function ScreenContentLayers({
     >
       {leaving && (
         <div
-          key={slideLayerKey(leaving.contentType, leaving.screen)}
+          key={`${slideLayerKey(leaving.contentType, leaving.screen)}|${left - 1}`}
+          data-slide-layer={leaving.contentType}
           style={LAYER_STYLE}
           aria-hidden="true"
         >
@@ -52,7 +57,8 @@ export function ScreenContentLayers({
         </div>
       )}
       <div
-        key={slideLayerKey(props.contentType, props.screen)}
+        key={`${slideLayerKey(props.contentType, props.screen)}|${left}`}
+        data-slide-layer={props.contentType}
         style={LAYER_STYLE}
       >
         <ScreenContent {...props} />
