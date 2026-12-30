@@ -29,19 +29,19 @@ pub fn is_port_in_use(port: u16) -> bool {
 /// running (apps/server/src/index.ts).
 const PORT_TAKEN: i32 = 98;
 
-/// Another program has the port, by the sidecar's own words: Church Hub says
-/// so and closes, as nothing in it works without its server.
+/// Another program has the port: Church Hub says so, in the sidecar's words
+/// (portTakenText.ts: they are in the app's language), and closes, as nothing
+/// in it works without its server.
 fn tell_port_taken(app_handle: &AppHandle, why: &str) {
     use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
     crate::report::error("port-taken", why);
+    let closing = app_handle.clone();
     app_handle
         .dialog()
-        .message(format!(
-            "{why}.\n\nClose that program, then open Church Hub again."
-        ))
-        .title("Church Hub can't start")
+        .message(why)
+        .title("Church Hub")
         .kind(MessageDialogKind::Error)
-        .show(|_| std::process::exit(1));
+        .show(move |_| closing.exit(1));
 }
 
 /// Waits for the server to be ready by polling the /ping endpoint (async version)
@@ -252,10 +252,14 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                 CommandEvent::Terminated(payload) => {
                     println!("[sidecar] Server terminated: {payload:?}");
 
-                    // Clear server reference
+                    let port_taken = payload.code == Some(PORT_TAKEN);
+
+                    // Clear server reference. Not for a taken port: without it the
+                    // window offers a restart, beside the message that says why not.
                     if let Some(app_state) = app_handle_clone.try_state::<AppState>() {
-                        let mut server_lock = app_state.server.lock();
-                        *server_lock = None;
+                        if !port_taken {
+                            *app_state.server.lock() = None;
+                        }
                         app_state
                             .server_exited
                             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -270,7 +274,7 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                             "INFO",
                             &format!("[sidecar] terminated (intentional): {payload:?}"),
                         );
-                    } else if payload.code == Some(PORT_TAKEN) {
+                    } else if port_taken {
                         tell_port_taken(&app_handle_clone, &last_error);
                     } else {
                         // Unexpected sidecar death — the whole desktop app

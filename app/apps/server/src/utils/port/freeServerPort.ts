@@ -10,8 +10,15 @@ const say = (message: string) =>
   // biome-ignore lint/suspicious/noConsole: startup log, which the desktop app reads
   console.log(`[startup] ${message}`)
 
-/** The server's port is taken by a program that isn't Church Hub's to close. */
-export class PortTakenError extends Error {}
+/** The server's port is taken by programs that aren't Church Hub's to close; none named: the system doesn't tell. */
+export class PortTakenError extends Error {
+  constructor(
+    readonly port: number,
+    readonly programs: string[],
+  ) {
+    super(`Port ${port} is taken by ${programs.join(', ') || 'a program'}`)
+  }
+}
 
 /**
  * Makes sure the server can have its port. Taken, only what is left of an
@@ -39,11 +46,12 @@ export async function freeServerPort(port: number): Promise<void> {
     await Bun.sleep(WAIT_MS)
   }
   if (await isPortFree(port)) return
-  const names = holders.map(
-    (pid) => `${executableNameOf(pid) ?? 'a program'} (${pid})`,
-  )
   throw new PortTakenError(
-    `Port ${port} is taken by ${names.join(', ') || 'another program'}`,
+    port,
+    holders.map((pid) => {
+      const name = executableNameOf(pid)
+      return name ? `${name} (${pid})` : `PID ${pid}`
+    }),
   )
 }
 

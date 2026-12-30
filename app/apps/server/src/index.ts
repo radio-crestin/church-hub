@@ -152,6 +152,7 @@ import { beginInTurn } from './utils/nextTurn'
 import { getDatabasePath } from './utils/paths'
 import { peerAddress } from './utils/peerAddress'
 import { freeServerPort, PortTakenError } from './utils/port/freeServerPort'
+import { portTakenText } from './utils/port/portTakenText'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
 import { setRequestPeer } from './utils/request-peer'
@@ -704,7 +705,7 @@ const PORT_TAKEN_EXIT_CODE = 98
 main().catch((error) => {
   if (error instanceof PortTakenError) {
     // biome-ignore lint/suspicious/noConsole: the desktop app shows this line
-    console.error(error.message)
+    console.error(portTakenText(error))
     process.exit(PORT_TAKEN_EXIT_CODE)
   }
   // biome-ignore lint/suspicious/noConsole: Need to log startup errors

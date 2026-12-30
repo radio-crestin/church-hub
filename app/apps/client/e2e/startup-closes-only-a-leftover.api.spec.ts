@@ -1,6 +1,7 @@
 import { type ChildProcess, execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
@@ -8,6 +9,8 @@ import { freePort } from './helpers/free-port'
 import { killAndWait } from './helpers/kill-and-wait'
 import { spawnTracked } from './helpers/spawn-tracked'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import en from '../src/i18n/locales/en/startup.json' with { type: 'json' }
+import ro from '../src/i18n/locales/ro/startup.json' with { type: 'json' }
 
 /**
  * A starting server whose port is taken closes only what is left of an
@@ -103,6 +106,14 @@ function startServer() {
   return { outcome, said: () => said }
 }
 
+/** As a church that chose its language left its data. */
+function saveLanguage(language: string) {
+  const db = new DatabaseSync(join(folder, 'app.db'))
+  db.exec('CREATE TABLE app_settings (key TEXT, value TEXT)')
+  db.prepare("INSERT INTO app_settings VALUES ('language', ?)").run(language)
+  db.close()
+}
+
 const isReady = async () => {
   const res = await fetch(`http://localhost:${port}/health`).catch(() => null)
   return res?.ok ? ((await res.json()) as { ready: boolean }).ready : false
@@ -126,13 +137,21 @@ test('closes the server a closed Church Hub left, not a program connected to it'
   expect(isAlive(connected), 'the connected program was left alone').toBe(true)
 })
 
-test('leaves another program on its port, and says which has it', async () => {
-  const other = await start(program('obs-studio'), holdsPort())
-  const server = startServer()
-  expect(await server.outcome).toBe(PORT_TAKEN)
-  expect(isAlive(other), 'the other program was left alone').toBe(true)
-  expect(server.said()).toContain('obs-studio')
-})
+for (const [language, texts] of Object.entries({ en, ro })) {
+  test(`leaves another program on its port, and says which has it, in the app’s language (${language})`, async () => {
+    saveLanguage(language)
+    const other = await start(program('obs-studio'), holdsPort())
+    const server = startServer()
+    expect(await server.outcome).toBe(PORT_TAKEN)
+    expect(isAlive(other), 'the other program was left alone').toBe(true)
+    // In one line, which the desktop app shows as it is.
+    expect(server.said().split(/\r?\n/)).toContain(
+      texts.portTaken
+        .replace('{{program}}', `obs-studio (${other})`)
+        .replace('{{port}}', String(port)),
+    )
+  })
+}
 
 test('leaves the server of a Church Hub that is still open', async () => {
   const running = await start(
