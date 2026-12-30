@@ -60,7 +60,7 @@ process.env.CHURCH_HUB_SECRET_STORE = 'file'
 
 // Every temp folder the run makes goes in one folder of its own, which
 // globalTeardown removes (e2e/helpers/run-dir.ts).
-nameE2eRunDir()
+nameE2eRunDir(BASE_PORT)
 
 /**
  * No sound cards for a server's audio process on Linux: a test never opens the

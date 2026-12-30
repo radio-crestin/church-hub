@@ -7,6 +7,7 @@ export {
   getPlaybackSeconds,
   getPlayerState,
   initializeMusicPlayer,
+  isMusicOn,
   isPlayerAvailable,
   playAudioFile,
   refreshQueueState,

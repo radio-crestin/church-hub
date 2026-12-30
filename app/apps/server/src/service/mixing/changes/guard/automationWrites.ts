@@ -19,9 +19,14 @@ export function tooManyWrites(key: string, now = Date.now()): boolean {
   return recent(key, now).length >= MAX_WRITES_PER_PARAMETER
 }
 
+/** How long until the assistant may apply its next change set (ms). */
+export function aiSetWaitMs(now = Date.now()): number {
+  return Math.max(0, lastAiSetAt + MIN_AI_SET_INTERVAL_MS - now)
+}
+
 /** Whether the assistant applied a change set less than MIN_AI_SET_INTERVAL_MS ago. */
 export function aiSetTooSoon(now = Date.now()): boolean {
-  return now - lastAiSetAt < MIN_AI_SET_INTERVAL_MS
+  return aiSetWaitMs(now) > 0
 }
 
 /** Counts automation's or the assistant's applied writes against the limits. */

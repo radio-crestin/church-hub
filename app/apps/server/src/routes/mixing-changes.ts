@@ -19,6 +19,7 @@ import {
 } from '../service/mixing'
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
+import { aiSetWaitMs } from '../service/mixing/changes/guard/automationWrites'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
 import type { ToolCaller } from '../service/mixing/mcp/types'
 import { setCardRate } from '../service/mixing/obs/hold/cardClock'
@@ -152,6 +153,10 @@ export async function answerMixingChanges(
     case 'PUT /api/mixing/safety':
       setPreacherChannel(parsePreacherChannel(await readBody(req)))
       return Response.json({ data: safety() })
+    case 'GET /api/mixing/test/agent-write-window':
+      return MIXING_TEST_HOOKS
+        ? Response.json({ data: { waitMs: aiSetWaitMs() } })
+        : null
     case 'POST /api/mixing/test/apply-tracked':
       return MIXING_TEST_HOOKS ? applyAsTest(req, userId) : null
     case 'POST /api/mixing/test/hostfx-engine-exit': {

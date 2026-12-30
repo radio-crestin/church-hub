@@ -1,9 +1,17 @@
 [
   {
-    "version": "0.1.125",
-    "date": "2026-12-30T13:49:01+02:00",
+    "version": "0.1.126",
+    "date": "2026-12-30T18:30:42+02:00",
     "features": [],
     "bugFixes": [
+      {
+        "scope": "presentation",
+        "message": "a picture hidden in the frame it starts to fade in no longer stays on the screen"
+      },
+      {
+        "scope": "music",
+        "message": "what stops the music also stops a track that has only just started"
+      },
       {
         "scope": "network",
         "message": "the relay can't answer in the church computer's place with a second certificate"
@@ -11,12 +19,68 @@
       {
         "scope": null,
         "message": "the What's new videos leave the notes laid out as lint wants them"
+      },
+      {
+        "scope": "mixing",
+        "message": "Mixer's bar comes to rest at every width"
+      },
+      {
+        "scope": "server",
+        "message": "the start's database cache is let go once the app is up"
+      },
+      {
+        "scope": "mixing",
+        "message": "opening a window no longer loads every AI Mixing tool"
+      },
+      {
+        "scope": null,
+        "message": "a What's new scene filmed too short stops with its reason"
+      },
+      {
+        "scope": "feedback",
+        "message": "a picture taken while the app starts is no longer pushed down"
+      },
+      {
+        "scope": "obs",
+        "message": "an address that isn't valid no longer drops the next connection"
       }
     ],
     "changes": [
       {
         "scope": null,
+        "message": "the changelog of v0.1.126 lists its last fix"
+      },
+      {
+        "scope": null,
+        "message": "what's new in v0.1.126, in English and Romanian, with its video's scenes"
+      },
+      {
+        "scope": null,
+        "message": "T-458 The Windows trial of the corrected tests is off the branch again"
+      },
+      {
+        "scope": null,
+        "message": "T-458 Temporary: the corrected tests alone on GitHub's Windows, five times"
+      },
+      {
+        "scope": null,
+        "message": "T-432 test: a kept page is read as the browser is about to paint it"
+      },
+      {
+        "scope": null,
+        "message": "T-469 Security: Relay certificate pinning can be bypassed with a second, non-SHA-256 fingerprint"
+      },
+      {
+        "scope": null,
+        "message": "the changelog of v0.1.125 lists v0.1.124's work too"
+      },
+      {
+        "scope": null,
         "message": "T-443 Church Hub is encrypted on the church's own network too"
+      },
+      {
+        "scope": null,
+        "message": "T-463 The projector never shows two clocks over each other"
       },
       {
         "scope": null,
@@ -29,10 +93,6 @@
       {
         "scope": null,
         "message": "T-466 Bring main into Release v0.1.124"
-      },
-      {
-        "scope": null,
-        "message": "T-450 Release v0.1.123"
       },
       {
         "scope": null,
@@ -60,11 +120,31 @@
       },
       {
         "scope": null,
+        "message": "T-461 Bring main into Release v0.1.123"
+      },
+      {
+        "scope": null,
+        "message": "Mac release tool: import nativeArch from where it lives, and type-check app/scripts"
+      },
+      {
+        "scope": null,
+        "message": "T-449 Church Hub's tests write far less to the disk"
+      },
+      {
+        "scope": null,
+        "message": "Mixer's bar test: measure once the bar is laid out at the new width"
+      },
+      {
+        "scope": null,
         "message": "T-451 test: on Windows the program that has the port is called obs-studio.exe"
       },
       {
         "scope": null,
         "message": "what's new in v0.1.125, in English and Romanian, with its video's scenes"
+      },
+      {
+        "scope": null,
+        "message": "T-436 Web pages' test: write the name whole, without the End key"
       },
       {
         "scope": null,
@@ -104,152 +184,15 @@
       },
       {
         "scope": null,
-        "message": "T-443 Church Hub is encrypted on the church's own network too"
-      }
-    ],
-    "written": {
-      "en": {
-        "highlights": [
-          {
-            "title": "Encrypted on the church Wi-Fi",
-            "text": "Nobody else on the network can read what your phones and computers send to Church Hub."
-          },
-          {
-            "title": "Stop the old codes",
-            "text": "Give your phones and screens new codes, then end all the old ones with one button."
-          },
-          {
-            "title": "Terminals on your other devices",
-            "text": "Open the terminals in Mixer › Agents on a phone connected with a new code."
-          },
-          {
-            "title": "OBS keeps its sound",
-            "text": "Opening a second Church Hub no longer takes the sound out of your livestream."
-          },
-          {
-            "title": "Web pages can't reach your computer",
-            "text": "A page on the screens can't open other programs on the church computer."
-          }
-        ],
-        "features": [
-          "What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.",
-          "A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.",
-          "Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.",
-          "Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.",
-          "Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.",
-          "A program on another computer that uses an API key needs a new address: https, port 3443.",
-          "On Linux with the firewall on, also allow port 3000 for UDP.",
-          "Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.",
-          "If a second Church Hub on the same computer can't change the sound in OBS, it says why.",
-          "If another program keeps Church Hub from starting, a message names that program and says what to do."
-        ],
-        "bugFixes": [
-          "The app's log no longer shows anyone's sign-in.",
-          "A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.",
-          "When it starts, Church Hub no longer closes other programs, such as OBS or a browser.",
-          "A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."
-        ],
-        "videoSeconds": 49
-      },
-      "ro": {
-        "highlights": [
-          {
-            "title": "Criptare pe Wi-Fi-ul bisericii",
-            "text": "Nimeni din rețea nu mai poate citi ce trimit telefoanele și calculatoarele către Church Hub."
-          },
-          {
-            "title": "Oprește codurile vechi",
-            "text": "Dă telefoanelor și ecranelor coduri noi, apoi oprește-le pe cele vechi dintr-o singură apăsare."
-          },
-          {
-            "title": "Terminale pe celelalte dispozitive",
-            "text": "Deschide terminalele din Mixer › Agenți pe un telefon conectat cu un cod nou."
-          },
-          {
-            "title": "Sunetul din OBS rămâne intact",
-            "text": "Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."
-          },
-          {
-            "title": "Paginile web nu-ți pot accesa calculatorul",
-            "text": "O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."
-          }
-        ],
-        "features": [
-          "Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.",
-          "Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.",
-          "Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.",
-          "De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.",
-          "Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.",
-          "Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.",
-          "Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.",
-          "Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.",
-          "Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.",
-          "Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."
-        ],
-        "bugFixes": [
-          "În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.",
-          "Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.",
-          "La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.",
-          "O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."
-        ],
-        "videoSeconds": 53
-      }
-    }
-  },
-  {
-    "version": "0.1.123",
-    "date": "2026-12-30T06:03:05+02:00",
-    "features": [],
-    "bugFixes": [
-      {
-        "scope": "mixing",
-        "message": "Mixer's bar comes to rest at every width"
-      },
-      {
-        "scope": "server",
-        "message": "the start's database cache is let go once the app is up"
-      },
-      {
-        "scope": "mixing",
-        "message": "opening a window no longer loads every AI Mixing tool"
-      },
-      {
-        "scope": null,
-        "message": "a What's new scene filmed too short stops with its reason"
-      },
-      {
-        "scope": "feedback",
-        "message": "a picture taken while the app starts is no longer pushed down"
-      },
-      {
-        "scope": "obs",
-        "message": "an address that isn't valid no longer drops the next connection"
-      }
-    ],
-    "changes": [
-      {
-        "scope": null,
-        "message": "T-461 Bring main into Release v0.1.123"
-      },
-      {
-        "scope": null,
-        "message": "Mac release tool: import nativeArch from where it lives, and type-check app/scripts"
-      },
-      {
-        "scope": null,
-        "message": "Mixer's bar test: measure once the bar is laid out at the new width"
-      },
-      {
-        "scope": null,
-        "message": "T-436 Web pages' test: write the name whole, without the End key"
-      },
-      {
-        "scope": null,
         "message": "T-445 The mixer says \"connected\" only once every fader is right"
       },
       {
         "scope": null,
         "message": "T-436 Show a web page on the screens and control it from the preview"
+      },
+      {
+        "scope": null,
+        "message": "T-443 Church Hub is encrypted on the church's own network too"
       },
       {
         "scope": null,
@@ -474,6 +417,162 @@
       {
         "scope": null,
         "message": "T-414 The What's new video plays, or says truly why it can't"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "One clock on the projector",
+            "text": "However fast you go from a song to a verse and back, nothing of the old slide stays."
+          },
+          {
+            "title": "The music ends with the countdown",
+            "text": "At zero the music fades out every time, even if it had only just started."
+          }
+        ],
+        "features": [],
+        "bugFixes": [
+          "After a very quick switch between a song and a verse, the old clock no longer stays on the projector under the new one.",
+          "A picture or video shown right after a quick switch now always appears, on a busy computer too.",
+          "A picture no longer stays on the projector when you switch to another slide just as it appears.",
+          "Music that starts just before a countdown reaches zero now fades out with it, when you chose “Fade the music out at zero”.",
+          "Stop, pressed the moment a track starts, now always stops it."
+        ],
+        "videoSeconds": 23
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Un singur ceas pe proiector",
+            "text": "Oricât de repede treci între cântare și verset, nu rămâne nimic din slide-ul anterior."
+          },
+          {
+            "title": "Muzica se oprește odată cu numărătoarea",
+            "text": "La zero, muzica se oprește treptat de fiecare dată, chiar dacă abia a început."
+          }
+        ],
+        "features": [],
+        "bugFixes": [
+          "Când treci foarte repede de la o cântare la un verset sau invers, ceasul vechi nu mai rămâne pe proiector sub cel nou.",
+          "Dacă afișezi o imagine sau un videoclip imediat după o schimbare rapidă, acum apare de fiecare dată, chiar și când calculatorul e solicitat.",
+          "Dacă treci la alt slide chiar când apare o imagine, aceasta nu mai rămâne pe proiector.",
+          "Dacă ai ales „Oprește muzica treptat la zero”, muzica se oprește treptat chiar dacă pornește cu o clipă înainte ca numărătoarea inversă să ajungă la zero.",
+          "Dacă apeși pe „Oprește” chiar când începe o piesă, acum se oprește de fiecare dată."
+        ],
+        "videoSeconds": 23
+      }
+    }
+  },
+  {
+    "version": "0.1.125",
+    "date": "2026-12-30T17:49:54+02:00",
+    "features": [],
+    "bugFixes": [],
+    "changes": [
+      {
+        "scope": null,
+        "message": "T-458 Release v0.1.125"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "Encrypted on the church Wi-Fi",
+            "text": "Nobody else on the network can read what your phones and computers send to Church Hub."
+          },
+          {
+            "title": "Stop the old codes",
+            "text": "Give your phones and screens new codes, then end all the old ones with one button."
+          },
+          {
+            "title": "Terminals on your other devices",
+            "text": "Open the terminals in Mixer › Agents on a phone connected with a new code."
+          },
+          {
+            "title": "OBS keeps its sound",
+            "text": "Opening a second Church Hub no longer takes the sound out of your livestream."
+          },
+          {
+            "title": "Web pages can't reach your computer",
+            "text": "A page on the screens can't open other programs on the church computer."
+          }
+        ],
+        "features": [
+          "What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.",
+          "A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.",
+          "Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.",
+          "Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.",
+          "Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.",
+          "A program on another computer that uses an API key needs a new address: https, port 3443.",
+          "On Linux with the firewall on, also allow port 3000 for UDP.",
+          "Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.",
+          "If a second Church Hub on the same computer can't change the sound in OBS, it says why.",
+          "If another program keeps Church Hub from starting, a message names that program and says what to do."
+        ],
+        "bugFixes": [
+          "The app's log no longer shows anyone's sign-in.",
+          "A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.",
+          "When it starts, Church Hub no longer closes other programs, such as OBS or a browser.",
+          "A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."
+        ],
+        "videoSeconds": 49
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Criptare pe Wi-Fi-ul bisericii",
+            "text": "Nimeni din rețea nu mai poate citi ce trimit telefoanele și calculatoarele către Church Hub."
+          },
+          {
+            "title": "Oprește codurile vechi",
+            "text": "Dă telefoanelor și ecranelor coduri noi, apoi oprește-le pe cele vechi dintr-o singură apăsare."
+          },
+          {
+            "title": "Terminale pe celelalte dispozitive",
+            "text": "Deschide terminalele din Mixer › Agenți pe un telefon conectat cu un cod nou."
+          },
+          {
+            "title": "Sunetul din OBS rămâne intact",
+            "text": "Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."
+          },
+          {
+            "title": "Paginile web nu-ți pot accesa calculatorul",
+            "text": "O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."
+          }
+        ],
+        "features": [
+          "Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.",
+          "Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.",
+          "Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.",
+          "De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.",
+          "Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.",
+          "Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.",
+          "Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.",
+          "Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.",
+          "Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.",
+          "Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."
+        ],
+        "bugFixes": [
+          "În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.",
+          "Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.",
+          "La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.",
+          "O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."
+        ],
+        "videoSeconds": 53
+      }
+    }
+  },
+  {
+    "version": "0.1.123",
+    "date": "2026-12-30T10:27:57Z",
+    "features": [],
+    "bugFixes": [],
+    "changes": [
+      {
+        "scope": null,
+        "message": "T-450 Release v0.1.123"
       }
     ],
     "written": {

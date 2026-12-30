@@ -2,6 +2,30 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.126 — 2026-12-30
+
+### What's new
+
+**Fixed**
+
+- After a very quick switch between a song and a verse, the old clock no longer stays on the projector under the new one.
+- A picture or video shown right after a quick switch now always appears, on a busy computer too.
+- A picture no longer stays on the projector when you switch to another slide just as it appears.
+- Music that starts just before a countdown reaches zero now fades out with it, when you chose “Fade the music out at zero”.
+- Stop, pressed the moment a track starts, now always stops it.
+
+### Ce e nou
+
+**Corectări**
+
+- Când treci foarte repede de la o cântare la un verset sau invers, ceasul vechi nu mai rămâne pe proiector sub cel nou.
+- Dacă afișezi o imagine sau un videoclip imediat după o schimbare rapidă, acum apare de fiecare dată, chiar și când calculatorul e solicitat.
+- Dacă treci la alt slide chiar când apare o imagine, aceasta nu mai rămâne pe proiector.
+- Dacă ai ales „Oprește muzica treptat la zero”, muzica se oprește treptat chiar dacă pornește cu o clipă înainte ca numărătoarea inversă să ajungă la zero.
+- Dacă apeși pe „Oprește” chiar când începe o piesă, acum se oprește de fiecare dată.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"One clock on the projector","text":"However fast you go from a song to a verse and back, nothing of the old slide stays."},{"title":"The music ends with the countdown","text":"At zero the music fades out every time, even if it had only just started."}],"features":[],"bugFixes":["After a very quick switch between a song and a verse, the old clock no longer stays on the projector under the new one.","A picture or video shown right after a quick switch now always appears, on a busy computer too.","A picture no longer stays on the projector when you switch to another slide just as it appears.","Music that starts just before a countdown reaches zero now fades out with it, when you chose “Fade the music out at zero”.","Stop, pressed the moment a track starts, now always stops it."],"videoSeconds":23},"ro":{"highlights":[{"title":"Un singur ceas pe proiector","text":"Oricât de repede treci între cântare și verset, nu rămâne nimic din slide-ul anterior."},{"title":"Muzica se oprește odată cu numărătoarea","text":"La zero, muzica se oprește treptat de fiecare dată, chiar dacă abia a început."}],"features":[],"bugFixes":["Când treci foarte repede de la o cântare la un verset sau invers, ceasul vechi nu mai rămâne pe proiector sub cel nou.","Dacă afișezi o imagine sau un videoclip imediat după o schimbare rapidă, acum apare de fiecare dată, chiar și când calculatorul e solicitat.","Dacă treci la alt slide chiar când apare o imagine, aceasta nu mai rămâne pe proiector.","Dacă ai ales „Oprește muzica treptat la zero”, muzica se oprește treptat chiar dacă pornește cu o clipă înainte ca numărătoarea inversă să ajungă la zero.","Dacă apeși pe „Oprește” chiar când începe o piesă, acum se oprește de fiecare dată."],"videoSeconds":23}} -->
+
 ## v0.1.125 — 2026-12-30
 
 ### What's new

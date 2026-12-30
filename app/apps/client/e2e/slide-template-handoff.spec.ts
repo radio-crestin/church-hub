@@ -6,6 +6,15 @@ import {
 } from '@playwright/test'
 
 import {
+  BUILT_IN_VIDEO,
+  deleteUploadedMedia,
+  PNG,
+  uploadMedia,
+} from './helpers/background-media'
+import { heldBy } from './helpers/held-by'
+import { holdFrames } from './helpers/hold-frames'
+import { holdTimers } from './helpers/hold-timers'
+import {
   backgroundOpacity,
   sampleTransition,
   type TransitionFrame,
@@ -20,6 +29,8 @@ import {
  * other one's template mid-transition. Between the two the screen is black:
  * the page behind it is light in the light theme, a flash in a dark room.
  * One that comes just as a fade ends shows too, however busy the computer.
+ * And however fast slides follow each other, nothing of an old one is left:
+ * the page ends up holding what a screen opened now would.
  */
 
 const RED = 'rgb(255, 0, 0)'
@@ -104,46 +115,6 @@ function readingBody(templateId: number) {
   }
 }
 
-/**
- * The page's timers of `ms` to a second wait from now on, and `release` runs those due at once: how a busy computer
- * catches up after it stalled. Longer ones (a request's time limit) aren't due yet.
- */
-async function holdTimers(page: Page) {
-  await page.addInitScript(() => {
-    const realSet = window.setTimeout.bind(window)
-    const realClear = window.clearTimeout.bind(window)
-    const held = new Map<unknown, () => void>()
-    const timers = { from: Number.POSITIVE_INFINITY, held }
-    Object.assign(window, { heldTimers: timers })
-    window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
-      if (ms < timers.from || ms > 1000) return realSet(run, ms, ...rest)
-      const id = realSet(() => {}, 0)
-      held.set(id, run)
-      return id
-    }) as typeof window.setTimeout
-    window.clearTimeout = ((id?: number) => {
-      held.delete(id)
-      realClear(id)
-    }) as typeof window.clearTimeout
-  })
-  type Held = { heldTimers: { from: number; held: Map<unknown, () => void> } }
-  const hold = (ms: number) =>
-    page.evaluate((from) => {
-      ;(window as unknown as Held).heldTimers.from = from
-    }, ms)
-  const count = () =>
-    page.evaluate(() => (window as unknown as Held).heldTimers.held.size)
-  const release = () =>
-    page.evaluate(() => {
-      const timers = (window as unknown as Held).heldTimers
-      timers.from = Number.POSITIVE_INFINITY
-      const due = [...timers.held.values()]
-      timers.held.clear()
-      for (const run of due) run()
-    })
-  return { hold, count, release }
-}
-
 /** Old and new are never on screen together, text or background. */
 function expectNoOverlap(
   frames: TransitionFrame[],
@@ -192,6 +163,7 @@ test.describe('A slide in another template replaces the slide', () => {
 
   test.afterAll(async ({ request }) => {
     await request.post('/api/presentation/stop').catch(() => {})
+    await deleteUploadedMedia(request)
     if (screenId) await request.delete(`/api/screens/${screenId}`)
     if (songId) await request.delete(`/api/songs/${songId}`)
     if (templateId) await request.delete(`/api/slide-templates/${templateId}`)
@@ -242,6 +214,147 @@ test.describe('A slide in another template replaces the slide', () => {
     await timers.release()
     await atRest(page, lyric)
     await expect(leaving).toHaveCount(0)
+  })
+
+  for (const { surface, path, root } of [
+    { surface: 'the projector', path: () => `/screen/${screenId}`, root: ROOT },
+    {
+      surface: "the app's preview",
+      path: () => '/present',
+      root: '[data-testid="live-preview"]',
+    },
+  ]) {
+    test(`back to the slide before while it still fades out: nothing of it is left on ${surface}`, async ({
+      page,
+      request,
+    }) => {
+      const image = await uploadMedia(request, PNG, 'image/png', 'handoff.png')
+      const show = async (path: string, data?: unknown) => {
+        const shown = await request.post(`/api/presentation/${path}`, { data })
+        expect(shown.ok(), path).toBe(true)
+      }
+      const slides = {
+        song: () => show('temporary-song', { songId, slideIndex: 0 }),
+        verse: () =>
+          show('temporary-bible', {
+            verseId: 9138,
+            reference: 'Ioan 3:16',
+            text: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+            translationAbbreviation: 'VDC',
+            bookName: 'Ioan',
+            translationId: 1,
+            bookId: 43,
+            bookCode: 'JHN',
+            chapter: 3,
+            currentVerseIndex: 15,
+          }),
+        reading: () =>
+          show('temporary-versete-tineri', readingBody(templateId as number)),
+        image: () => show('temporary-image', { mediaId: image.id }),
+        video: () => show('temporary-video', { mediaId: BUILT_IN_VIDEO.id }),
+      }
+      type Slide = keyof typeof slides
+      const kinds = Object.keys(slides) as Slide[]
+
+      await show('stop')
+      const timers = await holdTimers(page)
+      await page.goto(path())
+      await expect(page.locator(root)).toBeVisible()
+
+      // What each slide holds on a screen that never showed another.
+      const alone = {} as Record<Slide | 'nothing', string[]>
+      const opened = async () => {
+        await page.reload()
+        await expect(page.locator(root)).toBeVisible()
+        // One slide, its content there: nothing comes or goes for 300 ms.
+        await expect(async () => {
+          const before = await heldBy(page, root)
+          await page.waitForTimeout(300)
+          expect(await heldBy(page, root)).toEqual(before)
+          await expect(page.locator(`${root} [data-slide-layer]`)).toHaveCount(
+            1,
+          )
+        }).toPass()
+        return heldBy(page, root)
+      }
+      alone.nothing = await opened()
+      for (const kind of kinds) {
+        await slides[kind]()
+        alone[kind] = await opened()
+        expect(alone[kind], kind).not.toEqual(alone.nothing)
+      }
+
+      // The slides that fade out before the next comes in; around a picture or
+      // a video there is only ever the one slide on the page.
+      const drawnAs: Partial<Record<Slide, string>> = {
+        song: 'song',
+        verse: 'bible',
+        reading: 'versete_tineri',
+      }
+      const coming = (kind: Slide) =>
+        page.locator(
+          `${root} [data-slide-layer^="${drawnAs[kind]}"]:not([aria-hidden])`,
+        )
+      const leaving = page.locator(`${root} [data-slide-layer][aria-hidden]`)
+
+      for (const from of kinds) {
+        for (const over of kinds.filter((kind) => kind !== from)) {
+          await test.step(`${from}, ${over}, ${from}`, async () => {
+            const handsOff = !!drawnAs[from] && !!drawnAs[over]
+            await slides[from]()
+            await expect.poll(() => heldBy(page, root)).toEqual(alone[from])
+            // The end of its fade is held until it is back.
+            await timers.hold(100)
+            await slides[over]()
+            if (handsOff) {
+              await expect(leaving).toBeAttached()
+              await expect(coming(over)).toBeAttached()
+            }
+            await slides[from]()
+            if (handsOff) await expect(coming(from)).toBeAttached()
+            await timers.release()
+            await expect
+              .poll(() => heldBy(page, root), `${from} after ${over}`)
+              .toEqual(alone[from])
+          })
+        }
+      }
+      await show('stop')
+      await expect.poll(() => heldBy(page, root)).toEqual(alone.nothing)
+    })
+  }
+
+  test('a picture hidden in the very frame its entrance starts in leaves the screen', async ({
+    page,
+    request,
+  }) => {
+    const image = await uploadMedia(request, PNG, 'image/png', 'handoff.png')
+    const show = async (path: string, data?: unknown) => {
+      const shown = await request.post(`/api/presentation/${path}`, { data })
+      expect(shown.ok(), path).toBe(true)
+    }
+    await show('stop')
+    const due = await holdFrames(page)
+    await page.goto(`/screen/${screenId}`)
+    await expect(page.locator(ROOT)).toBeVisible()
+
+    // Drawn, and one frame away from fading in.
+    await due.hold('frames')
+    await show('temporary-image', { mediaId: image.id })
+    const picture = page.getByTestId('screen-image')
+    await expect(picture).toBeAttached()
+    await expect.poll(() => due.count('frames')).toBeGreaterThan(0)
+    await due.run('frames')
+    await expect.poll(() => due.count('frames')).toBeGreaterThan(0)
+
+    // The page is told of the video, and the frame comes before it is drawn.
+    await due.hold('work')
+    await show('temporary-video', { mediaId: BUILT_IN_VIDEO.id })
+    await expect.poll(() => due.count('work')).toBeGreaterThan(0)
+    await due.release()
+    await expect(page.locator(`${ROOT} video`)).toBeAttached()
+    await expect(picture).toHaveCount(0)
+    await show('stop')
   })
 
   test('a song, a reading in its own theme, and back: each fades out in its own template, through black', async ({

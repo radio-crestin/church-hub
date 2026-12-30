@@ -310,6 +310,7 @@ test.describe('Mixing: the Recordings view', () => {
     await expect.poll(length).toBeGreaterThan(2500)
     await tool(request, 'recording_stop', { recordingId: recording.id })
 
+    await soundIsRead(request, recording.id)
     await openMixingTab(page, 'recordings')
     await page
       .getByTestId(`mixing-recordings-row-${recording.id}`)

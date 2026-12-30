@@ -230,7 +230,11 @@ export function useSlideAnimation<T>({
         // frame or two later on a busy machine.
         rafRef.current = requestAnimationFrame(() => {
           rafRef.current = requestAnimationFrame(() => {
+            const frame = rafRef.current
             flushSync(() => setPhase('entering'))
+            // That commit may also hide the slide or bring the next one, which
+            // clears the timers: a new one here would show this slide again.
+            if (rafRef.current !== frame) return
             timeoutRef.current = setTimeout(() => {
               setPhase('visible')
             }, enterDuration)
