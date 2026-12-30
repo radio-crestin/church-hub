@@ -72,6 +72,9 @@ jobs:
   test:
     needs: tested
     if: needs.tested.outputs.run == ''
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/test.yml
     secrets: inherit
 

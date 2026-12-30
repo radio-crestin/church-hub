@@ -18,7 +18,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
+# actions: read, to find what another part of the run built (test-os.yml).
 permissions:
+  actions: read
   contents: read
 
 jobs:

@@ -1,8 +1,14 @@
 name: Test one system
 
-# test.yml's jobs on one system. First one job builds what the others share
-# (the audio programs, 3 to 20 minutes of Rust) and starts the compiled
-# sidecar; then the e2e suite runs in parts, each on a machine of its own.
+# test.yml's jobs on one system: the e2e suite in parts, each on a machine of
+# its own, all started at once. The first part also builds the audio programs,
+# which the others take from it once they have set themselves up (or from
+# main's cache, when their sources didn't change), and starts the compiled
+# sidecar; the last one also has the specs WebKit runs.
+#
+# Without e2e: the audio programs and the compiled sidecar only. The Intel Mac
+# does just that, and on main it saves the caches every branch and tag reads
+# (main-build.yml): one a tag saves is read by no other tag.
 
 on:
   workflow_call:
@@ -16,15 +22,17 @@ on:
         type: string
         default: '[1]'
       e2e:
-        description: Whether the e2e suite runs here too.
+        description: Whether the e2e suite runs here.
         type: boolean
         default: true
 
+# The callers grant the same: the parts look for the audio programs among the
+# run's files.
 permissions:
+  actions: read
   contents: read
 
 env:
-  NODE_VERSION: 22
   # Public PostHog tokens — write-only client-side keys, safe to embed in
   # the bundle. Forks override via repository secrets. These need to be in
   # the env when the client builds (Vite inlines VITE_PUBLIC_*) and when
@@ -34,16 +42,11 @@ env:
   VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN || '4GDD07pVU98dgX9qHiFHNswimJuq7gD1hE6nvTHXMBY' }}
   # One browser folder on every OS, so the cache path is the same.
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../ms-playwright
-  # Only a run on main saves caches: every branch and tag can read those,
-  # while one a tag saves is read by no other tag, and only fills the 10 GB.
-  SAVE_CACHES: ${{ github.ref == 'refs/heads/main' }}
-  # The audio programs without debug info: built sooner, and far smaller to share.
-  CARGO_PROFILE_DEV_DEBUG: 0
-  CARGO_INCREMENTAL: 0
 
 jobs:
   sidecar:
     name: Release build smoke (${{ inputs.os }})
+    if: ${{ !inputs.e2e }}
     runs-on: ${{ inputs.os }}
     timeout-minutes: 45
     steps:
@@ -52,112 +55,51 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Linux audio + MIDI deps
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libpulse-dev libasound2-dev libjack-jackd2-dev
+      - name: Set the machine up
+        uses: ./.github/actions/test-setup
 
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Get the audio programs
+        uses: ./.github/actions/audio-programs
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-
-      # Exact keys only, and saved below only by a run on main (SAVE_CACHES).
-      - name: Restore Bun dependencies
-        if: runner.os != 'Windows'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: bun-cache
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
-
-      - name: Restore the audio programs
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: audio-cache
-        with:
-          path: audio-programs.tar
-          key: ${{ runner.os }}-${{ runner.arch }}-audio-programs-${{ hashFiles('app/tauri/crates/**', 'app/apps/server/scripts/build-audio.ts', 'app/apps/server/scripts/asioSdk.ts', 'app/apps/server/scripts/signMacBinary.ts') }}
-
-      # Changed since main built them: at least their dependencies are ready.
-      - name: Rust cache
-        if: steps.audio-cache.outputs.cache-hit != 'true'
-        uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          workspaces: './app/tauri/crates -> target'
-          shared-key: audio-programs
-          save-if: ${{ env.SAVE_CACHES == 'true' }}
-
-      - name: Install dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
-        env:
-          CHURCH_HUB_AUDIO_PREBUILT: ${{ steps.audio-cache.outputs.cache-hit }}
-
-      # In a tar, which keeps them executable.
-      - name: Unpack the audio programs
-        if: steps.audio-cache.outputs.cache-hit == 'true'
-        shell: bash
-        run: tar -xf audio-programs.tar
-
-      - name: Pack the audio programs
-        if: steps.audio-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: tar -cf audio-programs.tar app/tauri/bin/church-hub-audio-* app/tauri/bin/church-hub-plugin-host-*
-
-      # Not saved: each part builds its own.
-      - name: Share the audio programs
-        if: inputs.e2e
-        continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: audio-programs-${{ inputs.os }}
-          path: audio-programs.tar
-          retention-days: 1
-          overwrite: true
+          build: true
 
       - name: Smoke-test the compiled sidecar
         working-directory: app/apps/server
         timeout-minutes: 10
         run: bun run smoke:sidecar
 
+      - name: Look for the Bun dependencies
+        if: runner.os != 'Windows' && github.ref == 'refs/heads/main'
+        id: bun-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
+          lookup-only: true
+
       - name: Save Bun dependencies
-        if: runner.os != 'Windows' && env.SAVE_CACHES == 'true' && steps.bun-cache.outputs.cache-hit != 'true'
+        if: runner.os != 'Windows' && github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: ${{ steps.bun-cache.outputs.cache-primary-key }}
 
-      - name: Save the audio programs
-        if: env.SAVE_CACHES == 'true' && steps.audio-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: audio-programs.tar
-          key: ${{ steps.audio-cache.outputs.cache-primary-key }}
-
-      # The parts only read this cache (WebKit runs the preview/projection
-      # specs, the macOS desktop app's engine: the browsers are in the key).
       - name: Look for the Playwright browsers
-        if: env.SAVE_CACHES == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref == 'refs/heads/main'
         id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
           key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
           lookup-only: true
 
       - name: Install Playwright browsers
-        if: env.SAVE_CACHES == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: app/apps/client
         run: npx playwright install chromium webkit
 
       - name: Save Playwright browsers
-        if: env.SAVE_CACHES == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
@@ -166,15 +108,13 @@ jobs:
   e2e:
     # Split by each spec file's measured time (scripts/e2e-shard.ts).
     name: E2E (${{ inputs.os }}, ${{ matrix.part }}/${{ strategy.job-total }})
-    needs: sidecar
-    # Also when the sidecar failed: the run fails anyway, and this says what else is wrong.
-    if: ${{ !cancelled() && inputs.e2e }}
+    if: inputs.e2e
     strategy:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(inputs.parts) }}
     runs-on: ${{ inputs.os }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       CI: true
     steps:
@@ -182,85 +122,90 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The changelog spec lists every version tag and the commits between them.
+          # The changelog spec lists every version tag and the commits between
+          # them; not the files each of them had.
           fetch-depth: 0
+          filter: blob:none
 
-      - name: Install Linux audio + MIDI deps and a virtual display
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            libpulse-dev libasound2-dev libjack-jackd2-dev xvfb
+      - name: Set the machine up
+        uses: ./.github/actions/test-setup
 
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      # First thing in part 1: the others wait for them.
+      - name: Build the audio programs
+        if: matrix.part == 1
+        uses: ./.github/actions/audio-programs
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-
-      # Not on Windows: unpacking the cache there is slower than downloading.
-      - name: Restore Bun dependencies
-        if: runner.os != 'Windows'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
-
-      - name: Restore Playwright browsers
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: playwright-cache
-        with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
-
-      - name: Get the audio programs
-        id: audio
-        continue-on-error: true
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
+          build: true
           name: audio-programs-${{ inputs.os }}
-
-      - name: Unpack the audio programs
-        if: steps.audio.outcome == 'success'
-        shell: bash
-        run: |
-          tar -xf audio-programs.tar
-          echo "CHURCH_HUB_AUDIO_PREBUILT=true" >> "$GITHUB_ENV"
-
-      - name: Install dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        working-directory: app/apps/client
-        run: npx playwright install --with-deps chromium webkit
-
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
-        working-directory: app/apps/client
-        run: npx playwright install-deps chromium webkit
 
       - name: Build client
         working-directory: app
         run: bun run --filter client build
 
       - name: Pick this part's spec files
+        id: pick
         working-directory: app/apps/client
         run: bun scripts/e2e-shard.ts ${{ matrix.part }}/${{ strategy.job-total }} e2e-shard.txt --grep-invert "@obs"
 
+      - name: Restore Playwright browsers
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: app/apps/client
+        run: npx playwright install chromium ${{ steps.pick.outputs.webkit == 'true' && 'webkit' || '' }}
+
+      # About 100 packages, for WebKit only (GitHub's machines have what
+      # Chromium needs). Their server is slow at times: 17 minutes once, for
+      # what takes half a minute. A second try goes on from what it has.
+      - name: Install WebKit's system packages
+        id: webkit-packages
+        if: runner.os == 'Linux' && steps.pick.outputs.webkit == 'true'
+        continue-on-error: true
+        timeout-minutes: 4
+        working-directory: app/apps/client
+        run: npx playwright install-deps chromium webkit
+
+      - name: Install WebKit's system packages, second try
+        if: steps.webkit-packages.outcome == 'failure'
+        working-directory: app/apps/client
+        run: |
+          sudo dpkg --configure -a
+          npx playwright install-deps chromium webkit
+
+      - name: Get the audio programs
+        if: matrix.part != 1
+        uses: ./.github/actions/audio-programs
+        with:
+          build: false
+          name: audio-programs-${{ inputs.os }}
+          builder: E2E (${{ inputs.os }}, 1/${{ strategy.job-total }})
+
+      # CHURCH_HUB_AUDIO_PREBUILT: the suite's own start would build them again.
       - name: Run E2E tests (Linux, virtual display)
         if: runner.os == 'Linux'
         working-directory: app/apps/client
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
         run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
 
       - name: Run E2E tests
         if: runner.os != 'Linux'
         working-directory: app/apps/client
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
         run: npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
+
+      # Also after a failed test: it says what else is wrong.
+      - name: Smoke-test the compiled sidecar
+        if: ${{ !cancelled() && matrix.part == 1 }}
+        working-directory: app/apps/server
+        timeout-minutes: 10
+        run: bun run smoke:sidecar
 
       # A report that can't be saved says nothing about the tests: it never
       # fails the part. A failed test still does, in its own step above.
