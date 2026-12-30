@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { agentQueryKey } from '../../agents/constants'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import type { AiMixingScan } from '../types'
 
 /** How often it looks again whether what holds the import back (a live service, a recording) is over. */
@@ -20,7 +20,7 @@ export function useAiMixingRecordings(folder?: string) {
       input,
     ),
     queryFn: () =>
-      callMixingTool<AiMixingScan>(
+      readMixingTool<AiMixingScan>(
         'recording_import_ai_mixing_scan',
         input,
         LISTEN_MS,

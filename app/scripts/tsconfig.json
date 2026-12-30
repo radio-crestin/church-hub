@@ -1,0 +1,8 @@
+{
+  "extends": "../apps/server/tsconfig.json",
+  "compilerOptions": {
+    // As in apps/client.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": [".", "../apps/server/src/types"]
+}

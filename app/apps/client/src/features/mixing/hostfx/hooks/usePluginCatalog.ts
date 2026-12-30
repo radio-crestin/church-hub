@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { hostFxKey } from '../constants'
 import type { PluginCatalog } from '../types'
 
@@ -8,7 +8,7 @@ import type { PluginCatalog } from '../types'
 export function usePluginCatalog(enabled: boolean) {
   return useQuery({
     queryKey: hostFxKey('plugins'),
-    queryFn: () => callMixingTool<PluginCatalog>('host_fx_plugins'),
+    queryFn: () => readMixingTool<PluginCatalog>('host_fx_plugins'),
     enabled,
   })
 }

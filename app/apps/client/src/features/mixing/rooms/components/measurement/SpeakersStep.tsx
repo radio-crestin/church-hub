@@ -55,10 +55,11 @@ export function SpeakersStep({
   const [agreed, setAgreed] = useState(false)
   const measure = useRoomAction<SweepRequest, SweepRun>('measure_speakers', {
     timeoutMs: SWEEPS_MS,
+    leavesMix: true,
   })
   const analyze = useRoomAction<{ roomId: string; measurementId: string }>(
     'measure_analyze',
-    { timeoutMs: ANALYSIS_MS },
+    { timeoutMs: ANALYSIS_MS, leavesMix: true },
   )
   const run = measure.data
   const state = useMeasurementState(setup?.id)

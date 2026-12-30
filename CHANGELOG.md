@@ -2,6 +2,38 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.123 — 2026-12-30
+
+### What's new
+
+**New**
+
+- If Undo or Redo in Mixer can't be sure what to take back, it changes nothing and says why.
+- When Undo goes back as far as adding a mixer, it asks before removing it.
+- When Redo brings a mixer back, a message offers to connect it.
+
+**Fixed**
+
+- In Mixer, Undo pressed right after a change no longer takes back an older one.
+- Undo two changes or more, and Redo now brings all of them back, one by one.
+- Undo works while a line check waits for the phone.
+
+### Ce e nou
+
+**Noutăți**
+
+- Dacă în Mixer nu e clar ce modificare trebuie anulată sau refăcută, aplicația nu schimbă nimic și îți explică de ce.
+- Când ajungi cu Anulează la adăugarea mixerului, aplicația te întreabă înainte să îl elimine.
+- Când aduci înapoi un mixer cu Refă, apare un mesaj din care îl poți conecta.
+
+**Corectări**
+
+- În Mixer, dacă apeși Anulează imediat după o modificare, nu se mai anulează una mai veche.
+- Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.
+- Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Undo takes back your last change","text":"However soon you press it in Mixer, on a slow computer or phone too."},{"title":"Redo, one change at a time","text":"Undid too much? Each press of Redo brings one change back."},{"title":"It asks before removing a mixer","text":"If Undo would remove a mixer from Church Hub, you choose: remove it or keep it."}],"features":["If Undo or Redo in Mixer can't be sure what to take back, it changes nothing and says why.","When Undo goes back as far as adding a mixer, it asks before removing it.","When Redo brings a mixer back, a message offers to connect it."],"bugFixes":["In Mixer, Undo pressed right after a change no longer takes back an older one.","Undo two changes or more, and Redo now brings all of them back, one by one.","Undo works while a line check waits for the phone."],"videoSeconds":31},"ro":{"highlights":[{"title":"Anulezi mereu ultima ta modificare","text":"În Mixer, poți apăsa imediat pe Anulează, chiar și pe un calculator sau telefon lent."},{"title":"Refă câte o modificare","text":"Ai anulat prea mult? De fiecare dată când apeși Refă, recuperezi o modificare."},{"title":"Tu alegi dacă elimini mixerul","text":"Dacă Anulează ar elimina un mixer din Church Hub, alegi dacă îl elimini sau îl păstrezi."}],"features":["Dacă în Mixer nu e clar ce modificare trebuie anulată sau refăcută, aplicația nu schimbă nimic și îți explică de ce.","Când ajungi cu Anulează la adăugarea mixerului, aplicația te întreabă înainte să îl elimine.","Când aduci înapoi un mixer cu Refă, apare un mesaj din care îl poți conecta."],"bugFixes":["În Mixer, dacă apeși Anulează imediat după o modificare, nu se mai anulează una mai veche.","Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.","Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon."],"videoSeconds":33}} -->
+
 ## v0.1.122 — 2026-12-30
 
 ### What's new

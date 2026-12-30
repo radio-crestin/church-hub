@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { HostFxDialog } from './HostFxDialog'
 import { RoutingChanges } from './RoutingChanges'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import type { PlanText } from '../../types'
 import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
@@ -30,7 +30,7 @@ export function MeasureLatencyDialog({
   const plan = useQuery({
     queryKey: hostFxKey('ping-plan', slot.slotId),
     queryFn: () =>
-      callMixingTool<{ changes: RoutingChange[]; notes: PlanText[] }>(
+      readMixingTool<{ changes: RoutingChange[]; notes: PlanText[] }>(
         'host_fx_ping_routing',
         { slotId: slot.slotId, action: 'plan' },
       ),

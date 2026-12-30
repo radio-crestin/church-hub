@@ -1,136 +1,114 @@
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
-import { openCampSite } from './campSite'
 import type { VideoScript } from './types'
 import { json } from '../screenshot-demo'
 
-const JOHN = { en: 'John 3:16', ro: 'Ioan 3:16' }
+const LEAD_VOX = 'ch/13'
+const KICK = 'ch/01'
 
-/** The first match is the one Enter takes: it is there once it is chosen. */
-const firstMatch = (page: Page) => page.getByRole('option', { selected: true })
+const connect = async (api: APIRequestContext) =>
+  json(await api.post('/api/mixing/connect', { data: { kind: 'practice' } }))
 
 /**
- * v0.1.122's video. Each scene is filmed in both languages: what it presses is
+ * The demo mixer, with its band, just added; nothing real is touched. It keeps
+ * its mutes when it is removed, so those of the scene before go first.
+ */
+async function openDemoMixer(page: Page, api: APIRequestContext) {
+  await connect(api)
+  const changes = [1, 13].map((number) => ({
+    target: { kind: 'channel', number },
+    param: 'on',
+    value: true,
+  }))
+  await json(await api.post('/api/mixing/apply', { data: { changes } }))
+  await json(await api.post('/api/mixing/disconnect'))
+  const { consoles } = await json<{ consoles: { id: string }[] }>(
+    await api.get('/api/mixing/consoles'),
+  )
+  for (const { id } of consoles)
+    await json(await api.delete(`/api/mixing/consoles/${id}`))
+  await connect(api)
+  await page.goto('/mixing')
+  await mute(page, LEAD_VOX).waitFor()
+}
+
+const mute = (page: Page, channel: string) =>
+  page.getByTestId(`mixing-strip-${channel}-mute`)
+/** Each once it has something to take back or bring back. */
+const undo = (page: Page) => page.locator('[data-testid=mixing-undo]:enabled')
+const redo = (page: Page) => page.locator('[data-testid=mixing-redo]:enabled')
+
+/**
+ * v0.1.123's video. Each scene is filmed in both languages: what it presses is
  * found by its test id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.122',
+  version: '0.1.123',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'web-page',
+      id: 'undo',
       highlight: 0,
       isPoster: true,
       say: {
-        en: 'You can now put a web page on the screens. Add it by its address, get it ready where only you see it, then press Show on screens.',
-        ro: 'Acum poți pune o pagină web pe ecrane. O adaugi după adresă, o pregătești văzând-o doar tu, apoi apeși Arată pe ecrane.',
+        en: 'Undo in Mixer always takes back your last change now, however soon you press it.',
+        ro: 'Acum, în Mixer, când apeși Anulează, se anulează mereu ultima modificare, oricât de repede ai apăsa.',
       },
-      film: async ({ page, demo, language, hand, start }) => {
-        await page.goto(`/schedules/${demo.scheduleId}`)
-        const add = page.getByTestId('schedule-add-item').first()
-        await add.waitFor()
-        const site = await openCampSite(page, language)
-        try {
-          await hand.rest(1200)
-          start()
-          await hand.click(add)
-          await hand.type(site.address)
-          await firstMatch(page).waitFor()
-          await hand.rest(1200)
-          await page.keyboard.press('Enter')
-          const row = page
-            .getByTestId('schedule-item')
-            .filter({ hasText: site.title })
-          await row.waitFor()
-          await hand.rest(500)
-          await hand.click(row)
-          await page.getByTestId('web-page-view').waitFor()
-          await hand.rest(1500)
-          await hand.click(page.getByTestId('web-page-show'))
-          await hand.rest(2200)
-        } finally {
-          await site.close()
-        }
-      },
-    },
-    {
-      id: 'web-page-control',
-      highlight: 1,
-      say: {
-        en: 'Then click, scroll and type right in the preview. Everyone sees the same page, and Hide or Escape takes it off at once.',
-        ro: 'Apoi dai clic, derulezi și scrii chiar în previzualizare. Toți văd aceeași pagină, iar cu Ascunde sau Escape dispare imediat.',
-      },
-      film: async ({ page, api, demo, language, hand, start }) => {
-        await page.goto(`/schedules/${demo.scheduleId}`)
-        const site = await openCampSite(page, language)
-        try {
-          await json(
-            await api.post(`/api/schedules/${demo.scheduleId}/items`, {
-              data: {
-                media: {
-                  itemType: 'web_page',
-                  itemConfig: {
-                    url: `https://${site.address}`,
-                    title: site.title,
-                  },
-                },
-              },
-            }),
-          )
-          await page.reload()
-          const row = page
-            .getByTestId('schedule-item')
-            .filter({ hasText: site.title })
-            .last()
-          await row.click()
-          await page.getByTestId('web-page-show').click()
-          const stage = page.getByTestId('web-page-stage')
-          await stage.getByTestId('web-page-view').waitFor()
-          await hand.rest(1500)
-          start()
-          await hand.move(stage)
-          await hand.rest(400)
-          for (let turn = 0; turn < 12; turn++) {
-            await page.mouse.wheel(0, 120)
-            await hand.rest(110)
-          }
-          await hand.rest(700)
-          await hand.click(stage)
-          await hand.type('Ana Pop')
-          await hand.rest(1500)
-          await page.keyboard.press('Escape')
-          await hand.rest(1200)
-        } finally {
-          await site.close()
-        }
-      },
-    },
-    {
-      id: 'add-search',
-      highlight: 2,
-      say: {
-        en: 'Adding to a presentation is one search now. Press Control K, type a verse, a song or a web address, and press Enter.',
-        ro: 'Acum adaugi orice în prezentare dintr-o singură căutare. Apeși Control K, scrii un verset, o cântare sau o adresă web și apeși Enter.',
-      },
-      film: async ({ page, demo, language, hand, start }) => {
-        await page.goto(`/schedules/${demo.scheduleId}`)
-        await page.getByTestId('schedule-item').first().waitFor()
+      film: async ({ page, api, hand, start }) => {
+        await openDemoMixer(page, api)
         await hand.rest(1200)
         start()
-        for (const what of [JOHN[language], 'mare']) {
-          await page.keyboard.press('ControlOrMeta+k')
-          await page.getByTestId('add-item-search').waitFor()
-          await hand.rest(400)
-          await hand.type(what)
-          await firstMatch(page).waitFor()
-          await hand.rest(1200)
-          await page.keyboard.press('Enter')
+        await hand.click(mute(page, KICK))
+        await hand.rest(800)
+        await hand.click(mute(page, LEAD_VOX))
+        await hand.click(undo(page))
+        await hand.rest(2500)
+      },
+    },
+    {
+      id: 'redo',
+      highlight: 1,
+      say: {
+        en: 'Went back too far? Press Redo, and your changes come back one by one.',
+        ro: 'Ai anulat prea mult? Apasă Refă și îți recuperezi modificările una câte una.',
+      },
+      film: async ({ page, api, hand, start }) => {
+        await openDemoMixer(page, api)
+        await mute(page, KICK).click()
+        await mute(page, LEAD_VOX).click()
+        await hand.rest(1200)
+        start()
+        for (const button of [undo(page), undo(page), redo(page), redo(page)]) {
+          await button.waitFor()
+          await hand.click(button)
           await hand.rest(900)
         }
-        await hand.rest(900)
+        await hand.rest(1200)
+      },
+    },
+    {
+      id: 'mixer-kept',
+      highlight: 2,
+      say: {
+        en: 'And if Undo would remove a mixer, Church Hub asks you first. Keep it, and nothing changes.',
+        ro: 'Iar dacă ar urma să elimini un mixer apăsând Anulează, Church Hub te întreabă mai întâi. Dacă îl păstrezi, nu se schimbă nimic.',
+      },
+      film: async ({ page, api, hand, start }) => {
+        await openDemoMixer(page, api)
+        await undo(page).waitFor()
+        await hand.rest(1200)
+        start()
+        await hand.click(undo(page))
+        const question = page.getByTestId('mixing-undo-removes-mixer')
+        await question.waitFor()
+        await hand.rest(2800)
+        // The first button keeps the mixer, the second removes it.
+        await hand.click(question.getByRole('button').first())
+        await question.waitFor({ state: 'hidden' })
+        await hand.rest(2000)
       },
     },
   ],
