@@ -324,6 +324,7 @@ export function usePresentationContent({
   }, [])
   const {
     isExiting: isExitAnimating,
+    exitsDone,
     beginExit,
     cancelExit,
   } = useContentExit(screen?.contentConfigs, clearContent)
@@ -712,6 +713,7 @@ export function usePresentationContent({
     // a preview disagrees with the projection until the next slide change.
     screen,
     isExitAnimating,
+    exitsDone,
     // Refetch when a song is updated via WebSocket
     songUpdateTimestamp,
     includeNextSlide,

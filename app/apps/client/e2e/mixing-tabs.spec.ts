@@ -8,6 +8,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
+import { dragHearsKeys, dragLetsClicksThrough } from './helpers/drag-timers'
 import {
   emitShellEvent,
   fakeDesktopShell,
@@ -118,6 +119,7 @@ test.describe('Mixer’s tabs', () => {
     await page.mouse.move(first.x + 60, room.y + 10, { steps: 8 })
     await page.mouse.move(first.x + 4, room.y + 10, { steps: 8 })
     await page.mouse.up()
+    await dragLetsClicksThrough(page)
     await expect
       .poll(() => tabsShown(page))
       .toEqual(['Room', 'Mixer', 'Agents', 'Recordings'])
@@ -145,10 +147,11 @@ test.describe('Mixer’s tabs', () => {
     // Each step is announced once it is made; a key before that would be lost.
     const announced = page.locator('[id^="DndLiveRegion"]')
     const isOver = (view: string) =>
-      expect(
-        announced.filter({ hasText: `over droppable area ${view}.` }),
-      ).toHaveCount(1)
+      expect
+        .poll(() => announced.allTextContents())
+        .toContainEqual(expect.stringContaining(`over droppable area ${view}.`))
     await isOver('rooms')
+    await dragHearsKeys(page)
     await page.keyboard.press('ArrowDown')
     await isOver('mixer')
     await page.keyboard.press('Space')
@@ -176,6 +179,7 @@ test.describe('Mixer’s tabs', () => {
     await page.mouse.down()
     await page.mouse.move(from.x + 8, to.y + 12, { steps: 12 })
     await page.mouse.up()
+    await dragLetsClicksThrough(page)
     await expect
       .poll(() => tabsShown(page))
       .toEqual(['Mixer', 'Room', 'Agents', 'Recordings'])

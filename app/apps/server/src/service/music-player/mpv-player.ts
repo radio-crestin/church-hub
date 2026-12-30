@@ -92,6 +92,8 @@ let commandCount = 0
  * starts only while it is the last of them.
  */
 let startCount = 0
+/** The file the audio server is opening now: it plays once that is done. */
+let opening: Promise<unknown> | null = null
 /** When `currentTime` was read, for the position between two polls. */
 let timeReadAt = 0
 
@@ -578,10 +580,14 @@ async function endAfterPass(): Promise<void> {
  * player, instead of seeming to play while the track before goes on.
  */
 async function loadAndPlayFile(filePath: string): Promise<void> {
-  const answer = (await audioRequest('POST', '/play', {
-    path: filePath,
-  })) as { error?: string } | null
+  const start = startCount
+  const asked = audioRequest('POST', '/play', { path: filePath })
+  opening = asked
+  const answer = (await asked) as { error?: string } | null
+  if (opening === asked) opening = null
   if (answer && !answer.error) {
+    // Playing from now on, not from the next poll on: what stops the music asks.
+    if (start === startCount) updateState({ isPlaying: true })
     updateState({ error: null })
     return
   }
@@ -809,6 +815,12 @@ async function stop({
   pressed: boolean
 }): Promise<void> {
   startCount += 1
+  if (opening) {
+    // Sent beside it, the stop may get there first, and the file plays on.
+    const asked = startCount
+    await opening
+    if (asked !== startCount) return
+  }
   const fades = playerState.isPlaying && !playerState.isStopping && !atOnce
   const fadeSeconds =
     fades && !readSwitchedOff().has(MUSIC_FADE)
@@ -848,6 +860,11 @@ async function finishStop(): Promise<void> {
 /** Settings > Music: the volume goes to 0 after Stop or Pause is pressed. */
 async function zeroVolumeIfAsked(): Promise<void> {
   if (playerState.zeroVolumeAfterStop) await setVolume(0)
+}
+
+/** Whether music plays, or is about to: its file is being opened, or its audio made. */
+export function isMusicOn(): boolean {
+  return playerState.isPlaying || playerState.isPreparing || opening !== null
 }
 
 export async function executeCommand(

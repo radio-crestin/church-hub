@@ -243,6 +243,30 @@ export const mixingChangesPaths = {
       },
     },
   },
+  '/api/mixing/test/agent-write-window': {
+    get: {
+      tags: ['Mixing'],
+      summary:
+        'How long until an agent may apply its next change set (test servers only)',
+      description:
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: how long `limits.minAiSetIntervalMs` still holds an agent back, for the e2e specs to wait it out. The log alone does not tell: a set that left its values as they were counts too, and is not logged. Needs `mixing.view`.',
+      security,
+      responses: {
+        '200': {
+          description: 'The wait, 0 when it may apply one now',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: { waitMs: { type: 'integer', minimum: 0 } },
+              },
+            },
+          }),
+        },
+      },
+    },
+  },
   '/api/mixing/test/apply-tracked': {
     post: {
       tags: ['Mixing'],

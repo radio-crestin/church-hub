@@ -193,6 +193,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   },
   // Test servers only (CHURCH_HUB_TEST_MIXING_HOOKS): 404 elsewhere.
   {
+    method: 'GET',
+    path: `${MX}/test/agent-write-window`,
+    permission: 'mixing.view',
+  },
+  {
     method: 'POST',
     path: `${MX}/test/apply-tracked`,
     permission: 'mixing.control',

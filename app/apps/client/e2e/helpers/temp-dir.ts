@@ -1,16 +1,18 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { e2eRunDir } from './run-dir'
+import { hasRoomInMemory } from './memory-disk'
+import { e2eMemoryRunDir, e2eRunDir } from './run-dir'
 
 /**
- * A fresh folder inside this run's own temp folder (run-dir.ts), which the
+ * A fresh folder inside this run's own temp folder (run-dir.ts), in memory
+ * while the machine has plenty (memory-disk.ts), which the
  * run's globalTeardown removes with everything in it, even when a test
  * failed, timed out or never reached its own clean-up. Remove it sooner with
  * removeTempDir when the spec is done with it, so a long run's temp stays small.
  */
 export function makeTempDir(prefix: string): string {
-  const runDir = e2eRunDir()
+  const runDir = hasRoomInMemory() ? e2eMemoryRunDir() : e2eRunDir()
   mkdirSync(runDir, { recursive: true })
   return mkdtempSync(join(runDir, prefix))
 }

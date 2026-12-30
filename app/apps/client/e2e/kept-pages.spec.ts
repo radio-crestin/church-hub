@@ -513,7 +513,9 @@ test.describe('on a computer', () => {
       await makeBusy()
       await page.evaluate(() => history.back())
       await field.click()
-      await page.keyboard.press('End')
+      // After the word, also where the first press selects it all (the Bible's
+      // search). Not End: on a Mac it scrolls the page and leaves the cursor.
+      await page.keyboard.press('ArrowRight')
       await page.keyboard.type(' a title')
       await calmDown()
       await expect(field, path).toHaveValue('Half a title')
