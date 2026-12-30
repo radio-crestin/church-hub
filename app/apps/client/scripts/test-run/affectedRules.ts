@@ -356,6 +356,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^(scripts\/release|docs\/release-notes|app\/scripts\/generate-changelog)/,
     specs: /release-notes-written/,
   },
+  // The one Bun the app is tested and built with, wherever it is named.
+  {
+    files:
+      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
+    specs: /^bun-version/,
+    addsToNames: true,
+  },
 ]
 
 /** Changes that need no test run when nothing else claims them: docs, agent and CI settings. */

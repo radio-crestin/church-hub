@@ -22,6 +22,7 @@ import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { windowsMetadata } from './windowsMetadata'
 import packageJson from '../../../package.json'
+import { requireProjectBun } from '../../../scripts/requireProjectBun'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 
 /** Per Rust target triple: Bun's compile target and the MIDI prebuild folder. */
@@ -78,6 +79,7 @@ function copyMidiPrebuild(prebuildName: string): void {
 }
 
 async function main() {
+  requireProjectBun()
   const host = hostTargetTriple()
   const triple = process.argv[2] ?? process.env.TAURI_ENV_TARGET_TRIPLE ?? host
   const target = TARGETS[triple]
