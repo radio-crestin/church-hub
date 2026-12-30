@@ -4,7 +4,7 @@
 use crate::web_page::blocked_address::is_blocked;
 use parking_lot::Mutex;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::Url;
@@ -46,7 +46,7 @@ const APP_PAGE: &str = r"<!doctype html><title>App</title><body style='backgroun
 
 /// Where the check's pages are, which stand for the web. All else of this
 /// computer is as closed to them as in the app; a Mac has no second address.
-pub const WEB: [&str; 2] = [
+const WEB: [&str; 2] = [
     "127.0.0.1",
     if cfg!(target_os = "macos") {
         "127.0.0.1"
@@ -54,6 +54,30 @@ pub const WEB: [&str; 2] = [
         "127.0.0.2"
     },
 ];
+
+/// A name that leads to this computer, in a "/by-name/" address: is_blocked
+/// knows this one, for want of one it doesn't know that needs no network, so
+/// `guard` lets it go on to the proxy. A Mac takes "localhost" itself past any
+/// proxy, and no other name.
+const NAME_HERE: &str = if cfg!(target_os = "macos") {
+    "here.localhost"
+} else {
+    "localhost"
+};
+
+/// A page that asks for this computer in the ways a page can by itself: by a
+/// name, by the one no proxy sees on a Mac, and sent there by a site.
+fn asks_here(port: u16) -> String {
+    let here = format!("localhost:{port}/here");
+    format!(
+        r#"<!doctype html><img src="http://{NAME_HERE}:{port}/by-name/picture">
+<img src="/name-leads-here"><img src="http://{here}/picture"><script src="http://{here}/script"></script>
+<script>
+  fetch('http://{here}/fetch', {{ mode: 'no-cors' }})
+  new WebSocket('ws://{here}/socket')
+</script>"#
+    )
+}
 
 /// The frames of `leads_here`.
 pub const FRAMES: [&str; 9] = [
@@ -152,6 +176,12 @@ impl Site {
         Site { port, said }
     }
 
+    /// Its addresses, as the web is to the page.
+    pub fn web(&self) -> Vec<SocketAddr> {
+        WEB.map(|host| SocketAddr::new(host.parse().expect("an address"), self.port))
+            .into()
+    }
+
     pub fn address(&self, path: &str) -> String {
         format!("http://{}:{}{path}", WEB[0], self.port)
     }
@@ -163,7 +193,8 @@ impl Site {
         let said = self.said.clone();
         move |url| {
             let is_web = url.host_str().is_some_and(|host| WEB.contains(&host));
-            let may_go = is_web || !is_blocked(url, &[]);
+            let is_unknown_name = url.path().starts_with("/by-name/");
+            let may_go = is_web || is_unknown_name || !is_blocked(url, &[]);
             if !may_go {
                 said.lock().push(format!("refused {}", url.path()));
             }
@@ -282,6 +313,19 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
         "redirects" => {
             status = format!("302 Found\r\nLocation: {here}");
             String::new()
+        }
+        "by-name" => {
+            said.lock().push(format!("came {way} by a name"));
+            String::new()
+        }
+        "name-leads-here" => {
+            said.lock().push(format!("asked {kind}"));
+            status = format!("302 Found\r\nLocation: http://{NAME_HERE}:{port}/by-name/redirect");
+            String::new()
+        }
+        "asks-here" => {
+            said.lock().push(format!("asked {kind}"));
+            asks_here(port)
         }
         "leads-here" => leads_here(port),
         "second" => SECOND_PAGE.into(),

@@ -4,11 +4,13 @@
 //! computer's pointer or keyboard.
 
 use super::messages::{Input, Key, Trouble};
+use super::page_proxy::PageProxy;
 use super::picture::Taken;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
-use tauri::{Url, Webview};
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
     ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
@@ -154,17 +156,24 @@ pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri
     })
 }
 
-/// How the browser of the web pages starts. A navigation that is refused
-/// (guard_frames, on_navigation) is only never shown: "GET HTTP requests may
-/// happen, while the host is responding" (NavigationStarting's documentation).
-/// So the browser itself finds nothing of this computer (resolver_rules), for
-/// whatever asks. The first two are wry's own, which these stand in for.
-pub fn browser_args(resolver_rules: &str) -> String {
-    format!(
+/// All that the page loads goes through `proxy` (page_proxy.rs): this
+/// computer's own addresses too, which the browser would leave out. A
+/// navigation that is refused (guard_frames, on_navigation) is only never
+/// shown: "GET HTTP requests may happen, while the host is responding"
+/// (NavigationStarting's documentation). The proxy lets none of them in. The
+/// first two arguments are wry's own, which these stand in for.
+pub fn through_proxy(
+    _: &AppHandle,
+    page: WebviewBuilder<Wry>,
+    proxy: PageProxy,
+    _: &[String],
+) -> Result<WebviewBuilder<Wry>, String> {
+    Ok(page.additional_browser_args(&format!(
         "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
          --autoplay-policy=no-user-gesture-required \
-         --host-resolver-rules=\"{resolver_rules}\""
-    )
+         --proxy-server={} --proxy-bypass-list=<-loopback>",
+        proxy.address()
+    )))
 }
 
 /// The browser asks the app about the page itself only (on_navigation); its
