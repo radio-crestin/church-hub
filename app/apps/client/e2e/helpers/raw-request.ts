@@ -2,13 +2,15 @@ import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 
 import { asEncryptedLan, lanLookup } from './lan-address'
+import { trustingAgent } from './trusted-computer'
 
 /**
  * A request with full control of its headers (Host, Origin, Sec-Fetch-*),
  * which browser-style clients refuse to set. Reaches the LAN stand-in's name
- * too (lanLookup). Each on a socket of its own (agent: false): Node 24.22's
- * keep-alive agent hands a request that says `connection: close` a pooled
- * socket the server already closed, so every second one hangs up unanswered.
+ * too (lanLookup). Each on a socket of its own (no agent, or a new one):
+ * Node 24.22's keep-alive agent hands a request that says `connection: close`
+ * a pooled socket the server already closed, so every second one hangs up
+ * unanswered.
  * To the LAN stand-in it goes over https, as another device's program does:
  * the open address refuses everything but the door's answers (`open`).
  */
@@ -32,13 +34,12 @@ export async function rawRequest(
 ): Promise<RawResponse> {
   const base = options.open ? baseURL : await asEncryptedLan(baseURL)
   const url = new URL(path, base)
-  const send = url.protocol === 'https:' ? httpsRequest : httpRequest
+  const isEncrypted = url.protocol === 'https:'
+  const send = isEncrypted ? httpsRequest : httpRequest
   return new Promise((resolve, reject) => {
     const req = send(
       {
-        agent: false,
-        // The church computer's own certificate, which a program is told of.
-        rejectUnauthorized: false,
+        agent: isEncrypted ? trustingAgent(url) : false,
         host: url.hostname,
         port: url.port,
         lookup: lanLookup,

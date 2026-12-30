@@ -62,6 +62,14 @@ const [bundledVersion, bundledNotes] = Object.entries(
   writtenNotes as Record<string, WrittenNotes>,
 ).find(([, { en }]) => en.highlights && en.videoSeconds)!
 
+/** The version of this window's own build, which Settings › About opens. */
+const { version: ownVersion } = JSON.parse(
+  readFileSync(
+    new URL('../../../tauri/tauri.conf.json', import.meta.url),
+    'utf8',
+  ),
+) as { version: string }
+
 /** The hub's downloads. */
 const downloads = new FakeS3()
 const server = new ExtraServer(600)
@@ -276,9 +284,8 @@ test.describe
     test('a video not on the hub yet, or refused by it, is not blamed on the internet, and plays once it is there', async ({
       browser,
     }) => {
-      // Settings › About opens the version of this window's own build.
-      const video = `/releases/v${bundledVersion}/whats-new-en.mp4`
-      const picture = `/releases/v${bundledVersion}/whats-new-en.jpg`
+      const video = `/releases/v${ownVersion}/whats-new-en.mp4`
+      const picture = `/releases/v${ownVersion}/whats-new-en.jpg`
       downloads.objects.delete(video)
       downloads.objects.delete(picture)
       const page = await openApp(browser)
