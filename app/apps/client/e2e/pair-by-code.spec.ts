@@ -213,14 +213,22 @@ test('a relay that answers in the computer’s place, naming a certificate of it
     expect(impostor.seen.answered).toBeGreaterThan(0)
     expect(impostor.seen.received).toEqual([])
 
+console.log(new Date().toISOString(), 'STEP refused')
     // The same code, once the relay is honest: the computer itself.
     await impostor.stop()
+console.log(new Date().toISOString(), 'STEP stopped')
     await page.goto('about:blank')
+console.log(new Date().toISOString(), 'STEP blank')
     await openCode(page, code.href)
+console.log(new Date().toISOString(), 'STEP opened')
     await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
+console.log(new Date().toISOString(), 'STEP signed')
   } finally {
     await impostor.stop()
+console.log(new Date().toISOString(), 'STEP stop2')
     await context.close()
+console.log(new Date().toISOString(), 'STEP ctx')
+
   }
 })
 
