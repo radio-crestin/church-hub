@@ -26,7 +26,7 @@ function hold(ws: ServerWebSocket<unknown>, message: string) {
 }
 
 /** Past this much waiting for it, a client is behind: about a second of a slow phone's link. */
-const BEHIND_BYTES = 32 * 1024
+const BEHIND_BYTES = 16 * 1024
 
 /** What each of these says is all of it, so the newest is enough. */
 const WHOLE_STATES = new Set([
@@ -41,7 +41,7 @@ const WHOLE_STATES = new Set([
   'translation_state',
 ])
 
-/** What a client behind on its encrypted link gets once it caught up: the newest of each state. */
+/** What a client behind on its encrypted link gets once less waits: the newest of each state. */
 const statesDue = new WeakMap<ServerWebSocket<unknown>, Map<string, string>>()
 
 /**
@@ -60,7 +60,8 @@ function keepForLater(ws: ServerWebSocket<WebSocketData>, message: string) {
   }
   if (link.waiting() <= BEHIND_BYTES) return false
   statesDue.set(ws, new Map([[type, message]]))
-  void link.caughtUp().then(() => {
+  // Before the next frame (sendFrame), which waits for the same.
+  void link.waitingAtMost(BEHIND_BYTES).then(() => {
     const states = statesDue.get(ws)?.values() ?? []
     statesDue.delete(ws)
     for (const state of states) sendNow(ws, state)

@@ -43,8 +43,8 @@ test.use({
 const SLIDE_BUDGET_MS = 100
 /** On any machine: the server stood still for seconds. */
 const SLIDE_LIMIT_MS = 1500
-/** Under half of what the sound alone takes. */
-const WEAK_BYTES_PER_SECOND = 12_000
+/** A quarter of what the sound and the meters take. */
+const WEAK_BYTES_PER_SECOND = 30_000
 /** The sound that may wait before an answer to the weak one, a few seconds: it missed ten times that. */
 const WAITING_PACKETS = 300
 /** The computer's address on the church Wi-Fi, out of reach from here. */
@@ -90,7 +90,49 @@ async function listen(page: Page, origin: string, token: string) {
   return packets
 }
 
-test('devices that vanish while they listen, and one with a weak Wi-Fi, never hold a slide back', async ({
+/** The page watches the meters and the slides; answers when the slide it has now was put up. */
+async function follow(page: Page, origin: string, token: string) {
+  await page.evaluate(
+    async ([origin, token]) => {
+      const answer = await fetch('/api/mixing/meters/ticket', {
+        method: 'POST',
+      })
+      const { ticket } = (await answer.json()).data
+      const url = `${origin.replace(/^http/, 'ws')}/ws?token=${token}`
+      const socket = new WebSocket(url)
+      const followed = { slides: 0, shownAt: 0, meters: 0 }
+      Object.assign(window, { followed })
+      socket.onmessage = ({ data }) => {
+        const { type, payload } = JSON.parse(data)
+        if (type === 'mixing_meters') followed.meters++
+        if (type !== 'presentation_state') return
+        followed.slides++
+        followed.shownAt = payload.updatedAt
+      }
+      socket.onopen = () =>
+        socket.send(
+          JSON.stringify({
+            type: 'mixing_meters',
+            payload: { sets: ['levels', 'rta', 'console'], ticket },
+          }),
+        )
+    },
+    [origin, token] as const,
+  )
+  const followed = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            followed: { slides: number; shownAt: number; meters: number }
+          }
+        ).followed,
+    )
+  await expect.poll(async () => (await followed()).meters).toBeGreaterThan(5)
+  return followed
+}
+
+test('devices that vanish while they listen, and one with a weak Wi-Fi, never hold a slide back; the weak one gets the slides too', async ({
   request,
   browser,
   baseURL,
@@ -148,6 +190,7 @@ test('devices that vanish while they listen, and one with a weak Wi-Fi, never ho
       listen(away.app, UNREACHABLE_COMPUTER, token),
     ])
     expect(await listeners(request)).toBe(4)
+    const followedWeakly = await follow(weak.page, weak.origin, token)
 
     const operator = await startOperator(
       { baseURL: baseURL as string, log: '' },
@@ -165,6 +208,14 @@ test('devices that vanish while they listen, and one with a weak Wi-Fi, never ho
       .toBeLessThanOrEqual(1)
     const noticedMs = Date.now() - goneAt
 
+    // Its meters never kept the slides from the weak one: it had new ones
+    // all along, and has the last one soon after it was put up.
+    const { slides: seen, meters } = await followedWeakly()
+    expect(meters).toBeGreaterThan(0)
+    await expect
+      .poll(async () => (await followedWeakly()).slides)
+      .toBeGreaterThan(seen + 2)
+
     // The weak one goes on: what it asks is answered behind the little sound
     // that waited, not behind all it missed, and it still hears.
     const heardSoFar = await heardWeakly()
@@ -176,6 +227,11 @@ test('devices that vanish while they listen, and one with a weak Wi-Fi, never ho
     await expect.poll(heardWeakly).toBeGreaterThan(heardByNow)
 
     const { slides, failed } = await operator.stop()
+    const now = await request.get('/api/presentation/state')
+    const { updatedAt } = (await now.json()).data as { updatedAt: number }
+    await expect
+      .poll(async () => (await followedWeakly()).shownAt)
+      .toBe(updatedAt)
     const answers = slides.map(({ answeredMs }) => answeredMs)
     const shown = slides.map(({ shownMs }) => shownMs)
     const load = (loadavg()[0] ?? 0) / availableParallelism()

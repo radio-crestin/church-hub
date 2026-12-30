@@ -24,14 +24,15 @@ The computer makes one certificate, once, and keeps it as a server secret (`dire
 - The computer listens on that one UDP port (`service/direct-link/openFront.ts`), and hands each device to a WebRTC connection of its own.
 - Inside runs the same tunnel phones use from anywhere (`features/remote-access/tunnel/`): `fetch` and `WebSocket` go through it. What a page would load by an address (an `<iframe>`, `EventSource`) can't, and is read with `fetch` instead.
 
-At most 80 devices at once this way, and 6 opening from one address.
+At most 80 devices at once this way; 40 of them, and 6 opening, from one address.
 
 ### What waits for a device
 
 A device that goes says nothing (its Wi-Fi lost, its battery empty), and one with a weak Wi-Fi takes less than it is sent. Neither costs the others or the slides anything, on the direct link as through the hub:
 
 - **Waiting costs no time.** A message that waits in the WebRTC library (werift) is looked at once, when it leaves. The library woke every waiting one at each new packet: with sound for a gone listener the server stood still for seconds. The fix is ours to carry in `app/patches/werift@0.22.9.patch` until we take a werift that has it (0.29).
-- **Little waits.** The channel takes about 32 KB; past it large files hold back, and each live page has its own queue on this computer (`service/remote-access/pageOutbox.ts`). The pages take turns, so a click's answer or a slide never waits behind a terminal's long text. Whoever sends to a page asks how much waits for it (`websocket/waitingBytes.ts`): the page's own socket ends inside this computer and is always empty, so the queue says it (`linkSockets.ts`). Past its limit, sound and meters are thrown away, a picture skips to its next whole frame, a terminal is closed and opens again where it was, and the slides' state waits as one message: the newest (`websocket/sendToClient.ts`). A page that lets 16 MB wait all the same is closed and opens again; a device that lets 32 MB of answers wait is cut off.
+- **Little waits.** The channel takes about 16 KB; past it large files hold back, and each live page has its own queue on this computer (`service/remote-access/pageOutbox.ts`). The pages take turns, so a click's answer or a slide never waits behind a terminal's long text. Whoever sends to a page asks how much waits for it (`websocket/waitingBytes.ts`): the page's own socket ends inside this computer and is always empty, so the queue says it (`linkSockets.ts`). Past its limit, sound and meters are thrown away, a picture skips to its next whole frame, a terminal is closed and opens again where it was, and the slides' state waits as one message, the newest, and goes before the next meters (`websocket/sendToClient.ts`). A page that lets 16 MB wait all the same is closed and opens again; a device that lets 32 MB of answers wait is cut off.
+- **Little is read ahead.** At most 24 of a device's requests to read are under way at once (`turns.ts`), a large answer for an old phone app one at a time, and each next piece goes in a turn of the server's own, so a device on a fast network, or one that asks for file after file and takes none, leaves the slides their time.
 - **A gone device is let go** about 30 seconds after its last answer, as browsers do (RFC 7675): by the direct link's port (`openFront.ts`), and for one through the hub by `service/signaling/closeWhenGone.ts`. One that is back sooner goes on.
 
 ## The door

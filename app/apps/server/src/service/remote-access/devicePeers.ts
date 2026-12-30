@@ -39,9 +39,9 @@ const devicesBy = (way: DeviceWay) =>
   [...peers.values()].filter((peer) => peer.way === way).length
 
 /** Its data channel becomes a tunnel to this server (createTunnelSession). */
-function serveChannel(channel: RTCDataChannel) {
+function serveChannel(pc: RTCPeerConnection, channel: RTCDataChannel) {
   const session = createTunnelSession(
-    openDeviceLink(channel),
+    openDeviceLink(channel, () => void pc.close()),
     remoteAccessTarget(),
   )
   logger.info('Device connected over the encrypted link')
@@ -81,8 +81,11 @@ export async function openDevicePeer(
   const channels = new Set<RTCDataChannel>()
   peers.set(pc, { way, channels })
   pc.onDataChannel.subscribe((channel) => {
+    // Ours open one, on which what waits for the device is counted: another
+    // is never answered.
+    if (channels.size > 0) return
     channels.add(channel)
-    serveChannel(channel)
+    serveChannel(pc, channel)
   })
   pc.connectionStateChange.subscribe((state) => {
     if (state === 'failed' || state === 'closed') {

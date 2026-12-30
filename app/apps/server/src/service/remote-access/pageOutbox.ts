@@ -13,8 +13,8 @@ export interface PageOutbox extends LinkShare {
 export interface LinkShare {
   /** How much of what it was sent still waits here, in characters. */
   waiting(): number
-  /** Resolves once none of it does. */
-  caughtUp(): Promise<void>
+  /** Resolves once no more than `most` does. */
+  waitingAtMost(most: number): Promise<void>
 }
 
 const sizeOf = (message: ComputerMessage) =>
@@ -29,7 +29,14 @@ export function createPageOutbox(link: TunnelLink): PageOutbox {
   const messages: ComputerMessage[] = []
   let waiting = 0
   let isSending = false
-  let sending = Promise.resolve()
+  let awaited: Array<{ most: number; resolve: () => void }> = []
+
+  const setWaiting = (now: number) => {
+    waiting = now
+    const isMet = ({ most }: { most: number }) => waiting <= most
+    for (const { resolve } of awaited.filter(isMet)) resolve()
+    awaited = awaited.filter((one) => !isMet(one))
+  }
 
   const sendAll = async () => {
     isSending = true
@@ -39,7 +46,7 @@ export function createPageOutbox(link: TunnelLink): PageOutbox {
         link.send(text)
       }
       messages.shift()
-      waiting -= sizeOf(next)
+      setWaiting(waiting - sizeOf(next))
     }
     isSending = false
   }
@@ -48,13 +55,16 @@ export function createPageOutbox(link: TunnelLink): PageOutbox {
     send(message) {
       messages.push(message)
       waiting += sizeOf(message)
-      if (!isSending) sending = sendAll()
+      if (!isSending) void sendAll()
     },
     waiting: () => waiting,
-    caughtUp: () => sending,
+    waitingAtMost: (most) =>
+      waiting <= most
+        ? Promise.resolve()
+        : new Promise((resolve) => awaited.push({ most, resolve })),
     drop() {
       messages.length = Math.min(messages.length, 1)
-      waiting = messages[0] ? sizeOf(messages[0]) : 0
+      setWaiting(messages[0] ? sizeOf(messages[0]) : 0)
     },
   }
 }

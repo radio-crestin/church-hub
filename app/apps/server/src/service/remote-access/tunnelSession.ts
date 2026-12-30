@@ -1,6 +1,7 @@
 import { createUnframer, framed, sendFramed } from './framing'
 import { createPageOutbox, type LinkShare, type PageOutbox } from './pageOutbox'
 import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
+import { createTurns } from './turns'
 import { log } from '../../utils/fileLogger'
 import { createLogger } from '../../utils/logger'
 
@@ -31,6 +32,21 @@ const DATA_BYTES = 8_700
  * on what is true then, rather than miss a part unsaid.
  */
 const MAX_PAGE_WAITING = 16 * 1024 * 1024
+
+/**
+ * Requests to read under way at once for one device (a browser asks a
+ * computer six at a time); the next ones wait their turn, unasked. What
+ * changes something, a click, never waits.
+ */
+const MAX_READS = 24
+/** Requests of one device that may wait: far past what a page asks. */
+const MAX_REQUESTS = 1000
+/**
+ * Live pages open at once over one link. Fewer than the messages the other
+ * end puts together from pieces at once (framing's MAX_PENDING), as each may
+ * be half way through one.
+ */
+const MAX_PAGES = 30
 
 /** Headers the tunnel sets itself, never the phone's. */
 const DROPPED_HEADERS = new Set(['host', 'connection', 'content-length'])
@@ -72,7 +88,9 @@ export const pageLink = (send: (text: string) => void): TunnelLink => ({
   room: async () => {},
 })
 
-const toBase64 = (bytes: Uint8Array) => {
+/** The engine's own where it has it, as Bun does: by hand, 2.6 MB held the server for 150 ms. */
+const toBase64 = (bytes: Uint8Array & { toBase64?: () => string }) => {
+  if (bytes.toBase64) return bytes.toBase64()
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
@@ -93,6 +111,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
   const { origin } = target
   /** Requests under way, to stop when the phone cancels or goes. */
   const requests = new Map<number, AbortController>()
+  const reads = createTurns(MAX_READS)
   /** Uploads arriving in parts. */
   const uploads = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocket>()
@@ -106,16 +125,36 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     return url.origin === origin ? url : null
   }
 
-  /** Large whole answers go one after the other: a phone holds only so many. */
-  let wholeAnswers = Promise.resolve()
-  const sendWhole = (message: ComputerMessage & { body: string }) => {
-    if (message.body.length <= STREAM_FROM_BYTES) return send(message)
-    wholeAnswers = wholeAnswers.then(async () => {
-      for (const text of framed(message)) {
+  const wholeAnswer = async (
+    id: number,
+    response: Response,
+    headers: Array<[string, string]>,
+  ): Promise<ComputerMessage> => ({
+    type: 'http',
+    id,
+    status: response.status,
+    headers,
+    body: toBase64(new Uint8Array(await response.arrayBuffer())),
+  })
+
+  /**
+   * Large whole answers go one after the other, each read only once its turn
+   * comes: neither the phone nor this computer holds more than one.
+   */
+  let largeAnswers = Promise.resolve()
+  const sendInTurn = (
+    answer: () => Promise<ComputerMessage>,
+    { signal }: AbortController,
+  ) => {
+    const sent = largeAnswers.then(async () => {
+      if (signal.aborted) return
+      for (const text of framed(await answer())) {
         if (!link.hasRoom()) await link.room()
         link.send(text)
       }
     })
+    largeAnswers = sent.catch(() => {})
+    return sent
   }
 
   /** Sends a response in parts, as fast as the channel takes them. */
@@ -191,14 +230,13 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
       await response.body?.cancel()
       send({ type: 'http', id: message.id, status: 413, headers: [], body: '' })
       return
+    } else if (length > STREAM_FROM_BYTES) {
+      await sendInTurn(
+        () => wholeAnswer(message.id, response, responseHeaders),
+        abort,
+      )
     } else {
-      sendWhole({
-        type: 'http',
-        id: message.id,
-        status: response.status,
-        headers: responseHeaders,
-        body: toBase64(new Uint8Array(await response.arrayBuffer())),
-      })
+      send(await wholeAnswer(message.id, response, responseHeaders))
     }
     timing.debug(
       `${message.method} ${url.pathname} ${response.status} in ${Math.round(performance.now() - start)} ms`,
@@ -208,15 +246,22 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
   const answerHttp = async (
     message: Extract<PhoneMessage, { type: 'http' }>,
   ) => {
+    if (requests.size >= MAX_REQUESTS) {
+      send({ type: 'http', id: message.id, status: 503, headers: [], body: '' })
+      return
+    }
     const abort = new AbortController()
     requests.set(message.id, abort)
+    const isRead = message.method === 'GET'
     try {
-      await forwardHttp(message, abort)
+      if (isRead) await reads.begin()
+      if (!abort.signal.aborted) await forwardHttp(message, abort)
     } catch (error) {
       if (abort.signal.aborted) return
       logger.warn('Tunneled request failed', { error: String(error) })
       send({ type: 'http', id: message.id, status: 502, headers: [], body: '' })
     } finally {
+      if (isRead) reads.end()
       uploads.delete(message.id)
       requests.delete(message.id)
     }
@@ -224,7 +269,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
 
   const openSocket = (id: number, path: string) => {
     const url = toServerUrl(path)
-    if (!url) {
+    if (!url || sockets.size >= MAX_PAGES) {
       send({ type: 'ws-close', id })
       return
     }
