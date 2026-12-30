@@ -190,9 +190,13 @@ test.describe
       await expect
         .poll(() => chatLogObjects(churchId).length, { timeout: 60_000 })
         .toBeGreaterThan(0)
-      expect(
-        (await (await api.get('/api/chat/cloud')).json()).data.status,
-      ).toBe('on')
+      // The PC knows it once the service has answered, just after.
+      await expect
+        .poll(
+          async () =>
+            (await (await api.get('/api/chat/cloud')).json()).data.status,
+        )
+        .toBe('on')
       await api.dispose()
       await pc.stop()
     })
