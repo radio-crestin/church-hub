@@ -373,7 +373,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere)))/,
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/workflows\/(build-release|test-os)\.yml)/,
     specs: /release-notes-written|generate-changelog|tested-everywhere/,
   },
   // The one Bun the app is tested and built with, wherever it is named.

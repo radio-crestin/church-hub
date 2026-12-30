@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { readWorkflow } from './helpers/workflow'
 import {
   type TestJob,
   testedEverywhere,
@@ -47,4 +48,46 @@ test('it never counts with any one job missing, failed, skipped or without a mac
       ).toBe(false)
   }
   expect(testedEverywhere([])).toBe(false)
+})
+
+test('a version is made only when its tests passed: here, or in the run found', () => {
+  const RESULTS = ['success', 'failure', 'cancelled', 'skipped']
+  const condition = readWorkflow('build-release.yml').jobs['create-release'].if
+  const goesOn = new Function(
+    'needs',
+    'github',
+    'cancelled',
+    `return ${condition}`,
+  )
+  const github = { actor: 'owner', triggering_actor: 'owner' }
+  for (const tested of RESULTS)
+    for (const run of ['', '123'])
+      for (const result of RESULTS) {
+        const needs = {
+          tested: { result: tested, outputs: { run } },
+          test: { result },
+        }
+        expect(
+          goesOn(needs, github, () => false),
+          `lookup ${tested}, run "${run}", tests ${result}`,
+        ).toBe(
+          tested === 'success' &&
+            (result === 'success' || (result === 'skipped' && run !== '')),
+        )
+      }
+})
+
+test('in a part, only saving or fetching files may fail: never the tests', () => {
+  const { jobs } = readWorkflow('test-os.yml')
+  const uploads = jobs.e2e.steps.filter((step) =>
+    step.uses?.startsWith('actions/upload-artifact@'),
+  )
+  expect(uploads.length).toBeGreaterThan(0)
+  for (const step of uploads)
+    expect(step['continue-on-error'], step.name).toBe(true)
+  for (const job of Object.values(jobs)) {
+    expect(job['continue-on-error']).toBeUndefined()
+    for (const step of job.steps.filter((each) => each.run))
+      expect(step['continue-on-error'], step.name).toBeUndefined()
+  }
 })
