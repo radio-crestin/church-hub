@@ -63,8 +63,15 @@ const MENU_GROUP = '-mx-1 mt-1 border-t border-line px-1 pt-1 empty:hidden'
  */
 export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   const { t } = useTranslation('users')
-  const { userId, userName, userEmail, isApp, isAuthenticated, refresh } =
-    usePermissions()
+  const {
+    userId,
+    userName,
+    userEmail,
+    isApp,
+    isAuthenticated,
+    needsNewCode,
+    refresh,
+  } = usePermissions()
   const queryClient = useQueryClient()
   const { askToLeaveText, isAsking, question } = useAskToLeaveText()
   const [open, setOpen] = useState(false)
@@ -425,7 +432,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 </>
               ) : null}
 
-              {isApp && (
+              {isApp && !needsNewCode && (
                 <button
                   type="button"
                   onClick={() => {

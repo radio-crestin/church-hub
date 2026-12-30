@@ -1,3 +1,5 @@
+import { openComputerTunnel } from '~/features/direct-link/service/openComputerTunnel'
+import { readLinkNow } from '~/features/direct-link/service/readLinkNow'
 import {
   openTunnel,
   type RemotePairing,
@@ -9,7 +11,7 @@ import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { settleWithin } from '~/utils/settleWithin'
 import { timeJoinStep } from '~/utils/timeJoinStep'
-import type { ChurchBinding } from './churchBinding'
+import { type ChurchBinding, noteDirectLink } from './churchBinding'
 import { deviceLogin } from './deviceLogin'
 
 const logger = createLogger('public-app')
@@ -30,7 +32,10 @@ async function roomClosed({ relay, room }: RemotePairing): Promise<never> {
 }
 
 /** Where the church's PC answers, and the device it knows. */
-type PcBinding = Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>
+type PcBinding = Pick<
+  ChurchBinding,
+  'pcSignalId' | 'relayUrl' | 'token' | 'churchId' | 'link'
+>
 
 /**
  * The tunnel to the PC, or a failure as soon as the relay says its room
@@ -38,8 +43,11 @@ type PcBinding = Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>
  * the connection. The relay's answer only ever cuts the wait short: a slow,
  * failed or unknown one leaves the connection to itself.
  */
-async function openWhileAnnounced(pairing: RemotePairing): Promise<Tunnel> {
-  const opening = openTunnel(pairing)
+async function openWhileAnnounced(
+  pairing: RemotePairing,
+  fingerprint?: string,
+): Promise<Tunnel> {
+  const opening = openTunnel(pairing, fingerprint)
   try {
     return await Promise.race([opening, roomClosed(pairing)])
   } catch (error) {
@@ -99,6 +107,20 @@ async function signInOnPc(
   return null
 }
 
+/** Keeps how to call the PC on its own network, for a day with no internet. */
+async function rememberLink(
+  tunnel: Tunnel,
+  userToken: string,
+  churchId: string,
+): Promise<void> {
+  try {
+    const { link } = await readLinkNow(tunnel, userToken)
+    if (link) noteDirectLink(churchId, link)
+  } catch (error) {
+    logger.info('The church computer gave no direct way', error)
+  }
+}
+
 /** The connection to the PC in `room`, signed in as the device's user; null when either fails. */
 async function openAndSignIn(
   room: string,
@@ -107,7 +129,13 @@ async function openAndSignIn(
   let tunnel: Tunnel
   try {
     tunnel = await timeJoinStep('tunnel open', () =>
-      openWhileAnnounced({ relay: binding.relayUrl, room }),
+      openComputerTunnel(
+        {
+          link: binding.link ?? null,
+          relay: { relay: binding.relayUrl, room },
+        },
+        openWhileAnnounced,
+      ),
     )
   } catch (error) {
     logger.info('The church computer is not reachable over WebRTC', error)
@@ -118,6 +146,7 @@ async function openAndSignIn(
     const userToken = await timeJoinStep('signed in on the computer', () =>
       deviceLogin(send, binding.token),
     )
+    void rememberLink(tunnel, userToken, binding.churchId)
     return { tunnel, userToken }
   } catch (error) {
     logger.warn('The church computer refused this device', error)

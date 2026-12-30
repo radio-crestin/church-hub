@@ -9,6 +9,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
+import { rawRequest } from './helpers/raw-request'
 import { SERVER_BASE_URL } from '../playwright.config'
 
 /**
@@ -122,17 +123,10 @@ test.describe('A user’s Google email', () => {
       }
 
       // A device on the church network, no session.
-      const remote = await browser.newContext({ storageState: SIGNED_OUT })
-      try {
-        const res = await remote
-          .newPage()
-          .then((page) => page.goto(`${lanBaseUrl()}/api/auth/local-users`))
-        const users = ((await res?.json()) as { data: LocalUser[] }).data
-        expect(users.some((u) => u.id === linked.id)).toBe(true)
-        for (const user of users) expect(user).not.toHaveProperty('email')
-      } finally {
-        await remote.close()
-      }
+      const answer = await rawRequest(lanBaseUrl(), '/api/auth/local-users')
+      const { data: users } = JSON.parse(answer.body) as { data: LocalUser[] }
+      expect(users.some((u) => u.id === linked.id)).toBe(true)
+      for (const user of users) expect(user).not.toHaveProperty('email')
     })
     await test.step('the list carries emails for the super admin and users.view, not for others', async () => {
       const asAdmin = await localUsers(request)

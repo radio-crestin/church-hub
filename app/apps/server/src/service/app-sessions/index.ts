@@ -5,7 +5,7 @@ import { appSessions } from '../../db/schema'
 import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
-import { hashToken } from '../users/users'
+import { hashToken } from '../users/hashToken'
 
 const SYSTEM_TOKEN_NAME = 'System API Token'
 const logger = createLogger('app-sessions')

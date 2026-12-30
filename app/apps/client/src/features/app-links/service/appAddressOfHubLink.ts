@@ -1,4 +1,5 @@
 import { parseGuestChatUrl } from '~/features/chat/guest/service/chatLinkUrl'
+import { PAIR_PATH } from '~/features/direct-link/service/pairingUrl'
 import { APP_ROUTE_SEGMENTS } from '~/features/public-app/service/appRouteSegments'
 import { safeAppPath } from '~/features/public-app/service/churchAddress'
 import { churchSlugOfPath } from '~/features/public-app/service/churchPage'
@@ -57,6 +58,19 @@ function joinAddress({ pathname, hash }: URL): string | null {
 }
 
 /**
+ * A church computer's code (`/pair#…`) as the app's page that connects the
+ * phone to it (openPairingLink), its relay one of Church Hub's own only.
+ */
+function pairAddress({ pathname, hash }: URL): string | null {
+  if (pathname.replace(/\/+$/, '') !== PAIR_PATH) return null
+  const params = new URLSearchParams(hash.slice(1))
+  const relay = churchHubBackendUrl(params.get('relay'))
+  if (relay) params.set('relay', relay)
+  else params.delete('relay')
+  return `${PAIR_PATH}#${params}`
+}
+
+/**
  * A page of the app, under a church's address (`/<slug>/songs/12`) or
  * not (`/songs/12`); the church's address alone is the app's home.
  */
@@ -77,7 +91,8 @@ function appPageAddress({ pathname, search }: URL): string | null {
  * `/songs/12`), a shared song (`/song/<id>?s=<service>`), a shared screen
  * (`/watch#c=…`), a screen link's screen (`/screen/<id>`, shown with
  * the phone's own account, not the link's token), an invite (`/join#t=…`,
- * which connects the phone to its church). Null for anything else:
+ * which connects the phone to its church), a church computer's code
+ * (`/pair#…`). Null for anything else:
  * another site, the landing page, the API, a church's public pages.
  */
 export function appAddressOfHubLink(link: string): string | null {
@@ -90,5 +105,5 @@ export function appAddressOfHubLink(link: string): string | null {
   if (screen) return `/screen/${screen.screenId}`
   // A chat room's guest link: the phone's own account has the Messages.
   if (parseGuestChatUrl(url)) return '/chat/'
-  return joinAddress(url) ?? appPageAddress(url)
+  return joinAddress(url) ?? pairAddress(url) ?? appPageAddress(url)
 }

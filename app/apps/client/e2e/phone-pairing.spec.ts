@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
+import { whoseCode } from './helpers/whose-code'
 
 /**
  * Pairing a phone with the computer (CH-050). Settings > Phones on the
@@ -46,18 +47,21 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
   const user = await createUser(page, name)
   const link = `${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`
   try {
-    await test.step('Settings › Phones shows the code; a phone on the Wi-Fi signs in with one tap', async () => {
+    await test.step('Settings › Phones shows the code for the account picked', async () => {
       await page.goto('/settings/phones')
       await page.getByTestId('phone-account').click()
       await page
         .getByTestId('phone-account-option')
         .filter({ hasText: name })
         .click()
-      expect(await pairingLink(page)).toContain(
-        `/api/auth/user/${encodeURIComponent(user.token)}`,
-      )
+      const code = await pairingLink(page)
+      expect(await whoseCode(page.request, code)).toBe(name)
+      // The sign-in stays in the part of the address no browser sends.
+      expect(new URL(code).pathname).toMatch(/^\/(pair|open-link)$/)
+      expect(new URL(code).search).toBe('')
+    })
 
-      // The phone opens the link on the computer's address, as its camera would.
+    await test.step('a code from before the network was encrypted still signs a phone in, with one tap', async () => {
       const phone = await browser.newContext({
         storageState: { cookies: [], origins: [] },
         viewport: PHONE,
@@ -66,11 +70,8 @@ test('Pairing a phone: the code on Settings › Phones signs it in after one tap
       await phonePage.goto(`${lanBaseUrl()}${new URL(link).pathname}`)
       // Over plain http on the network a browser can't say who opened the
       // link, so the phone confirms with one tap.
-      await expect(
-        phonePage.getByText(`Sign in on this device as ${name}?`),
-      ).toBeVisible()
+      await expect(phonePage.getByText(`Sign in as ${name}?`)).toBeVisible()
       await phonePage.getByRole('button', { name: /Sign in/ }).click()
-      await phonePage.waitForURL(/\/$/)
       await expect.poll(() => signedInAs(phonePage)).toBe(name)
       await phone.close()
     })

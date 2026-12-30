@@ -13,6 +13,7 @@ mod layers;
 pub mod link;
 mod messages;
 mod open_page;
+mod page_proxy;
 mod picture;
 mod place;
 mod projector_windows;

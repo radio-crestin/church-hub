@@ -3,6 +3,7 @@
 use super::blocked_address::is_blocked;
 use super::harden::page_view;
 use super::messages::{Command, Report, Trouble};
+use super::page_proxy::{self, PageProxy};
 use super::picture::Picture;
 use super::{input, label, place, system};
 use crate::domain::AppState;
@@ -24,6 +25,8 @@ pub struct WebPages {
     open: Mutex<HashMap<String, OpenPage>>,
     /// Where reports go while the sidecar is linked.
     reports: Mutex<Option<Sender<Report>>>,
+    /// What every page goes through, from the first one on.
+    proxy: Mutex<Option<PageProxy>>,
 }
 
 impl WebPages {
@@ -39,6 +42,15 @@ impl WebPages {
 
     pub fn any_open(&self) -> bool {
         !self.open.lock().is_empty()
+    }
+
+    fn proxy(&self) -> Result<PageProxy, String> {
+        let mut proxy = self.proxy.lock();
+        if let Some(proxy) = proxy.as_ref() {
+            return Ok(proxy.clone());
+        }
+        let started = page_proxy::start(Vec::new()).map_err(text)?;
+        Ok(proxy.insert(started).clone())
     }
 
     /// The open pages that may lie in the window `window`.
@@ -105,7 +117,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
         (width, height),
     )?;
     #[cfg(windows)]
-    system::guard_frames(&webview, frame_hosts).map_err(text)?;
+    system::guard_frames(&webview, move |url| !is_blocked(url, &frame_hosts)).map_err(text)?;
     system::harden(&webview, {
         let (app, page) = (app.clone(), page.clone());
         move |trouble| report_trouble(&app, &page, trouble)
@@ -135,6 +147,7 @@ fn builder(
     let popup_app = app.clone();
     let popup_label = label(page);
     let popup_hosts = own_hosts.clone();
+    let proxy_hosts = own_hosts.clone();
     let title_page = page.to_owned();
     let load_page = page.to_owned();
     let builder = page_view(&label(page), url)
@@ -165,26 +178,16 @@ fn builder(
             let loaded = load.event() == PageLoadEvent::Finished;
             report_place(&webview, &load_page, None, loaded);
         });
-    own_profile(app, builder)
-}
-
-/// A browser profile the web pages share, apart from the app's own (which holds
-/// the operator's sign-in): a site one signs in to stays signed in.
-fn own_profile(
-    app: &AppHandle,
-    builder: WebviewBuilder<tauri::Wry>,
-) -> Result<WebviewBuilder<tauri::Wry>, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = app;
-        // macOS 14+; an older one keeps nothing of the pages (system::profile).
-        Ok(system::profile(builder))
-    }
+    let proxy = app.state::<WebPages>().proxy()?;
+    // A browser profile the web pages share, apart from the app's own (which
+    // holds the operator's sign-in): a site one signs in to stays signed in. On
+    // a Mac it is a data store, set with the proxy.
     #[cfg(not(target_os = "macos"))]
-    {
+    let builder = {
         let folder = app.path().app_local_data_dir().map_err(text)?;
-        Ok(builder.data_directory(folder.join("web-pages")))
-    }
+        builder.data_directory(folder.join("web-pages"))
+    };
+    system::through_proxy(app, builder, proxy, &proxy_hosts)
 }
 
 /// Says where the page is now. The title is only told when it changed.

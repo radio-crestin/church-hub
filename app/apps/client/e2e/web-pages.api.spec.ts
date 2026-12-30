@@ -29,7 +29,10 @@ import type { WebPage } from '../../server/src/service/web-pages/types'
 
 type ClientPage = WebPage & { isWaiting: boolean }
 
-/** `.test` never leads anywhere; the test servers take it for a site that answers. */
+/**
+ * `.test` never leads anywhere; the test servers take it for a site that
+ * answers, and the names in the server's addressesOf.ts for this computer.
+ */
 const CAMP = 'camp.test/2027'
 const DEAD = 'dead.test'
 const SLOW = 'slow.test'
@@ -295,6 +298,8 @@ test.describe
         'http://[::1]/',
         'http://[::ffff:127.0.0.1]/',
         'http://app.localhost/',
+        `http://here.test:${port}/`,
+        `http://here-mapped.test:${port}/`,
       ]) {
         const answer = await api.post('/api/web-pages/open', {
           data: { address },
@@ -310,18 +315,31 @@ test.describe
       expect(app.commands).toEqual([])
     })
 
-    test('a page that leads to this computer is closed and taken off', async () => {
-      const page = await open(CAMP)
-      await waitUntilReady(page.id)
-      await post(`/api/web-pages/${page.id}/show`)
-      app.report({ page: page.id, url: 'http://127.0.0.1:3000/' })
-      await expect.poll(pageOnScreens).toBeNull()
-      expect(await read(page.id)).toMatchObject({
-        status: 'failed',
-        error: 'own',
-      })
-      await app.waitFor(page.id, { type: 'close' })
+    test('a name that leads to this computer only once it was let in is not asked', async () => {
+      const page = await open('moves.test')
+      await expect
+        .poll(() => read(page.id))
+        .toMatchObject({ status: 'failed', error: 'unreachable' })
     })
+
+    for (const [by, url] of [
+      ['its address', 'http://127.0.0.1:3000/'],
+      // Any name can lead here (127.0.0.1.nip.io); this one does in the tests.
+      ['a name', 'http://here.test:3000/'],
+    ]) {
+      test(`a page that leads to this computer by ${by} is closed and taken off`, async () => {
+        const page = await open(CAMP)
+        await waitUntilReady(page.id)
+        await post(`/api/web-pages/${page.id}/show`)
+        app.report({ page: page.id, url })
+        await expect.poll(pageOnScreens).toBeNull()
+        expect(await read(page.id)).toMatchObject({
+          status: 'failed',
+          error: 'own',
+        })
+        await app.waitFor(page.id, { type: 'close' })
+      })
+    }
 
     test('only who may present uses a page, and only as a person can', async ({
       baseURL,

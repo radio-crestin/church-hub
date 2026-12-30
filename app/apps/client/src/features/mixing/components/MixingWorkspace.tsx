@@ -24,6 +24,7 @@ import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerConte
 import type { VirtualMixerDialog } from '../mixers/virtual/types'
 import { MonitorAudioModal } from '../monitor/components/MonitorAudioModal'
 import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
+import { useReadOwnWrites } from '../own-writes/useReadOwnWrites'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { MixingTabs } from '../tabs/components/MixingTabs'
@@ -62,6 +63,7 @@ export function MixingWorkspace({
   useConsoleLink()
   // With Changes closed too: undo needs what was moved on the console itself.
   useTimelineWatch()
+  useReadOwnWrites()
 
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual

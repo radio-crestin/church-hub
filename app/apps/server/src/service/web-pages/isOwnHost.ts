@@ -2,8 +2,13 @@ import os from 'node:os'
 
 import { isLoopbackHostname } from '../../middleware/origins'
 
-/** An IPv4 address written as an IPv6 one, as URLs normalize it: [::ffff:7f00:1]. */
+/**
+ * An IPv4 address written as an IPv6 one: [::ffff:7f00:1] in a URL,
+ * ::ffff:127.0.0.1 from a lookup.
+ */
 function mappedIpv4(host: string): string | null {
+  const dotted = host.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)
+  if (dotted) return dotted[1] as string
   const match = host.match(/^\[?::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]?$/i)
   if (!match) return null
   const [high, low] = [match[1], match[2]].map((part) =>
@@ -22,9 +27,9 @@ export function ownHosts(): string[] {
 }
 
 /**
- * Whether a URL's hostname is this computer. Church Hub trusts the pages it
- * serves here, and other programs' pages here are nobody's but its owner's:
- * a web page on the screens may be neither.
+ * Whether a URL's hostname, or an address, is this computer. Church Hub trusts
+ * the pages it serves here, and other programs' pages here are nobody's but its
+ * owner's: a web page on the screens may be neither.
  */
 export function isOwnHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, '')

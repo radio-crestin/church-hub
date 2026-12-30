@@ -41,6 +41,8 @@ export interface SecretColumn {
 const SERVER_SECRET_FEATURES: Record<string, SecretFeature> = {
   live_translation_host_key: 'listener-link',
   remote_access_host_key: 'remote-access',
+  // Devices remember this certificate: with another, they pair again.
+  direct_link_identity: 'remote-access',
   cloud_backup_credential: 'cloud-backup',
   // OBS → Church Hub: a new ingest key is made on next use, and OBS's own
   // stream settings, kept to give back, are gone.

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import { agentQueryKey } from '../../agents/constants'
-import { callMixingTool } from '../../agents/service/callMixingTool'
+import { readMixingTool } from '../../agents/service/readMixingTool'
 import { MixingRequestError } from '../../service/MixingRequestError'
 
 /** What is imported: a measurement mic's calibration or a mic's response curve. */
@@ -40,7 +40,7 @@ export function useImportMicFile(micId: string, kind: ImportKind) {
   return useMutation({
     mutationFn: async (source: ImportSource) => {
       if ('file' in source) return upload(micId, kind, source.file)
-      await callMixingTool(
+      await readMixingTool(
         TOOL[kind],
         'text' in source
           ? { micId, text: source.text, fileName: 'pasted.txt' }

@@ -24,12 +24,13 @@ export async function fetcher<T>(
 
 /**
  * Like `fetcher`, plus the HTTP status, for callers that must tell "the server
- * has no such thing" (404) apart from any other failure.
+ * has no such thing" (404) apart from any other failure, and the response's
+ * headers.
  */
 export async function fetchJsonWithStatus<T>(
   url: string,
   options?: FetcherOptions,
-): Promise<{ status: number; body: T }> {
+): Promise<{ status: number; headers: Headers; body: T }> {
   const headers: Record<string, string> = {
     ...((options?.headers as Record<string, string>) ?? {}),
     ...getAuthHeaders(),
@@ -74,7 +75,7 @@ export async function fetchJsonWithStatus<T>(
     if (typeof body?.error === 'string') {
       body.error = heavyJobErrorText(body.error)
     }
-    return { status: res.status, body }
+    return { status: res.status, headers: res.headers, body }
   } catch (error) {
     const duration = performance.now() - startTime
 

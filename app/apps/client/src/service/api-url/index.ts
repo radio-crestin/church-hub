@@ -14,5 +14,6 @@ export {
   clearStoredUserToken,
   getStoredUserToken,
   setStoredUserToken,
+  withholdUserToken,
 } from './userToken'
 export { withoutToken } from './withoutToken'

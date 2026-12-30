@@ -1,3 +1,4 @@
+import { refuseCopiedSignIn } from './refuseCopiedSignIn'
 import type { ToolCaller } from './types'
 import { MixingPermissionError } from '../console/mixingErrors'
 
@@ -6,6 +7,7 @@ export function requireAdminOrLocalAgent(
   caller: ToolCaller,
   what: string,
 ): void {
+  refuseCopiedSignIn(caller, what)
   if (caller.admin || caller.localAgent) return
   throw new MixingPermissionError(
     `Only an administrator or an agent on this computer can ${what}`,

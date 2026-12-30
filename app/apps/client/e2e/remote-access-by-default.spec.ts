@@ -102,7 +102,10 @@ test.describe('Access from anywhere by default', () => {
     await test.step('opening Phones turns it on, and the code works from anywhere', async () => {
       await page.goto('/settings/phones')
       await expect(switchOf(page)).toHaveAttribute('aria-checked', 'true')
-      await expect(codeOf(page)).toHaveAttribute('data-url', /#remote=[\w-]+/)
+      await expect(codeOf(page)).toHaveAttribute(
+        'data-url',
+        /[#&]remote=[\w-]+/,
+      )
       expect(await setting()).toMatchObject({ enabled: true, chosen: true })
       await expect.poll(reachableFromAnywhere).toBe(true)
       expect(changes).toEqual(['{"enabled":true}'])
@@ -114,7 +117,7 @@ test.describe('Access from anywhere by default', () => {
       await expect(switchOf(page)).toBeEnabled()
       await page.waitForLoadState('networkidle')
       await expect(switchOf(page)).toHaveAttribute('aria-checked', 'false')
-      await expect(codeOf(page)).not.toHaveAttribute('data-url', /#remote=/)
+      await expect(codeOf(page)).not.toHaveAttribute('data-url', /[#&]remote=/)
       expect(await setting()).toMatchObject({ enabled: false, chosen: true })
       expect(changes).toEqual([])
     }

@@ -7,12 +7,14 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { lanBaseUrl } from './helpers/lan-address'
+import { openAccessLink, signInFromLan } from './helpers/lan-device'
 
 /**
  * Wherever a user is picked, the super admin can add one right there, with
  * the Settings › Users form: the account menu and Settings › Phones (the
  * share dialog's is in shared-links.spec).
- * No one else sees it.
+ * No one else sees it, nor the super admin's own device before it came by a
+ * new code (CH-443).
  */
 
 /** Fills the Add user form opened by `trigger` and makes the user. */
@@ -77,11 +79,7 @@ test.describe('Add user beside the user pickers', () => {
       })
       try {
         const laptopPage = await laptop.newPage()
-        await laptopPage.goto(
-          `${lanBaseUrl()}/api/auth/user/${encodeURIComponent(data.token)}`,
-        )
-        await laptopPage.getByRole('button', { name: /Sign in/ }).click()
-        await laptopPage.waitForURL(/\/$/)
+        await signInFromLan(laptopPage, data.token)
         await laptopPage
           .getByRole('button', { name: /^(Account|Cont)$/ })
           .click()
@@ -94,5 +92,40 @@ test.describe('Add user beside the user pickers', () => {
         await page.request.delete(`/api/users/${data.user.id}`)
       }
     })
+  })
+
+  test('the super admin’s device whose sign-in others may have copied is offered none, and says why its access links are not listed', async ({
+    page,
+    browser,
+  }) => {
+    const { data: users } = await (await page.request.get('/api/users')).json()
+    const admin = (users as { id: number; isSuperAdmin: boolean }[]).find(
+      ({ isSuperAdmin }) => isSuperAdmin,
+    )
+    const created = await page.request.post('/api/access-links', {
+      data: { userId: admin?.id, name: 'Choir tablet', networkOnly: true },
+    })
+    const { data: link } = await created.json()
+    const tablet = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    try {
+      const device = await tablet.newPage()
+      await setAppLanguage(device, 'en')
+      await openAccessLink(device, link.url)
+      await device.goto(`${lanBaseUrl()}/settings/shared-links`)
+      const links = device.getByTestId('shared-links-access')
+      await expect(links.getByTestId('new-code-note')).toContainText(
+        'access links',
+      )
+      await expect(links.getByRole('button')).toHaveCount(0)
+
+      await device.getByRole('button', { name: 'Account', exact: true }).click()
+      await expect(device.getByRole('menu')).toBeVisible()
+      await expect(device.getByTestId('account-menu-add-user')).toHaveCount(0)
+    } finally {
+      await tablet.close()
+      await page.request.delete(`/api/access-links/${link.id}`)
+    }
   })
 })

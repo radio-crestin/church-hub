@@ -113,11 +113,15 @@ export async function answerMixingChanges(
   checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
-  const options = async () => ({
-    force: (await readBody(req)).force === true,
-    userId,
-    agent,
-  })
+  const options = async () => {
+    const { force, confirmRemoval } = await readBody(req)
+    return {
+      force: force === true,
+      confirmRemoval: confirmRemoval === true,
+      userId,
+      agent,
+    }
+  }
   // An undo writes back what the changes replaced: it needs what writing them needs.
   const refuseUndo = (changes: MixChange[]) =>
     refuseSetup(

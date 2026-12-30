@@ -65,7 +65,8 @@ export function useWorkspaceShortcuts({
         const run = key === 'y' || event.shiftKey ? onRedo : onUndo
         if (!run) return false
         event.preventDefault()
-        run()
+        // Held down, it takes back one change, never a run of older ones.
+        if (!event.repeat) run()
         return true
       }
       if (mod || event.altKey) return false

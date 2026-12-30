@@ -187,7 +187,11 @@ export function startSignalingRelay({
   const ask = async () => {
     let again: boolean
     try {
-      if (await needsRegister()) await register()
+      if (await needsRegister()) {
+        await register()
+        // Said now: the relay may hold the next request for HOLD_SECONDS.
+        markReachable('relay')
+      }
       again = await answerOffers()
       failures = 0
       markReachable('relay')

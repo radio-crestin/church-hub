@@ -14,27 +14,35 @@ export function useUndoRedoActions() {
   const history = useUndoRedo(true)
   // A phone has no keys to name.
   const isPhone = useIsPhone()
+  const withKeys = (label: string, shortcut: string) =>
+    isPhone ? label : `${label} (${formatShortcutForDisplay(shortcut)})`
   const labelled = (
     change: MixChange | null,
     key: 'undo' | 'redo',
     shortcut: string,
   ) => {
+    // The list still ends with an older change: the button never names that one.
+    if (history.isBehind && (key === 'undo' || change)) {
+      return withKeys(t(`bar.${key}Last`), shortcut)
+    }
     if (!change) {
       return t(key === 'undo' ? 'bar.nothingToUndo' : 'bar.nothingToRedo')
     }
-    const label = t(`bar.${key}`, { what: writtenBackText(change, mix, t) })
-    return isPhone ? label : `${label} (${formatShortcutForDisplay(shortcut)})`
+    return withKeys(
+      t(`bar.${key}`, { what: writtenBackText(change, mix, t) }),
+      shortcut,
+    )
   }
 
   return {
     undo: {
       label: labelled(history.undo, 'undo', 'CommandOrControl+Z'),
-      disabled: !canControl || !history.undo || history.isPending,
+      disabled: !canControl || !history.canUndo,
       run: history.runUndo,
     },
     redo: {
       label: labelled(history.redo, 'redo', 'CommandOrControl+Shift+Z'),
-      disabled: !canControl || !history.redo || history.isPending,
+      disabled: !canControl || !history.canRedo,
       run: history.runRedo,
     },
   }

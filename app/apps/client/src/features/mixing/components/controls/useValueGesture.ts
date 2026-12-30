@@ -111,17 +111,21 @@ export function useValueGesture({
     [letGo],
   )
 
+  const endWheel = useCallback(() => {
+    if (!wheelEnd.current) return
+    clearTimeout(wheelEnd.current)
+    wheelEnd.current = null
+    move(latest.current, true)
+    release()
+  }, [move, release])
+
   const onWheelStep = useCallback(
     (direction: number, fine: boolean) => {
       hold(move(stepValue(scale, latest.current, direction, fine)))
       if (wheelEnd.current) clearTimeout(wheelEnd.current)
-      wheelEnd.current = setTimeout(() => {
-        wheelEnd.current = null
-        move(latest.current, true)
-        release()
-      }, WHEEL_END_MS)
+      wheelEnd.current = setTimeout(endWheel, WHEEL_END_MS)
     },
-    [move, scale, hold, release],
+    [move, scale, hold, endWheel],
   )
   useWheelWhileFocused(ref, onWheelStep, disabled)
 
@@ -172,6 +176,11 @@ export function useValueGesture({
       if (!disabled) move(defaultValue, true)
     },
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      // A shortcut (Undo) acts on what was just moved: that move ends before it.
+      if (event.ctrlKey || event.metaKey) {
+        endWheel()
+        endKeys()
+      }
       if (disabled) return
       const direction = {
         ArrowUp: 1,
@@ -204,8 +213,11 @@ export function useValueGesture({
       )
         endKeys()
     },
-    /** Focus lost with a key still down: the hold ends there. */
-    onBlur: () => endKeys(),
+    /** Focus lost with a key still down, or the wheel just turned (Undo clicked): it ends there, never after what comes next. */
+    onBlur: () => {
+      endWheel()
+      endKeys()
+    },
   }
 
   return {

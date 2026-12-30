@@ -60,6 +60,8 @@ export function createHandoverTunnel() {
   const tunnel: Tunnel = {
     request: (message) =>
       withinTime(next().then((inUse) => inUse.request(message))),
+    // It may change tunnels half way through one.
+    takesUploads: () => false,
     openSocket: (path, events) =>
       current ? current.openSocket(path, events) : openLater(path, events),
     // It outlives every tunnel it carries: nothing to close.

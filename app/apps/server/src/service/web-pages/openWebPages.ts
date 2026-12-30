@@ -1,5 +1,6 @@
 import { canReachSite } from './canReachSite'
 import { isOwnHost, ownHosts } from './isOwnHost'
+import { leadsHere } from './leadsHere'
 import {
   callAnew,
   followNames,
@@ -227,6 +228,13 @@ export function closeAllWebPages() {
   for (const id of [...open.keys()]) closeWebPage(id)
 }
 
+/** A page's name may lead to this computer, whatever it is called. */
+async function failIfLeadsHere(entry: OpenWebPage, hostname: string) {
+  if (!(await leadsHere(hostname))) return
+  if (open.get(entry.page.id) !== entry) return
+  if (entry.page.status !== 'failed') fail(entry, 'own')
+}
+
 /** What the desktop app says about a page. */
 export function takeShellReport(report: ShellReport) {
   const entry = open.get(report.page)
@@ -243,8 +251,10 @@ export function takeShellReport(report: ShellReport) {
   // its own address on: it says its title no second time.)
   const isNewPage = !report.loaded && at !== entry.page.url
   // The web view refuses its own computer's pages; this says so if it didn't.
-  if (url && URL.canParse(url) && isOwnHost(new URL(url).hostname)) {
-    return fail(entry, 'own')
+  if (url && URL.canParse(url)) {
+    const { hostname } = new URL(url)
+    if (isOwnHost(hostname)) return fail(entry, 'own')
+    void failIfLeadsHere(entry, hostname)
   }
   update(entry, {
     ...(url !== undefined && { url }),

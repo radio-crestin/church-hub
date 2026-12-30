@@ -158,6 +158,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /^(last-song-button|reopen-last-page)\./,
     addsToNames: true,
   },
+  // How other devices reach this computer, encrypted, and what stays open.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/(direct-link|device-sign-ins|stream-screens|access-links)\/|http\/lan-door\/|routes\/(direct-link|auth-moves|auth-login)\.ts|utils\/peerAddress\.ts|websocket\/streamSockets\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\//,
+    specs:
+      /^(lan-door|old-sign-ins|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
+    addsToNames: true,
+  },
   // What a crash leaves behind: kept at boot, forgotten on a normal quit.
   {
     files:
@@ -281,6 +289,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/(client\/src\/features\/presentation\/web-page|server\/src\/(service|routes)\/web-pages)/,
     specs: /^web-pages\./,
+  },
+  // What the desktop app does with it, in this system's own web view.
+  {
+    files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
+    specs: /^web-page-native\./,
   },
   // The countdown before the service, in presentations that run by themselves.
   {

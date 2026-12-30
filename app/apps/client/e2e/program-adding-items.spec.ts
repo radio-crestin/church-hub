@@ -120,11 +120,15 @@ test('adding to an empty presentation: Start asks first, verses come ready, an a
   })
 })
 
-/** Letters only: the song search is fuzzy, a number matches numbered titles. */
+/**
+ * Letters only: the song search is fuzzy, a number matches numbered titles.
+ * With an x first, which no kind of item begins with: what one letter finds
+ * beside a kind stays listed until the songs are found too.
+ */
 const uniqueWord = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) =>
+  `x${Array.from(crypto.getRandomValues(new Uint8Array(9)), (byte) =>
     String.fromCharCode(97 + (byte % 26)),
-  ).join('')
+  ).join('')}`
 
 test.describe('The add window, by keyboard alone', () => {
   let id: number
@@ -491,12 +495,14 @@ test.describe('The add window, by keyboard alone', () => {
     const window = page.getByTestId('add-schedule-item-modal')
     const search = page.getByTestId('add-item-search')
     const chosen = page.getByRole('option', { selected: true })
+    const add = page.getByTestId('schedule-add-item')
     await page.locator('a[href^="/gallery"]').first().click()
-    await expect(page).toHaveURL(/\/gallery/)
+    // The address changes first: until it is gone, the keys are still its own.
+    await expect(add).toHaveCount(0)
     // The presentation behind it answers no key.
     await page.keyboard.press('ControlOrMeta+k')
     await page.goBack()
-    await expect(page.getByTestId('schedule-add-item')).toBeVisible()
+    await expect(add).toBeVisible()
     await expect(window).toHaveCount(0)
 
     // It answers its keys once it runs again, right after its first paint.
