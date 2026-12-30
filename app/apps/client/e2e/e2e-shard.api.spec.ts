@@ -1,5 +1,10 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { balanceShards } from '../scripts/e2e-shard/balanceShards'
 
 /**
@@ -20,5 +25,29 @@ test('every file is in exactly one part, whatever the number of parts', () => {
       [...weights.keys()].sort(),
     )
     expect(parts.at(-1)).toEqual(expect.arrayContaining(webkit))
+  }
+})
+
+test('a part that installs no WebKit has no spec that starts it', () => {
+  const client = fileURLToPath(new URL('..', import.meta.url))
+  const dir = makeTempDir('church-hub-e2e-shard-')
+  try {
+    const [list, output] = [join(dir, 'list.txt'), join(dir, 'output.txt')]
+    execFileSync('bun', ['scripts/e2e-shard.ts', '1/2', list], {
+      cwd: client,
+      env: { ...process.env, GITHUB_OUTPUT: output },
+      timeout: 60_000,
+    })
+    expect(readFileSync(output, 'utf8')).toBe('webkit=false\n')
+    const files = readFileSync(list, 'utf8').trim().split('\n')
+    expect(files.length).toBeGreaterThan(0)
+    const startIt = files.filter((file) =>
+      /\bwebkit\.launch\(/.test(
+        readFileSync(join(client, 'e2e', file), 'utf8'),
+      ),
+    )
+    expect(startIt).toEqual([])
+  } finally {
+    removeTempDir(dir)
   }
 })

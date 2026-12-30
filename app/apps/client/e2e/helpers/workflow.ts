@@ -4,6 +4,7 @@ import { REPO_ROOT } from '../../scripts/test-run/repoPaths'
 
 interface WorkflowStep {
   name?: string
+  if?: string
   uses?: string
   run?: string
   'continue-on-error'?: boolean

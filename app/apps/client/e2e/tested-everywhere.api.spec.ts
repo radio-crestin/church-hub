@@ -122,3 +122,24 @@ test('the tests GitHub runs are the whole suite, on every system', () => {
     ]),
   ).toBe(true)
 })
+
+test('the first part starts the compiled server, also after a failed test', () => {
+  const { steps } = readWorkflow('test-os.yml').jobs.e2e
+  const check = steps.find((step) => step.run?.includes('smoke:sidecar'))
+  const runs = new Function(
+    'matrix',
+    'cancelled',
+    'success',
+    `return ${check?.if?.replace(/^\$\{\{|\}\}$/g, '') ?? 'success()'}`,
+  )
+  const afterFailedTest = (part: number) =>
+    runs(
+      { part },
+      () => false,
+      () => false,
+    )
+  expect(check, 'no step starts the compiled server').toBeDefined()
+  expect(afterFailedTest(1)).toBe(true)
+  // Once per system is enough.
+  expect(afterFailedTest(2)).toBe(false)
+})
