@@ -364,11 +364,17 @@ export const schedulesPaths = {
                 media: {
                   type: 'object',
                   description:
-                    'A music, video, verses or countdown item and its settings',
+                    'A music, video, verses, countdown or web page item and its settings',
                   properties: {
                     itemType: {
                       type: 'string',
-                      enum: ['music', 'video', 'verses', 'countdown'],
+                      enum: [
+                        'music',
+                        'video',
+                        'verses',
+                        'countdown',
+                        'web_page',
+                      ],
                     },
                     itemConfig: {
                       $ref: '#/components/schemas/ScheduleItemConfig',

@@ -58,6 +58,7 @@ export interface DeviceDriver {
   pushSnapshotScn(lines: string[]): Promise<void>;
   /** Runs `run`, whose writes may reach the device together, all of them by the time it resolves. */
   writeBatch<T>(run: () => Promise<T>): Promise<T>;
-  startMonitoring(onChange: (param: ParameterValue) => void): () => void;
+  /** `onMissed`: changes may have been made that `onChange` wasn't told of; they are heard again from now on. */
+  startMonitoring(onChange: (param: ParameterValue) => void, onMissed?: () => void): () => void;
   stopMonitoring(): void;
 }

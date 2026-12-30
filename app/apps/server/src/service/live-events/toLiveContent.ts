@@ -106,6 +106,13 @@ function describe(content: TemporaryContent): Omit<LiveContent, 'visible'> {
         key: `screen_share:${content.data.startedAt}`,
         media: media('screen_share', {}),
       }
+    case 'web_page':
+      return {
+        ...base,
+        kind: 'media',
+        key: `web_page:${content.data.pageId}`,
+        media: media('web_page', {}),
+      }
     case 'video':
     case 'image':
       return {

@@ -2,6 +2,9 @@ import { Loader2, Save, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
+
 interface ItemDialogProps {
   title: string
   icon: ReactNode
@@ -38,7 +41,12 @@ export function ItemDialog({
 
   // Mounted only while open: it opens as it mounts.
   useEffect(() => {
-    dialogRef.current?.showModal()
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    // Else its close button has the keyboard, being the first.
+    dialog
+      ?.querySelector<HTMLElement>('[data-first-field], [data-body] :enabled')
+      ?.focus()
   }, [])
 
   return (
@@ -46,9 +54,17 @@ export function ItemDialog({
       ref={dialogRef}
       aria-label={title}
       data-testid={testId}
+      onKeyDownCapture={ignoreHeldEnter}
       onCancel={(e) => {
         e.preventDefault()
         if (!isSaving) onClose()
+      }}
+      onKeyDown={(event) => {
+        // A field that saves on Enter alone has done it.
+        if (event.isDefaultPrevented()) return
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
+        event.preventDefault()
+        if (canSave && !isSaving) onSave()
       }}
       className={`fixed inset-0 m-auto w-[calc(100vw-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'} p-0 rounded-[10px] border border-line bg-panel shadow-popover backdrop:bg-black/50`}
     >
@@ -69,7 +85,9 @@ export function ItemDialog({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">{children}</div>
+        <div data-body="" className="flex-1 overflow-y-auto p-4 space-y-4">
+          {children}
+        </div>
 
         <div className="flex items-center justify-end gap-3 p-4 border-t border-line">
           <button
@@ -94,6 +112,12 @@ export function ItemDialog({
               saveIcon
             )}
             {saveLabel ?? t('insertSlide.save')}
+            <span aria-hidden className="contents">
+              <KeyboardShortcutBadge
+                shortcut="CommandOrControl+Enter"
+                className="text-white"
+              />
+            </span>
           </button>
         </div>
       </div>

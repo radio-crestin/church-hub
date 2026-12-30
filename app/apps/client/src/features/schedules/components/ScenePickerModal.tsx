@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useOBSScenes } from '~/features/livestream/hooks/useOBSScenes'
+import { ignoreHeldEnter } from '~/utils/ignoreHeldEnter'
 
 export interface ScenePickerModalProps {
   isOpen: boolean
@@ -17,6 +18,7 @@ export function ScenePickerModal({
 }: ScenePickerModalProps) {
   const { t } = useTranslation('schedules')
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const firstSceneRef = useRef<HTMLButtonElement>(null)
   const { scenes, isLoading } = useOBSScenes(true)
 
   useEffect(() => {
@@ -27,6 +29,11 @@ export function ScenePickerModal({
     }
   }, [isOpen])
 
+  // The keyboard goes to the scenes, not to the close button before them.
+  useEffect(() => {
+    if (isOpen && !isLoading) firstSceneRef.current?.focus()
+  }, [isOpen, isLoading])
+
   const handleSceneClick = (obsSceneName: string, displayName: string) => {
     onSceneSelect(obsSceneName, displayName)
     onClose()
@@ -36,6 +43,7 @@ export function ScenePickerModal({
     <dialog
       ref={dialogRef}
       onCancel={onClose}
+      onKeyDownCapture={ignoreHeldEnter}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose()
       }}
@@ -68,8 +76,9 @@ export function ScenePickerModal({
               {t('scenePicker.noScenes')}
             </div>
           ) : (
-            scenes.map((scene) => (
+            scenes.map((scene, index) => (
               <button
+                ref={index === 0 ? firstSceneRef : undefined}
                 key={scene.id || scene.obsSceneName}
                 type="button"
                 onClick={() =>

@@ -2,6 +2,7 @@ import type { NavigateOptions } from '@tanstack/react-router'
 import {
   Book,
   BookOpen,
+  Globe,
   ImageIcon,
   type LucideIcon,
   Music,
@@ -85,6 +86,14 @@ export function contentLink(
         target: { to: '/gallery' } as NavigateOptions,
       }
     }
+
+    // Its page is the control room, where it is worked.
+    case 'web_page':
+      return {
+        Icon: Globe,
+        label: content.data.title,
+        target: { to: '/present' } as NavigateOptions,
+      }
 
     default:
       return null

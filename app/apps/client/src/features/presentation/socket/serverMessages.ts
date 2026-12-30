@@ -215,6 +215,7 @@ export type ServerMessageData =
   | LibraryLoadingMessage
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
+  | { type: 'web_pages_changed' }
   | { type: 'song_show'; payload: SongShowState }
   | {
       type: 'mixing_changed'

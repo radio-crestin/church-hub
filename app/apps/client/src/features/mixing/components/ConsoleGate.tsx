@@ -20,7 +20,7 @@ interface ConsoleGateProps {
 /**
  * Shows the console's strips once it answers, or what to do when it doesn't:
  * open a virtual mixer, make one or add a console, wait while it connects, or check it while it isn't answering
- * (the last strips stay, frozen).
+ * or being read again (the last strips stay, frozen).
  */
 export function ConsoleGate({ children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
@@ -33,7 +33,7 @@ export function ConsoleGate({ children }: ConsoleGateProps) {
   const hasNoChoice =
     !canSetup && mixers?.every((mixer) => mixer.kind !== 'virtual')
 
-  if (isLoading || (isConnected && !mix)) {
+  if (isLoading || ((isConnected || state === 'reading') && !mix)) {
     return (
       <EmptyState icon={SlidersHorizontal} title={t('empty.loading')} panel />
     )
@@ -91,6 +91,11 @@ export function ConsoleGate({ children }: ConsoleGateProps) {
       {state === 'reconnecting' && (
         <MixingNotice icon={WifiOff} testId="mixing-frozen-notice">
           {t('notice.notAnswering')}
+        </MixingNotice>
+      )}
+      {state === 'reading' && (
+        <MixingNotice icon={SlidersHorizontal} testId="mixing-reading-notice">
+          {t('notice.readingAgain')}
         </MixingNotice>
       )}
       {!canControl && (

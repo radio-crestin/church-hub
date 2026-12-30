@@ -138,7 +138,9 @@
     "slideUpdated": "Slide actualizat",
     "biblePassageInserted": "Pasaj biblic adăugat",
     "biblePassageUpdated": "Pasaj biblic actualizat",
-    "songReplaced": "Cântarea a fost înlocuită"
+    "songReplaced": "Cântarea a fost înlocuită",
+    "nameAdded": "S-a adăugat: {{name}}",
+    "notAdded": "„{{name}}” nu s-a adăugat. Încearcă din nou."
   },
   "slideTemplates": {
     "announcement": "Anunț",

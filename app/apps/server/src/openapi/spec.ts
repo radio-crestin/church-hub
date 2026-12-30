@@ -87,6 +87,7 @@ import {
   syncPaths,
   usersPaths,
   webhooksPaths,
+  webPagePaths,
   whatsNewPaths,
 } from './paths'
 import {
@@ -109,6 +110,7 @@ import {
   songSourceSchemas,
   userSchemas,
   webhookSchemas,
+  webPageSchemas,
 } from './schemas'
 
 export const openApiSpec = {
@@ -222,6 +224,11 @@ export const openApiSpec = {
       name: 'Screen Share',
       description:
         'Native screen sharing: start/stop, frame ingest, MJPEG stream for the screens',
+    },
+    {
+      name: 'Web Pages',
+      description:
+        'Web pages on the screens: the desktop app holds each one open in a web view of its own; the control room shows, hides and works it, and the other screens get its live picture',
     },
     {
       name: 'Background Media',
@@ -356,6 +363,7 @@ export const openApiSpec = {
     ...scheduleItemsPaths,
     ...schedulesPaths,
     ...screenSharePaths,
+    ...webPagePaths,
     ...screensPaths,
     ...slideTemplatesPaths,
     ...backgroundMediaPaths,
@@ -396,6 +404,7 @@ export const openApiSpec = {
       ...userSchemas,
       ...liveEventSchemas,
       ...webhookSchemas,
+      ...webPageSchemas,
     },
     responses,
   },

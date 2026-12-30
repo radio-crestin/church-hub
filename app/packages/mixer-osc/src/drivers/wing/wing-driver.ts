@@ -46,7 +46,7 @@ import { MeterState } from '../../device/meter-state.js'
 import { RtaState } from '../../device/rta-state.js'
 import { assertWritable } from '../../device/write-guard.js'
 import { logger } from '../../logger.js'
-import { OscClient } from '../../osc/osc-client.js'
+import { type NodesRead, OscClient } from '../../osc/osc-client.js'
 import type { OscArg } from '../../osc/osc-types.js'
 import { prepareWingSchema } from '../../scene/scene-schema.js'
 import {
@@ -105,6 +105,12 @@ async function eachOf<T>(
   await Promise.all(Array.from({ length: ASKED_AT_ONCE }, next))
 }
 
+/** A read under way: the nodes that stayed silent, and whether changes went unheard meanwhile, which ends it. */
+interface WholeRead {
+  silent: string[]
+  hasMissed: boolean
+}
+
 /**
  * A Behringer WING, WING Compact or WING Rack over OSC, in Church Hub's common names and units: `/ch/01/mix/fader` is
  * its `/ch/1/fdr`, `/ch/01/mix/on` its `mute` the other way round, `/ch/01/grp/dca` the DCA tags among its tags. Its
@@ -117,6 +123,7 @@ export class WingDriver implements ConsoleDriver {
   private client: OscClient | null = null
   private meters: WingMeters | null = null
   private live: WingLive | null = null
+  private reading: WholeRead | null = null
   private address: ConnectionConfig = { ip: '', port: WING_PORT }
   /** The model each swappable block holds (`/ch/01/dyn/mode` → `76LA`), as last read, written or reported. */
   private readonly models = new Map<string, string>()
@@ -162,7 +169,7 @@ export class WingDriver implements ConsoleDriver {
   /** `/?` answers "WING,<ip>,<name>,<model>,<serial>,<firmware>". */
   async getInfo(): Promise<Record<string, string>> {
     try {
-      const { args } = await this.osc().request('/?', ANSWER_MS)
+      const { args } = (await this.osc().ask('/?')).message
       const [, , name = '', model = '', , firmware = ''] = String(
         args[0] ?? '',
       ).split(',')
@@ -230,13 +237,35 @@ export class WingDriver implements ConsoleDriver {
 
   getSnapshotScn(section?: string): Promise<string[]> {
     const nodes = getWingNodePaths()
-    return this.readNodes(
+    return this.linesOf(
       section ? nodes.filter((node) => node.startsWith(section)) : nodes,
     )
   }
 
+  /** It says so itself when it doesn't have a node: one that stays silent was lost on the way. */
+  async readNodes(nodes: string[]): Promise<NodesRead> {
+    // Names what is under it, whatever the WING: its answer is nobody's change.
+    const network = this.osc().watchNetwork('/main')
+    const read: WholeRead = { silent: [], hasMissed: false }
+    this.reading = read
+    try {
+      const paths = nodes.map((node) => node.replace(/^\//, ''))
+      const lines = await this.linesOf(paths, read)
+      if (read.silent.length > 0)
+        throw new Error(
+          `The WING did not answer for ${read.silent.length} nodes`,
+        )
+      // The network is there at the end too: a drop just before it shows by now.
+      await this.osc().ask('/?')
+      return { lines, isWhole: !network.hasDropped && !read.hasMissed }
+    } finally {
+      this.reading = null
+      network.stop()
+    }
+  }
+
   getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
-    return this.readNodes(nodes.map((node) => node.replace(/^\//, '')))
+    return this.linesOf(nodes.map((node) => node.replace(/^\//, '')))
   }
 
   /** Every field of each line as its own message, the models first: loading one sets its parameters to its defaults. */
@@ -264,7 +293,10 @@ export class WingDriver implements ConsoleDriver {
     return run()
   }
 
-  startMonitoring(onChange: (param: ParameterValue) => void): () => void {
+  startMonitoring(
+    onChange: (param: ParameterValue) => void,
+    onMissed: () => void = () => {},
+  ): () => void {
     const client = this.osc()
     if (!this.meters) throw new Error('Not connected to device')
     this.live = new WingLive({
@@ -281,6 +313,10 @@ export class WingDriver implements ConsoleDriver {
       ],
       describe: (node) => this.describe(node),
       onChange: (path, value) => this.report(path, value, onChange),
+      onMissed: () => {
+        if (this.reading) this.reading.hasMissed = true
+        onMissed()
+      },
     })
     void this.live.listen(false)
     return () => this.stopMonitoring()
@@ -404,7 +440,11 @@ export class WingDriver implements ConsoleDriver {
   }
 
   /** Asks until a node answers; null when it never does. */
-  private async askNode(node: string, arg: OscArg): Promise<OscArg | null> {
+  private async askNode(
+    node: string,
+    arg: OscArg,
+    silent?: string[],
+  ): Promise<OscArg | null> {
     for (let i = 0; i < NODE_TRIES; i++) {
       try {
         const { args } = await this.osc().request(
@@ -420,26 +460,33 @@ export class WingDriver implements ConsoleDriver {
         })
       }
     }
+    silent?.push(node)
     return null
   }
 
-  /** Scene lines for these nodes, from as few dumps as hold them; a node the WING didn't answer for has no line. */
-  private async readNodes(nodes: string[]): Promise<string[]> {
+  /** Scene lines for these nodes, from as few dumps as hold them; a node the WING didn't answer for has no line, and is noted in `read`. */
+  private async linesOf(
+    nodes: string[],
+    read?: WholeRead,
+  ): Promise<string[]> {
     const wanted = nodes.map((node) => ({ node, fields: wingNodeFields(node) }))
     const paths = wanted.flatMap(({ fields }) => fields.map(({ path }) => path))
     const alone = new Set(paths.filter(isAskedAlone))
     const dumps = new Set(paths.filter((p) => !isAskedAlone(p)).map(dumpOf))
     const values = new Map<string, string | number>()
     await eachOf(dumps, async (dump) => {
-      const text = await this.askNode(dump, '*')
+      if (read?.hasMissed) return
+      const text = await this.askNode(dump, '*', read?.silent)
       if (typeof text !== 'string') return
       for (const [path, value] of parseWingDump(dump, text))
         values.set(path, value)
     })
     await eachOf(alone, async (path) => {
+      if (read?.hasMissed) return
       const value = await this.ask(path).catch(() => null)
       if (value !== null) values.set(path, value)
     })
+    if (read?.hasMissed) return []
     const lines: string[] = []
     const pace = pacer()
     for (const { node, fields } of wanted) {

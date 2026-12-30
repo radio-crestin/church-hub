@@ -627,8 +627,9 @@ export function usePresentationContent({
           }
         }
 
-        if (temp.type === 'screen_share') {
-          // What is on screen stays until the share's first frame is drawn
+        if (temp.type === 'screen_share' || temp.type === 'web_page') {
+          // What is on screen stays until its first frame is drawn. A web page
+          // is drawn with the share's settings: it fills the screen as one.
           if (isCancelled || !shareShown) return
           showContent('screen_share', {})
           setNextSlideData(undefined)

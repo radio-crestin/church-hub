@@ -113,6 +113,7 @@ export const liveEventSchemas = {
           'announcement',
           'scene',
           'screen_share',
+          'web_page',
           'video',
           'image',
           'deck_slide',
@@ -196,7 +197,14 @@ export const liveEventSchemas = {
     properties: {
       type: {
         type: 'string',
-        enum: ['scene', 'screen_share', 'video', 'image', 'deck_slide'],
+        enum: [
+          'scene',
+          'screen_share',
+          'web_page',
+          'video',
+          'image',
+          'deck_slide',
+        ],
       },
       url: nullable({ type: 'string' }),
       sceneName: nullable({ type: 'string' }),

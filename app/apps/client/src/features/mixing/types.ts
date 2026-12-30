@@ -24,6 +24,8 @@ export interface MixerTraits {
 export type ConnectionState =
   | 'disconnected'
   | 'connecting'
+  /** It answers, and every strip is being read: nothing of it is shown as its own yet. Writes are refused meanwhile. */
+  | 'reading'
   | 'connected'
   /** Chosen but not answering: writes are refused until it answers again. */
   | 'reconnecting'

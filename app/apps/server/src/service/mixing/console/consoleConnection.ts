@@ -5,8 +5,8 @@ import {
   sessionStrips,
 } from './consoleSession'
 import { MixingNotConnectedError } from './mixingErrors'
-import { readKeepingChanges } from './readKeepingChanges'
-import { readStripValues } from './readStripValues'
+import type { ConsoleValues } from './readStripValues'
+import { readWholeMix } from './readWholeMix'
 import { reportValue } from './reportValue'
 import { mixerTraits } from '../family/mixerTraits'
 import { mixingLogger } from '../logger'
@@ -86,8 +86,12 @@ export function readMixState(): MixState {
   }
 }
 
-function toIdentity(info: Record<string, string>): ConsoleIdentity {
+function identified(
+  { address }: ConsoleSession,
+  info: Record<string, string>,
+): ConsoleAddress & ConsoleIdentity {
   return {
+    ...address,
     model: info.consoleModel ?? '',
     name: info.serverName ?? '',
     firmware: info.consoleVersion ?? '',
@@ -96,19 +100,17 @@ function toIdentity(info: Record<string, string>): ConsoleIdentity {
 
 /**
  * The console answered: read every strip again (it may have changed while
- * away), then report it connected. Its changes are heard before the read
- * begins, so none made from then on is missed.
+ * away), then report it connected.
  */
 async function bringOnline(
   current: ConsoleSession,
-  info: Record<string, string>,
+  console: NonNullable<MixingStatus['console']>,
 ): Promise<void> {
-  let values: Awaited<ReturnType<typeof readStripValues>>
+  const wasGone = status.state === 'reconnecting'
+  setStatus({ state: 'reading', console, error: null })
+  let values: ConsoleValues
   try {
-    await current.driver.listen?.(status.state === 'reconnecting')
-    values = await readKeepingChanges(current, () =>
-      readStripValues(current.driver, current.address.kind),
-    )
+    values = await readWholeMix(current, wasGone)
   } catch (error) {
     mixingLogger.warn('Reading the mixer failed', { error: String(error) })
     if (current === session) markLost(current)
@@ -117,11 +119,7 @@ async function bringOnline(
   if (current !== session) return
   current.values = values
   current.missedBeats = 0
-  setStatus({
-    state: 'connected',
-    console: { ...current.address, ...toIdentity(info) },
-    error: null,
-  })
+  setStatus({ state: 'connected', console, error: null })
   emitMixingEvent({ type: 'strips', strips: sessionStrips(current) })
 }
 
@@ -133,6 +131,13 @@ function markLost(current: ConsoleSession): void {
     error: 'no_answer',
   })
   current.dirty.clear()
+}
+
+/** Changes went unheard once it was read: every strip is read again. During a read, readWholeMix does so. */
+async function readMissed(current: ConsoleSession): Promise<void> {
+  if (current !== session || status.state !== 'connected') return
+  if (!status.console) return
+  await bringOnline(current, status.console)
 }
 
 /** Asks the console `/info`: two misses in a row lose it, an answer after that brings it back. */
@@ -148,7 +153,8 @@ async function heartbeat(current: ConsoleSession): Promise<void> {
       return
     }
     current.missedBeats = 0
-    if (status.state !== 'connected') await bringOnline(current, info)
+    if (status.state === 'reconnecting')
+      await bringOnline(current, identified(current, info))
     if (current === session) noteLevels(current)
   } catch (error) {
     mixingLogger.warn('Mixer heartbeat failed', { error: String(error) })
@@ -184,7 +190,10 @@ export async function connectConsole(
   }
   // Another connect or a disconnect came while this one waited.
   if (current !== session) return status
-  current.driver.startMonitoring((change) => reportValue(current, change))
+  current.driver.startMonitoring(
+    (change) => reportValue(current, change),
+    () => void readMissed(current),
+  )
   // Its first beat: another, while this one still reads the console, would read it again.
   current.beating = true
   current.heartbeat = setInterval(() => void heartbeat(current), HEARTBEAT_MS)
@@ -194,7 +203,7 @@ export async function connectConsole(
     if (info.error) {
       setStatus({ state: 'reconnecting', console: address, error: 'no_answer' })
     } else {
-      await bringOnline(current, info)
+      await bringOnline(current, identified(current, info))
     }
     return status
   } finally {
