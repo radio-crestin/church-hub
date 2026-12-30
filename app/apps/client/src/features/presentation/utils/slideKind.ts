@@ -16,7 +16,7 @@ export function slideKind(
   return slideLayerKey(contentType, screen)
 }
 
-/** The React key of a slide's layer (ScreenContentLayers): one per kind. */
+/** What a slide's layer is keyed by (ScreenContentLayers): one per kind. */
 export function slideLayerKey(
   contentType: ContentType,
   screen: ScreenWithConfigs | null | undefined,

@@ -8,6 +8,8 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { escapeRegExp } from './helpers/escape-reg-exp'
+import { heldBy } from './helpers/held-by'
+import { holdTimers } from './helpers/hold-timers'
 import { PublicAppServer } from './helpers/public-app'
 import {
   makeJpeg,
@@ -164,6 +166,75 @@ test.describe
       await request.post('/api/presentation/clear-temporary')
       await publicApp.stop()
       await stopRelay()
+    })
+
+    test('back to the slide before while it still fades out: nothing of it is left on the link', async ({
+      request,
+      browser,
+    }) => {
+      const songId = await saveSong(request, [`Quick line ${Date.now()}`])
+      const song = () => present(request, songId)
+      const verse = () =>
+        request.post('/api/presentation/temporary-bible', {
+          data: {
+            verseId: 9138,
+            reference: 'Ioan 3:16',
+            text: 'Fiindcă atât de mult a iubit Dumnezeu lumea',
+            translationAbbreviation: 'VDC',
+            bookName: 'Ioan',
+            translationId: 1,
+            bookId: 43,
+            bookCode: 'JHN',
+            chapter: 3,
+            currentVerseIndex: 15,
+          },
+        })
+      const stop = () => request.post('/api/presentation/stop')
+
+      expect((await stop()).ok()).toBe(true)
+      const { url } = await share(request, await firstScreenId(request))
+      const context = await browser.newContext()
+      await relayOnly(context)
+      const viewer = await context.newPage()
+      const timers = await holdTimers(viewer)
+      await viewer.goto(url)
+      const root = '[data-testid="shared-screen-stage"]'
+      const layer = (type: string, side: string) =>
+        viewer.locator(`${root} [data-slide-layer^="${type}"]${side}`)
+      const [leaving, coming] = ['[aria-hidden]', ':not([aria-hidden])']
+
+      // What each slide holds on a link where no other was shown before.
+      const alone = async (type: string) => {
+        await viewer.reload()
+        await expect(layer(type, coming)).toBeAttached({ timeout: 30_000 })
+        let before: string[] | undefined
+        await expect(async () => {
+          const now = await heldBy(viewer, root)
+          const still = JSON.stringify(now) === JSON.stringify(before)
+          before = now
+          expect(still && now.length > 0).toBe(true)
+        }).toPass()
+        return before as string[]
+      }
+      const nothing = await alone('empty')
+      expect(nothing).toContain('the clock')
+      expect((await song()).ok()).toBe(true)
+      const songAlone = await alone('song')
+      expect(songAlone).not.toEqual(nothing)
+
+      // The end of the song's fade is held until the song is back.
+      await timers.hold(100)
+      expect((await verse()).ok()).toBe(true)
+      await expect(layer('song', leaving)).toBeAttached()
+      await expect(layer('bible', coming)).toBeAttached()
+      expect((await song()).ok()).toBe(true)
+      await expect(layer('song', coming)).toBeAttached()
+      await timers.release()
+      await expect.poll(() => heldBy(viewer, root)).toEqual(songAlone)
+
+      expect((await stop()).ok()).toBe(true)
+      await expect.poll(() => heldBy(viewer, root)).toEqual(nothing)
+      await context.close()
     })
 
     test('made in Settings › Screens, watched through the relay, which takes nothing from the viewer, deleted from Shared links', async ({
