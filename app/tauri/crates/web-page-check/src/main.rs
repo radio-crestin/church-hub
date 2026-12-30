@@ -102,7 +102,7 @@ fn text(error: impl std::fmt::Display) -> String {
 
 fn check(app: &AppHandle) -> Result<(), String> {
     let site = Site::open();
-    let window = open_window(app, &site, "projector", SIZE.height)?;
+    let window = open_window(app, &site, "projector", SIZE.height, true)?;
     let page = add_covered(&window, &site)?;
     let (sender, wrong) = mpsc::channel();
     system::harden(&page, move |trouble| {
@@ -148,17 +148,43 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears(&format!("field {written}"))?;
     println!("ok: typing, Romanian letters too");
 
+    // A projector window as the app opens it (openDisplayWindow.ts): hidden, and
+    // shown after 100 ms, when its own page may have no picture yet. Here it never
+    // gets one: its web process has ended.
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::WebViewExt;
+        let opening = open_window(app, &site, "opening", SIZE.height, false)?;
+        opening
+            .with_webview(|app_page| app_page.inner().terminate_web_process())
+            .map_err(text)?;
+        move_to(&page, &opening)?;
+        draws(&page, 90)?;
+        std::thread::sleep(Duration::from_millis(100));
+        on_window::opens_without_the_page(&opening)?;
+        site.hears("drew anew")?;
+        println!("ok: it isn't seen where the app's page has no picture");
+    }
+
     // The app's own window: larger than the page, and still by then.
-    let other = open_window(app, &site, "other", SIZE.height + 80.0)?;
+    let other = open_window(app, &site, "other", SIZE.height + 80.0, true)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, false)?;
-    move_to(&page, &other)?;
-    // Drawn again there, it takes the keys.
-    shows_green(&page)?;
+    // On Linux typed in at once, before it is laid out there.
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
-    send(&page, Input::Text { text: "!".into() })?;
+    move_then(&page, &other, |page| {
+        system::send_input(page, Input::Text { text: "!".into() })
+    })?;
+    #[cfg(not(target_os = "linux"))]
+    {
+        move_to(&page, &other)?;
+        // Drawn again there, it takes the keys.
+        shows_green(&page)?;
+        send(&page, Input::Text { text: "!".into() })?;
+    }
     site.hears(&format!("field {written}!"))?;
+    #[cfg(target_os = "linux")]
+    draws_unseen(&page, &site, &other, 2)?;
     println!("ok: moved to another window it goes on as it was");
     press(&page, Key::SelectAll, true)?;
     press(&page, Key::Backspace, false)?;
@@ -209,7 +235,7 @@ fn check(app: &AppHandle) -> Result<(), String> {
     system::set_sound(&page, false).map_err(text)?;
     layers::cover(&page)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    draws_unseen(&page, &site, &other, 3)?;
     println!("ok: it comes up and goes under again");
 
     if can_go_back(&page)? {
@@ -281,6 +307,7 @@ fn open_window(
     site: &Site,
     label: &str,
     height: f64,
+    visible: bool,
 ) -> Result<WebviewWindow, String> {
     let page = WebviewUrl::External(site.address("/app").parse().map_err(text)?);
     let window = WebviewWindowBuilder::new(app, label, page)
@@ -290,6 +317,7 @@ fn open_window(
         .decorations(false)
         .focused(false)
         .skip_taskbar(true)
+        .visible(visible)
         .build()
         .map_err(text)?;
     #[cfg(target_os = "linux")]
@@ -319,11 +347,21 @@ fn add_covered(window: &WebviewWindow, site: &Site) -> Result<Webview, String> {
 
 /// As the app does when a projector window opens or closes: on the main thread.
 fn move_to(page: &Webview, window: &WebviewWindow) -> Result<(), String> {
+    move_then(page, window, |_| Ok(()))
+}
+
+/// With something done to the page in the same turn of the main loop.
+fn move_then(
+    page: &Webview,
+    window: &WebviewWindow,
+    then: impl FnOnce(&Webview) -> tauri::Result<()> + Send + 'static,
+) -> Result<(), String> {
     let (sender, moved) = mpsc::channel();
     let (page, to) = (page.clone(), window.as_ref().window());
     window
         .run_on_main_thread(move || {
-            let _ = sender.send(layers::move_covered(&page, &to, SIZE));
+            let done = layers::move_covered(&page, &to, SIZE).and_then(|()| then(&page));
+            let _ = sender.send(done);
         })
         .map_err(text)?;
     moved
@@ -364,6 +402,32 @@ fn can_go_back(page: &Webview) -> Result<bool, String> {
     })
     .map_err(text)?;
     answer.recv_timeout(Duration::from_secs(10)).map_err(text)
+}
+
+/// Has the page draw itself anew so many times, then say so.
+#[cfg(target_os = "linux")]
+fn draws(page: &Webview, times: u32) -> Result<(), String> {
+    page.eval(format!(
+        "(function draw(left) {{
+            document.body.style.background = left % 2 ? '#eee' : '#fff'
+            left ? requestAnimationFrame(() => draw(left - 1)) : say('drew anew')
+        }})({times})"
+    ))
+    .map_err(text)
+}
+
+/// Nothing of the page is seen when it draws under the app's page, which it goes
+/// on doing there (a clock, a video).
+#[cfg(target_os = "linux")]
+fn draws_unseen(
+    page: &Webview,
+    site: &Site,
+    window: &WebviewWindow,
+    times: usize,
+) -> Result<(), String> {
+    draws(page, 5)?;
+    site.hears_again("drew anew", times)?;
+    on_window::waits_for(window, false)
 }
 
 /// The page's picture has its green button in the top left quarter. The first
