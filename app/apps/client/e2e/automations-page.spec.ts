@@ -341,7 +341,10 @@ test.describe('The Automations page', () => {
     const sockets = await holdSockets(page)
     await openAutomations(page)
     await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'true')
+    // A read still on its way would bring the change by itself.
+    await page.waitForLoadState('networkidle')
     await switchAutomation(request, `mixer:${id}`, false)
+    await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'true')
     sockets.release()
     await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'false')
   })
