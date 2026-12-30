@@ -1,5 +1,6 @@
 import { devices, expect, test } from '@playwright/test'
 
+import { cancelRunningChecks } from './helpers/cancel-running-checks'
 import { lanBaseUrl } from './helpers/lan-address'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -26,16 +27,7 @@ test.describe('Mixing: the phone signal page', () => {
     browser,
     request,
   }) => {
-    // Earlier specs on this server may have left checks running: stop them,
-    // so the panel opens on its form.
-    const running = (
-      await (await request.post('/api/mixing/tools/app_signal_sessions')).json()
-    ).data as { id: string; status: string }[]
-    for (const { id } of running.filter((s) => s.status === 'active')) {
-      await request.post('/api/mixing/tools/signal_phone_update', {
-        data: { sessionId: id, status: 'cancelled' },
-      })
-    }
+    await cancelRunningChecks(request)
 
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-tab-cables').click()

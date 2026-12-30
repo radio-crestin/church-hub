@@ -20,11 +20,23 @@ The computer makes one certificate, once, and keeps it as a server secret (`dire
 
 - `GET /api/direct-link` answers how to call: the computer's network addresses, the UDP port (the server's own number), an ICE name and password, and the certificate's fingerprint.
 - The page writes the computer's WebRTC answer itself (`openDirectTunnel.ts`), so nobody has to introduce the two: no relay, no internet.
+- A device that also knows the relay calls it only when the direct way failed or isn't open within 0.4 s (`openComputerTunnel.ts`): at church the hub hears nothing.
 - The computer listens on that one UDP port (`service/direct-link/openFront.ts`), and hands each device to a WebRTC connection of its own.
 - Introduced by the relay instead, the device checks the answer it is handed (`requireComputer` in `openTunnel.ts`): every certificate it names, by whatever hash, must be that one.
 - Inside runs the same tunnel phones use from anywhere (`features/remote-access/tunnel/`): `fetch` and `WebSocket` go through it. What a page would load by an address (an `<iframe>`, `EventSource`) can't, and is read with `fetch` instead.
 
-At most 80 devices at once this way, and 6 opening from one address.
+At most 80 devices at once this way; 40 of them, and 6 opening, from one address.
+
+### What waits for a device
+
+A device that goes says nothing (its Wi-Fi lost, its battery empty), and one with a weak Wi-Fi takes less than it is sent. Neither costs the others or the slides anything, on the direct link as through the hub:
+
+- **Waiting costs no time.** A message that waits in the WebRTC library (werift) is looked at once, when it leaves. The library woke every waiting one at each new packet: with sound for a gone listener the server stood still for seconds. The fix is ours to carry in `app/patches/werift@0.22.9.patch` until we take a werift that has it (0.29).
+- **Little waits.** The channel takes about 16 KB; past it large files hold back, and each live page has its own queue on this computer (`service/remote-access/pageOutbox.ts`). What is quick (the pages, short answers, the answer to a click) takes turns among itself, and with the pieces of longer answers (`openDeviceLink.ts`), so a slide or a click's answer waits for a few pieces, however many files are asked. Whoever sends to a page asks how much waits for it (`websocket/waitingBytes.ts`): the page's own socket ends inside this computer and is always empty, so the queue says it (`linkSockets.ts`). Past its limit, sound and meters are thrown away, a picture skips to its next whole frame, a terminal is closed and opens again where it was, and the slides' state waits as one message, the newest, and goes before the next meters (`websocket/sendToClient.ts`). A page that lets 16 MB wait all the same is closed and opens again; a device that lets 32 MB of answers wait is cut off.
+- **Little is read ahead.** At most 8 of a device's requests to read are under way at once, and 24 of those that change something (`turns.ts`); a long answer (a picture, a video, live events) gives its place back, up to 128 of them for all devices together (`longAnswers.ts`), so a page full of pictures still gets the rest of what it asks. A large answer for an old phone app goes one at a time. What goes out in one round of the event loop has a limit for all devices together (`roundShare.ts`). So a device on a fast network, or one that asks for file after file and takes none, leaves the slides their time.
+- **No device takes the others' places.** The link asks this server through `node:http` (`askServer.ts`), never `fetch`: Bun has 256 of those under way at once for the whole server, and one device that took nothing held them all. The listener they go to has no idle limit, or a file for a slow device broke off after ten seconds without a move.
+- **One device's words are never another's request.** Each device has connections of its own to this server, every body is sent with its length or in chunks, and what the device says about the connection (`DROPPED_HEADERS`) or a body on a GET is left out. Otherwise the end of one device's request could begin the next one's, with that one's sign-in. `e2e/remote-access-own-answers.api.spec.ts` tries it.
+- **A gone device is let go** about 30 seconds after its last answer, as browsers do (RFC 7675): by the direct link's port (`openFront.ts`), and for one through the hub by `service/signaling/closeWhenGone.ts`. One that is back sooner goes on.
 
 ## The door
 

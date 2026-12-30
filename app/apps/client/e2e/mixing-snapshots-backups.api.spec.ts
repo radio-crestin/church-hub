@@ -8,6 +8,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { asEncryptedLan, lanBaseUrl, lanLookup } from './helpers/lan-address'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { trustingAgent } from './helpers/trusted-computer'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -211,7 +212,7 @@ async function sendFromLan(
       port: url.port,
       path: url.pathname,
       lookup: lanLookup,
-      rejectUnauthorized: false,
+      agent: trustingAgent(url),
       headers: {
         Connection: 'Upgrade',
         Upgrade: 'websocket',

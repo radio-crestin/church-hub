@@ -1,14 +1,12 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
 import type { MeshRtc, RtcEvents, RtcLink } from './types'
-import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
+import { closeWhenGone } from '../signaling/closeWhenGone'
 import type { IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
 
 /** STUN candidates come in well under this; past it the SDP goes as is. */
 const GATHER_MS = 2500
-/** A dropped connection may come back by itself within this. */
-const DISCONNECTED_MS = 5000
 
 const LABEL = 'live'
 
@@ -36,13 +34,8 @@ function wire(
     ),
   )
   if (channel.readyState === 'open') events.onOpen()
-  let stalled: ReturnType<typeof setTimeout> | undefined
   pc.connectionStateChange.subscribe((state) => {
-    clearTimeout(stalled)
     if (state === 'failed' || state === 'closed') events.onClose()
-    if (state === 'disconnected') {
-      stalled = setTimeout(events.onClose, DISCONNECTED_MS)
-    }
   })
 }
 
@@ -67,7 +60,7 @@ function newConnection(iceServers: IceServer[]): RTCPeerConnection {
     ...toWeriftConfig(iceServers),
     bundlePolicy: 'max-bundle',
   })
-  closeIfNeverConnected(pc)
+  closeWhenGone(pc)
   return pc
 }
 

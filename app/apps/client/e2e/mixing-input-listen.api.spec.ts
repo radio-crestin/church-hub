@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { cancelRunningChecks } from './helpers/cancel-running-checks'
 import { startFakeObsSync } from './helpers/fake-obs-sync'
 import { lanBaseUrl } from './helpers/lan-address'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -75,6 +76,7 @@ test.describe('Mixing: listening to the inputs', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    await cancelRunningChecks(request)
     await request.post('/api/mixing/disconnect')
   })
 

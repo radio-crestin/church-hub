@@ -2,7 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
 import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
-import { sendToClient } from './sendToClient'
+import { sendFrame, sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import {
@@ -64,6 +64,7 @@ import type {
   TextStyleRange,
   VerseLoopTimer,
 } from '../service/presentation/types'
+import type { LinkShare } from '../service/remote-access/pageOutbox'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
 import type { InBandViewer } from '../service/screen-share/inBandViewer'
 import {
@@ -88,6 +89,8 @@ import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData extends SocketCredentials {
   clientId: string
+  /** The encrypted link it came over (waitingBytes). */
+  link?: LinkShare
   displayId?: number
   /** A screen-share stream socket (routes/screen-share.ts), not a client. */
   screenShare?: 'ingest' | 'viewer'
@@ -1848,7 +1851,7 @@ export function broadcastTranslationAudioLevel(
 
   for (const [clientId, conn] of clients) {
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1897,7 +1900,7 @@ export function broadcastTranslationAudioOutput(
 
   for (const [clientId, conn] of clients) {
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -2062,7 +2065,7 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   for (const [clientId, conn] of clients) {
     if (!conn.mixing) continue
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -2136,7 +2139,7 @@ export function broadcastMixingMeters(
   for (const [clientId, conn] of clients) {
     if (!conn.meters || !isWatchingMeters(clientId, event.set)) continue
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)

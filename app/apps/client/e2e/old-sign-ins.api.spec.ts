@@ -11,7 +11,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { freePort } from './helpers/free-port'
-import { LAN_HOST } from './helpers/lan-address'
+import { encryptedAddressOf, LAN_HOST } from './helpers/lan-address'
 import { withDatabase } from './helpers/plain-secrets'
 import { rawRequest } from './helpers/raw-request'
 
@@ -89,12 +89,9 @@ test('after the update old sign-ins work as before but for terminals and codes, 
     )
     await server.start(env)
     api = await server.adminRequest()
-    const door = await (
-      await fetch(
-        `http://127.0.0.1:${env.CHURCH_HUB_TEST_LAN_PORT}/api/direct-link`,
-      )
-    ).json()
-    lan = `https://${LAN_HOST}:${door.data.httpsPort}`
+    lan = await encryptedAddressOf(
+      `http://${LAN_HOST}:${env.CHURCH_HUB_TEST_LAN_PORT}`,
+    )
   })
 
   await test.step('another device goes on with it, but opens no terminal and sees no code', async () => {

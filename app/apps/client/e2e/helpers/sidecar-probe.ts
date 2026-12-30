@@ -19,7 +19,7 @@ export interface SidecarProbeSample {
   rssMb: number
   /** The highest of any sample so far. */
   peakRssMb: number
-  /** Outbound fetches, WebSockets opened and their messages, by host. */
+  /** Outbound fetches, node:http requests, WebSockets opened and their messages, by host. */
   outbound: Record<string, number>
   /** Set when the memory could not be read. */
   error?: string
@@ -51,7 +51,7 @@ export interface SidecarUse {
   rssMb: number
   /** Outbound fetches and WebSocket opens and messages per minute, all hosts. */
   outboundPerMin: number
-  /** The same, by `fetch <host>` / `ws <host> open|in|out`. */
+  /** The same, by `fetch <host>` / `http <host>` / `ws <host> open|in|out`. */
   outboundByKey: Record<string, number>
 }
 

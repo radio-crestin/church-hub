@@ -149,7 +149,7 @@ for (const [language, texts] of Object.entries({ en, ro })) {
     // In one line, which the desktop app shows as it is.
     expect(server.said().split(/\r?\n/)).toContain(
       texts.portTaken
-        .replace('{{program}}', `obs-studio (${other})`)
+        .replace('{{program}}', `obs-studio${EXE} (${other})`)
         .replace('{{port}}', String(port)),
     )
   })

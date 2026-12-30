@@ -25,6 +25,28 @@ fn setup(extra: bool) -> Value {
     json!({ "channels": channels, "output": { "target": "none" } })
 }
 
+/// Sends a request and waits until this many monitors ended by themselves. A monitor may end before the request is
+/// answered, and `request` drops what comes before its reply.
+fn monitors_ended_by(
+    mut asked: Value,
+    count: usize,
+    server: &mut Server,
+    lines: &Lines,
+) -> Vec<Value> {
+    asked["id"] = json!(2);
+    server.line(&asked.to_string());
+    let mut ended = Vec::new();
+    let until = Instant::now() + Duration::from_secs(10);
+    while ended.len() < count {
+        assert!(Instant::now() < until, "ended: {ended:?}");
+        std::thread::sleep(Duration::from_millis(20));
+        server.tick();
+        let said = lines.take().into_iter();
+        ended.extend(said.filter(|l| l["event"] == "monitor.ended"));
+    }
+    ended
+}
+
 fn status(server: &mut Server, lines: &Lines) -> Value {
     request(server, lines, "broadcast.status", json!({}))["result"].clone()
 }
@@ -295,14 +317,9 @@ fn the_monitor_hears_the_broadcast_mix_until_it_stops() {
         "{listed}"
     );
 
-    request(&mut server, &lines, "broadcast.stop", json!({}));
-    std::thread::sleep(Duration::from_millis(100));
-    let ended = lines
-        .take()
-        .into_iter()
-        .find(|l| l["event"] == "monitor.ended")
-        .expect("the monitor ends with the mix");
-    assert_eq!(ended["reason"], "sourceStopped", "{ended}");
+    let stop = json!({ "action": "broadcast.stop", "args": {} });
+    let ended = monitors_ended_by(stop, 1, &mut server, &lines);
+    assert_eq!(ended[0]["reason"], "sourceStopped", "{ended:?}");
     request(&mut server, &lines, "monitor.stop", json!({ "id": id }));
 }
 
@@ -517,18 +534,8 @@ fn a_monitor_plays_one_part_of_the_mix_until_it_is_gone() {
     assert_eq!(applied["result"]["rebuilt"], true, "{applied}");
     assert_eq!(playing(&lines), ids);
     fewer["channels"].as_array_mut().unwrap().remove(0);
-    server.line(
-        &json!({ "id": 2, "action": "broadcast.apply", "args": { "config": fewer } }).to_string(),
-    );
-    let mut ended = Vec::new();
-    let until = Instant::now() + Duration::from_secs(10);
-    while ended.len() < 8 {
-        assert!(Instant::now() < until, "ended: {ended:?}");
-        std::thread::sleep(Duration::from_millis(20));
-        server.tick();
-        let said = lines.take().into_iter();
-        ended.extend(said.filter(|l| l["event"] == "monitor.ended"));
-    }
+    let apply = json!({ "action": "broadcast.apply", "args": { "config": fewer } });
+    let mut ended = monitors_ended_by(apply, 8, &mut server, &lines);
     ended.sort_by_key(|l| l["id"].as_u64());
     for (l, id) in ended.iter().zip(&ids) {
         assert_eq!((&l["id"], &l["reason"]), (id, &json!("sourceStopped")));

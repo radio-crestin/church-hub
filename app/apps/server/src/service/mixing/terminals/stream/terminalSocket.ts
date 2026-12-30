@@ -1,5 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
+import { waitingBytes } from '../../../../websocket/waitingBytes'
+import type { LinkShare } from '../../../remote-access/pageOutbox'
 import { mixingLogger } from '../../logger'
 import { MAX_SIZE, MIN_SIZE } from '../constants'
 import { ConversationSession } from '../conversation/ConversationSession'
@@ -22,7 +24,10 @@ export interface TerminalSocketData {
   session?: RunningSession
 }
 
-type Socket = ServerWebSocket<{ terminal?: TerminalSocketData }>
+type Socket = ServerWebSocket<{
+  terminal?: TerminalSocketData
+  link?: LinkShare
+}>
 
 /** Viewers on other devices, let go when an administrator turns that off. */
 const remoteSockets = new Set<Socket>()
@@ -65,9 +70,12 @@ export function socketSize(
 function sinkOf(ws: Socket): ViewerSink {
   const control = (message: TerminalControl) => ws.send(JSON.stringify(message))
   return {
-    output: (bytes) => ws.send(bytes),
+    // Not taken (0): it opens again where it was, rather than miss a part.
+    output: (bytes) => {
+      if (ws.send(bytes) === 0) ws.close(1000, 'closed')
+    },
     control,
-    pending: () => ws.getBufferedAmount(),
+    pending: () => waitingBytes(ws),
     close: () => ws.close(1000, 'closed'),
   }
 }
