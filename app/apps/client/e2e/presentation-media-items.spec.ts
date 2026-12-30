@@ -360,7 +360,8 @@ test.describe('Presentation music items', () => {
       await request.post(`/api/schedules/${id}/run`)
       await expect.poll(playingFile).not.toBeNull()
 
-      await leaveSeconds(request, 0.5)
+      // Zero right as it starts: the fade still finds it playing.
+      await leaveSeconds(request, 0)
       await expect.poll(playingFile).toBeNull()
       const step = async () =>
         (await presentationState(request)).temporaryContent?.data

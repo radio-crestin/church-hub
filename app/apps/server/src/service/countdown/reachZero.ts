@@ -3,7 +3,7 @@ import { saveCountdown } from './saveCountdown'
 import { shownCountdown } from './shownCountdown'
 import type { ShownCountdown } from './types'
 import { createLogger } from '../../utils/logger'
-import { executeCommand, getPlayerState } from '../music-player'
+import { executeCommand, isMusicOn } from '../music-player'
 import {
   clearTemporaryContent,
   updatePresentationState,
@@ -74,7 +74,7 @@ async function goOn(content: TemporaryContent) {
 function fadeMusicOut() {
   // Going round again, the presentation does not start it once more.
   if (getScheduleAutomationState().running) endPresentationMusic()
-  if (!getPlayerState().isPlaying) return
+  if (!isMusicOn()) return
   // Not awaited: the screens don't wait for the audio server.
   executeCommand({ type: 'stop' }).catch((error) => {
     logger.warning(`Could not fade the music out: ${error}`)
