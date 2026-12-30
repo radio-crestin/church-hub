@@ -168,11 +168,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^(lan-door|old-sign-ins|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
     addsToNames: true,
   },
-  // The door and the connection every other device comes through: whichever
-  // spec asks from one, whatever it is named after.
+  // The door and the connection every other device comes through, both ends:
+  // whichever spec asks from one, whatever it is named after.
   {
     files:
-      /^app\/apps\/server\/src\/(service\/direct-link\/|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
+      /^app\/apps\/server\/src\/(service\/(direct-link|remote-access)\/|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
     using:
       /\b(lanBaseUrl|LAN_HOST|CHURCH_HUB_TEST_LAN_PORT|TEST_LAN_PORT)\b|helpers\/(paired-phone|signaling-relay|relay-to-service)'/,
     addsToNames: true,

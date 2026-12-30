@@ -100,6 +100,7 @@ test.describe('test:affected', () => {
   test('the door and the connection of other devices bring in every spec that asks from one, whatever its name', () => {
     for (const changed of [
       'app/apps/server/src/http/lan-door/lanDoor.ts',
+      'app/apps/server/src/service/remote-access/tunnelSession.ts',
       'app/apps/client/src/features/direct-link/service/openComputerTunnel.ts',
     ]) {
       const specs = affectedSpecs([changed])
