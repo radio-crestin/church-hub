@@ -130,8 +130,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // Named by their path, never imported: a spec runs them in another process.
   {
     files:
-      /^app\/apps\/client\/e2e\/helpers\/(network-adapters|firewall-reading)/,
-    specs: /network-default-address|lan-access-firewall/,
+      /^app\/apps\/client\/e2e\/helpers\/(network-adapters|firewall-reading|slow-firewall)/,
+    specs: /network-default-address|lan-access-(slow-)?firewall/,
   },
   {
     files: /^app\/scripts\/check-case-collisions/,

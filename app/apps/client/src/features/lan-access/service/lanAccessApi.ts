@@ -13,15 +13,20 @@ export interface LanAccess {
 }
 
 const LAN_ACCESS_URL = '/api/network/lan-access'
+/** A slow Windows PC reads its firewall's rules for up to 15 s. */
+const TIMEOUT_MS = 30_000
 
 export async function getLanAccess(): Promise<LanAccess> {
-  const { data } = await fetcher<{ data: LanAccess }>(LAN_ACCESS_URL)
+  const { data } = await fetcher<{ data: LanAccess }>(LAN_ACCESS_URL, {
+    timeout: TIMEOUT_MS,
+  })
   return data
 }
 
 export async function turnOnLanAccess(): Promise<LanAccess> {
   const { data } = await fetcher<{ data: LanAccess }>(LAN_ACCESS_URL, {
     method: 'POST',
+    timeout: TIMEOUT_MS,
   })
   return data
 }
