@@ -8,6 +8,7 @@ import {
 import { connectYouTube } from './helpers/connect-youtube'
 import { ExtraServer } from './helpers/extra-server'
 import { freePort } from './helpers/free-port'
+import { encryptedAddressOf } from './helpers/lan-address'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import {
   CREATED_BROADCAST_ID,
@@ -15,6 +16,7 @@ import {
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
 import { openSocket } from './helpers/open-socket'
+import { rawRequest } from './helpers/raw-request'
 
 /**
  * T-419: the Live Stream page says how the video does on YouTube, by
@@ -31,7 +33,7 @@ let obs: MockObs
 let server: ExtraServer
 let api: APIRequestContext
 let page: Page
-/** Where the server takes a request for one from another computer. */
+/** Where the server takes a request for one from another computer, encrypted. */
 let lanURL: string
 
 const status = () => page.getByTestId('youtube-video-status')
@@ -94,12 +96,12 @@ test.beforeAll(async ({ browser }) => {
   obs = await startMockObs()
   server = new ExtraServer()
   const lanPort = await freePort()
-  lanURL = `http://127.0.0.1:${lanPort}`
   await server.start({
     CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
     YOUTUBE_API_ORIGIN: youtube.origin,
     CHURCH_HUB_YOUTUBE_STATE_MS: '300',
   })
+  lanURL = await encryptedAddressOf(`http://127.0.0.1:${lanPort}`)
   api = await server.adminRequest()
   await server.skipOnboarding(api)
   const tokens = await connectYouTube(api, {
@@ -247,7 +249,7 @@ test('the message is the church’s own text, filled in, and only settings edito
   })
   const { token } = (await made.json()).data
   const asOperator = (method: string) =>
-    fetch(`${lanURL}${template}`, {
+    rawRequest(lanURL, template, {
       method,
       headers: {
         'X-User-Auth': token,
