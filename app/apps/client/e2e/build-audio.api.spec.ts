@@ -31,6 +31,10 @@ test('building the audio process again, with nothing changed, writes neither pro
     spawnSync('cargo', ['--version']).status !== 0,
     'no Rust on this machine: the audio process is not built',
   )
+  test.skip(
+    process.env.CHURCH_HUB_AUDIO_PREBUILT === 'true',
+    'another job built the programs: this one never builds them',
+  )
   buildAudio()
   // A copy written again is a new file: another inode, another change time.
   const files = () =>
