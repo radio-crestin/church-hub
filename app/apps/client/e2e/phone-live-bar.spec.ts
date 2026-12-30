@@ -367,29 +367,43 @@ test.describe('The live bar on a phone', () => {
           tabsTop,
         )
         const picked = row.nth(nearest)
-        const place = async () => {
-          const box = await picked.boundingBox()
-          return {
-            top: box?.y ?? 0,
-            bottom: (box?.y ?? 0) + (box?.height ?? 0),
-          }
-        }
-        const start = await place()
-        expect(start.bottom, path).toBeGreaterThan(tabsTop - 65)
-        await page.mouse.click(150, start.top + 6)
+        const start = await picked.boundingBox()
+        if (!start) throw new Error(`${path}: the row picked is not there`)
+        expect(start.y + start.height, path).toBeGreaterThan(tabsTop - 65)
+        await page.mouse.click(150, start.y + 6)
         await expect(live).toBeInViewport()
         const barTop = (await live.boundingBox())?.y ?? 0
-        let before = start
+        // Still, over frames the page drew: a busy page draws none for a
+        // while, and a list on its way only looks still.
         await expect
-          .poll(async () => {
-            const last = before
-            before = await place()
-            return before.bottom <= barTop && before.top === last.top
-          }, path)
-          .toBe(true)
+          .poll(
+            () =>
+              picked.evaluate(async (el, barTop) => {
+                const { top, bottom } = el.getBoundingClientRect()
+                for (let frame = 0; frame < 10; frame++) {
+                  await new Promise(requestAnimationFrame)
+                  if (el.getBoundingClientRect().top !== top) return 'moving'
+                }
+                return bottom <= barTop ? 'clear of the bar' : 'covered'
+              }, barTop),
+            path,
+          )
+          .toBe('clear of the bar')
 
         const stop = live.getByRole('button', { name: 'Ascunde' })
-        await stop.click()
+        const [topAtPress] = await Promise.all([
+          picked.evaluate(
+            (el) =>
+              new Promise<number>((resolve) => {
+                document.addEventListener(
+                  'pointerdown',
+                  () => resolve(el.getBoundingClientRect().top),
+                  { once: true, capture: true },
+                )
+              }),
+          ),
+          stop.click(),
+        ])
         await expect(stop).toHaveCount(0)
         // Longer than the Bible list waits between two centerings (150 ms).
         const tops = await picked.evaluate(async (el) => {
@@ -401,7 +415,7 @@ test.describe('The live bar on a phone', () => {
           }
           return [...seen]
         })
-        expect(tops, path).toEqual([before.top])
+        expect(tops, path).toEqual([topAtPress])
       }
     } finally {
       await request.delete(`/api/schedules/${programId}`)
