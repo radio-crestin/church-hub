@@ -30,6 +30,7 @@ import { join } from 'node:path'
 import { fetchWithRetry } from './fetchWithRetry'
 import { FFMPEG_BUILDS, type FfmpegBuild } from './ffmpeg-builds'
 import { signMacBinary } from './signMacBinary'
+import { SYSTEM_TAR } from './systemTar'
 import { userCacheDir } from '../../../scripts/worktree-common'
 import { ffmpegBinFile } from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
@@ -37,14 +38,6 @@ import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg
 const TAURI_DIR = join(import.meta.dir, '..', '..', '..', 'tauri')
 const BIN_DIR = join(TAURI_DIR, 'bin')
 const DOWNLOAD_TIMEOUT_MS = 15 * 60_000
-/**
- * Windows' own bsdtar, by its path: a Git Bash PATH finds GNU tar first,
- * which reads no zip and takes `C:` for a remote host.
- */
-const TAR =
-  process.platform === 'win32'
-    ? join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe')
-    : 'tar'
 
 async function sha256Of(path: string): Promise<string> {
   const hash = createHash('sha256')
@@ -93,7 +86,7 @@ async function cachedExecutable(build: FfmpegBuild): Promise<string> {
         `${build.url}: sha256 ${sha256}, expected ${build.sha256}`,
       )
     }
-    execFileSync(TAR, ['-xf', archive, '-C', staging, build.member], {
+    execFileSync(SYSTEM_TAR, ['-xf', archive, '-C', staging, build.member], {
       stdio: 'pipe',
       timeout: 300_000,
     })
