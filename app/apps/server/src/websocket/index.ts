@@ -64,7 +64,7 @@ import type {
   TextStyleRange,
   VerseLoopTimer,
 } from '../service/presentation/types'
-import type { LinkShare } from '../service/remote-access/tunnelSession'
+import type { LinkShare } from '../service/remote-access/pageOutbox'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
 import type { InBandViewer } from '../service/screen-share/inBandViewer'
 import {

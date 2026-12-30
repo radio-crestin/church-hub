@@ -1,5 +1,5 @@
-import { countWaiting } from './countWaiting'
 import { createUnframer, framed, sendFramed } from './framing'
+import { createPageOutbox, type LinkShare, type PageOutbox } from './pageOutbox'
 import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
 import { log } from '../../utils/fileLogger'
 import { createLogger } from '../../utils/logger'
@@ -26,12 +26,11 @@ const STREAM_FROM_BYTES = 64 * 1024
 const DATA_BYTES = 8_700
 
 /**
- * The most that waits on the link for one live page (as a socket of this
- * server's own: WEBSOCKET_BACKPRESSURE_LIMIT). Whoever sends to it holds back
- * far below (websocket/waitingBytes); past this it is closed, so it opens
- * again on what is true then, rather than miss a part unsaid.
+ * The most that waits for one live page. Whoever sends to it holds back
+ * below (websocket/waitingBytes); past this it is closed, so it opens again
+ * on what is true then, rather than miss a part unsaid.
  */
-const MAX_PAGE_WAITING_BYTES = 4 * 1024 * 1024
+const MAX_PAGE_WAITING = 16 * 1024 * 1024
 
 /** Headers the tunnel sets itself, never the phone's. */
 const DROPPED_HEADERS = new Set(['host', 'connection', 'content-length'])
@@ -53,33 +52,24 @@ export interface TunnelTarget {
   openSocket(url: URL, link: LinkShare): TunnelSocket
 }
 
-/** One live page's part of the link, for whoever sends to it. */
-export interface LinkShare {
-  /** How much of what it was sent its device hasn't taken, in bytes. */
-  waiting(): number
-  drained: TunnelLink['drained']
-}
-
-/** The way back to the device: it takes text in order, and knows what waits. */
+/** The way back to the device: it takes text in order, whatever waits. */
 export interface TunnelLink {
   send(text: string): void
-  /** All that was sent so far, and how much of it has left, in bytes. */
-  said(): number
-  left(): number
   /**
-   * Resolves once little waits: a large body waits for it between messages,
-   * so whatever else is said (a slide, a click) goes between them rather than
-   * after a whole video.
+   * Whether little waits. A large body and the live pages ask before each
+   * piece, so whatever else is said (a click's answer) goes between them
+   * rather than after a whole video.
    */
-  drained(): Promise<void>
+  hasRoom(): boolean
+  /** Resolves once it has room, or is closed. */
+  room(): Promise<void>
 }
 
 /** A page of the same browser: it takes all at once, nothing waits. */
 export const pageLink = (send: (text: string) => void): TunnelLink => ({
   send,
-  said: () => 0,
-  left: () => 0,
-  drained: async () => {},
+  hasRoom: () => true,
+  room: async () => {},
 })
 
 const toBase64 = (bytes: Uint8Array) => {
@@ -101,12 +91,12 @@ const fromBase64 = (base64: string) =>
  */
 export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
   const { origin } = target
-  const { drained } = link
   /** Requests under way, to stop when the phone cancels or goes. */
   const requests = new Map<number, AbortController>()
   /** Uploads arriving in parts. */
   const uploads = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocket>()
+  const outboxes = new Map<number, PageOutbox>()
   const send = (message: ComputerMessage) => sendFramed(link.send, message)
 
   /** The URL on this server, or null for anything that would leave it. */
@@ -122,7 +112,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     if (message.body.length <= STREAM_FROM_BYTES) return send(message)
     wholeAnswers = wholeAnswers.then(async () => {
       for (const text of framed(message)) {
-        await drained()
+        if (!link.hasRoom()) await link.room()
         link.send(text)
       }
     })
@@ -142,7 +132,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
         const read = await reader?.read()
         if (!read || read.done) break
         for (let at = 0; at < read.value.length; at += DATA_BYTES) {
-          await drained()
+          if (!link.hasRoom()) await link.room()
           if (signal.aborted) return
           const part = read.value.subarray(at, at + DATA_BYTES)
           send({ type: 'http-data', id, data: toBase64(part) })
@@ -239,35 +229,38 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
       return
     }
     url.protocol = 'ws:'
-    const count = countWaiting(link)
-    const socket = target.openSocket(url, { waiting: count.waiting, drained })
+    const outbox = createPageOutbox(link)
+    const socket = target.openSocket(url, outbox)
     sockets.set(id, socket)
-    socket.onopen = () => send({ type: 'ws-open', id })
-    const pass = (data: unknown) => {
-      if (typeof data === 'string') {
-        send({ type: 'ws-message', id, data })
+    outboxes.set(id, outbox)
+    socket.onopen = () => outbox.send({ type: 'ws-open', id })
+    socket.onmessage = ({ data }) => {
+      if (outbox.waiting() > MAX_PAGE_WAITING) {
+        logger.warn('A live page is too far behind: closed', {
+          path: url.pathname,
+        })
+        outbox.drop()
+        socket.onmessage = null
+        socket.close()
+      } else if (typeof data === 'string') {
+        outbox.send({ type: 'ws-message', id, data })
       } else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
         const bytes =
           data instanceof ArrayBuffer
             ? new Uint8Array(data)
             : new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-        send({ type: 'ws-message', id, data: toBase64(bytes), binary: true })
+        outbox.send({
+          type: 'ws-message',
+          id,
+          data: toBase64(bytes),
+          binary: true,
+        })
       }
-    }
-    socket.onmessage = ({ data }) => {
-      if (count.waiting() <= MAX_PAGE_WAITING_BYTES) {
-        count.counted(() => pass(data))
-        return
-      }
-      logger.warn('A live page is too far behind: closed', {
-        path: url.pathname,
-      })
-      socket.onmessage = null
-      socket.close()
     }
     socket.onclose = () => {
       sockets.delete(id)
-      send({ type: 'ws-close', id })
+      outboxes.delete(id)
+      outbox.send({ type: 'ws-close', id })
     }
   }
 
@@ -309,6 +302,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     close: () => {
       for (const request of requests.values()) request.abort()
       for (const socket of sockets.values()) socket.close()
+      for (const outbox of outboxes.values()) outbox.drop()
       sockets.clear()
     },
   }

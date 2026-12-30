@@ -1,4 +1,4 @@
-import type { LinkShare } from './tunnelSession'
+import type { LinkShare } from './pageOutbox'
 
 /**
  * A live page over the encrypted link has two sockets in a row: this

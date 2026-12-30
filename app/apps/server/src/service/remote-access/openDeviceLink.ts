@@ -5,39 +5,33 @@ import type { TunnelLink } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
 
 /**
- * How much may wait on a device's channel before a large body holds back: the
- * most of it a small message (a slide, a click's answer) can end up behind.
- * Well under a second on a slow church upload.
+ * How much may wait on a device's channel before its large bodies and live
+ * pages hold back: the most of them a small message (a click's answer) can
+ * end up behind. Well under a second on a slow church upload.
  */
-const WAITING_BYTES = 64 * 1024
+const WAITING_BYTES = 32 * 1024
 
-/**
- * The most that waits for one device. Its live pages and large bodies each
- * stop far below: a device that asks this much and takes none of it is cut off.
- */
+/** The most that waits for one device: one that asks this much and takes none of it is cut off. */
 const MAX_WAITING_BYTES = 32 * 1024 * 1024
 
-/** The way to a device over its data channel, which knows what still waits. */
+/** The way to a device over its data channel. */
 export function openDeviceLink(channel: RTCDataChannel): TunnelLink {
   channel.bufferedAmountLowThreshold = WAITING_BYTES
-  let said = 0
+  const isOpen = () => channel.readyState === 'open'
+  const hasRoom = () => !isOpen() || channel.bufferedAmount <= WAITING_BYTES
   return {
     send: (text) => {
-      if (channel.readyState !== 'open') return
+      if (!isOpen()) return
       if (channel.bufferedAmount > MAX_WAITING_BYTES) {
         log('remote-access', 'warn', 'A device takes nothing: cut off')
         channel.close()
         return
       }
-      const ascii = asciiJson(text)
-      said += ascii.length
-      channel.send(ascii)
+      channel.send(asciiJson(text))
     },
-    said: () => said,
-    left: () => said - channel.bufferedAmount,
-    drained: async () => {
-      if (channel.readyState !== 'open') return
-      if (channel.bufferedAmount <= WAITING_BYTES) return
+    hasRoom,
+    room: async () => {
+      if (hasRoom()) return
       await new Promise<void>((resolve) => {
         const done = () => {
           low.unSubscribe()

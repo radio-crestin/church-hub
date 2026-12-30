@@ -41,7 +41,7 @@ const WHOLE_STATES = new Set([
   'translation_state',
 ])
 
-/** What a client behind on its encrypted link gets once that has room: the newest of each state. */
+/** What a client behind on its encrypted link gets once it caught up: the newest of each state. */
 const statesDue = new WeakMap<ServerWebSocket<unknown>, Map<string, string>>()
 
 /**
@@ -60,7 +60,7 @@ function keepForLater(ws: ServerWebSocket<WebSocketData>, message: string) {
   }
   if (link.waiting() <= BEHIND_BYTES) return false
   statesDue.set(ws, new Map([[type, message]]))
-  void link.drained().then(() => {
+  void link.caughtUp().then(() => {
     const states = statesDue.get(ws)?.values() ?? []
     statesDue.delete(ws)
     for (const state of states) sendNow(ws, state)
