@@ -1,19 +1,19 @@
 import { WebSocket } from 'ws'
 
+import { trustingAgent } from './trusted-computer'
+
 export interface SocketMessage {
   type: string
   payload?: Record<string, unknown>
 }
 
-/**
- * A socket like the app's: signed in with `?token=`, or none. Over https it
- * takes the church computer's own certificate, which a program is told of.
- */
+/** A socket like the app's: signed in with `?token=`, or none. */
 export async function openSocket(baseURL: string, token?: string) {
   const query = token ? `?token=${encodeURIComponent(token)}` : ''
-  const socket = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/ws${query}`, {
-    rejectUnauthorized: false,
-  })
+  const socket = new WebSocket(
+    `${baseURL.replace(/^http/, 'ws')}/ws${query}`,
+    baseURL.startsWith('https:') ? { agent: trustingAgent(baseURL) } : {},
+  )
   const messages: SocketMessage[] = []
   socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)))
   await new Promise<void>((resolve, reject) => {

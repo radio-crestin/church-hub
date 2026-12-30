@@ -1,5 +1,6 @@
 import type { LookupFunction } from 'node:net'
 
+import { trustComputer } from './trusted-computer'
 import { TEST_LAN_PORT } from '../../playwright.config'
 
 /**
@@ -22,11 +23,18 @@ export function lanBaseUrl(): string {
   return `http://${LAN_HOST}:${TEST_LAN_PORT}`
 }
 
-/** The https address a server gives programs on the network, asked at its open one. */
+/**
+ * The https address a server gives programs on the network, asked at its open
+ * one; the certificate there is trusted from then on (trustingAgent), if it is the
+ * one the server says is its own.
+ */
 export async function encryptedAddressOf(openURL: string): Promise<string> {
   const { hostname, port } = new URL(openURL)
   const response = await fetch(`http://127.0.0.1:${port}/api/direct-link`)
-  const { data } = (await response.json()) as { data: { httpsPort: number } }
+  const { data } = (await response.json()) as {
+    data: { httpsPort: number; link: { fingerprint: string } }
+  }
+  await trustComputer(data.httpsPort, data.link.fingerprint)
   return `https://${hostname}:${data.httpsPort}`
 }
 

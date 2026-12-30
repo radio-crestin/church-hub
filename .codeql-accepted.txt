@@ -5,5 +5,3 @@
 
 js/insufficient-password-hash app/apps/server/src/service/livestream/obs/websocket-client.ts  # OBS WebSocket v5 authentication is defined as base64(SHA-256(password + salt)): the protocol picks the hash, not us, and nothing is stored.
 js/insufficient-password-hash app/apps/client/e2e/helpers/mock-obs-websocket.ts  # The pretend OBS of the e2e tests (the app never loads it) checks the answer OBS WebSocket v5 prescribes, base64(SHA-256(...)), against passwords made up in the tests; nothing is stored.
-js/disabling-certificate-validation app/apps/client/e2e/helpers/raw-request.ts  # The e2e tests (the app never loads it) play a program on another device: they ask the test server they started themselves, on this machine's 127.0.0.1, over https with the certificate that server made itself; every password and sign-in is made up in the tests.
-js/disabling-certificate-validation app/apps/client/e2e/mixing-snapshots-backups.api.spec.ts  # The same: a WebSocket of an e2e test to its own test server on 127.0.0.1.

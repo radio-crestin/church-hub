@@ -172,7 +172,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // whichever spec asks from one, whatever it is named after.
   {
     files:
-      /^app\/apps\/server\/src\/(service\/(direct-link|remote-access)\/|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
+      /^app\/apps\/server\/src\/(service\/(direct-link\/|remote-access\/|lan-access\/openLanListeners)|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
     using:
       /\b(lanBaseUrl|LAN_HOST|CHURCH_HUB_TEST_LAN_PORT|TEST_LAN_PORT)\b|helpers\/(paired-phone|signaling-relay|relay-to-service)'/,
     addsToNames: true,
