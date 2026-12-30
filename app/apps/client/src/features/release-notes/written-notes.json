@@ -1,4 +1,44 @@
 {
+  "0.1.127": {
+    "en": {
+      "highlights": [
+        {
+          "title": "Phone codes on slow computers",
+          "text": "The code always appears, and a warning tells you if Windows keeps phones out."
+        },
+        {
+          "title": "Late, but never lost",
+          "text": "When the computer is busy, what you save waits its turn instead of failing."
+        }
+      ],
+      "features": [],
+      "bugFixes": [
+        "On a slow Windows computer, the page that connects a phone no longer stays empty: it shows the code, and says when the Windows firewall keeps phones out.",
+        "When the computer is very busy, a page you open or a change you save now comes a little late instead of failing.",
+        "An automation switched off on another device just as you open the Automations page now shows as off."
+      ],
+      "videoSeconds": 22
+    },
+    "ro": {
+      "highlights": [
+        {
+          "title": "Codul pentru telefon pe calculatoare lente",
+          "text": "Codul apare mereu și afli dacă Windows blochează conectarea telefoanelor."
+        },
+        {
+          "title": "Cu întârziere, dar fără pierderi",
+          "text": "Când calculatorul e ocupat, modificările așteaptă la rând și se salvează puțin mai târziu."
+        }
+      ],
+      "features": [],
+      "bugFixes": [
+        "Pe un calculator lent cu Windows, pagina de conectare a telefonului nu mai rămâne goală. Vezi codul și afli dacă firewallul din Windows blochează conectarea telefoanelor.",
+        "Când calculatorul e foarte ocupat, paginile se deschid și modificările se salvează cu o mică întârziere, fără să mai apară erori.",
+        "Dacă cineva oprește o automatizare de pe alt dispozitiv chiar când deschizi pagina Automatizări, acum o vezi oprită."
+      ],
+      "videoSeconds": 27
+    }
+  },
   "0.1.126": {
     "en": {
       "highlights": [

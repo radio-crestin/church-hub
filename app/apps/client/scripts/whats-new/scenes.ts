@@ -1,104 +1,96 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-import type { Language, VideoScript } from './types'
-import {
-  countdownConfig,
-  leaveSeconds,
-  turnCountdown,
-} from '../../e2e/helpers/countdown'
+import type { VideoScript } from './types'
+import { setRemoteAccess } from '../../e2e/helpers/set-remote-access'
 
-const WORDS = {
-  en: {
-    program: 'Before the service',
-    title: 'The service starts in',
-    message: 'Welcome!',
-  },
-  ro: {
-    program: 'Înainte de serviciu',
-    title: 'Serviciul începe în',
-    message: 'Bine ai venit!',
-  },
+/**
+ * The church network's code on a Windows computer whose firewall keeps phones
+ * out: the computer that films it is neither. Its code never names the network
+ * it is filmed on.
+ */
+async function showBlockedByWindows(page: Page) {
+  await page.route('**/api/network/lan-access', (route) =>
+    route.fulfill({
+      json: { data: { on: true, blocked: true, platform: 'win32' } },
+    }),
+  )
+  await page.route('**/api/remote-access', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    if (body.data.link) body.data.link.addresses = ['192.168.1.20']
+    await route.fulfill({ response, json: body })
+  })
 }
 
-/** A program with music under a countdown that fades it out at zero. */
-async function countdownProgram(api: APIRequestContext, language: Language) {
-  const { program, title, message } = WORDS[language]
-  await turnCountdown(api, true)
-  const folders = await (await api.get('/api/music/folders')).json()
-  const made = await api.post('/api/schedules', { data: { title: program } })
-  const { id } = (await made.json()).data as { id: number }
-  for (const [itemType, itemConfig] of [
-    [
-      'music',
-      { source: 'folder', folderId: folders.data[0].id, shuffle: false },
-    ],
-    ['countdown', countdownConfig({ title, message, fadeMusic: true })],
-  ] as const) {
-    const added = await api.post(`/api/schedules/${id}/items`, {
-      data: { media: { itemType, itemConfig } },
-    })
-    if (!added.ok()) throw new Error(await added.text())
-  }
-  return id
+/** A save waits its turn, as on a computer at work on something heavy. */
+async function savesWaitTheirTurn(page: Page) {
+  await page.route('**/api/songs', async (route) => {
+    if (route.request().method() === 'POST') await page.waitForTimeout(3000)
+    await route.continue()
+  })
 }
 
 /**
- * v0.1.126's video.
+ * v0.1.127's video.
  *
  * Each scene is filmed in both languages: what it presses is found by its test
  * id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.126',
+  version: '0.1.127',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'one-clock',
+      id: 'phone-code',
       highlight: 0,
       isPoster: true,
       say: {
-        en: 'Switch from a song to a verse and back as fast as you like. Only the new slide stays on the projector, with one clock.',
-        ro: 'Treci de la o cântare la un verset și înapoi cât de repede vrei. Pe proiector rămâne doar slide-ul nou, cu un singur ceas.',
+        en: 'On a slow Windows computer, the code that connects a phone now always appears. And if Windows keeps phones out, Church Hub tells you, and shows you where to allow them.',
+        ro: 'Pe un calculator lent cu Windows, codul de conectare a telefonului apare acum de fiecare dată. Iar dacă Windows blochează conectarea telefoanelor, Church Hub te anunță și îți arată de unde le poți permite să se conecteze.',
       },
-      film: async ({ page, demo, hand, start }) => {
-        await page.goto(`/schedules/${demo.scheduleId}`)
-        const song = page.getByTestId('schedule-item').nth(1)
-        const next = page.getByTestId('schedule-preview-next')
-        const previous = page.getByTestId('schedule-preview-prev')
-        // The song's last slide: from there, Next is the verse.
-        await hand.click(song)
-        await hand.rest(800)
-        await hand.click(song)
-        for (let slide = 2; slide < 4; slide++) await hand.click(next)
-        await hand.rest(1500)
-        start()
+      film: async ({ page, api, hand, start }) => {
+        await setRemoteAccess(api, false)
+        await showBlockedByWindows(page)
+        await page.goto('/settings/phones')
+        const code = page.getByTestId('pairing-qr')
+        const warning = page.getByTestId('lan-access-blocked')
+        await code.waitFor()
+        await warning.waitFor()
         await hand.rest(1200)
-        await hand.click(next)
-        await hand.rest(900)
-        for (const button of [previous, next, previous, next])
-          await hand.click(button)
-        await hand.rest(5000)
+        start()
+        await hand.move(code)
+        await hand.rest(3500)
+        await hand.move(warning)
+        await hand.rest(6000)
       },
     },
     {
-      id: 'countdown-music',
+      id: 'busy-save',
       highlight: 1,
       say: {
-        en: 'And when a countdown reaches zero, the music fades out with it every time, even if it had only just started.',
-        ro: 'Iar când numărătoarea inversă ajunge la zero, muzica se oprește treptat de fiecare dată, chiar dacă abia a început.',
+        en: 'And when the computer is very busy, what you save no longer fails. It waits its turn, and is saved a little later.',
+        ro: 'Iar când calculatorul e foarte ocupat, nu mai apar erori la salvare. Modificările așteaptă la rând și se salvează puțin mai târziu.',
       },
-      film: async ({ page, api, language, hand, start }) => {
-        const id = await countdownProgram(api, language)
-        await page.goto(`/schedules/${id}`)
-        await page.getByTestId('schedule-item').first().waitFor()
-        await api.post(`/api/schedules/${id}/run`)
-        await leaveSeconds(api, 6)
-        await hand.rest(600)
+      film: async ({ page, demo, hand, start }) => {
+        await savesWaitTheirTurn(page)
+        await page.goto(`/songs/${demo.songIds[3]}/edit`)
+        const save = page.getByTestId('song-editor-save')
+        const title = page
+          .getByTestId('song-editor-details')
+          .getByRole('textbox')
+          .first()
+        await title.waitFor()
+        await hand.rest(1000)
         start()
-        await hand.rest(9000)
+        await hand.click(title)
+        await page.keyboard.press('End')
+        await hand.type(' nostru')
+        await hand.click(save)
+        await save.waitFor({ state: 'hidden' })
+        await hand.rest(3500)
       },
     },
   ],
