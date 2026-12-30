@@ -12,7 +12,7 @@
  * The playwright args (e.g. --grep-invert @obs) are the ones the run uses,
  * so the files listed are the ones it runs.
  *
- * The first shard gets less: it also starts the compiled sidecar. The files
+ * The first shard gets less: it also starts the compiled sidecar. The files that
  * need WebKit are all in the last one, the only one that installs it: on
  * GitHub the step's `webkit` output says whether this is it.
  */
