@@ -9,7 +9,7 @@ interface OtherDevicesRowProps {
   canChange: boolean
 }
 
-/** "Terminals from other devices": off until allowed, an administrator's call, made at this computer. */
+/** "Terminals from other devices": on over an encrypted connection, until an administrator turns it off at this computer. */
 export function OtherDevicesRow({ on, canChange }: OtherDevicesRowProps) {
   const { t } = useTranslation('mixing')
   const { otherDevices } = useTerminalActions()

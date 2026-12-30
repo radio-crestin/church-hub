@@ -4,7 +4,7 @@ import { createAdpcmEncoder } from './imaAdpcm'
 import { getStreamRoom, renewStreamLink } from './streamLink'
 import { log } from '../../utils/fileLogger'
 import { withoutLanCandidates } from '../lan-access'
-import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
+import { closeWhenGone } from '../signaling/closeWhenGone'
 import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
@@ -25,11 +25,6 @@ const logger = {
  * a flood of offers through a shared link can't take every socket.
  */
 const MAX_LISTENERS = 500
-/**
- * A listener's connection that drops often comes back by itself (a Wi-Fi
- * roam, a phone briefly out of signal): it is let go only past this.
- */
-const DISCONNECTED_GRACE_MS = 10_000
 /**
  * Audio a listener's channel may hold unsent (a few seconds of it): a
  * listener whose link can't keep up misses frames rather than making this
@@ -225,18 +220,11 @@ export async function handleListenerOffer(
     })
   })
 
-  let disconnectedTimer: ReturnType<typeof setTimeout> | undefined
   pc.connectionStateChange.subscribe((state) => {
     logger.debug('Peer connection state', { listenerId, state })
-    clearTimeout(disconnectedTimer)
     if (state === 'failed' || state === 'closed') cleanupListener(listenerId)
-    if (state === 'disconnected') {
-      disconnectedTimer = setTimeout(() => {
-        if (pc.connectionState === 'disconnected') cleanupListener(listenerId)
-      }, DISCONNECTED_GRACE_MS)
-    }
   })
-  closeIfNeverConnected(pc)
+  closeWhenGone(pc)
 
   await pc.setRemoteDescription({
     type: 'offer',

@@ -2,9 +2,17 @@ import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
 import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
-import { sendToClient } from './sendToClient'
+import { sendFrame, sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
+import {
+  closeStreamSocket,
+  openStreamSocket,
+  sendSceneOfStream,
+  sendStreamView,
+  sendToStreamScreens,
+  streamSocketMessage,
+} from './streamSockets'
 import { LIVESTREAM_VIEWERS } from '../routes/livestream-permissions'
 import type { BackendStatus } from '../service/backend-status'
 import type { BackupJob } from '../service/backup/progress/types'
@@ -56,7 +64,9 @@ import type {
   TextStyleRange,
   VerseLoopTimer,
 } from '../service/presentation/types'
+import type { LinkShare } from '../service/remote-access/pageOutbox'
 import type { ScheduleAutomationState } from '../service/schedule-automation/types'
+import type { InBandViewer } from '../service/screen-share/inBandViewer'
 import {
   closeScreenShareSocket,
   openScreenShareSocket,
@@ -64,6 +74,7 @@ import {
 } from '../service/screen-share/sockets'
 import type { MovingBackgroundState } from '../service/slide-templates/theme-backgrounds/types'
 import type { SongShowState } from '../service/song-show/types'
+import { isStreamTemplate, readStreamView } from '../service/stream-screens'
 import {
   getLibraryLoading,
   type LibraryLoading,
@@ -78,15 +89,23 @@ import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData extends SocketCredentials {
   clientId: string
+  /** The encrypted link it came over (waitingBytes). */
+  link?: LinkShare
   displayId?: number
   /** A screen-share stream socket (routes/screen-share.ts), not a client. */
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A share's or web page's viewer behind the encrypted link (inBandViewer.ts). */
+  inBand?: InBandViewer
+  /** A share's viewer with no encryption: only while it is on the screens. */
+  guest?: boolean
   /** A web page's socket (routes/web-pages.ts), not a client. */
   webPage?: WebPageSocket
   /** A socket of Listen (routes/mixing-monitor.ts): the mix it hears, not a client. */
   monitor?: { mixKey: string }
+  /** A livestream screen OBS draws with no encryption (streamSockets), not a client. */
+  streamScreen?: true
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
   terminal?: TerminalSocketData
   /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
@@ -344,6 +363,9 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.webPage) return openWebPageSocket(ws, ws.data.webPage)
   if (ws.data.monitor) return openMonitorSocket(ws)
   if (ws.data.terminal) return openTerminalSocket(ws)
+  if (ws.data.streamScreen) {
+    return openStreamSocket(ws, getOBSStatusCallback?.().currentScene ?? null)
+  }
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
   clients.set(clientId, { ws, lastActivity: Date.now() })
@@ -479,6 +501,7 @@ export function handleWebSocketMessage(
   if (ws.data.monitor) return
   // Before any logging: a terminal's messages are what someone types.
   if (ws.data.terminal) return terminalSocketMessage(ws, message)
+  if (ws.data.streamScreen) return streamSocketMessage(ws, message)
   try {
     const data = JSON.parse(message.toString())
     const clientId = ws.data.clientId
@@ -564,10 +587,12 @@ function runCommand(
   if (data.type === 'slide_template_preview') {
     const { templateId, screenId, design } =
       data.payload as SlideTemplatePreviewMessage['payload']
-    const previewMessage = JSON.stringify({
+    const preview: SlideTemplatePreviewMessage = {
       type: 'slide_template_preview',
       payload: { templateId, screenId, design, updatedAt: Date.now() },
-    } satisfies SlideTemplatePreviewMessage)
+    }
+    const previewMessage = JSON.stringify(preview)
+    sendToStreamScreens(() => (isStreamTemplate(templateId) ? preview : null))
 
     wsLogger.debug(
       `Broadcasting slide template preview for template ${templateId}`,
@@ -615,6 +640,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.webPage) return closeWebPageSocket(ws, ws.data.webPage)
   if (ws.data.monitor) return closeMonitorSocket(ws)
   if (ws.data.terminal) return closeTerminalSocket(ws)
+  if (ws.data.streamScreen) return closeStreamSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
@@ -692,6 +718,7 @@ export function broadcastPresentationState(
   for (const conn of clients.values()) {
     sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
+  sendStreamView(state)
 }
 
 /**
@@ -699,13 +726,12 @@ export function broadcastPresentationState(
  */
 export function broadcastScreenConfigUpdated(screenId: number) {
   notifyDisplayChange()
-  const message = JSON.stringify({
+  const update: ScreenConfigUpdatedMessage = {
     type: 'screen_config_updated',
-    payload: {
-      screenId,
-      updatedAt: Date.now(),
-    },
-  } satisfies ScreenConfigUpdatedMessage)
+    payload: { screenId, updatedAt: Date.now() },
+  }
+  const message = JSON.stringify(update)
+  sendToStreamScreens(() => update)
 
   wsLogger.debug(
     `Broadcasting screen config update for screen ${screenId} to ${clients.size} clients`,
@@ -744,10 +770,12 @@ export function broadcastBibleTopicsUpdated(topicId: number) {
 /** A slide template was saved, created or deleted: clients refetch it. */
 export function broadcastSlideTemplateUpdated(templateId: number) {
   notifyDisplayChange()
-  const message = JSON.stringify({
+  const update: SlideTemplateUpdatedMessage = {
     type: 'slide_template_updated',
     payload: { templateId, updatedAt: Date.now() },
-  } satisfies SlideTemplateUpdatedMessage)
+  }
+  const message = JSON.stringify(update)
+  sendToStreamScreens(() => update)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)
@@ -1073,6 +1101,13 @@ export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
   for (const conn of clients.values()) {
     sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
+  sendToStreamScreens(() => ({
+    type: 'slide_highlights_updated',
+    payload: {
+      highlights: readStreamView().slideHighlights,
+      updatedAt: Date.now(),
+    },
+  }))
 }
 
 // OBS/Livestream message types
@@ -1229,13 +1264,14 @@ export function broadcastOBSCurrentScene(sceneName: string) {
       wsLogger.error(`OBS scene listener failed: ${error}`)
     }
   }
-  const message = JSON.stringify({
+  const update: OBSCurrentSceneMessage = {
     type: 'obs_current_scene',
-    payload: {
-      sceneName,
-      updatedAt: Date.now(),
-    },
-  } satisfies OBSCurrentSceneMessage)
+    payload: { sceneName, updatedAt: Date.now() },
+  }
+  const message = JSON.stringify(update)
+  sendToStreamScreens(() => update)
+  // A stream screen knows only the scene on now, and the look it has in it.
+  sendSceneOfStream()
 
   wsLogger.debug(`Broadcasting OBS current scene to ${clients.size} clients`)
 
@@ -1815,7 +1851,7 @@ export function broadcastTranslationAudioLevel(
 
   for (const [clientId, conn] of clients) {
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1864,7 +1900,7 @@ export function broadcastTranslationAudioOutput(
 
   for (const [clientId, conn] of clients) {
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -2029,7 +2065,7 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   for (const [clientId, conn] of clients) {
     if (!conn.mixing) continue
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -2103,7 +2139,7 @@ export function broadcastMixingMeters(
   for (const [clientId, conn] of clients) {
     if (!conn.meters || !isWatchingMeters(clientId, event.set)) continue
     try {
-      sendToClient(conn.ws, message)
+      sendFrame(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)

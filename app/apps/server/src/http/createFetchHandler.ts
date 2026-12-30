@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import process from 'node:process'
 
 import type { FetchServer } from './fetchServer'
+import { lanDoor, STREAM_SCREEN_CONTEXT } from './lan-door'
 import { tellCloudAccountChange } from './tellCloudAccountChange'
 import { setRequestActor } from '../db/actingUser'
 import type { RequestContext } from '../middleware'
@@ -16,7 +17,9 @@ import {
   requirePermission,
   SESSION_COOKIE_MAX_AGE_SECONDS,
 } from '../middleware'
+import { requestUserToken } from '../middleware/auth'
 import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
+import { refuseOpenSignIn, withoutTokens } from '../middleware/refuseOpenSignIn'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
 import { handleAccessLinkRoutes } from '../routes/access-links'
@@ -30,7 +33,12 @@ import {
 } from '../routes/analytics'
 import { handleDeviceLogin } from '../routes/auth-device-login'
 import { handleLocalUsers } from '../routes/auth-local-users'
-import { authenticateLogin, type LoginBody } from '../routes/auth-login'
+import {
+  authenticateLogin,
+  type LoginBody,
+  signInElsewhere,
+} from '../routes/auth-login'
+import { handleAuthMoveRoutes } from '../routes/auth-moves'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleAutomationRoutes } from '../routes/automations'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
@@ -44,6 +52,10 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
+import {
+  handleDirectLinkRoute,
+  handleDirectSignInRoutes,
+} from '../routes/direct-link'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
 import { handleLanAccessRoutes } from '../routes/lan-access'
@@ -190,6 +202,8 @@ import {
   performFactoryReset,
   selectiveImportDatabase,
 } from '../service/database'
+import { removeDeviceSignIn } from '../service/device-sign-ins'
+import { signInRenewedHere } from '../service/device-sign-ins/signInRenewedHere'
 import { HeavyJobStoppedError } from '../service/heavy-work/errors'
 import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
@@ -257,6 +271,7 @@ import {
   rescaleVerseLoop,
 } from '../service/presentation/verse-loop'
 import { announceSavedSong } from '../service/presented-song/announceSavedSong'
+import { linkBehind } from '../service/remote-access/linkSockets'
 import {
   getScheduleAutomationState,
   startDaysChanged,
@@ -388,14 +403,18 @@ import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { CHANGE_GROUPS_HEADER } from '../utils/changeGroupsHeader'
-import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
+import {
+  DATABASE_ID_HEADER,
+  getDatabaseId,
+  OPEN_NETWORK_ID,
+} from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
 import { createLogger } from '../utils/logger'
 import { getLogsDir } from '../utils/paths'
 import { peerAddress } from '../utils/peerAddress'
 // PostHog client (errors + events) — initialised on import.
 import { logRequest, logResponse } from '../utils/request-logger'
-import { setRequestPeer } from '../utils/request-peer'
+import { isRequestUnencrypted, setRequestPeer } from '../utils/request-peer'
 import { t } from '../utils/signInText'
 import { proxyToVite, serveStaticFile } from '../utils/static-server'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -490,7 +509,10 @@ export function createFetchHandler(): (
         `${DATABASE_ID_HEADER}, ${CHANGE_GROUPS_HEADER}`,
       )
     }
-    res.headers.set(DATABASE_ID_HEADER, getDatabaseId())
+    res.headers.set(
+      DATABASE_ID_HEADER,
+      isRequestUnencrypted(req) ? OPEN_NETWORK_ID : getDatabaseId(),
+    )
 
     // Persist every failed response (4xx/5xx) to the on-disk log so the Logs
     // viewer and bug reports surface what went wrong (permission denials,
@@ -507,6 +529,18 @@ export function createFetchHandler(): (
     return res
   }
 
+  /** The client app: its files in production, Vite's in development. */
+  async function serveClient(req: Request, url: URL): Promise<Response> {
+    const isRead = req.method === 'GET' || req.method === 'HEAD'
+    if (canServeStaticFiles && clientDistPath && isRead) {
+      const file = await serveStaticFile(url, clientDistPath, req.headers)
+      if (file) return handleCors(req, file)
+    } else if (shouldProxyToVite) {
+      return proxyToVite(req)
+    }
+    return handleCors(req, new Response('Not Found', { status: 404 }))
+  }
+
   const route = async function handleRequest(
     req: Request,
     server: FetchServer,
@@ -514,6 +548,16 @@ export function createFetchHandler(): (
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
+
+    // Before everything: what crosses the church network readable by anyone
+    // on it goes no further than its door.
+    const door = await lanDoor(req, new URL(req.url), server)
+    if (door === 'upgraded') return undefined as unknown as Response
+    if (door === 'file') return serveClient(req, new URL(req.url))
+    if (door instanceof Response) {
+      logResponse(req, door.status, requestStartTime)
+      return handleCors(req, door)
+    }
 
     // A page a program on this computer serves (public: its link's secret
     // is the key). Before the origin check: its own requests come from no
@@ -554,7 +598,13 @@ export function createFetchHandler(): (
           requirePermission('mixing.view')(auth.context) === null) ||
         (await socketHolds({ tokens }, ['mixing.view']))
       const success = server.upgrade(req, {
-        data: { clientId: '', local, tokens, mixingView },
+        data: {
+          clientId: '',
+          link: linkBehind(req),
+          local,
+          tokens,
+          mixingView,
+        },
       })
 
       if (success) {
@@ -584,6 +634,7 @@ export function createFetchHandler(): (
       const upgraded = server.upgrade(req, {
         data: {
           clientId: '',
+          link: linkBehind(req),
           terminal: {
             terminalId: ticket.terminalId,
             canInput: ticket.canInput,
@@ -600,6 +651,10 @@ export function createFetchHandler(): (
     // A user's sign-in link (public: it carries the user's token)
     const userLink = await handleUserLinkRoute(req, url, handleCors)
     if (userLink) return userLink
+
+    // A device moving its sign-in into the encrypted link (public)
+    const authMove = await handleAuthMoveRoutes(req, url)
+    if (authMove) return handleCors(req, authMove)
 
     // The camera sync's flash page for phones (public: the test's token is its key)
     const obsSyncPage = await handleObsSyncPageRoute(req, url, handleCors)
@@ -729,9 +784,13 @@ export function createFetchHandler(): (
         // On localhost (the packaged desktop app) the cross-site `Secure`
         // cookie can't be stored by macOS WKWebView, so also return the token
         // in the body; the desktop client persists it and sends it back as an
-        // `X-User-Auth` header. Remote/LAN clients (same-origin cookie works)
-        // never receive it.
-        const token = isLocalhost(req) ? outcome.token : undefined
+        // `X-User-Auth` header. A device whose requests carry no cookie (over
+        // an encrypted link) asks for one to keep; any other never gets it.
+        const isHere = isLocalhost(req)
+        const signIn = isHere
+          ? outcome.token
+          : signInElsewhere(body.keep, outcome, body.userId)
+        const token = isHere || body.keep ? signIn : undefined
 
         return handleCors(
           req,
@@ -744,10 +803,12 @@ export function createFetchHandler(): (
             {
               headers: {
                 'Content-Type': 'application/json',
-                'Set-Cookie': buildAuthCookie(
-                  outcome.token,
-                  SESSION_COOKIE_MAX_AGE_SECONDS,
-                ),
+                ...(!body.keep && {
+                  'Set-Cookie': buildAuthCookie(
+                    signIn,
+                    SESSION_COOKIE_MAX_AGE_SECONDS,
+                  ),
+                }),
               },
             },
           ),
@@ -771,6 +832,9 @@ export function createFetchHandler(): (
       const logoutUser = logoutAuth.context?.userId
         ? getUserById(logoutAuth.context.userId)
         : null
+      // A device's own sign-in ends with it, wherever its page kept it.
+      const signedOut = requestUserToken(req)
+      if (signedOut) removeDeviceSignIn(signedOut)
       authLogger.info('Logout', {
         userId: logoutUser?.id ?? null,
         userName: logoutUser?.name ?? null,
@@ -815,8 +879,10 @@ export function createFetchHandler(): (
       if (authResult.context?.userId) {
         const user = getUserById(authResult.context.userId)
         if (user) {
+          const renewed = signInRenewedHere(req, user)
           const response = new Response(
             JSON.stringify({
+              token: renewed,
               data: {
                 id: user.id,
                 name: user.name,
@@ -825,14 +891,18 @@ export function createFetchHandler(): (
                 permissions: user.isSuperAdmin
                   ? ALL_PERMISSIONS
                   : user.permissions,
+                // Its page says so, where such a sign-in is refused.
+                needsNewCode: authResult.context.openSignIn,
               },
             }),
             { headers: { 'Content-Type': 'application/json' } },
           )
           // A session cookie an older version stored as SameSite=None
           // becomes Lax on the app's next start.
-          const reissued = reissueSessionCookie(req)
-          if (reissued) response.headers.set('Set-Cookie', reissued)
+          const cookie = renewed
+            ? buildAuthCookie(renewed, SESSION_COOKIE_MAX_AGE_SECONDS)
+            : reissueSessionCookie(req)
+          if (cookie) response.headers.set('Set-Cookie', cookie)
           return handleCors(req, response)
         }
       }
@@ -952,14 +1022,24 @@ export function createFetchHandler(): (
     const analyticsConsent = handleAnalyticsConsentRead(req, url, handleCors)
     if (analyticsConsent) return analyticsConsent
 
+    // Whether this device has to come through the direct link (it came
+    // encrypted, or is this computer: no), and how to call it from now on.
+    if (req.method === 'GET' && url.pathname === '/api/direct-link') {
+      return handleCors(req, await handleDirectLinkRoute(req))
+    }
+
     // All other /api/* routes require authentication
-    if (url.pathname.startsWith('/api/')) {
+    if (door === 'stream') {
+      _context = STREAM_SCREEN_CONTEXT
+    } else if (url.pathname.startsWith('/api/')) {
       const authResult = mayCarryToken(req, url)
         ? await socketSignIn(req, url)
         : await combinedAuthMiddleware(req)
       if (authResult.response) return handleCors(req, authResult.response)
       _context = authResult.context
       if (_context?.userId) setRequestActor(getUserUuid(_context.userId))
+      const notWithThisOne = refuseOpenSignIn(req, url.pathname, _context)
+      if (notWithThisOne) return handleCors(req, notWithThisOne)
     }
     if (url.pathname === '/ping' || url.pathname === '/api/ping') {
       return handleCors(req, new Response(JSON.stringify({ data: 'pong' })))
@@ -2454,7 +2534,8 @@ export function createFetchHandler(): (
       const authError = await requireAppAuth()
       if (authError) return authError
 
-      const users = getAllUsers()
+      const people = getAllUsers()
+      const users = _context?.openSignIn ? withoutTokens(people) : people
       return handleCors(
         req,
         new Response(JSON.stringify({ data: users }), {
@@ -2484,8 +2565,8 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: user }), {
-          headers: { 'Content-Type': 'application/json' },
+        Response.json({
+          data: _context?.openSignIn ? withoutTokens([user])[0] : user,
         }),
       )
     }
@@ -7805,6 +7886,14 @@ export function createFetchHandler(): (
     if (sharedScreenResponse) return handleCors(req, sharedScreenResponse)
 
     // Access links: a link that signs whoever opens it in as one of the users
+    const directSignIn = await handleDirectSignInRoutes(
+      req,
+      url,
+      checkPermission,
+      _context,
+    )
+    if (directSignIn) return handleCors(req, directSignIn)
+
     const accessLinkResponse = await handleAccessLinkRoutes(
       req,
       url,
@@ -8044,23 +8133,7 @@ export function createFetchHandler(): (
       )
     }
 
-    // Serve client app (static files in production, proxy to Vite in development)
-    if (canServeStaticFiles && clientDistPath) {
-      // Production: serve from bundled static files
-      const staticResponse = await serveStaticFile(
-        url,
-        clientDistPath,
-        req.headers,
-      )
-      if (staticResponse) {
-        return handleCors(req, staticResponse)
-      }
-    } else if (shouldProxyToVite) {
-      // Development: proxy to Vite dev server
-      return proxyToVite(req)
-    }
-
-    return handleCors(req, new Response('Not Found', { status: 404 }))
+    return serveClient(req, url)
   }
 
   return (req: Request, server: FetchServer) => {

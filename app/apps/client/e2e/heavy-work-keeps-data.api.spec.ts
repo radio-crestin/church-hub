@@ -358,7 +358,8 @@ test('the journal is copied into the database, but not during a service', async 
     await until(() => asked >= askedThen + 2 && heavy.listHeavyJobs().length === 0)
     const inService = { copied: journal() !== before, large: journalMb() > 4 }
     serviceOver = true
-    await until(() => journal() !== before)
+    // It begins again before SQLite cuts it: whoever copies it is done once it is cut.
+    await until(() => journal() !== before && heavy.listHeavyJobs().length === 0)
     answer({ inService, small: journalMb() < 4 })`)
   expect(seen).toEqual({
     inService: { copied: false, large: true },

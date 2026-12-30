@@ -18,6 +18,7 @@ import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
 import { userDelayMs } from '../inventory/userDelayMs'
 import { type ObsRequester, obsRequester } from '../obsRequester'
+import { requireOwnSound } from '../owner/requireOwnSound'
 import { isSwitchingObs } from '../sound/switchingObs'
 import { prepareTestScene } from '../sync/prepareTestScene'
 import { SYNC_PATTERN, TWO_SOUNDS_PATTERN } from '../sync/syncPattern'
@@ -57,6 +58,7 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
       "OBS's sound is being switched: try again in a moment.",
     )
   }
+  await requireOwnSound(obs)
   await recoverSyncTest(obs)
   const inventory = await readInventory(obs)
   if (inventory.recording) {

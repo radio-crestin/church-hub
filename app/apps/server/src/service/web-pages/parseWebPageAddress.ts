@@ -1,10 +1,7 @@
-import dns from 'node:dns/promises'
-
 import { isOwnHost } from './isOwnHost'
+import { leadsHere } from './leadsHere'
 import type { WebPageError } from './types'
 import { withoutSignIn } from './withoutSignIn'
-
-const LOOKUP_WITHIN_MS = 3_000
 
 export type ParsedAddress =
   | { url: string; error?: undefined }
@@ -28,16 +25,6 @@ function toUrl(text: string): URL | null {
   }
 }
 
-/** Whether a name leads to this computer (a site's own domain pointed here). */
-async function leadsHere(hostname: string): Promise<boolean> {
-  const lookup = dns.lookup(hostname, { all: true }).catch(() => [])
-  const timeout = Bun.sleep(LOOKUP_WITHIN_MS).then(() => [])
-  const addresses = await Promise.race([lookup, timeout])
-  return addresses.some(({ address, family }) =>
-    isOwnHost(family === 6 ? `[${address}]` : address),
-  )
-}
-
 /** The web page an address names, or why it can't be shown. */
 export async function parseWebPageAddress(
   text: string,
@@ -45,8 +32,6 @@ export async function parseWebPageAddress(
   const typed = toUrl(text)
   if (!typed) return { error: 'address' }
   const url = withoutSignIn(typed)
-  if (isOwnHost(url.hostname) || (await leadsHere(url.hostname))) {
-    return { error: 'own' }
-  }
+  if (await leadsHere(url.hostname)) return { error: 'own' }
   return { url: url.href }
 }

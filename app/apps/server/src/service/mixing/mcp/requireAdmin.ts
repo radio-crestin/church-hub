@@ -1,3 +1,4 @@
+import { refuseCopiedSignIn } from './refuseCopiedSignIn'
 import type { ToolCaller } from './types'
 import { MixingPermissionError } from '../console/mixingErrors'
 
@@ -7,6 +8,7 @@ import { MixingPermissionError } from '../console/mixingErrors'
  * admin or the system token, never an agent.
  */
 export function requireAdmin(caller: ToolCaller, what: string): void {
+  refuseCopiedSignIn(caller, what)
   if (caller.kind === 'user' && caller.admin) return
   throw new MixingPermissionError(`Only an administrator can ${what}`)
 }

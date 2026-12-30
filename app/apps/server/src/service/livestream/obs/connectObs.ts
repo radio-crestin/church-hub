@@ -1,4 +1,8 @@
-import { getOBSConfig, updateOBSConfig } from './config'
+import {
+  connectAtStartFromNowOn,
+  getOBSConfig,
+  updateOBSConfig,
+} from './config'
 import { isObsRunning } from './this-computer/isObsRunning'
 import { obsServerFile } from './this-computer/obsServerFile'
 import { readObsServer } from './this-computer/readObsServer'
@@ -49,16 +53,7 @@ async function connectHere(
   }
 }
 
-/**
- * The one way to connect to OBS, at the saved address. An OBS on this computer needs nothing typed (connectHere):
- * asked again until it answers null (connected), this goes on by itself as the person closes and opens OBS.
- * `maySetUp`: the caller may change the OBS settings; without it, only the saved address is tried.
- */
-export async function connectObs({
-  maySetUp,
-}: {
-  maySetUp: boolean
-}): Promise<ObsNeeds | null> {
+async function reachObs(maySetUp: boolean): Promise<ObsNeeds | null> {
   if (obsConnection.isConnected()) return null
   const config = await getOBSConfig()
   obsConnection.enableAutoReconnect(true)
@@ -68,4 +63,20 @@ export async function connectObs({
     if (!maySetUp || !isLoopbackHostname(config.host)) throw error
     return connectHere(config, error)
   }
+}
+
+/**
+ * The one way someone connects to OBS, at the saved address. An OBS on this computer needs nothing typed (connectHere):
+ * asked again until it answers null (connected), this goes on by itself as the person closes and opens OBS. The first
+ * time, Church Hub also connects at start from then on. `maySetUp`: the caller may change the OBS settings; without
+ * it, only the saved address is tried.
+ */
+export async function connectObs({
+  maySetUp,
+}: {
+  maySetUp: boolean
+}): Promise<ObsNeeds | null> {
+  const needs = await reachObs(maySetUp)
+  if (needs === null) await connectAtStartFromNowOn()
+  return needs
 }

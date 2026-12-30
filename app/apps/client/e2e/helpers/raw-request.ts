@@ -1,13 +1,18 @@
 import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 
-import { lanLookup } from './lan-address'
+import { asEncryptedLan, lanLookup } from './lan-address'
+import { trustingAgent } from './trusted-computer'
 
 /**
  * A request with full control of its headers (Host, Origin, Sec-Fetch-*),
  * which browser-style clients refuse to set. Reaches the LAN stand-in's name
- * too (lanLookup). Each on a socket of its own (agent: false): Node 24.22's
- * keep-alive agent hands a request that says `connection: close` a pooled
- * socket the server already closed, so every second one hangs up unanswered.
+ * too (lanLookup). Each on a socket of its own (no agent, or a new one):
+ * Node 24.22's keep-alive agent hands a request that says `connection: close`
+ * a pooled socket the server already closed, so every second one hangs up
+ * unanswered.
+ * To the LAN stand-in it goes over https, as another device's program does:
+ * the open address refuses everything but the door's answers (`open`).
  */
 
 export interface RawResponse {
@@ -16,26 +21,37 @@ export interface RawResponse {
   body: string
 }
 
-export function rawRequest(
+export async function rawRequest(
   baseURL: string,
   path: string,
   options: {
     method?: string
     headers?: Record<string, string>
     body?: string | Buffer
+    /** To the LAN stand-in with no encryption, as nothing of ours does. */
+    open?: boolean
   } = {},
 ): Promise<RawResponse> {
-  const url = new URL(path, baseURL)
+  const base = options.open ? baseURL : await asEncryptedLan(baseURL)
+  const url = new URL(path, base)
+  const isEncrypted = url.protocol === 'https:'
+  const send = isEncrypted ? httpsRequest : httpRequest
   return new Promise((resolve, reject) => {
-    const req = httpRequest(
+    const req = send(
       {
-        agent: false,
+        agent: isEncrypted ? trustingAgent(url) : false,
         host: url.hostname,
         port: url.port,
         lookup: lanLookup,
         path: url.pathname + url.search,
         method: options.method ?? 'GET',
-        headers: options.headers,
+        headers: {
+          // Node adds none for a DELETE, and Bun 1.4.2 answers such a body 400.
+          ...(options.body && {
+            'Content-Length': String(Buffer.byteLength(options.body)),
+          }),
+          ...options.headers,
+        },
       },
       (res) => {
         let body = ''

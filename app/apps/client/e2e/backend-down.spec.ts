@@ -408,6 +408,13 @@ test.describe
           ).json()) as { active: boolean }
         ).active
       await expect.poll(roomOpen, { timeout: 90_000 }).toBe(true)
+      // And says so at once, though the relay now holds its next request for
+      // 25 s: until then the pairing code would stay the church network's.
+      await expect
+        .poll(async () => (await backendStatus()).relay.unreachableSince, {
+          timeout: 10_000,
+        })
+        .toBeNull()
       await withPhoneUser(async ({ name, token }) => {
         const { phone, app } = await openPairedPhone(
           browser,

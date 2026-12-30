@@ -1,7 +1,7 @@
 import { availableParallelism, loadavg } from 'node:os'
 
 /** About what one worker keeps busy: its test server, its browser, the spec's stand-ins. */
-const CPUS_PER_WORKER = 3
+export const CPUS_PER_WORKER = 3
 const MAX_AUTO_WORKERS = 4
 
 /**
@@ -10,6 +10,9 @@ const MAX_AUTO_WORKERS = 4
  * servers.
  */
 export const WORKERS_DECIDED = 'CHURCH_HUB_E2E_WORKERS_DECIDED'
+
+/** The CPU cores Superfactory's machine-wide test queue gave the run. */
+const QUEUE_CORES = 'SF_TEST_WORKERS'
 
 /** A count from the environment, 0 when it holds none. */
 const fromEnv = (name: string) => Math.max(0, Number(process.env[name]) || 0)
@@ -29,20 +32,30 @@ function withinLoad(wanted: number): number {
 
 /**
  * How many workers (each with its own test server) the run gets: the count
- * the run already decided (WORKERS_DECIDED), else what the CPU cores in
- * SF_TEST_WORKERS carry (Superfactory's machine-wide test queue hands them
- * out), else E2E_WORKERS as it is, else half the CPUs (at most 4). The cores
- * and the half are lowered on a busy machine (withinLoad), so it gets one
- * browser fleet, not one per task.
+ * the run already decided (WORKERS_DECIDED), else what the CPU cores the
+ * queue gave it carry, else E2E_WORKERS as it is, else half the CPUs (at most
+ * 4). The queue hands out each core once, so its count stands however busy
+ * the rest of the machine is; the half is lowered there (withinLoad), so it
+ * gets one browser fleet, not one per task.
  */
 export function e2eWorkers(): number {
   const decided = fromEnv(WORKERS_DECIDED)
   if (decided >= 1) return Math.floor(decided)
-  const cores = fromEnv('SF_TEST_WORKERS')
-  if (cores >= 1) return withinLoad(Math.floor(cores / CPUS_PER_WORKER))
+  const cores = fromEnv(QUEUE_CORES)
+  if (cores >= 1) return Math.max(1, Math.floor(cores / CPUS_PER_WORKER))
   const given = fromEnv('E2E_WORKERS')
   if (given >= 1) return Math.floor(given)
   return withinLoad(
     Math.min(MAX_AUTO_WORKERS, Math.floor(availableParallelism() / 2)),
   )
+}
+
+/**
+ * The fewest workers a run of `workers` goes down to while the machine is
+ * short: one when the queue gave it its cores, all of them when the count is
+ * somebody's choice or was fitted to the machine already.
+ */
+export function leastWorkers(workers: number): number {
+  const queued = fromEnv(QUEUE_CORES) >= 1 && fromEnv(WORKERS_DECIDED) < 1
+  return queued ? 1 : workers
 }

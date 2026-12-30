@@ -2,7 +2,8 @@ import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
 import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
-import { getPresentationState } from '../service/presentation'
+import { linkBehind } from '../service/remote-access/linkSockets'
+import { inBandViewer } from '../service/screen-share/inBandViewer'
 import {
   canReachSite,
   findOpenWebPage,
@@ -11,6 +12,7 @@ import {
   isShellLinked,
   isShellToken,
   isWaitingToShow,
+  isWebPageOnScreens,
   listWebPages,
   moveWebPage,
   muteWebPage,
@@ -29,8 +31,8 @@ import {
 } from '../service/web-pages/sockets'
 import { createLogger } from '../utils/logger'
 import { getRequestPeer, isLoopbackAddress } from '../utils/request-peer'
-import { broadcastPresentationState } from '../websocket'
-import { type SocketCredentials, socketTokens } from '../websocket/socketAuth'
+import { broadcastPresentationState, type WebSocketData } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 import { watchAccess } from '../websocket/watchAccess'
 
 const logger = createLogger('web-pages')
@@ -51,24 +53,19 @@ function upgrade(
   req: Request,
   server: FetchServer,
   webPage: WebPageSocket,
-  data: SocketCredentials & { screenShareVideo?: boolean } = {},
+  data: Omit<WebSocketData, 'clientId' | 'webPage'> = {},
 ): Response | typeof SOCKET_UPGRADED {
   const upgraded = server.upgrade(req, {
-    data: { clientId: '', webPage, ...data },
+    data: {
+      clientId: '',
+      link: linkBehind(req),
+      webPage,
+      ...data,
+    },
   })
   return upgraded
     ? SOCKET_UPGRADED
     : json({ error: 'WebSocket upgrade expected' }, 400)
-}
-
-const isOnScreens = (id: string) => {
-  const { temporaryContent, isHidden, isPresenting } = getPresentationState()
-  return (
-    isPresenting &&
-    !isHidden &&
-    temporaryContent?.type === 'web_page' &&
-    temporaryContent.data.pageId === id
-  )
 }
 
 const toClient = (page: WebPage) => ({
@@ -178,10 +175,16 @@ function watchPage(
   if (guest) {
     const notViewer = checkPermission('displays.view')
     if (notViewer) return notViewer
-    if (!isOnScreens(id)) return json({ error: 'Not on the screens' }, 403)
+    if (!isWebPageOnScreens(id))
+      return json({ error: 'Not on the screens' }, 403)
   }
   return what === 'stream'
-    ? upgrade(req, server, { role: 'viewer', page: id, guest }, who)
+    ? upgrade(
+        req,
+        server,
+        { role: 'viewer', page: id, guest },
+        { ...who, inBand: inBandViewer(url) },
+      )
     : entry.stream.openMjpegStream({
         guest,
         watch: (end) => watchAccess(who, guest ? GUEST : OPERATOR, end),

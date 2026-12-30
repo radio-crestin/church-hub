@@ -34,8 +34,35 @@ index b00c85d93cf07e7de0b1fb1912c9e6087c8a5fd9..d43f8aeac4fd407d829d02d5b996254d
          const buf = this.cipher.encryptPacket(packet).serialize();
          return buf;
      }
+diff --git a/lib/ice/src/ice.js b/lib/ice/src/ice.js
+index 74cf126300a922fe1eafd2d2453d23b087f1277b..cd4454b84411b5d5d5921e5f2d26b8761f20985b 100644
+--- a/lib/ice/src/ice.js
++++ b/lib/ice/src/ice.js
+@@ -290,8 +290,8 @@ class Connection {
+                                 if (nominated.id === this.nominated?.id) {
+                                     log("no stun response");
+                                     failures++;
++                                    // Goes on asking: it stopped here, so a peer that came back stayed "disconnected".
+                                     this.setState("disconnected");
+-                                    break;
+                                 }
+                             }
+                             if (failures >= iceBase_1.CONSENT_FAILURES) {
+@@ -452,10 +452,8 @@ class Connection {
+             ...options,
+         };
+         const { stunServer, turnServer } = this.options;
+-        this.stunServer = (0, iceBase_1.validateAddress)(stunServer) ?? [
+-            "stun.l.google.com",
+-            19302,
+-        ];
++        // None given: none asked (offline, each connection waited 5 s for Google's).
++        this.stunServer = (0, iceBase_1.validateAddress)(stunServer);
+         this.turnServer = (0, iceBase_1.validateAddress)(turnServer);
+         this.restart();
+         log("new Connection", this.options);
 diff --git a/lib/index.mjs b/lib/index.mjs
-index 3e8b013105ef7306561a49a27712172979ad9851..3bd8f06ad17a41f7ccacc9e07e5c9ea452cb97c5 100644
+index 3e8b013105ef7306561a49a27712172979ad9851..cb69d98c1128b0db59d729008311326933354543 100644
 --- a/lib/index.mjs
 +++ b/lib/index.mjs
 @@ -5341,8 +5341,9 @@ var Flight5 = class extends Flight {
@@ -60,3 +87,76 @@ index 3e8b013105ef7306561a49a27712172979ad9851..3bd8f06ad17a41f7ccacc9e07e5c9ea4
      const buf = this.cipher.encryptPacket(packet).serialize();
      return buf;
    }
+@@ -7711,10 +7713,8 @@ var Connection = class {
+       ...options
+     };
+     const { stunServer, turnServer } = this.options;
+-    this.stunServer = validateAddress(stunServer) ?? [
+-      "stun.l.google.com",
+-      19302
+-    ];
++    // None given: none asked (offline, each connection waited 5 s for Google's).
++    this.stunServer = validateAddress(stunServer);
+     this.turnServer = validateAddress(turnServer);
+     this.restart();
+     log22("new Connection", this.options);
+@@ -8177,8 +8177,8 @@ var Connection = class {
+             if (nominated.id === this.nominated?.id) {
+               log22("no stun response");
+               failures++;
++              // Goes on asking: it stopped here, so a peer that came back stayed "disconnected".
+               this.setState("disconnected");
+-              break;
+             }
+           }
+           if (failures >= CONSENT_FAILURES) {
+@@ -11500,10 +11500,11 @@ var SCTP = class _SCTP {
+     if (ordered) {
+       this.outboundStreamSeq[streamId] = uint16Add(streamSeqNum, 1);
+     }
++    // Waits for its own last piece to leave, not for the queue to empty: every waiting send woke at each packet, the square of what waited for a peer that is gone (as werift 0.29 does).
++    const last = chunks[chunks.length - 1];
++    const sent = last && new Promise((resolve) => last.onSent = resolve);
+     await this.transmit();
+-    while (this.outboundQueue.length) {
+-      await this.flush.asPromise();
+-    }
++    await sent;
+   };
+   async transmit() {
+     if (this.isStopped) return;
+@@ -11569,6 +11570,7 @@ var SCTP = class _SCTP {
+       await this.sendChunk(chunk).catch((err5) => {
+         log29("send data outboundQueue failed", err5.message);
+       });
++      chunk.onSent?.();
+       if (!this.timer3Handle) {
+         this.timer3Start();
+       }
+diff --git a/lib/sctp/src/sctp.js b/lib/sctp/src/sctp.js
+index 1bf69282c4a1bc280ed81b2279e683ab0262c63b..80b7d1dbec3d361e5511eae8a80cf03e632462f8 100644
+--- a/lib/sctp/src/sctp.js
++++ b/lib/sctp/src/sctp.js
+@@ -511,10 +511,11 @@ class SCTP {
+                 if (ordered) {
+                     this.outboundStreamSeq[streamId] = (0, common_1.uint16Add)(streamSeqNum, 1);
+                 }
++                // Waits for its own last piece to leave, not for the queue to empty: every waiting send woke at each packet, the square of what waited for a peer that is gone (as werift 0.29 does).
++                const last = chunks[chunks.length - 1];
++                const sent = last && new Promise((resolve) => last.onSent = resolve);
+                 await this.transmit();
+-                while (this.outboundQueue.length) {
+-                    await this.flush.asPromise();
+-                }
++                await sent;
+             }
+         });
+         Object.defineProperty(this, "timer1Expired", {
+@@ -1286,6 +1287,7 @@ class SCTP {
+             await this.sendChunk(chunk).catch((err) => {
+                 log("send data outboundQueue failed", err.message);
+             });
++            chunk.onSent?.();
+             if (!this.timer3Handle) {
+                 this.timer3Start();
+             }

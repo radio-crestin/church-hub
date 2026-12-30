@@ -2,6 +2,54 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.125 — 2026-12-30
+
+### What's new
+
+**New**
+
+- What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.
+- A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.
+- Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.
+- Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.
+- Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.
+- A program on another computer that uses an API key needs a new address: https, port 3443.
+- On Linux with the firewall on, also allow port 3000 for UDP.
+- Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.
+- If a second Church Hub on the same computer can't change the sound in OBS, it says why.
+- If another program keeps Church Hub from starting, a message names that program and says what to do.
+
+**Fixed**
+
+- The app's log no longer shows anyone's sign-in.
+- A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.
+- When it starts, Church Hub no longer closes other programs, such as OBS or a browser.
+- A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there.
+
+### Ce e nou
+
+**Noutăți**
+
+- Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.
+- Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.
+- Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.
+- De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.
+- Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.
+- Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.
+- Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.
+- Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.
+- Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.
+- Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut.
+
+**Corectări**
+
+- În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.
+- Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.
+- La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.
+- O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Encrypted on the church Wi-Fi","text":"Nobody else on the network can read what your phones and computers send to Church Hub."},{"title":"Stop the old codes","text":"Give your phones and screens new codes, then end all the old ones with one button."},{"title":"Terminals on your other devices","text":"Open the terminals in Mixer › Agents on a phone connected with a new code."},{"title":"OBS keeps its sound","text":"Opening a second Church Hub no longer takes the sound out of your livestream."},{"title":"Web pages can't reach your computer","text":"A page on the screens can't open other programs on the church computer."}],"features":["What phones, screens and other computers send to the church computer, or get from it, is now encrypted on the church Wi-Fi too.","A new code from Settings › Phones works on the church Wi-Fi and anywhere else. Once a phone has opened it, Church Hub opens there even with no internet.","Codes, links and bookmarks from before the update keep working. When every device has a new code, stop the old ones in Settings › Phones.","Phones and computers connected with a new code can open the terminals in Mixer › Agents. You can turn this off in Settings › Mixing › AI agents.","Livestream screens in OBS keep their address and need no change. They are the only thing that isn't encrypted, and they show only what is on the livestream.","A program on another computer that uses an API key needs a new address: https, port 3443.","On Linux with the firewall on, also allow port 3000 for UDP.","Church Hub connects to OBS at start only when “Auto-connect on startup” is on, in Settings › Livestream › OBS. Where it connects by itself today, it still does.","If a second Church Hub on the same computer can't change the sound in OBS, it says why.","If another program keeps Church Hub from starting, a message names that program and says what to do."],"bugFixes":["The app's log no longer shows anyone's sign-in.","A second Church Hub on the same computer no longer removes or changes the first one's sound in OBS.","When it starts, Church Hub no longer closes other programs, such as OBS or a browser.","A web page on the screens can no longer reach programs on the church computer through an address that secretly leads there."],"videoSeconds":49},"ro":{"highlights":[{"title":"Criptare pe Wi-Fi-ul bisericii","text":"Nimeni din rețea nu mai poate citi ce trimit telefoanele și calculatoarele către Church Hub."},{"title":"Oprește codurile vechi","text":"Dă telefoanelor și ecranelor coduri noi, apoi oprește-le pe cele vechi dintr-o singură apăsare."},{"title":"Terminale pe celelalte dispozitive","text":"Deschide terminalele din Mixer › Agenți pe un telefon conectat cu un cod nou."},{"title":"Sunetul din OBS rămâne intact","text":"Dacă deschizi Church Hub de două ori, nu mai pierzi sunetul din transmisiune."},{"title":"Paginile web nu-ți pot accesa calculatorul","text":"O pagină de pe ecrane nu poate deschide alte programe pe calculatorul bisericii."}],"features":["Tot ce trimit telefoanele, ecranele și celelalte calculatoare către calculatorul bisericii sau primesc de la el e acum criptat și pe Wi-Fi-ul bisericii.","Un cod nou din Setări › Telefoane merge pe Wi-Fi-ul bisericii și oriunde altundeva. După ce îl deschizi pe telefon, poți deschide Church Hub pe acel telefon și fără internet.","Codurile, linkurile și paginile salvate la favorite înainte de actualizare funcționează în continuare. Când fiecare dispozitiv are un cod nou, oprește codurile vechi din Setări › Telefoane.","De pe telefoanele și calculatoarele conectate cu un cod nou, poți deschide terminalele din Mixer › Agenți. Poți dezactiva accesul din Setări › Mixer › Agenți AI.","Ecranele pentru transmisiune din OBS își păstrează adresa. Nu trebuie să schimbi nimic. Sunt singurele ecrane necriptate și arată doar ce se vede în transmisiune.","Dacă un program de pe alt calculator folosește o cheie API, trebuie să-i schimbi adresa: HTTPS, portul 3443.","Pe Linux, dacă ai firewall-ul activat, permite și traficul UDP pe portul 3000.","Church Hub se conectează la OBS la pornire doar dacă ai activat „Conectare automată la pornire” în Setări › Transmisiune live › OBS. Dacă se conectează deja automat, va face asta în continuare.","Dacă pornești încă un Church Hub pe același calculator și acesta nu poate modifica sunetul din OBS, îți spune de ce.","Dacă un alt program împiedică pornirea Church Hub, un mesaj îți spune ce program este și ce ai de făcut."],"bugFixes":["În jurnalul aplicației nu mai apar datele de autentificare ale nimănui.","Dacă pornești încă un Church Hub pe același calculator, sunetul trimis de primul în OBS nu mai dispare și nu se mai schimbă.","La pornire, Church Hub nu mai închide alte programe, cum ar fi OBS sau browserul.","O pagină web de pe ecrane nu mai poate accesa programele de pe calculatorul bisericii printr-o adresă care duce pe ascuns la ele."],"videoSeconds":53}} -->
+
 ## v0.1.123 — 2026-12-30
 
 ### What's new

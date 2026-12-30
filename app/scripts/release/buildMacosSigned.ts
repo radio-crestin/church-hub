@@ -51,6 +51,7 @@ import { verifyRpathLoads } from './verifyRpathLoads'
 import { verifyUpdaterSignature } from './verifyUpdaterSignature'
 import { bundleArchMismatches } from '../../apps/server/scripts/check-bundle-archs'
 import { APP_DIR, run } from '../mobile/run'
+import { requireProjectBun } from '../requireProjectBun'
 
 const SERVER_DIR = join(APP_DIR, 'apps', 'server')
 /** First on PATH while Tauri signs: gives the sidecar and FFmpeg their own entitlements. */
@@ -154,6 +155,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
   copyFileSync(`${updater}.sig`, join(build.outDir, names.updaterSignature))
 }
 
+requireProjectBun()
 const version = readTauriConfig().version
 const targets = pickTargets()
 const { commit, dirty } = checkoutState()

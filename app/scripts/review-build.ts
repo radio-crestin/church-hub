@@ -15,7 +15,7 @@
  * It never meets the user's real Church Hub; its `review-build.json`
  * (read by tauri/src/review.rs) gives it:
  *   - its own port, 4100 + task number (not 3000/3001, not the task's e2e ports:
- *     the app kills whatever holds its port at start),
+ *     the app doesn't start while another program holds its port),
  *   - its own data folder, `<out>/data` (database, logs, backups),
  *   - its own bundle identifier, so a running Church Hub (single instance)
  *     and its window state, settings and web storage stay apart,

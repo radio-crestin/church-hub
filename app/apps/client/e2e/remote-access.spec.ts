@@ -57,6 +57,32 @@ async function expectTunnelAs(app: Page, name: string | null) {
   await expect.poll(me, { timeout: 30_000 }).toBe(name)
 }
 
+/** For each connection the phone began: how many others it was still trying. */
+async function watchConnections(app: Page) {
+  await app.addInitScript(() => {
+    const peers: RTCPeerConnection[] = []
+    const begunBeside: number[] = []
+    Object.assign(window, { __begunBeside: begunBeside })
+    const Original = window.RTCPeerConnection
+    window.RTCPeerConnection = class extends Original {
+      constructor(config?: RTCConfiguration) {
+        super(config)
+        begunBeside.push(
+          peers.filter(
+            ({ connectionState }) =>
+              connectionState !== 'connected' && connectionState !== 'closed',
+          ).length,
+        )
+        peers.push(this)
+      }
+    } as typeof RTCPeerConnection
+  })
+  return () =>
+    app.evaluate(
+      () => (window as unknown as { __begunBeside: number[] }).__begunBeside,
+    )
+}
+
 test.describe('Remote access', () => {
   test.afterEach(async ({ page }) => {
     await setRemoteAccess(page.request, false)
@@ -71,12 +97,12 @@ test.describe('Remote access', () => {
     await page.goto('/settings/phones')
     const qr = page.getByTestId('pairing-qr')
     await expect(qr).toBeVisible()
-    expect(await qr.getAttribute('data-url')).not.toContain('#remote=')
+    expect(await qr.getAttribute('data-url')).not.toContain('remote=')
     await page.getByTestId('remote-access-switch').click()
     await expect(qr).toHaveAttribute(
       'data-url',
       new RegExp(
-        `#remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
+        `[#&]remote=[\\w-]+&relay=${escapeRegExp(encodeURIComponent(SIGNALING_RELAY_URL))}`,
       ),
     )
 
@@ -116,6 +142,70 @@ test.describe('Remote access', () => {
       })
       await phone.close()
     } finally {
+      await page.request.delete(`/api/users/${data.user.id}`)
+    }
+  })
+
+  test('a phone on the church network goes straight to the computer and never calls the hub; with the direct way broken or slow, the hub connects it without waiting for it', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const room = await setRemoteAccess(page.request, true)
+    const name = `Phone at church ${Date.now()}`
+    const created = await page.request.post('/api/users', {
+      data: { name, permissions: ['songs.view'] },
+    })
+    const { data } = await created.json()
+    const { phone, app } = await openPairedPhone(browser, {
+      token: data.token as string,
+      pairing: { relay: room.relay, room: room.secret },
+      computer: UNREACHABLE_COMPUTER,
+    })
+    try {
+      // Its first connection tells it how to call the computer directly.
+      await expectTunnelAs(app, name)
+      const connectionsBegun = await watchConnections(app)
+      let hubCalls: string[] = []
+      app.on('request', (request) => {
+        if (request.url().startsWith(SIGNALING_RELAY_URL))
+          hubCalls.push(request.url())
+      })
+      /** Opened anew, `link` changed in what it keeps of the computer. */
+      const openAnew = async (link: object = {}) => {
+        await app.evaluate((link) => {
+          const key = 'church-hub-direct-link'
+          const kept = JSON.parse(localStorage.getItem(key) as string)
+          localStorage.setItem(key, JSON.stringify({ ...kept, ...link }))
+        }, link)
+        hubCalls = []
+        await app.reload()
+        await expectTunnelAs(app, name)
+      }
+
+      await test.step('on the church network the hub hears nothing', async () => {
+        // On a machine too busy for the direct way's head start, the hub is
+        // rightly called too: opened again.
+        await expect(async () => {
+          await openAnew()
+          expect(hubCalls).toEqual([])
+          expect(await connectionsBegun()).toEqual([0])
+        }).toPass()
+      })
+
+      await test.step('a direct way that can’t work: through the hub', async () => {
+        await openAnew({ pwd: 'none' })
+        expect(hubCalls).not.toEqual([])
+        expect(await connectionsBegun()).toEqual([0, 0])
+      })
+
+      await test.step('one that doesn’t answer: through the hub, while it is still tried', async () => {
+        await openAnew({ port: 9 })
+        expect(hubCalls).not.toEqual([])
+        expect(await connectionsBegun()).toEqual([0, 1])
+      })
+    } finally {
+      await phone.close()
       await page.request.delete(`/api/users/${data.user.id}`)
     }
   })

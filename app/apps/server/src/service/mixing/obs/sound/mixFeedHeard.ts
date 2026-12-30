@@ -9,6 +9,7 @@ import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { obsFeedStatus } from '../../broadcast/output/obsFeedStatus'
 import { mixingLogger } from '../../logger'
 import { obsRequester } from '../obsRequester'
+import { anothersSound } from '../owner/anothersSound'
 import { turns } from '../turns'
 
 /** Two at once would both remember how OBS was, the later one with what the first muted. */
@@ -25,6 +26,7 @@ export const mixFeedHeard = (): Promise<void> =>
     // OBS reads it also outside its scenes, where nobody hears it: once it is in them, this is asked again.
     if (!obsFeedStatus()) return
     try {
+      if (await anothersSound(obsRequester())) return
       const switched = readObsSound().source !== 'church-hub'
       // Only as it is switched to: later, what the person unmutes in OBS stays so. A switch under way mutes them
       // itself; once more, after it, would mute what "put OBS back" gave back.

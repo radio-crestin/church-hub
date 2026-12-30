@@ -2,6 +2,7 @@ import { isAppWebviewOrigin, isLoopbackHostname } from './origins'
 import type { AuthResult, RequestContext } from './types'
 import { accessLinkUserId } from '../service/access-links'
 import { validateSystemToken } from '../service/app-sessions'
+import { deviceSignInUserId } from '../service/device-sign-ins'
 import { AGENT_PERMISSIONS } from '../service/mixing/agents/agentPermissions'
 import { isAgentToken } from '../service/mixing/agents/isAgentToken'
 import { sessionOfToken } from '../service/mixing/terminals/identity/sessionOfToken'
@@ -69,6 +70,8 @@ export function buildUserAuthCookie(
   } else {
     parts.push('SameSite=Lax')
   }
+  // Given over https, it never goes to the same computer's open address.
+  if (!isLocal && req.url.startsWith('https:')) parts.push('Secure')
   parts.push(`Max-Age=${maxAgeSeconds}`, 'Path=/')
   // Only add Domain for non-localhost (IP addresses need explicit domain)
   if (!isLocal) {
@@ -191,9 +194,10 @@ export function requestUserToken(req: Request): string | undefined {
 
 /**
  * Who a `user_auth` token signs in, or null: a screen link another device
- * opened (T-214), a joined phone's device session (T-174), an access link
- * opened on the church network, else the user's own token. A super admin
- * holds every permission, as app-level access.
+ * opened (T-214), a joined phone's device session (T-174), the user's own
+ * token, an access link opened on the church network, or a sign-in others
+ * may have read (service/device-sign-ins). A super admin holds every
+ * permission, as app-level access.
  */
 export async function contextForUserToken(
   userToken: string,
@@ -206,12 +210,17 @@ export async function contextForUserToken(
       screenLink,
     }
   }
-  const linkedUserId =
-    (await deviceSessionUserId(userToken)) ?? accessLinkUserId(userToken)
-  const user =
-    linkedUserId === null
+  const joinedUserId = await deviceSessionUserId(userToken)
+  const owner =
+    joinedUserId === null
       ? await getUserByToken(userToken)
-      : getUserById(linkedUserId)
+      : getUserById(joinedUserId)
+  // Else a sign-in someone may have copied: from a link on the church
+  // network, from its open page, or from before the network was encrypted.
+  const openUserId = owner
+    ? null
+    : (accessLinkUserId(userToken) ?? deviceSignInUserId(userToken))
+  const user = owner ?? (openUserId === null ? null : getUserById(openUserId))
   if (!user?.isActive) {
     logger.info(
       `Invalid or inactive user token: ${userToken.substring(0, 10)}...`,
@@ -220,19 +229,35 @@ export async function contextForUserToken(
   }
   logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
   updateUserLastUsed(user.id)
-  if (user.isSuperAdmin) return { authType: 'app', userId: user.id }
-  return { authType: 'user', userId: user.id, permissions: user.permissions }
+  const open = owner ? {} : { openSignIn: true as const }
+  if (user.isSuperAdmin) return { authType: 'app', userId: user.id, ...open }
+  return {
+    authType: 'user',
+    userId: user.id,
+    permissions: user.permissions,
+    ...open,
+  }
 }
 
 /**
- * Authentication middleware — identity always comes from credentials, never
- * from the network location:
+ * Authentication middleware: who sends a request (authenticate). On this
+ * computer itself a sign-in crossed no network, so where it is from doesn't
+ * hold it back (openSignIn), as it does from another device.
+ */
+export async function authMiddleware(req: Request): Promise<AuthResult> {
+  const result = await authenticate(req)
+  if (!result.context?.openSignIn || !isLocalhost(req)) return result
+  return { ...result, context: { ...result.context, openSignIn: undefined } }
+}
+
+/**
+ * Identity always comes from credentials, never from the network location:
  * - System token via Authorization Bearer header → full app access (headless).
  * - `user_auth` cookie → the matching user. Super admins map to `authType:'app'`
  *   (full access); everyone else gets their own permission set.
  * - No valid credentials → 401.
  */
-export async function authMiddleware(req: Request): Promise<AuthResult> {
+async function authenticate(req: Request): Promise<AuthResult> {
   // 1. System token in Authorization Bearer header (headless / internal use)
   const bearerToken = extractBearerToken(req)
   if (bearerToken) {
@@ -241,7 +266,8 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
       logger.debug('System token authenticated - granting app privileges')
       return {
         response: null,
-        context: { authType: 'app' },
+        // Not known to be this computer's own program: a copied key counts too.
+        context: { authType: 'app', openSignIn: true },
       }
     }
     // The Mixing agent token (Settings › Connect an agent): Mixing only, and

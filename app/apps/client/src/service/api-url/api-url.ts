@@ -5,6 +5,13 @@
  */
 
 import { stashChatKeysOfLink } from '~/features/chat-keys/service/stashChatKeysOfLink'
+import { canReachComputer } from '~/features/direct-link/service/canReachComputer'
+import { parsePairingUrl } from '~/features/direct-link/service/pairingUrl'
+import {
+  getStoredLink,
+  storeLink,
+} from '~/features/direct-link/service/storedLink'
+import type { DirectLink } from '~/features/direct-link/types'
 import { forgetJoinedDevice } from '~/features/phone-join/service/joinedDevice'
 import {
   forgetRemotePairing,
@@ -15,10 +22,14 @@ import {
 } from '~/features/remote-access/service/remotePairing'
 import { apiFetch } from '~/utils/apiFetch'
 import { pastedLink } from '~/utils/pastedLink'
-import { toSafeHttpUrl } from '~/utils/toSafeHttpUrl'
+import {
+  API_URL_STORAGE_KEY,
+  getStoredApiUrl,
+  toSafeBaseUrl,
+} from './getStoredApiUrl'
 import { USER_AUTH_STORAGE_KEY } from './userToken'
 
-const API_URL_STORAGE_KEY = 'church-hub-api-url'
+export { getStoredApiUrl }
 
 // Pattern to match auth URL: /api/auth/user/{token}
 // Token uses base64url encoding which includes A-Za-z0-9_- characters
@@ -35,6 +46,17 @@ export function parseAuthUrl(link: string): {
 } {
   // The fragment (#remote=…, remote access) is the phone's, not the server's.
   const url = link.split('#')[0] ?? ''
+  const code = parsePairingUrl(link)
+  if (code?.link) {
+    const { addresses, port } = code.link
+    return { baseUrl: `http://${addresses[0]}:${port}`, userToken: code.token }
+  }
+  // The direct link's code, which the computer's own page opens.
+  const opened = /^(https?:\/\/[^/]+)\/open-link\/?$/.exec(url)?.[1]
+  if (opened) {
+    const token = new URLSearchParams(link.split('#')[1]).get('t')
+    return { baseUrl: opened, userToken: token }
+  }
   const match = url.match(AUTH_URL_PATTERN)
   if (match) {
     const userToken = match[1]
@@ -43,27 +65,6 @@ export function parseAuthUrl(link: string): {
   }
   // Not an auth URL, treat as base URL
   return { baseUrl: url.replace(/\/+$/, ''), userToken: null }
-}
-
-/** `url` as an http(s) base URL without a trailing slash, or null. */
-function toSafeBaseUrl(url: string): string | null {
-  return toSafeHttpUrl(url)?.replace(/\/+$/, '') ?? null
-}
-
-/**
- * Gets the stored API URL from localStorage
- * Returns null if no URL is configured, or if the stored value is not an
- * http(s) URL (it is loaded into media elements and fetched).
- */
-export function getStoredApiUrl(): string | null {
-  if (typeof window === 'undefined') return null
-
-  try {
-    const storedUrl = localStorage.getItem(API_URL_STORAGE_KEY)
-    return storedUrl ? toSafeBaseUrl(storedUrl) : null
-  } catch {
-    return null
-  }
 }
 
 /**
@@ -83,6 +84,8 @@ export function setApiUrl(pasted: string): void {
     localStorage.setItem(API_URL_STORAGE_KEY, safeBaseUrl)
     // And how to find the computer away from the church Wi-Fi, if it says
     storeRemotePairing(url)
+    // And how to call it here, with its certificate: a new code says it
+    storeLink(parsePairingUrl(url)?.link ?? null)
     // And the church's chat keys, kept once the server accepts the token
     stashChatKeysOfLink(url, userToken)
 
@@ -107,6 +110,7 @@ export function forgetComputer(): void {
   localStorage.removeItem(API_URL_STORAGE_KEY)
   localStorage.removeItem(USER_AUTH_STORAGE_KEY)
   forgetRemotePairing()
+  storeLink(null)
   forgetJoinedDevice()
   document.cookie = 'user_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 }
@@ -116,6 +120,8 @@ export interface StoredComputer {
   apiUrl: string
   token: string | null
   pairing: RemotePairing | null
+  /** How to call it directly, encrypted; none for one from before. */
+  link?: DirectLink | null
 }
 
 /** The computer this phone connects to now, or null when it has none. */
@@ -126,6 +132,7 @@ export function getStoredComputer(): StoredComputer | null {
     apiUrl,
     token: localStorage.getItem(USER_AUTH_STORAGE_KEY),
     pairing: getRemotePairing(),
+    link: getStoredLink(),
   }
 }
 
@@ -134,10 +141,16 @@ export function getStoredComputer(): StoredComputer | null {
  * switched to, features/phone-accounts): its address, token and pairing
  * replace the current ones, as a scanned code's would.
  */
-export function storeComputer({ apiUrl, token, pairing }: StoredComputer) {
+export function storeComputer({
+  apiUrl,
+  token,
+  pairing,
+  link = null,
+}: StoredComputer) {
   forgetComputer()
   localStorage.setItem(API_URL_STORAGE_KEY, apiUrl)
   if (pairing) keepRemotePairing(pairing)
+  storeLink(link)
   if (!token) return
   localStorage.setItem(USER_AUTH_STORAGE_KEY, token)
   document.cookie = `user_auth=${token}; path=/; SameSite=Lax`
@@ -184,6 +197,10 @@ export async function testApiConnection(
 ): Promise<ConnectionTestResult> {
   try {
     const { baseUrl, userToken } = parseAuthUrl(url)
+
+    // A computer that is called encrypted is tested that way; its sign-in is
+    // kept once the phone starts on it.
+    if (await canReachComputer(url, baseUrl)) return { success: true }
 
     // Test basic connectivity
     const pingResponse = await apiFetch(`${baseUrl}/ping`, {

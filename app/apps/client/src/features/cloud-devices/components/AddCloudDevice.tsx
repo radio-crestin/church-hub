@@ -12,6 +12,7 @@ import {
   LinkQRCode,
   useUsers,
 } from '~/features/users'
+import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
@@ -33,6 +34,7 @@ interface AddCloudDeviceProps {
 export function AddCloudDevice({ add, cloud }: AddCloudDeviceProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
+  const { needsNewCode } = usePermissions()
   const { data: users = [] } = useUsers()
   const remoteAccess = useRemoteAccessForLinks()
   const accounts = users.filter((user) => user.isActive)
@@ -72,6 +74,8 @@ export function AddCloudDevice({ add, cloud }: AddCloudDeviceProps) {
     else void create()
   }
 
+  // Refused to this device: the page says so above (NewCodeNote).
+  if (needsNewCode) return null
   if (add.data) {
     return (
       <div className="flex max-w-md flex-col gap-3">

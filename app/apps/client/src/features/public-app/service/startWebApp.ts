@@ -1,22 +1,18 @@
-import { WEB_APP_API_ORIGIN } from '~/config'
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
   OtherTabError,
   openSharedServer,
   type StartMessage,
 } from '~/features/browser-server'
-import { installTunnel, type Tunnel } from '~/features/remote-access'
 import { hostScreensInBrowser } from '~/features/screen-links/service/screenHost'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { startScreenDisplay } from '~/features/screen-links/service/startScreenDisplay'
-import { holdAppStart, releaseAppStart } from '~/features/startup/appStartGate'
 import {
   setLoadingError,
   updateLoadingHint,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
-import { setStoredUserToken } from '~/service/api-url'
 import { captureError } from '~/utils/error-handler'
 import { activateChurch, type ChurchBinding } from './churchBinding'
 import { churchServerRole, churchStart, type ServerRole } from './churchServer'
@@ -26,6 +22,7 @@ import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { setPageChurch } from './pageChurch'
 import { placeApp } from './placeApp'
 import { reloadIfRemoved } from './reloadIfRemoved'
+import { loadApp, runApp } from './runApp'
 import { showBootStep } from './showBootStep'
 import { markStep } from '../utils/markStep'
 
@@ -34,34 +31,6 @@ export type WebAppNotice = Exclude<
   ChurchSession,
   { kind: 'joined' } | { kind: 'notJoined' }
 >
-
-/**
- * The app's code (the router and its first page), downloading while the
- * start still finds its server; it mounts once runApp lets it.
- */
-function loadApp(): Promise<unknown> {
-  holdAppStart()
-  markStep('app-requested')
-  const app = import('~/router')
-  // Awaited in runApp, which reports a failure; until then it isn't unhandled.
-  app.catch(() => {})
-  return app
-}
-
-/** The full app, on the server the tunnel reaches (the router mounts it). */
-async function runApp(
-  app: Promise<unknown>,
-  tunnel: Tunnel,
-  userToken?: string,
-): Promise<void> {
-  if (userToken) setStoredUserToken(userToken)
-  installTunnel(tunnel, WEB_APP_API_ORIGIN)
-  // A server gone (the PC turned off): the next start finds the way again.
-  tunnel.onClose(() => window.location.reload())
-  releaseAppStart()
-  await app
-  markStep('app-loaded')
-}
 
 /** A start that can't go on; `error`, a failure, is reported (a notice isn't). */
 function failed(message: string, hint: string, error?: unknown): void {

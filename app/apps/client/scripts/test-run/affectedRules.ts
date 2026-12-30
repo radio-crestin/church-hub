@@ -20,12 +20,14 @@ export const UNIT_SUITES = {
 
 /**
  * What the file names and imports don't say: which specs and kept unit tests
- * cover a changed path. `specs` matches spec file names; `smoke` adds the
- * @smoke set, for files every screen runs on.
+ * cover a changed path. `specs` matches spec file names, `using` what a spec
+ * says (a helper it imports, a setting it starts its server with); `smoke`
+ * adds the @smoke set, for files every screen runs on.
  */
 export interface AffectedRule {
   files: RegExp
   specs?: RegExp
+  using?: RegExp
   smoke?: boolean
   unit?: UnitSuite
   /** Adds its specs to those the file's name chooses, which a rule alone would replace. */
@@ -104,7 +106,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
-    specs: /sidecar|startup-kills-only-the-port-listener/,
+    specs: /sidecar|startup-closes-only-a-leftover/,
   },
   // What a window that makes invitations knows of the Google sign-in, and
   // what an update offers whoever isn't signed in.
@@ -158,6 +160,31 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /^(last-song-button|reopen-last-page)\./,
     addsToNames: true,
   },
+  // How other devices reach this computer, encrypted, and what stays open.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/(direct-link|device-sign-ins|stream-screens|access-links)\/|http\/lan-door\/|routes\/(direct-link|auth-moves|auth-login)\.ts|utils\/peerAddress\.ts|websocket\/streamSockets\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\//,
+    specs:
+      /^(lan-door|old-sign-ins|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
+    addsToNames: true,
+  },
+  // The door and the connection every other device comes through, both ends:
+  // whichever spec asks from one, whatever it is named after.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/(direct-link\/|remote-access\/|lan-access\/openLanListeners)|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
+    using:
+      /\b(lanBaseUrl|LAN_HOST|CHURCH_HUB_TEST_LAN_PORT|TEST_LAN_PORT)\b|helpers\/(paired-phone|signaling-relay|relay-to-service)'/,
+    addsToNames: true,
+  },
+  // What waits for a device that is gone or slow, whoever sends it.
+  {
+    files:
+      /^app\/patches\/werift|^app\/apps\/server\/src\/(service\/(signaling|remote-access|mixing\/monitor\/stream)\/|websocket\/(sendToClient|waitingBytes)\.ts)/,
+    specs:
+      /^(remote-access|mixing-monitor-(audio|browser)|mixing-terminals-tunnel|shared-screen-live|live-translation-listener)[.-]/,
+    addsToNames: true,
+  },
   // What a crash leaves behind: kept at boot, forgotten on a normal quit.
   {
     files:
@@ -180,6 +207,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
     specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
+  },
+  // Whether it connects at start, and whose the sound in OBS is.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/(livestream\/obs\/(index|config|connectObs)|mixing\/(obs\/(owner|sound)|broadcast\/output)\/)|db\/migrations\/connect-obs-at-start)/,
+    specs: /second-church-hub-obs|mixing-obs-sound|mixing-broadcast-output/,
+    addsToNames: true,
   },
   // What a stream writes into the YouTube video's description.
   {
@@ -282,6 +316,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/(client\/src\/features\/presentation\/web-page|server\/src\/(service|routes)\/web-pages)/,
     specs: /^web-pages\./,
   },
+  // What the desktop app does with it, in this system's own web view.
+  {
+    files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
+    specs: /^web-page-native\./,
+  },
   // The countdown before the service, in presentations that run by themselves.
   {
     files:
@@ -336,6 +375,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^(scripts\/release|docs\/release-notes|app\/scripts\/generate-changelog)/,
     specs: /release-notes-written/,
+  },
+  // The one Bun the app is tested and built with, wherever it is named.
+  {
+    files:
+      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
+    specs: /^bun-version/,
+    addsToNames: true,
   },
 ]
 

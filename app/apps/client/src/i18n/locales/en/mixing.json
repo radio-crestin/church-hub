@@ -2592,6 +2592,7 @@
       "noOutputForBus": "No P16, aux or XLR output is free to carry the bus: other slots use them, or the console didn't say what they play.",
       "noCardBlock": "No card block is free to carry the bus: each brings inputs back for a return, an insert or a playback.",
       "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}.",
+      "newCodeNeeded": "This device was signed in with an older code, with a password, or on the church Wi-Fi address. To do this here, scan a new code from the church computer: Settings › Phones.",
       "pluginFile": "\"{{name}}\" isn't a plug-in: choose a .vst3 or .clap file, or a .zip of them.",
       "pluginZip": "\"{{name}}\" can't be opened as a plug-in archive.",
       "pluginZipEmpty": "\"{{name}}\" has no .vst3 or .clap plug-in in it.",
@@ -2687,6 +2688,7 @@
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
+      "otherChurchHub": "Another Church Hub on this computer plays its sound in OBS, so this one leaves OBS as it is. Change the sound there. If you don’t use that one any more, remove its “Church Hub” sources in OBS.",
       "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back.",
       "anotherPlays": "Another virtual mixer plays now, and only one plays at a time. Switch that one off to hear this one.",
       "heardTwice": "OBS plays this mixer and also records this computer’s sound (“{{name}}”), so it would hear the mixer twice. Listen on a phone, or mute “{{name}}” in OBS."
@@ -2765,9 +2767,10 @@
     "external": "Use an agent from outside the app",
     "otherDevices": {
       "label": "Terminals from other devices",
-      "hint": "Off until someone turns it on here. Then phones and other computers can watch the terminals in Mixer › Agents, and an administrator can start them and type in them. Turn it on only if you trust everyone on the church network.",
+      "hint": "Phones and other computers that opened Church Hub with a new code can watch the terminals in Mixer › Agents, over an encrypted connection, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
-      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents."
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents.",
+      "needsNewCode": "This device was signed in with an older code, with a password, or on the church Wi-Fi address. To open terminals here, scan a new code from the church computer: Settings › Phones."
     },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}. {{zoom}} changes the text size.",

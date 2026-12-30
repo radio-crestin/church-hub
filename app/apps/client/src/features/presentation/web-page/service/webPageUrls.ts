@@ -16,7 +16,7 @@ function signedIn(url: string, query: Record<string, string> = {}): string {
 /** A page's live picture as H.264 over a websocket (null: no server). */
 export function webPageStreamSocketUrl(
   pageId: string,
-  query: { session: string; attempt: string },
+  query: Record<string, string>,
 ): string | null {
   const base = socketBase()
   return base ? signedIn(`${base}/api/web-pages/${pageId}/stream`, query) : null

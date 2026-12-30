@@ -13,6 +13,7 @@ import { addChatSenderDevice } from './add-chat-sender-device'
 import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addDeviceSignIns } from './add-device-sign-ins'
 import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addHeavyJobSteps } from './add-heavy-job-steps'
 import { addJoinedEdits } from './add-joined-edits'
@@ -82,6 +83,7 @@ import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
 import { commaBelowBibleLetters } from './comma-below-bible-letters'
+import { connectObsAtStart } from './connect-obs-at-start'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
 import { dropMixingLocks } from './drop-mixing-locks'
 import { dropSongKeyColumn } from './drop-song-key-column'
@@ -105,6 +107,7 @@ import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templ
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
+import { rememberOldObsSounds } from './remember-old-obs-sounds'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
@@ -996,6 +999,21 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_virtual_config_mixer',
     'Adding the mixer to the virtual mixer configurations',
     () => addVirtualConfigMixer(rawDb),
+  )
+
+  // Sign-ins that may have been read on the church network (CH-443).
+  runStep('add_device_sign_ins', "Adding the devices' sign-ins", () =>
+    addDeviceSignIns(rawDb),
+  )
+
+  // Whether Church Hub connects to OBS at start is obeyed now (CH-451).
+  runStep('connect_obs_at_start', 'Keeping OBS connected at start', () =>
+    connectObsAtStart(rawDb),
+  )
+
+  // Which sounds in OBS are this Church Hub's, from before they were marked (CH-451).
+  runStep('remember_old_obs_sounds', 'Noting its own sounds in OBS', () =>
+    rememberOldObsSounds(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

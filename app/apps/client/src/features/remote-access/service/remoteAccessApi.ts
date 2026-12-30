@@ -1,3 +1,4 @@
+import type { DirectLink } from '~/features/direct-link/types'
 import { fetcher } from '~/utils/fetcher'
 
 /** The computer's remote access (Settings > Phones; server /api/remote-access). */
@@ -8,6 +9,10 @@ export interface RemoteAccess {
   /** The room phones look for this computer in on the relay. */
   secret: string
   relay: string
+  /** The hub's page a code opens. */
+  publicAppUrl: string
+  /** How a device calls this computer directly, and knows it again. */
+  link: DirectLink | null
 }
 
 export async function getRemoteAccess(): Promise<RemoteAccess> {
@@ -24,9 +29,4 @@ export async function setRemoteAccessEnabled(
     body: JSON.stringify({ enabled }),
   })
   return data
-}
-
-/** The pairing QR code's fragment that lets a phone connect from away. */
-export function remotePairingFragment({ secret, relay }: RemoteAccess): string {
-  return `#${new URLSearchParams({ remote: secret, relay })}`
 }

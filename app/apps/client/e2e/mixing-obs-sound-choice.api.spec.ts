@@ -384,8 +384,11 @@ test.describe('Mixing: where OBS gets its sound', () => {
       obs.show(scene)
       expect(heardNow(), scene).toEqual([OURS])
     }
-    // Made like the one the stream heard as it was chosen.
-    expect(input(OURS)?.settings).toEqual(input(MIXER)?.settings)
+    // Made like the one the stream heard as it was chosen, with which Church Hub made it.
+    expect(input(OURS)?.settings).toEqual({
+      ...input(MIXER)?.settings,
+      church_hub: expect.stringMatching(/./),
+    })
     await mixingTool(request, 'obs_sound_put_back')
     expect(heardNow()).toEqual([MIC, MIXER])
     obs.show('Intro')

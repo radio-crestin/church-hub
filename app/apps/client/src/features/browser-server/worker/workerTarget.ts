@@ -80,6 +80,8 @@ class WorkerSocket implements TunnelSocket {
         if (!this.closed) this.onmessage?.({ data: message })
       },
       close: () => this.close(),
+      // The page is in this browser: nothing waits for it.
+      getBufferedAmount: () => 0,
     }
   }
 

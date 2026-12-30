@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
-import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { dirname, join } from 'node:path'
 import { blankScene, fileSceneStores, MockDriver } from '@church-hub/mixer-osc'
 import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { lanBaseUrl, lanLookup } from './helpers/lan-address'
+import { asEncryptedLan, lanBaseUrl, lanLookup } from './helpers/lan-address'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { trustingAgent } from './helpers/trusted-computer'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -200,14 +201,18 @@ function frame(text: string): Buffer {
  * `token` when given: sends `messages`, then a ping, and resolves once the
  * pong says they were all read.
  */
-function sendFromLan(messages: object[], token?: string): Promise<() => void> {
-  const url = new URL('/ws', lanBaseUrl())
+async function sendFromLan(
+  messages: object[],
+  token?: string,
+): Promise<() => void> {
+  const url = new URL('/ws', await asEncryptedLan(lanBaseUrl()))
   return new Promise((resolve, reject) => {
-    const req = httpRequest({
+    const req = httpsRequest({
       host: url.hostname,
       port: url.port,
       path: url.pathname,
       lookup: lanLookup,
+      agent: trustingAgent(url),
       headers: {
         Connection: 'Upgrade',
         Upgrade: 'websocket',

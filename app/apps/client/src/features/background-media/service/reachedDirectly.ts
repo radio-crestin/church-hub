@@ -1,6 +1,10 @@
 import { isMobile, isTauri } from '~/config'
-import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
+import { goesThroughTunnel } from '~/features/remote-access/tunnel/installTunnel'
 
-/** The PC is reached over plain HTTP, so an upload's bytes sent can be counted (an XMLHttpRequest). */
+/**
+ * The browser's own requests (an <img>, an XMLHttpRequest, whose sent bytes
+ * can be counted) reach the PC. Never behind the encrypted link, also while
+ * it reconnects: they would go outside it, readable on the network.
+ */
 export const reachedDirectly = () =>
-  !isTunnelOpen() && !(isTauri() && isMobile())
+  !goesThroughTunnel() && !(isTauri() && isMobile())

@@ -97,6 +97,20 @@ test.describe('test:affected', () => {
     expect(specs).toContain(`${E2E}church-videos.spec.ts`)
   })
 
+  test('the door and the connection of other devices bring in every spec that asks from one, whatever its name', () => {
+    for (const changed of [
+      'app/apps/server/src/http/lan-door/lanDoor.ts',
+      'app/apps/server/src/service/remote-access/tunnelSession.ts',
+      'app/apps/client/src/features/direct-link/service/openComputerTunnel.ts',
+    ]) {
+      const specs = affectedSpecs([changed])
+      expect(specs).toContain(`${E2E}phone-sleeps-in-background.spec.ts`)
+      expect(specs).toContain(`${E2E}livestream-youtube-state.spec.ts`)
+      expect(specs).toContain(`${E2E}lan-door.api.spec.ts`)
+      expect(specs).not.toContain(`${E2E}bible.spec.ts`)
+    }
+  })
+
   test('a changed spec runs itself', () => {
     expect(affectedSpecs([`${E2E}chat.spec.ts`])).toEqual([
       `${E2E}chat.spec.ts`,
@@ -187,10 +201,9 @@ test.describe('test:affected', () => {
   test('the queue gives CPU cores, about three to a worker; every process of a run counts the same workers', () => {
     expect(workerCounts({ SF_TEST_WORKERS: '1' })).toEqual([1, 1])
     expect(workerCounts({ SF_TEST_WORKERS: '2' })).toEqual([1, 1])
-    // 2 on a quiet machine, 1 on a busy one.
-    const [workers, again] = workerCounts({ SF_TEST_WORKERS: '6' })
-    expect([1, 2]).toContain(workers)
-    expect(again).toBe(workers)
+    // However busy the machine is: the cores are the run's own.
+    expect(workerCounts({ SF_TEST_WORKERS: '6' })).toEqual([2, 2])
+    expect(workerCounts({ SF_TEST_WORKERS: '24' })).toEqual([8, 8])
     // A number of workers stays one.
     expect(workerCounts({ E2E_WORKERS: '2' })).toEqual([2, 2])
   })

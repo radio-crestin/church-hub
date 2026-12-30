@@ -380,10 +380,14 @@ test.describe('OBS camera sync', () => {
     request,
   }) => {
     const mix = 'Church Hub · Broadcast mix'
+    const answer = await request.get('/api/livestream/obs/status')
+    const madeBy = answer.headers()['x-church-hub-database']
+    expect(madeBy).toBeTruthy()
     obs.inputs.push({
       inputName: mix,
       inputKind: 'ffmpeg_source',
-      settings: { is_local_file: false },
+      // As this Church Hub makes it: another one's stops the test (second-church-hub-obs).
+      settings: { is_local_file: false, church_hub: madeBy },
       muted: false,
       syncOffsetMs: 0,
       filters: [],

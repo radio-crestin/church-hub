@@ -56,6 +56,10 @@ function pageOnScreens(state: PresentationState): string | null {
   return state.isPresenting && !state.isHidden ? presentedPage(state) : null
 }
 
+/** Whether the screens show this page now. */
+export const isWebPageOnScreens = (id: string): boolean =>
+  pageOnScreens(getPresentationState()) === id
+
 function present(page: WebPage, step: WebPageStep): PresentationState {
   waitFor(null)
   endScreenShareSession()
@@ -140,7 +144,10 @@ function followScreens(state: PresentationState) {
     findOpenWebPage(before)?.stream.closeGuests()
     findOpenWebPage(before)?.stream.closeMjpegGuests()
   }
-  if (now) setSound(now)
+  if (!now) return
+  // The last picture may be of the operator signing in on it.
+  findOpenWebPage(now)?.stream.forgetFrame()
+  setSound(now)
 }
 
 /** Starts following the screens and the desktop app; once, as the server starts. */

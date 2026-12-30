@@ -491,9 +491,13 @@ test.describe('Main pages show their content in their first frame', () => {
     const versions = main.getByTestId('version-current-row')
     const noOthers = main.getByTestId('versions-empty-state')
     await expect(noOthers).toBeVisible()
+    // Left first: what the song's own page still asks is not what is waited for.
+    await page.goto('about:blank')
     const late = await holdAnswers(page, /\/api\/songs\/\d+\/(?:group|similar)/)
     await page.goto('/present')
     await late.asked
+    // On screen before the watch starts: it is the page left.
+    await expect(page.getByTestId('control-room-queue')).toBeVisible()
     await page.evaluate(watchNextPage, { content: songsCheck().content })
     await page.getByTestId('sidebar-link-songs').click()
     // The wait is over before the answers: the song opens, whole but for them.

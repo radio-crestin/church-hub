@@ -55,7 +55,7 @@ One random 256-bit key per data folder seals everything. It never enters the dat
 
 | Place | What |
 |---|---|
-| `server_secrets.value` | Signaling host keys (listener link, remote access), the cloud backup sign-in (#287), the church's chat keys (`chat_keys`, CH-239) |
+| `server_secrets.value` | Signaling host keys (listener link, remote access), the cloud backup sign-in (#287), the church's chat keys (`chat_keys`, CH-239), the computer's certificate for the encrypted network link (`direct_link_identity`, [direct-link.md](direct-link.md)) |
 | `youtube_auth.access_token`, `.refresh_token` | YouTube sign-in |
 | `google_drive_auth.access_token`, `.refresh_token` | Google Drive backup sign-in |
 | `cloud_sync.server_token`, `.read_url` | Cloud sync: the server's token, and the read path whose secret opens the library |
@@ -69,6 +69,7 @@ One random 256-bit key per data folder seals everything. It never enters the dat
 Some secrets are not sealed because they are already safe:
 
 - Password hashes (Argon2id) and token hashes (SHA-256) are already one-way.
+- A device's own sign-in (`device_sign_ins`) is kept only as its SHA-256.
 - The owner's sign-in ticket for cloud sync stays in memory only.
 
 The settings API returns the AI and live-translation keys as `••••••••`. A form that sends the mask back keeps the saved key, and an empty value clears it. The denylist of server-secret keys (`isServerSecretKey`) stays as a second net.

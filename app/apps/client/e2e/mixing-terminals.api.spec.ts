@@ -448,8 +448,9 @@ test.describe('Mixing terminals', () => {
     expect(viewer.output).not.toContain(shared.slice(-8))
   })
 
-  test('other devices reach the terminals only once an administrator allowed it, with the same rights as here, and only its own route changes it', async ({
+  test('other devices reach the terminals until an administrator turns them off, with the same rights as here, and only its own route changes it', async ({
     request,
+    baseURL,
   }) => {
     const settings = async () => {
       const list = await request.get('/api/mixing/terminals')
@@ -468,10 +469,13 @@ test.describe('Mixing terminals', () => {
       db.close()
     }
     const base = lanBaseUrl()
-    const watcher = await signedInUser(request, base, [
+    // Signed in here: a password from elsewhere opens no terminal (lan-door).
+    const watcher = await signedInUser(request, baseURL as string, [
       'mixing.terminals_watch',
     ])
-    const nobody = await signedInUser(request, base, ['mixing.view'])
+    const nobody = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+    ])
     const { cookies } = await request.storageState()
     const admin = cookies.find((cookie) => cookie.name === 'user_auth')
       ?.value as string
@@ -487,8 +491,15 @@ test.describe('Mixing terminals', () => {
     const id = await startShell(request)
     started.push(id)
     try {
-      // Never chosen, as after an update: off, for an administrator elsewhere too.
+      // Never chosen, as after an update: on, over an encrypted connection.
       save('')
+      expect(await settings()).toBe(true)
+      expect((await lan(admin, 'GET', '/api/mixing/terminals')).status).toBe(
+        200,
+      )
+
+      // Turned off, before that update or since: off, for an administrator elsewhere too.
+      save('{"otherDevices":false}')
       expect(await settings()).toBe(false)
       for (const [method, path, body] of [
         ['GET', '/api/mixing/terminals'],
@@ -643,7 +654,7 @@ test.describe('Mixing terminals', () => {
       ).data
       expect(ticket.canInput).toBe(true)
     } finally {
-      await setting(false)
+      await setting(true)
     }
   })
 })

@@ -50,7 +50,8 @@ export const mixingHostFxPluginsPaths = {
           content: errorBody,
         },
         '403': {
-          description: 'Not an administrator, or no `mixing.setup`',
+          description:
+            'Not an administrator, no `mixing.setup`, or a device whose sign-in others may have copied (`data.text.key` `refused.newCodeNeeded`)',
           content: errorBody,
         },
         '409': {

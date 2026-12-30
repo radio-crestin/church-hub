@@ -1,4 +1,5 @@
-import { answerTunnelOffer, closeTunnels } from './answerTunnelOffer'
+import { answerTunnelOffer } from './answerTunnelOffer'
+import { closeDevicePeers } from './devicePeers'
 import { getRemoteAccessSettings } from './remoteAccessSettings'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
@@ -19,7 +20,7 @@ export async function closeRemoteAccess() {
   if (!closeRoom) return
   await closeRoom()
   closeRoom = null
-  closeTunnels()
+  closeDevicePeers('relay')
 }
 
 /**

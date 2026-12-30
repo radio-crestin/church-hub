@@ -2,6 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import type { StreamSink } from './createStreamRelay'
 import type { WebSocketData } from '../../websocket'
+import { waitingBytes } from '../../websocket/waitingBytes'
 
 type Socket = ServerWebSocket<WebSocketData>
 
@@ -14,7 +15,7 @@ export function streamSinkOf(ws: Socket): StreamSink {
   const sink: StreamSink = {
     // 0: dropped (closed); -1: queued behind backpressure, still sent.
     send: (message) => ws.send(message) !== 0,
-    bufferedAmount: () => ws.getBufferedAmount(),
+    bufferedAmount: () => waitingBytes(ws),
     close: () => ws.close(1000, 'share ended'),
   }
   sinks.set(ws, sink)

@@ -25,162 +25,23 @@ pub fn is_port_in_use(port: u16) -> bool {
     }
 }
 
-/// Kills the process using a specific port
-#[cfg(target_os = "macos")]
-pub fn kill_port_process(port: u16) -> Result<(), String> {
-    let output = Command::new("lsof")
-        .args(["-i", &format!(":{}", port), "-t"])
-        .output()
-        .map_err(|e| e.to_string())?;
+/// The sidecar's exit code when another program has its port, which it leaves
+/// running (apps/server/src/index.ts).
+const PORT_TAKEN: i32 = 98;
 
-    if !output.status.success() {
-        return Err("No process found on port".to_string());
-    }
-
-    let pid_str = String::from_utf8_lossy(&output.stdout);
-    for pid in pid_str.trim().lines() {
-        println!("[port-conflict] Killing process with PID: {}", pid);
-        let kill_result = Command::new("kill")
-            .args(["-9", pid])
-            .output()
-            .map_err(|e| e.to_string())?;
-
-        if !kill_result.status.success() {
-            return Err(format!("Failed to kill process {}", pid));
-        }
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "windows")]
-pub fn kill_port_process(port: u16) -> Result<(), String> {
-    // Collect ALL PIDs connected to this port (listeners, CLOSE_WAIT, FIN_WAIT, etc.)
-    let output = Command::new("netstat")
-        .args(["-ano"])
-        .output()
-        .map_err(|e| e.to_string())?;
-
-    if !output.status.success() {
-        return Err("Failed to run netstat".to_string());
-    }
-
-    let output_str = String::from_utf8_lossy(&output.stdout);
-    let port_str = format!(":{}", port);
-    let mut pids = std::collections::HashSet::new();
-
-    for line in output_str.lines() {
-        if line.contains(&port_str) {
-            if let Some(pid_str) = line.split_whitespace().last() {
-                if let Ok(pid) = pid_str.parse::<u32>() {
-                    if pid != 0 {
-                        pids.insert(pid);
-                    }
-                }
-            }
-        }
-    }
-
-    if pids.is_empty() {
-        return Err("No process found on port".to_string());
-    }
-
-    let mut killed_any = false;
-    for pid in &pids {
-        // Check if process actually exists
-        let tasklist_output = Command::new("tasklist")
-            .args(["/FI", &format!("PID eq {}", pid), "/FO", "CSV", "/NH"])
-            .output();
-
-        let is_alive = match &tasklist_output {
-            Ok(out) => {
-                let s = String::from_utf8_lossy(&out.stdout);
-                let trimmed = s.trim();
-                !trimmed.is_empty() && !trimmed.starts_with("INFO:")
-            }
-            Err(_) => false,
-        };
-
-        if !is_alive {
-            continue;
-        }
-
-        println!("[port-conflict] Killing PID {} on port {}", pid, port);
-        match Command::new("taskkill")
-            .args(["/F", "/PID", &pid.to_string()])
-            .output()
-        {
-            Ok(result) if result.status.success() => {
-                killed_any = true;
-            }
-            _ => {}
-        }
-    }
-
-    if !killed_any && !pids.is_empty() {
-        println!(
-            "[port-conflict] Ghost PIDs on port {} — waiting for OS to release",
-            port
-        );
-    }
-
-    Ok(())
-}
-
-#[cfg(target_os = "linux")]
-pub fn kill_port_process(port: u16) -> Result<(), String> {
-    let listeners = crate::port_listeners::port_listeners(port);
-    if listeners.is_empty() {
-        return Err("No process of this user listens on the port".to_string());
-    }
-    for pid in listeners {
-        println!("[port-conflict] Killing process with PID: {pid}");
-        let killed = Command::new("kill")
-            .args(["-9", &pid.to_string()])
-            .status()
-            .map_err(|e| e.to_string())?;
-        if !killed.success() {
-            return Err(format!("Failed to kill process {pid}"));
-        }
-    }
-    Ok(())
-}
-
-/// Automatically cleans up a port by killing the owning process (if any) and
-/// waiting for the OS to release the binding. Returns Ok if the port is free,
-/// Err if cleanup failed after all retries.
-pub fn auto_cleanup_port(port: u16) -> Result<(), String> {
-    const MAX_RETRIES: u32 = 6;
-    const RETRY_DELAY_MS: u64 = 500;
-
-    for attempt in 1..=MAX_RETRIES {
-        if !is_port_in_use(port) {
-            println!("[port-cleanup] Port {} is free", port);
-            return Ok(());
-        }
-
-        println!(
-            "[port-cleanup] Port {} in use, attempt {}/{}",
-            port, attempt, MAX_RETRIES
-        );
-
-        match kill_port_process(port) {
-            Ok(_) => println!("[port-cleanup] Kill command succeeded for port {}", port),
-            Err(e) => println!("[port-cleanup] Kill attempt: {}", e),
-        }
-
-        // Wait for OS to release the port
-        std::thread::sleep(std::time::Duration::from_millis(RETRY_DELAY_MS));
-    }
-
-    // Final check
-    if is_port_in_use(port) {
-        Err(format!(
-            "Port {} is still in use after {} attempts. Please restart your computer or manually free the port.",
-            port, MAX_RETRIES
-        ))
-    } else {
-        Ok(())
-    }
+/// Another program has the port: Church Hub says so, in the sidecar's words
+/// (portTakenText.ts: they are in the app's language), and closes, as nothing
+/// in it works without its server.
+fn tell_port_taken(app_handle: &AppHandle, why: &str) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    crate::report::error("port-taken", why);
+    let closing = app_handle.clone();
+    app_handle
+        .dialog()
+        .message(why)
+        .title("Church Hub")
+        .kind(MessageDialogKind::Error)
+        .show(move |_| closing.exit(1));
 }
 
 /// Waits for the server to be ready by polling the /ping endpoint (async version)
@@ -354,6 +215,7 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
 
     tauri::async_runtime::spawn(async move {
         let mut startup_log = StartupLog::new();
+        let mut last_error = String::new();
         while let Some(event) = rx.recv().await {
             match event {
                 CommandEvent::Stdout(data) => {
@@ -376,6 +238,9 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                             "ERROR",
                             &format!("[sidecar-stderr] {line}"),
                         );
+                        if !line.is_empty() {
+                            last_error = line.to_string();
+                        }
                     }
                 }
                 CommandEvent::Error(err) => {
@@ -387,10 +252,14 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                 CommandEvent::Terminated(payload) => {
                     println!("[sidecar] Server terminated: {payload:?}");
 
-                    // Clear server reference
+                    let port_taken = payload.code == Some(PORT_TAKEN);
+
+                    // Clear server reference. Not for a taken port: without it the
+                    // window offers a restart, beside the message that says why not.
                     if let Some(app_state) = app_handle_clone.try_state::<AppState>() {
-                        let mut server_lock = app_state.server.lock();
-                        *server_lock = None;
+                        if !port_taken {
+                            *app_state.server.lock() = None;
+                        }
                         app_state
                             .server_exited
                             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -405,6 +274,8 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                             "INFO",
                             &format!("[sidecar] terminated (intentional): {payload:?}"),
                         );
+                    } else if port_taken {
+                        tell_port_taken(&app_handle_clone, &last_error);
                     } else {
                         // Unexpected sidecar death — the whole desktop app
                         // depends on it, so this is a hard error.
