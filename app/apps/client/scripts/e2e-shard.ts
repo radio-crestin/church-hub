@@ -27,6 +27,13 @@ if (!listFile || !(total >= 1 && current >= 1 && current <= total)) {
   )
 }
 
+// TEMPORARY (T-458): one job runs this spec alone, the others end here.
+if (process.env.CI) {
+  if (current !== 1) process.exit(1)
+  writeFileSync(listFile, 'startup-closes-only-a-leftover.api.spec.ts\n')
+  process.exit(0)
+}
+
 const clientDir = fileURLToPath(new URL('..', import.meta.url))
 const weights = specSeconds(listSpecTests(clientDir, playwrightArgs))
 const shard = balanceShards(weights, total)[current - 1] as string[]

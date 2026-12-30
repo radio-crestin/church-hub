@@ -201,7 +201,7 @@ export default defineConfig({
   // worker, against that worker's own server (see SERVER_COUNT).
   fullyParallel: false,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: 0, repeatEach: isCI ? 3 : 1, // TEMPORARY (T-458)
   workers: SERVER_COUNT,
   // On CI the JSON report also gives each spec file's time, which
   // scripts/e2e-durations.ts turns into the shards' split.
