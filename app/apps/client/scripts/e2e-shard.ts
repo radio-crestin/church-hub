@@ -27,17 +27,6 @@ if (!listFile || !(total >= 1 && current >= 1 && current <= total)) {
   )
 }
 
-// TEMPORARY (T-458): two jobs run these specs alone, the others end here.
-if (process.env.CI) {
-  const trial = {
-    1: 'heavy-work-keeps-data.api.spec.ts\ninstant-pages.spec.ts\n',
-    2: 'kept-pages.spec.ts\npresentation-media-items.spec.ts\nstartup-closes-only-a-leftover.api.spec.ts\n',
-  }[current]
-  if (!trial) process.exit(1)
-  writeFileSync(listFile, trial)
-  process.exit(0)
-}
-
 const clientDir = fileURLToPath(new URL('..', import.meta.url))
 const weights = specSeconds(listSpecTests(clientDir, playwrightArgs))
 const shard = balanceShards(weights, total)[current - 1] as string[]
