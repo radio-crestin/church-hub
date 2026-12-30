@@ -13,7 +13,7 @@
  * so the files listed are the ones it runs.
  *
  * The first shard gets less: it also starts the compiled sidecar. The files
- * WebKit runs are all in the last one, the only one that installs it: on
+ * need WebKit are all in the last one, the only one that installs it: on
  * GitHub the step's `webkit` output says whether this is it.
  */
 import { appendFileSync, writeFileSync } from 'node:fs'
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { balanceShards } from './e2e-shard/balanceShards'
 import { listSpecTests } from './e2e-shard/listSpecTests'
 import { specSeconds } from './e2e-shard/specSeconds'
-import { WEBKIT_SPECS } from '../e2e/helpers/webkit-specs'
+import { needsWebkit } from '../e2e/helpers/webkit-specs'
 
 /** The compiled sidecar's check, 1 to 2 minutes, in which two tests at once would run. */
 const SIDECAR_CHECK_SECONDS = 180
@@ -38,7 +38,7 @@ if (!listFile || !(total >= 1 && current >= 1 && current <= total)) {
 const clientDir = fileURLToPath(new URL('..', import.meta.url))
 const weights = specSeconds(listSpecTests(clientDir, playwrightArgs))
 const webkitFiles = [...weights.keys()].filter((file) =>
-  WEBKIT_SPECS.test(`/${file}`),
+  needsWebkit(`/${file}`),
 )
 const shard = balanceShards(weights, total, SIDECAR_CHECK_SECONDS, webkitFiles)[
   current - 1
