@@ -1,5 +1,6 @@
 export { isLanAccessOn } from './lanAccessState'
 export { type LanAccessStatus, lanAccessStatus } from './lanAccessStatus'
+export { letNetworkIn } from './letNetworkIn'
 export {
   getLanHttpsPort,
   openLanListeners,
