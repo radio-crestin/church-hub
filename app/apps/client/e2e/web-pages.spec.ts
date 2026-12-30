@@ -122,8 +122,7 @@ test('a page is added by its address, tried first, and never shown by that', asy
   // The page's own name, to keep or to write on.
   const name = dialog.getByTestId('web-page-item-title')
   await expect(name).toHaveValue(CAMP.title)
-  await name.press('End')
-  await name.pressSequentially(' 27')
+  await name.fill(`${CAMP.title} 27`)
   await expect(dialog.getByTestId('web-page-picture')).toBeVisible()
   await save.click()
   await expect(dialog).toBeHidden()
