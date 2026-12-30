@@ -55,6 +55,14 @@ const EXCLUDED_TYPES = new Set(['ci', 'test'])
 /** Chore subjects that are the release itself rather than part of it. */
 const RELEASE_PLUMBING = /^(?:bump|sync|regenerate|update) (?:version|changelog)\b/i
 
+/**
+ * The same in a published list, which no longer says what was a chore: only
+ * with the version it made (`bump version to 0.1.88`), so a real change
+ * (`update version table`) stays.
+ */
+const PUBLISHED_PLUMBING =
+  /^(?:bump|sync|regenerate|update) (?:version|changelog)\b.*\d+\.\d+\.\d+/i
+
 interface ChangeEntry {
   scope: string | null
   message: string
@@ -161,7 +169,7 @@ function publishedNotes(tag: string): VersionNotes | undefined {
   const found = versions.find((v) => `v${v.version}` === tag)
   if (!found) return undefined
   // Older versions of this script still listed the bump itself.
-  const changes = found.changes.filter((c) => !RELEASE_PLUMBING.test(c.message))
+  const changes = found.changes.filter((c) => !PUBLISHED_PLUMBING.test(c.message))
   return { ...found, changes }
 }
 

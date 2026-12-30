@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { readWorkflow } from './helpers/workflow'
 import { REPO_ROOT } from '../scripts/test-run/repoPaths'
 
 /**
@@ -93,14 +94,22 @@ test.beforeEach(() => {
 test.afterEach(() => removeTempDir(repo))
 
 test('a published version keeps its full list: made again after its tag, nothing changes on main', () => {
-  mergeVersion('1.1.0', ['feat: songs by number', 'fix: a verse was cut'])
+  mergeVersion('1.1.0', [
+    'feat: songs by number',
+    'fix: a verse was cut',
+    'docs: update version table',
+  ])
   const published = FILES.map(read)
   git('tag', 'v1.1.0')
 
   generate()
 
   expect(FILES.map(read)).toEqual(published)
-  expect(messagesOf('1.1.0')).toEqual(['songs by number', 'a verse was cut'])
+  expect(messagesOf('1.1.0')).toEqual([
+    'songs by number',
+    'a verse was cut',
+    'update version table',
+  ])
 })
 
 test('the next version adds its own list and leaves the earlier ones, even where main lost them', () => {
@@ -123,4 +132,29 @@ test('a version tagged without its list gets one from its commits', () => {
   write(CONF, JSON.stringify({ version: '1.1.0' }))
   generate()
   expect(messagesOf('1.1.0')).toEqual(['tagged on GitHub'])
+})
+
+test("GitHub's last step after publishing leaves main as the version brought it", () => {
+  test.skip(process.platform !== 'linux', 'that step only runs on Linux')
+  mergeVersion('1.1.0', ['feat: songs by number', 'fix: a verse was cut'])
+  git('tag', 'v1.1.0')
+  const merged = git('rev-parse', 'HEAD')
+
+  // The workflow's own commands; a push would fail here, with nowhere to go.
+  const { steps } = readWorkflow('build-release.yml').jobs['sync-version-back']
+  const commands = steps.flatMap((step) => step.run ?? [])
+  expect(commands.length).toBeGreaterThan(0)
+  for (const command of commands)
+    execFileSync('bash', ['-eo', 'pipefail', '-c', command], {
+      cwd: repo,
+      env: {
+        ...process.env,
+        GITHUB_REF: 'refs/tags/v1.1.0',
+        CHURCH_HUB_WRITTEN_NOTES_FILE: join(repo, 'none.json'),
+      },
+      timeout: 60_000,
+    })
+
+  expect(git('rev-parse', 'HEAD')).toBe(merged)
+  expect(git('status', '--porcelain')).toBe('')
 })
