@@ -1,4 +1,5 @@
 import { createUnframer, framed, sendFramed } from './framing'
+import { takeLongAnswer } from './longAnswers'
 import { createPageOutbox, type LinkShare, type PageOutbox } from './pageOutbox'
 import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
 import { createTurns } from './turns'
@@ -35,8 +36,8 @@ const MAX_PAGE_WAITING = 16 * 1024 * 1024
 
 /**
  * Requests to read under way at once for one device, two more than a browser
- * asks a computer; the next ones wait their turn, unasked. Each holds a part
- * of its answer in memory for as long as the device doesn't take it.
+ * asks a computer; the next ones wait their turn, unasked. One whose answer
+ * takes a while gives its place back (longAnswers).
  */
 const MAX_READS = 8
 /**
@@ -242,6 +243,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     message: Extract<PhoneMessage, { type: 'http' }>,
     body: TunnelRequest['body'],
     abort: AbortController,
+    endTurn: () => void,
   ) => {
     const url = toServerUrl(message.path)
     const isKnown = CHANGES.has(message.method) || READS.has(message.method)
@@ -265,20 +267,33 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     )
     // Unknown (NaN): it may never end (a page's live events), so in parts too.
     const length = Number(response.headers.get('Content-Length') ?? Number.NaN)
-    if (message.stream && response.body && !(length <= STREAM_FROM_BYTES)) {
-      await sendInParts(message.id, response, responseHeaders, abort)
-    } else if (!message.stream && length > TUNNEL_MAX_BODY_BYTES) {
-      await response.body?.cancel()
-      send({ type: 'http', id: message.id, status: 413, headers: [], body: '' })
-      return
-    } else if (length > STREAM_FROM_BYTES) {
-      await sendInTurn(
-        () => wholeAnswer(message.id, response, responseHeaders),
-        abort,
-      )
-    } else {
-      const answer = await wholeAnswer(message.id, response, responseHeaders)
-      await sendWhole(answer, CHANGES.has(message.method))
+    const isLong = !(length <= STREAM_FROM_BYTES)
+    // A page full of large pictures still gets the rest of what it asks.
+    const giveBack = isLong ? takeLongAnswer() : null
+    if (giveBack) endTurn()
+    try {
+      if (message.stream && response.body && isLong) {
+        await sendInParts(message.id, response, responseHeaders, abort)
+      } else if (!message.stream && length > TUNNEL_MAX_BODY_BYTES) {
+        await response.body?.cancel()
+        send({
+          type: 'http',
+          id: message.id,
+          status: 413,
+          headers: [],
+          body: '',
+        })
+      } else if (length > STREAM_FROM_BYTES) {
+        await sendInTurn(
+          () => wholeAnswer(message.id, response, responseHeaders),
+          abort,
+        )
+      } else {
+        const answer = await wholeAnswer(message.id, response, responseHeaders)
+        await sendWhole(answer, CHANGES.has(message.method))
+      }
+    } finally {
+      giveBack?.()
     }
     timing.debug(
       `${message.method} ${url.pathname} ${response.status} in ${Math.round(performance.now() - start)} ms`,
@@ -301,13 +316,13 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     try {
       // Taken before its turn: the parts of an upload come meanwhile.
       const body = turns === changes ? bodyOf(message) : undefined
-      await turns.begin()
+      const endTurn = await turns.begin()
       try {
         if (!abort.signal.aborted) {
-          await forwardHttp({ ...message, method }, body, abort)
+          await forwardHttp({ ...message, method }, body, abort, endTurn)
         }
       } finally {
-        turns.end()
+        endTurn()
       }
     } catch (error) {
       if (abort.signal.aborted) return

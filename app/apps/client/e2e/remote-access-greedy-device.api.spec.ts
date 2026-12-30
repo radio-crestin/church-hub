@@ -30,10 +30,12 @@ import {
 
 const ASSETS = fileURLToPath(new URL('../dist/assets/', import.meta.url))
 /** More than one goes with, none so large that all of them take long. */
-const FILE_BYTES = [100_000, 300_000] as const
-const ASKED = 100
+const FILE_BYTES = [70_000, 300_000] as const
+const ASKED = 200
 /** The most a device gets read, and changed, at once (tunnelSession's MAX_READS and MAX_CHANGES). */
 const READ_AT_ONCE = 8
+/** The most long answers beside them, for all devices together (longAnswers). */
+const LONG_AT_ONCE = 128
 const CHANGED_AT_ONCE = 24
 
 /** With all of those under way on each, more than the 256 fetches Bun has at once. */
@@ -58,6 +60,16 @@ test.beforeEach(() => {
   server = new ExtraServer()
 })
 test.afterEach(() => server.dispose())
+
+const ask = (device: LinkDevice, id: number, path: string) =>
+  device.say({
+    type: 'http',
+    id,
+    method: 'GET',
+    path,
+    headers: [],
+    stream: true,
+  })
 
 test('files asked for and not taken are left unread but for a few; taken, each is whole', async () => {
   test.setTimeout(180_000)
@@ -98,11 +110,11 @@ test('files asked for and not taken are left unread but for a few; taken, each i
         headers: [],
       })
     }
-    await expect.poll(read).toBeGreaterThanOrEqual(READ_AT_ONCE)
+    await expect.poll(read).toBeGreaterThanOrEqual(LONG_AT_ONCE + READ_AT_ONCE)
     // Two of the probe's samples later nothing more was read.
     const at = probe()?.at ?? 0
     await expect.poll(() => probe()?.at ?? 0).toBeGreaterThan(at + 2000)
-    expect(read()).toBe(READ_AT_ONCE)
+    expect(read()).toBe(LONG_AT_ONCE + READ_AT_ONCE)
 
     // One channel is all a device gets: what waits is counted on it.
     device.takes = true
@@ -137,16 +149,6 @@ test('beside a device that takes nothing on any of its connections, another is a
     CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
     CLIENT_DIST_PATH: pages,
   })
-  const ask = (device: LinkDevice, id: number, path: string) =>
-    device.say({
-      type: 'http',
-      id,
-      method: 'GET',
-      path,
-      headers: [],
-      stream: true,
-    })
-
   const other = await openLinkDevice(lanPort)
   const greedy: LinkDevice[] = []
   try {
@@ -244,19 +246,21 @@ for (const { what, files, bytes } of TAKES) {
       device.say({ type: 'ws-open', id: 1, path: `/ws?token=${token}` })
       await expect.poll(shownAt).toBeGreaterThan(0)
       for (let id = 1; id <= files; id++) {
-        device.say({
-          type: 'http',
-          id,
-          method: 'GET',
-          path: '/file.bin',
-          headers: [],
-          stream: true,
-        })
+        ask(device, id, '/file.bin')
       }
       const calm = device.received
       await expect
         .poll(() => device.received - calm, { timeout: 60_000 })
         .toBeGreaterThan(2 * AHEAD_CHARS)
+
+      // Whatever else the device asks is not behind the large ones.
+      if (bytes === LARGE_BYTES) {
+        const id = files + 1
+        ask(device, id, '/ping')
+        await expect
+          .poll(() => device.answers.find((answer) => answer.type === 'http'))
+          .toMatchObject({ id, status: 200 })
+      }
 
       const waited: number[] = []
       for (let slideIndex = 0; slideIndex < SLIDES; slideIndex++) {

@@ -2,16 +2,21 @@
 export function createTurns(most: number) {
   const waiting: Array<() => void> = []
   let busy = 0
+  const next = () => {
+    const first = waiting.shift()
+    if (first) first()
+    else busy--
+  }
   return {
-    begin: async () => {
+    /** Resolves when its turn comes, with what ends it: its place goes to the next. */
+    begin: async (): Promise<() => void> => {
       if (busy < most) busy++
       else await new Promise<void>((resolve) => waiting.push(resolve))
-    },
-    /** One is done: its place goes to the next. */
-    end: () => {
-      const next = waiting.shift()
-      if (next) next()
-      else busy--
+      let isOver = false
+      return () => {
+        if (!isOver) next()
+        isOver = true
+      }
     },
   }
 }
