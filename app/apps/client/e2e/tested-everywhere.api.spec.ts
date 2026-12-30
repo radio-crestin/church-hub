@@ -12,28 +12,33 @@ import {
  */
 
 const passed = (name: string): TestJob => ({ name, conclusion: 'success' })
+const skipped = (name: string): TestJob => ({ name, conclusion: 'skipped' })
 const suite = (parts: Record<string, number>): TestJob[] => [
   ...Object.entries(parts).flatMap(([system, total]) =>
     Array.from({ length: total }, (_, i) =>
       passed(`system / E2E (${system}, ${i + 1}/${total})`),
     ),
   ),
-  ...['ubuntu-latest', 'macos-latest', 'windows-latest', 'macos-15-intel'].map(
-    (system) => passed(`system / Release build smoke (${system})`),
-  ),
+  passed('system / Release build smoke (macos-15-intel)'),
   passed('Kept unit tests (sync merge, backend)'),
 ]
 const PARTS = { 'ubuntu-latest': 3, 'macos-latest': 2, 'windows-latest': 3 }
 
 test('the whole suite, passed on every system, counts', () => {
   expect(testedEverywhere(suite(PARTS))).toBe(true)
-  // The Intel Mac only starts the compiled server.
-  const intel = (conclusion: string) => ({
-    name: 'system (macos-15-intel, [1], false) / E2E (${{ inputs.os }}, 1)',
-    conclusion,
-  })
-  expect(testedEverywhere([...suite(PARTS), intel('skipped')])).toBe(true)
-  expect(testedEverywhere([...suite(PARTS), intel('failure')])).toBe(false)
+  // There, not run: the Intel Mac's e2e, and the start of the compiled server
+  // where an e2e part does it. GitHub may leave a skipped job's name unfilled.
+  for (const name of [
+    'system (macos-15-intel, [1], false) / E2E (${{ inputs.os }}, 1)',
+    'system (ubuntu-latest, [1,2,3], true) / Release build smoke (${{ inputs.os }})',
+  ]) {
+    expect(testedEverywhere([...suite(PARTS), skipped(name)]), name).toBe(true)
+    for (const conclusion of ['failure', 'cancelled', null])
+      expect(
+        testedEverywhere([...suite(PARTS), { name, conclusion }]),
+        `${name}: ${conclusion}`,
+      ).toBe(false)
+  }
 })
 
 test('it never counts with any one job missing, failed, skipped or without a machine', () => {
@@ -98,13 +103,13 @@ test('an unsaved report never fails a part, and a failed test always does', () =
 })
 
 test('the tests GitHub runs are the whole suite, on every system', () => {
-  // The jobs test.yml starts, named as GitHub names them, all passed.
+  // The jobs test.yml starts, named as GitHub names them: those that run passed.
   const { matrix } = readWorkflow('test.yml').jobs.system.strategy
   const jobs = matrix.include.flatMap(({ os, parts, e2e }) => {
     const caller = `system (${os}, ${parts}, ${e2e})`
     const numbers = JSON.parse(parts) as number[]
     return [
-      passed(`${caller} / Release build smoke (${os})`),
+      (e2e ? skipped : passed)(`${caller} / Release build smoke (${os})`),
       ...(e2e ? numbers : []).map((part) =>
         passed(`${caller} / E2E (${os}, ${part}/${numbers.length})`),
       ),

@@ -369,11 +369,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|full-run\/|e2e-shard|test-affected|test-full|test-smoke|ensure-client-build)/,
-    specs: /test-affected|full-run/,
+    specs: /test-affected|full-run|e2e-shard/,
   },
   {
     files:
-      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/workflows\/(build-release|test|test-os)\.yml)/,
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/(workflows\/(build-release|test|test-os)\.yml|actions\/))/,
     specs: /release-notes-written|generate-changelog|tested-everywhere/,
   },
   // The one Bun the app is tested and built with, wherever it is named.
