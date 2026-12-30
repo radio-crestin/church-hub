@@ -12,6 +12,7 @@ import {
   uploadMedia,
 } from './helpers/background-media'
 import { heldBy } from './helpers/held-by'
+import { holdFrames } from './helpers/hold-frames'
 import { holdTimers } from './helpers/hold-timers'
 import {
   backgroundOpacity,
@@ -322,6 +323,39 @@ test.describe('A slide in another template replaces the slide', () => {
       await expect.poll(() => heldBy(page, root)).toEqual(alone.nothing)
     })
   }
+
+  test('a picture hidden in the very frame its entrance starts in leaves the screen', async ({
+    page,
+    request,
+  }) => {
+    const image = await uploadMedia(request, PNG, 'image/png', 'handoff.png')
+    const show = async (path: string, data?: unknown) => {
+      const shown = await request.post(`/api/presentation/${path}`, { data })
+      expect(shown.ok(), path).toBe(true)
+    }
+    await show('stop')
+    const due = await holdFrames(page)
+    await page.goto(`/screen/${screenId}`)
+    await expect(page.locator(ROOT)).toBeVisible()
+
+    // Drawn, and one frame away from fading in.
+    await due.hold('frames')
+    await show('temporary-image', { mediaId: image.id })
+    const picture = page.getByTestId('screen-image')
+    await expect(picture).toBeAttached()
+    await expect.poll(() => due.count('frames')).toBeGreaterThan(0)
+    await due.run('frames')
+    await expect.poll(() => due.count('frames')).toBeGreaterThan(0)
+
+    // The page is told of the video, and the frame comes before it is drawn.
+    await due.hold('work')
+    await show('temporary-video', { mediaId: BUILT_IN_VIDEO.id })
+    await expect.poll(() => due.count('work')).toBeGreaterThan(0)
+    await due.release()
+    await expect(page.locator(`${ROOT} video`)).toBeAttached()
+    await expect(picture).toHaveCount(0)
+    await show('stop')
+  })
 
   test('a song, a reading in its own theme, and back: each fades out in its own template, through black', async ({
     page,
