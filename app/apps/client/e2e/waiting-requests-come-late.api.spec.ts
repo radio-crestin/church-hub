@@ -1,4 +1,6 @@
 import { writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
@@ -11,20 +13,53 @@ import { ExtraServer } from './helpers/extra-server'
  * connection that sends nothing for 10 s, also one that only waits.
  */
 
+/** The backend at its slowest: a church's internet takes this long for a large picture. */
+const SLOW_BACKEND_MS = 13_000
+
 const server = new ExtraServer()
+let backend: Server | undefined
+let longLine = ''
 
-test.afterAll(() => server.dispose())
+test.describe.configure({ mode: 'serial' })
 
-test('a request that waits over ten seconds for its turn is answered, and a save is saved', async () => {
-  const longLine = join(server.dataDir, 'long-line')
+test.beforeAll(async () => {
+  backend = createServer((req, res) => {
+    req.resume()
+    setTimeout(() => {
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ sent: true }))
+    }, SLOW_BACKEND_MS)
+  })
+  await new Promise<void>((done) => backend!.listen(0, '127.0.0.1', done))
+  longLine = join(server.dataDir, 'long-line')
   await server.start(
-    { LONG_LINE_FILE: longLine },
+    {
+      LONG_LINE_FILE: longLine,
+      CHURCH_HUB_BACKEND_URL: `http://127.0.0.1:${(backend.address() as AddressInfo).port}`,
+    },
     {
       preload: fileURLToPath(
         new URL('./helpers/long-line.preload.ts', import.meta.url),
       ),
     },
   )
+})
+
+test.afterAll(async () => {
+  await server.dispose()
+  backend?.closeAllConnections()
+  backend?.close()
+})
+
+test('something sent that takes over ten seconds to save or send on is answered', async () => {
+  const api = await server.adminRequest()
+  const sent = await api.post('/api/feedback', { data: { text: 'Slow' } })
+  expect(sent.ok(), await sent.text()).toBe(true)
+  expect(await sent.json()).toEqual({ sent: true })
+  await api.dispose()
+})
+
+test('a request that waits over ten seconds for its turn is answered, and a save is saved', async () => {
   const api = await server.adminRequest()
   writeFileSync(longLine, '')
   await expect.poll(() => server.log).toContain('[long-line] begins')

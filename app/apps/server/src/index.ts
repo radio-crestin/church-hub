@@ -39,6 +39,7 @@ import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
 import { isSlideRequest } from './http/isSlideRequest'
+import { sendsBody } from './http/sendsBody'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
 import { startBackendStatusBroadcast } from './service/backend-status'
@@ -498,18 +499,22 @@ async function startRealServer(): Promise<void> {
   }
   const handleRequest = serveOptions.fetch
   // `idleSeconds`: how long the answer may send nothing before Bun closes the
-  // connection; 0, no limit. Its wait for a turn, on a computer busy with
-  // heavy work, doesn't count: it comes late rather than fail.
+  // connection; 0, no limit. A request's wait for its turn, on a computer busy
+  // with heavy work, doesn't count: it comes late rather than fail.
   const answerWithin = (idleSeconds: number): typeof handleRequest =>
     function (req, server) {
-      server.timeout(req, 0)
+      // A backup or an import may send nothing for minutes before it answers.
+      const isLong = isLongRunningRequest(req)
+      // Bun ends the limit itself once a body is in: set again, it would cut
+      // a save that takes longer.
+      const hasLimit = !isLong && !sendsBody(req)
+      if (isLong || hasLimit) server.timeout(req, 0)
       // Asked now: once its page is gone, a request that waited its turn has no
       // address, and what only this machine may do would be refused.
       setRequestPeer(req, peerAddress(req, server))
       const { pathname } = new URL(req.url)
       const answer = async () => {
-        // A backup or an import may send nothing for minutes before it answers.
-        server.timeout(req, isLongRunningRequest(req) ? 0 : idleSeconds)
+        if (hasLimit) server.timeout(req, idleSeconds)
         const ended = nameWork(`${req.method} ${pathname}`)
         try {
           // Each request has its own actor: the user its changes are stamped with.
