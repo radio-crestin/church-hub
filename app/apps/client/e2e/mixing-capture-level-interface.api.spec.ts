@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { cancelRunningChecks } from './helpers/cancel-running-checks'
 import { lanBaseUrl } from './helpers/lan-address'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
@@ -120,6 +121,7 @@ test.describe('Mixing: the level of a measurement mic on an audio interface', ()
   })
 
   test.afterAll(async ({ request }) => {
+    await cancelRunningChecks(request)
     const setups = await tool<{ id: string }[]>(request, 'capture_list_setups')
     for (const setup of setups.filter((s) => s.id.startsWith('dayton-umm-6')))
       await tool(request, 'capture_remove_setup', { setupId: setup.id })
