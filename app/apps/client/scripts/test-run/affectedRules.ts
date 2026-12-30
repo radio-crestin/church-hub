@@ -20,12 +20,14 @@ export const UNIT_SUITES = {
 
 /**
  * What the file names and imports don't say: which specs and kept unit tests
- * cover a changed path. `specs` matches spec file names; `smoke` adds the
- * @smoke set, for files every screen runs on.
+ * cover a changed path. `specs` matches spec file names, `using` what a spec
+ * says (a helper it imports, a setting it starts its server with); `smoke`
+ * adds the @smoke set, for files every screen runs on.
  */
 export interface AffectedRule {
   files: RegExp
   specs?: RegExp
+  using?: RegExp
   smoke?: boolean
   unit?: UnitSuite
   /** Adds its specs to those the file's name chooses, which a rule alone would replace. */
@@ -164,6 +166,15 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/src\/(service\/(direct-link|device-sign-ins|stream-screens|access-links)\/|http\/lan-door\/|routes\/(direct-link|auth-moves|auth-login)\.ts|utils\/peerAddress\.ts|websocket\/streamSockets\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\//,
     specs:
       /^(lan-door|old-sign-ins|direct-link|pair-by-code|phone-pairing|lan-login|shared-links|remote-access|mixing-page-other-device|mixing-terminals-tunnel|request-origins)\./,
+    addsToNames: true,
+  },
+  // The door and the connection every other device comes through: whichever
+  // spec asks from one, whatever it is named after.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/direct-link\/|http\/lan-door\/|utils\/(peerAddress|testLanListener)\.ts)|^app\/apps\/client\/src\/features\/(direct-link|remote-access)\/(service|tunnel)\//,
+    using:
+      /\b(lanBaseUrl|LAN_HOST|CHURCH_HUB_TEST_LAN_PORT|TEST_LAN_PORT)\b|helpers\/(paired-phone|signaling-relay|relay-to-service)'/,
     addsToNames: true,
   },
   // What a crash leaves behind: kept at boot, forgotten on a normal quit.
