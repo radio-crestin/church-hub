@@ -1,9 +1,13 @@
 [
   {
     "version": "0.1.126",
-    "date": "2026-12-30T18:23:10+02:00",
+    "date": "2026-12-30T18:30:41+02:00",
     "features": [],
     "bugFixes": [
+      {
+        "scope": "presentation",
+        "message": "a picture hidden in the frame it starts to fade in no longer stays on the screen"
+      },
       {
         "scope": "music",
         "message": "what stops the music also stops a track that has only just started"
