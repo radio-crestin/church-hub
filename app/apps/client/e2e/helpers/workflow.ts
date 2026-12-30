@@ -1,0 +1,31 @@
+import { execFileSync } from 'node:child_process'
+
+import { REPO_ROOT } from '../../scripts/test-run/repoPaths'
+
+interface WorkflowStep {
+  name?: string
+  uses?: string
+  run?: string
+  'continue-on-error'?: boolean
+}
+
+interface WorkflowJob {
+  if: string
+  steps: WorkflowStep[]
+  'continue-on-error'?: boolean
+}
+
+/** What GitHub is told to run, read from .github/workflows (Bun has the YAML reader). */
+export function readWorkflow(file: string): {
+  jobs: Record<string, WorkflowJob>
+} {
+  const script =
+    'process.stdout.write(JSON.stringify(Bun.YAML.parse(await Bun.file(process.argv[1]).text())))'
+  return JSON.parse(
+    execFileSync(
+      'bun',
+      ['-e', script, `${REPO_ROOT}.github/workflows/${file}`],
+      { encoding: 'utf8', timeout: 30_000 },
+    ),
+  )
+}
