@@ -42,7 +42,7 @@ export function createPageOutbox(link: TunnelLink): PageOutbox {
     isSending = true
     for (let next = messages[0]; next; next = messages[0]) {
       for (const text of framed(next)) {
-        await link.sendInLine('page', text)
+        await link.sendInLine('quick', text)
       }
       messages.shift()
       setWaiting(waiting - sizeOf(next))

@@ -45,6 +45,8 @@ const MAX_READS = 8
  */
 const MAX_CHANGES = 24
 const CHANGES = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+/** These take no body: one sent with them is left out. */
+const READS = new Set(['GET', 'HEAD', 'OPTIONS'])
 /** Requests of one device that may wait: far past what a page asks. */
 const MAX_REQUESTS = 1000
 /**
@@ -54,8 +56,22 @@ const MAX_REQUESTS = 1000
  */
 const MAX_PAGES = 30
 
-/** Headers the tunnel sets itself, never the phone's. */
-const DROPPED_HEADERS = new Set(['host', 'connection', 'content-length'])
+/**
+ * Headers about the connection, which ends at the tunnel: never the phone's.
+ * One that says where a request ends could make its body the next request.
+ */
+const DROPPED_HEADERS = new Set([
+  'host',
+  'connection',
+  'content-length',
+  'transfer-encoding',
+  'te',
+  'trailer',
+  'upgrade',
+  'expect',
+  'keep-alive',
+  'proxy-connection',
+])
 
 /** The part of a WebSocket a tunnel session uses. */
 export interface TunnelSocket {
@@ -80,10 +96,12 @@ export interface TunnelTarget {
   origin: string
   fetch(url: URL, request: TunnelRequest): Promise<Response>
   openSocket(url: URL, link: LinkShare): TunnelSocket
+  /** The device is gone. */
+  close?(): void
 }
 
-/** What waits for a device: what its live pages are sent, and the parts of its files. */
-export type LinkLine = 'page' | 'file'
+/** What waits for a device: what its live pages are sent and short answers, and the parts of longer ones. */
+export type LinkLine = 'quick' | 'file'
 
 /** The way back to the device. */
 export interface TunnelLink {
@@ -91,9 +109,8 @@ export interface TunnelLink {
   send(text: string): void
   /**
    * Sends it when its turn comes and little waits before it; resolves then
-   * (or once the link is closed). A large body and the live pages send each
-   * piece so, and whatever else is said (a click's answer) goes between them
-   * rather than after a whole video.
+   * (or once the link is closed). Every answer and live page sends each piece
+   * so: a click's answer goes between a video's pieces rather than after them.
    */
   sendInLine(line: LinkLine, text: string): Promise<void>
 }
@@ -173,6 +190,13 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     return sent
   }
 
+  /** Sends a whole answer; what someone did is answered before what is being read. */
+  const sendWhole = async (answer: ComputerMessage, isChange: boolean) => {
+    const texts = [...framed(answer)]
+    const line = isChange || texts.length === 1 ? 'quick' : 'file'
+    for (const text of texts) await link.sendInLine(line, text)
+  }
+
   /** Sends a response in parts, as fast as the channel takes them. */
   const sendInParts = async (
     id: number,
@@ -220,7 +244,8 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     abort: AbortController,
   ) => {
     const url = toServerUrl(message.path)
-    if (!url) {
+    const isKnown = CHANGES.has(message.method) || READS.has(message.method)
+    if (!url || !isKnown) {
       send({ type: 'http', id: message.id, status: 400, headers: [], body: '' })
       return
     }
@@ -252,7 +277,8 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
         abort,
       )
     } else {
-      send(await wholeAnswer(message.id, response, responseHeaders))
+      const answer = await wholeAnswer(message.id, response, responseHeaders)
+      await sendWhole(answer, CHANGES.has(message.method))
     }
     timing.debug(
       `${message.method} ${url.pathname} ${response.status} in ${Math.round(performance.now() - start)} ms`,
@@ -274,7 +300,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
     const turns = CHANGES.has(method) ? changes : reads
     try {
       // Taken before its turn: the parts of an upload come meanwhile.
-      const body = bodyOf(message)
+      const body = turns === changes ? bodyOf(message) : undefined
       await turns.begin()
       try {
         if (!abort.signal.aborted) {
@@ -378,6 +404,7 @@ export function createTunnelSession(link: TunnelLink, target: TunnelTarget) {
       for (const socket of sockets.values()) socket.close()
       for (const outbox of outboxes.values()) outbox.drop()
       sockets.clear()
+      target.close?.()
     },
   }
 }

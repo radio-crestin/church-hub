@@ -27,7 +27,7 @@ export function openDeviceLink(
   cutOff: () => void,
 ): TunnelLink {
   channel.bufferedAmountLowThreshold = WAITING_BYTES
-  const lines: Record<LinkLine, Held[]> = { page: [], file: [] }
+  const lines: Record<LinkLine, Held[]> = { quick: [], file: [] }
   let served: LinkLine = 'file'
   let isSending = false
   const isOpen = () => channel.readyState === 'open'
@@ -44,7 +44,7 @@ export function openDeviceLink(
 
   /** The two lines by turns: a slide waits for one piece of a file, however many files are asked. */
   const next = (): Held | undefined => {
-    const other = served === 'page' ? 'file' : 'page'
+    const other = served === 'quick' ? 'file' : 'quick'
     if (lines[other].length > 0) served = other
     return lines[served].shift()
   }

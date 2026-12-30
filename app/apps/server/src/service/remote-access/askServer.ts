@@ -1,10 +1,7 @@
-import { Agent, request } from 'node:http'
+import { type Agent, request } from 'node:http'
 import { Readable } from 'node:stream'
 
 import type { TunnelRequest } from './tunnelSession'
-
-/** The connections kept for the next requests, as `fetch` would. */
-const agent = new Agent({ keepAlive: true, maxFreeSockets: 32 })
 
 /** The answers that come without a body: a Response takes none for them. */
 const BODILESS = new Set([204, 205, 304])
@@ -14,8 +11,14 @@ const BODILESS = new Set([204, 205, 304])
  * those under way at once for the whole server, so one device that asked for
  * files and took none kept every other one, and the server's own calls out,
  * from being answered.
+ *
+ * `agent` is the device's own: a connection is kept for its next request and
+ * never carries another device's. And the length of a body is always said,
+ * which node:http in Bun leaves out for a DELETE: what follows would be read
+ * as the next request.
  */
 export function askServer(
+  agent: Agent,
   url: URL,
   { method, headers, body, signal }: TunnelRequest,
 ): Promise<Response> {
@@ -24,6 +27,10 @@ export function askServer(
       const status = answer.statusCode ?? 502
       const isBodiless = BODILESS.has(status)
       if (isBodiless) answer.resume()
+      // Not taken to its end: its connection is of no more use.
+      answer.on('close', () => {
+        if (!answer.complete) asked.destroy()
+      })
       const { rawHeaders } = answer
       resolve(
         new Response(
@@ -39,21 +46,26 @@ export function askServer(
     })
     asked.on('error', reject)
     // Bun says no error for a request stopped before its answer: said here.
-    const stop = () => {
+    const stop = (error: unknown) => {
       asked.destroy()
-      reject(signal.reason)
+      reject(error)
     }
-    signal.addEventListener('abort', stop, { once: true })
-    asked.on('close', () => signal.removeEventListener('abort', stop))
-    for (const [name, value] of headers) asked.appendHeader(name, value)
+    const onAbort = () => stop(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+    asked.on('close', () => signal.removeEventListener('abort', onAbort))
+    try {
+      for (const [name, value] of headers) asked.appendHeader(name, value)
+    } catch (error) {
+      stop(error)
+      return
+    }
     if (body instanceof ReadableStream) {
-      const upload = Readable.fromWeb(body as never)
-      upload.on('error', (error) => {
-        asked.destroy()
-        reject(error)
-      })
-      upload.pipe(asked)
+      asked.setHeader('Transfer-Encoding', 'chunked')
+      Readable.fromWeb(body as never)
+        .on('error', stop)
+        .pipe(asked)
     } else {
+      if (body) asked.setHeader('Content-Length', body.byteLength)
       asked.end(body)
     }
   })

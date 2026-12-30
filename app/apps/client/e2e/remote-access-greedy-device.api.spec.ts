@@ -44,8 +44,13 @@ const LARGE_BYTES = 24 * 1024 * 1024
 const TAKES_NOTHING_MS = 15_000
 
 const WEAK_BYTES_PER_SECOND = 60_000
-/** What it takes meanwhile, and the slides put up beside. */
-const FILES = 24
+/** What it takes meanwhile: large files, or many that go in one answer each. */
+const TAKES = [
+  { what: 'large files', files: 24, bytes: LARGE_BYTES },
+  { what: 'small files', files: 200, bytes: 50_000 },
+]
+/** What the slide may wait for: a piece of every file being read (tunnelSession's DATA_BYTES as text). */
+const AHEAD_CHARS = READ_AT_ONCE * 12_000
 const SLIDES = 6
 
 let server = new ExtraServer()
@@ -198,79 +203,84 @@ test('beside a device that takes nothing on any of its connections, another is a
   }
 })
 
-test('a device with a weak Wi-Fi that takes many large files has each slide after a few pieces of them', async () => {
-  test.setTimeout(180_000)
-  const lanPort = await freePort()
-  const pages = join(server.dataDir, 'pages')
-  mkdirSync(pages, { recursive: true })
-  writeFileSync(join(pages, 'large.bin'), Buffer.alloc(LARGE_BYTES, 7))
-  await server.start({
-    CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
-    CLIENT_DIST_PATH: pages,
-  })
-  const api = await server.adminRequest()
-  const [song] = inventedSongs('Weak', 1, 0)
-  const saved = await api.post('/api/songs', { data: song })
-  expect(saved.ok(), await saved.text()).toBe(true)
-  const songId = (await saved.json()).data.id as number
-  const token = await loginToken(
-    server.baseURL,
-    await createUser(api, ['control_room.view']),
-  )
-
-  const door = await fetch(`http://127.0.0.1:${lanPort}/api/direct-link`)
-  const { data } = (await door.json()) as { data: { link: { port: number } } }
-  const network = await openNetwork(data.link.port)
-  network.bytesPerSecond = WEAK_BYTES_PER_SECOND
-  const device = await openLinkDevice(lanPort, network.port)
-  const pieces = () =>
-    device.answers.filter(({ type }) => type === 'http-data').length
-  /** When the slide it has now was put up, by the computer's clock. */
-  const shownAt = () => {
-    const states = device.answers.flatMap((answer) => {
-      if (answer.type !== 'ws-message') return []
-      const { type, payload } = JSON.parse(answer.data)
-      return type === 'presentation_state' ? [payload.updatedAt as number] : []
+for (const { what, files, bytes } of TAKES) {
+  test(`a device with a weak Wi-Fi that takes many ${what} has each slide after a few pieces of them`, async () => {
+    test.setTimeout(180_000)
+    const lanPort = await freePort()
+    const pages = join(server.dataDir, 'pages')
+    mkdirSync(pages, { recursive: true })
+    writeFileSync(join(pages, 'file.bin'), Buffer.alloc(bytes, 7))
+    await server.start({
+      CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
+      CLIENT_DIST_PATH: pages,
     })
-    return states.at(-1) ?? 0
-  }
-  try {
-    device.say({ type: 'ws-open', id: 1, path: `/ws?token=${token}` })
-    await expect.poll(shownAt).toBeGreaterThan(0)
-    for (let id = 1; id <= FILES; id++) {
-      device.say({
-        type: 'http',
-        id,
-        method: 'GET',
-        path: '/large.bin',
-        headers: [],
-        stream: true,
-      })
-    }
-    await expect.poll(pieces, { timeout: 60_000 }).toBeGreaterThan(FILES)
+    const api = await server.adminRequest()
+    const [song] = inventedSongs('Weak', 1, 0)
+    const saved = await api.post('/api/songs', { data: song })
+    expect(saved.ok(), await saved.text()).toBe(true)
+    const songId = (await saved.json()).data.id as number
+    const token = await loginToken(
+      server.baseURL,
+      await createUser(api, ['control_room.view']),
+    )
 
-    const waited: number[] = []
-    for (let slideIndex = 0; slideIndex < SLIDES; slideIndex++) {
-      const shown = await api.post('/api/presentation/temporary-song', {
-        data: { songId, slideIndex: slideIndex % 4 },
+    const door = await fetch(`http://127.0.0.1:${lanPort}/api/direct-link`)
+    const { data } = (await door.json()) as { data: { link: { port: number } } }
+    const network = await openNetwork(data.link.port)
+    network.bytesPerSecond = WEAK_BYTES_PER_SECOND
+    const device = await openLinkDevice(lanPort, network.port)
+    /** When the slide it has now was put up, by the computer's clock. */
+    const shownAt = () => {
+      const states = device.answers.flatMap((answer) => {
+        if (answer.type !== 'ws-message') return []
+        const { type, payload } = JSON.parse(answer.data)
+        return type === 'presentation_state'
+          ? [payload.updatedAt as number]
+          : []
       })
-      expect(shown.ok(), await shown.text()).toBe(true)
-      const { updatedAt } = (await shown.json()).data as { updatedAt: number }
-      const before = pieces()
-      await expect
-        .poll(shownAt, { timeout: 60_000, intervals: [20] })
-        .toBeGreaterThanOrEqual(updatedAt)
-      waited.push(pieces() - before)
+      return states.at(-1) ?? 0
     }
-    const measured = `pieces of files before each slide: ${waited.join(', ')}`
-    test.info().annotations.push({ type: 'slides', description: measured })
-    // The middle one: the first come while the link still finds out how
-    // little this Wi-Fi takes. In line behind the files each waits for all.
-    const middle = waited.sort((a, b) => a - b)[SLIDES / 2]
-    expect(middle, measured).toBeLessThan(READ_AT_ONCE)
-  } finally {
-    await device.close()
-    network.close()
-    await api.dispose()
-  }
-})
+    try {
+      device.say({ type: 'ws-open', id: 1, path: `/ws?token=${token}` })
+      await expect.poll(shownAt).toBeGreaterThan(0)
+      for (let id = 1; id <= files; id++) {
+        device.say({
+          type: 'http',
+          id,
+          method: 'GET',
+          path: '/file.bin',
+          headers: [],
+          stream: true,
+        })
+      }
+      const calm = device.received
+      await expect
+        .poll(() => device.received - calm, { timeout: 60_000 })
+        .toBeGreaterThan(2 * AHEAD_CHARS)
+
+      const waited: number[] = []
+      for (let slideIndex = 0; slideIndex < SLIDES; slideIndex++) {
+        const shown = await api.post('/api/presentation/temporary-song', {
+          data: { songId, slideIndex: slideIndex % 4 },
+        })
+        expect(shown.ok(), await shown.text()).toBe(true)
+        const { updatedAt } = (await shown.json()).data as { updatedAt: number }
+        const before = device.received
+        await expect
+          .poll(shownAt, { timeout: 60_000, intervals: [20] })
+          .toBeGreaterThanOrEqual(updatedAt)
+        waited.push(device.received - before)
+      }
+      const measured = `characters before each slide: ${waited.join(', ')}`
+      test.info().annotations.push({ type: 'slides', description: measured })
+      // The middle one: the first come while the link still finds out how
+      // little this Wi-Fi takes. In line behind the files each waits for all.
+      const middle = waited.sort((a, b) => a - b)[SLIDES / 2]
+      expect(middle, measured).toBeLessThan(AHEAD_CHARS)
+    } finally {
+      await device.close()
+      network.close()
+      await api.dispose()
+    }
+  })
+}

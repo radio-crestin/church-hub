@@ -21,6 +21,8 @@ interface DirectLink {
 export interface LinkDevice {
   say(message: PhoneMessage): void
   answers: ComputerMessage[]
+  /** How much it was sent so far, in characters. */
+  received: number
   /** It says it is there, but takes nothing it is sent. */
   takes: boolean
   /** Says it on another channel of the same connection; answers what came back there. */
@@ -46,6 +48,7 @@ export async function openLinkDevice(
   const device: LinkDevice = {
     say: (message) => sendFramed((text) => channel.send(text), message),
     answers: [],
+    received: 0,
     takes: true,
     sayAside: (message) => {
       const aside = pc.createDataChannel('church-hub')
@@ -61,7 +64,10 @@ export async function openLinkDevice(
   const receive = createUnframer((message) =>
     device.answers.push(message as ComputerMessage),
   )
-  channel.onMessage.subscribe((text) => receive(String(text)))
+  channel.onMessage.subscribe((text) => {
+    device.received += text.length
+    receive(String(text))
+  })
   await pc.setLocalDescription(await pc.createOffer())
   await pc.setRemoteDescription({
     type: 'answer',
