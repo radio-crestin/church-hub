@@ -43,13 +43,18 @@ async function sendOffer(
   return ((await res.json()) as { sessionId: string }).sessionId
 }
 
-/** Throws unless every certificate `answer` names is the known computer's. */
+/**
+ * Throws unless every certificate `answer` names is the known computer's. A
+ * browser takes other hashes than SHA-256 too, and one named for the channel
+ * over one named for the whole answer: any line but the known one is refused.
+ */
 function requireComputer(answer: string, fingerprint: string) {
-  const named = [...answer.matchAll(/^a=fingerprint:sha-256 (\S+)/gim)]
-  const isKnown = named.every(
-    ([, value]) => value?.toUpperCase() === fingerprint.toUpperCase(),
-  )
-  if (named.length === 0 || !isKnown) {
+  const known = `a=fingerprint:sha-256 ${fingerprint}`.toUpperCase()
+  const named = answer
+    .toUpperCase()
+    .split(/[\r\n]+/)
+    .filter((line) => line.includes('FINGERPRINT'))
+  if (named.length === 0 || named.some((line) => line !== known)) {
     throw new Error('Another computer answered in its place')
   }
 }
