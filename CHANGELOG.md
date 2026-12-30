@@ -2,7 +2,7 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
-## v0.1.121 — 2026-12-29
+## v0.1.121 — 2026-12-30
 
 ### What's new
 
