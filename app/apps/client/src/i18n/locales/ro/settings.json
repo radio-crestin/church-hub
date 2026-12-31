@@ -1528,6 +1528,8 @@
         "syncDisabled": "Sincronizarea e oprită",
         "syncNotConnected": "Conectează Google Drive ca să sincronizezi.",
         "syncFailed": "Sincronizarea nu a reușit ({{error}}). Încearcă din nou.",
+        "syncAfterService": "Modificările se sincronizează după program",
+        "updateRequired": "Actualizează Church Hub pentru sincronizare. Până atunci, modificările rămân pe acest calculator.",
         "configFailed": "Nu s-au putut salva setările de sincronizare. Încearcă din nou."
       },
       "changes": {
@@ -2013,6 +2015,7 @@
         "check": "Verifică acum",
         "checking": "Se verifică…",
         "upToDate": "Ai ultima versiune (v{{version}})",
+        "noNewer": "Încă nu există o versiune mai nouă (ai v{{version}})",
         "available": "Versiunea {{version}} este disponibilă",
         "intelVersion": "Această copie este făcută pentru Mac-urile cu Intel"
       },

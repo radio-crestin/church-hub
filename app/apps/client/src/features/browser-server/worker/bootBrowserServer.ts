@@ -25,6 +25,7 @@ import { FIRST_SONGS, LATER_SONGS } from './songLibraryParts'
 import { writeInMemory } from './writeInMemory'
 import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
+import { startBackendStatusBroadcast } from '../../../../../server/src/service/backend-status'
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
 import {
@@ -151,6 +152,7 @@ export async function bootBrowserServer(
   if (start.mode === 'church') {
     // Its library, read the first time behind the pages, is written in memory.
     setFirstReadApply((apply) => writeInMemory(storage, file, apply))
+    startBackendStatusBroadcast()
     startSyncScheduler()
   } else {
     // A guest's song library, past its first songs, is written in memory too.

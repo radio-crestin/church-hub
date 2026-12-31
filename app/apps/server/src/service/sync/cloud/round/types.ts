@@ -22,6 +22,8 @@ export interface RoundLimits {
 /** What a helper needs of the server's memory for its round. */
 export interface RoundTask {
   heldBack: SyncEntityType[]
+  /** Reads the whole church again, for what an older version skipped. */
+  readsAgain: boolean
 }
 
 /** A request of the helper's round that the server sends for it. */

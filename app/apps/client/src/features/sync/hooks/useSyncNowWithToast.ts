@@ -4,17 +4,25 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { useSyncNow } from './useSyncNow'
 import type { SyncNowResult } from '../service'
+import { UPDATE_REQUIRED } from '../utils/isTooOldToSync'
+import { syncErrorText } from '../utils/syncErrorText'
 
 /** The toast key of a finished "Sync now", and its tone. */
 function outcomeOf(result: SyncNowResult): {
   key: string
   tone: 'success' | 'error'
 } {
+  if (result.error === UPDATE_REQUIRED) {
+    return { key: 'updateRequired', tone: 'error' }
+  }
   if (!result.success) return { key: 'syncFailed', tone: 'error' }
   if (result.skipped === 'disabled')
     return { key: 'syncDisabled', tone: 'error' }
   if (result.skipped === 'not_connected') {
     return { key: 'syncNotConnected', tone: 'error' }
+  }
+  if (result.skipped === 'after_service') {
+    return { key: 'syncAfterService', tone: 'success' }
   }
   if (result.skipped === 'no_changes') {
     return { key: 'syncUpToDate', tone: 'success' }
@@ -35,7 +43,7 @@ export function useSyncNowWithToast() {
       const { key, tone } = outcomeOf(result)
       showToast(
         t(`sections.sync.toast.${key}`, {
-          error: result.error ?? '',
+          error: syncErrorText(result.error ?? ''),
           count: result.applied ?? 0,
         }),
         tone,
@@ -43,7 +51,7 @@ export function useSyncNowWithToast() {
     } catch (error) {
       showToast(
         t('sections.sync.toast.syncFailed', {
-          error: error instanceof Error ? error.message : '',
+          error: syncErrorText(error instanceof Error ? error.message : ''),
         }),
         'error',
       )

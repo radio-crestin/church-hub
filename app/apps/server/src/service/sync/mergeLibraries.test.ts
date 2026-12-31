@@ -267,7 +267,7 @@ describe('mergeLibraries', () => {
 
     expect(() =>
       mergeLibraries(emptyLibrary(), remote, new Set(), NOW),
-    ).toThrow(/schema v99/)
+    ).toThrow('update_required')
   })
 
   test('categories and schedules merge independently of songs', () => {

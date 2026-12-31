@@ -79,6 +79,8 @@
   },
   "backendStatus": {
     "notSynced": "Changes not synced",
+    "updateToSync": "Update to sync",
+    "afterService": "Syncs after the service",
     "remoteOffline": "Remote access unavailable",
     "sync": {
       "title": "Sync service unavailable",
@@ -92,6 +94,23 @@
     "relay": {
       "title": "Phones outside the church network can’t connect",
       "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data will reconnect when the service is back."
+    },
+    "update": {
+      "title": "Update Church Hub to sync",
+      "description": {
+        "app": "This version is too old to sync. The rest of the app works as usual. Your changes stay on this computer and sync after the update.",
+        "web": "This version is too old to sync. The rest of the app works as usual. Your changes stay on this device and sync once you reload the page."
+      },
+      "action": {
+        "app": "Update",
+        "web": "Reload"
+      },
+      "install": "Install the new version to sync again. Your changes stay on this computer until then.",
+      "notOffered": "Syncing needs a newer version of Church Hub. Your changes stay on this computer and sync after the update. Church Hub looks for a new version every hour."
+    },
+    "wait": {
+      "title": "Your changes sync after the service",
+      "description": "Church Hub was just updated and reads your church’s data once more. It waits until nothing is on the screens, so the service isn’t slowed down. Your changes stay on this device until then."
     }
   },
   "churchMenu": {

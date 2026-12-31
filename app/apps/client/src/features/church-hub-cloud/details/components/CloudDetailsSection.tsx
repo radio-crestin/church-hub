@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { UpdateToSyncButton } from '~/features/backend-status'
 import { SettingsSection } from '~/features/settings'
 import type { SyncStatus } from '~/features/sync'
+import { isTooOldToSync } from '~/features/sync/utils/isTooOldToSync'
 import { ChurchRows, type CloudChurchFacts } from './ChurchRows'
 import { CloudRoleText } from './CloudRoleText'
 import { DetailRow } from './DetailRow'
@@ -29,7 +31,8 @@ interface CloudDetailsSectionProps {
 /**
  * What Church Hub Cloud knows here, each fact only when it applies: the
  * account, the church and its page, this app's role, and the
- * church's sync; then Sync now and the way to the web app.
+ * church's sync; then Sync now (the update, while this version is too old
+ * for it) and the way to the web app.
  */
 export function CloudDetailsSection({
   title,
@@ -61,7 +64,12 @@ export function CloudDetailsSection({
         {syncStatus && <SyncStateRows status={syncStatus} />}
       </dl>
       <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-        {canSyncNow && <SyncNowButton />}
+        {canSyncNow &&
+          (isTooOldToSync(syncStatus) ? (
+            <UpdateToSyncButton />
+          ) : (
+            <SyncNowButton />
+          ))}
         <OutlineLink href={manageUrl} testId="cloud-details-manage">
           {t(`${key}.manageOnWeb`)}
         </OutlineLink>

@@ -8,6 +8,8 @@ import { createLogger } from '../../../utils/logger'
 import { broadcastSyncApplied } from '../../../websocket'
 import { refreshPresentedSong } from '../../presented-song/refreshPresentedSong'
 import { tellPagesSongsChanged } from '../../presented-song/tellPagesSongsChanged'
+import { countPendingChanges } from '../countPendingChanges'
+import { waitsForService } from '../readAgain'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
 import { upsertSyncConfig } from '../syncConfigStore'
@@ -155,6 +157,9 @@ async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
         // Its chords or its songbook may have changed, not only its words.
         refreshPresentedSong()
         broadcastSyncApplied(Math.max(applied, reported))
+      }
+      if (waitsForService() && countPendingChanges().total > 0) {
+        return { success: true, skipped: 'after_service', applied }
       }
       if (result.outcome === 'unchanged' && applied === 0) {
         return { success: true, skipped: 'no_changes' }
