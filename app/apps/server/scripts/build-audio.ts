@@ -15,6 +15,9 @@
  * - `--if-cargo` (postinstall, e2e): a machine without Rust, or whose build
  *   fails (no ALSA headers…), skips it with a warning instead of failing;
  *   one that reaches the time limit fails all the same.
+ * - CHURCH_HUB_AUDIO_LATER=true: `--if-cargo` builds nothing yet. Only
+ *   superfactory.yaml's install line sets it, so a task that needs no sound
+ *   doesn't wait a minute for it; the e2e setup builds it when a run needs it.
  * - CHURCH_HUB_AUDIO_PREBUILT=true: `--if-cargo` builds nothing. GitHub's
  *   test jobs set it: one job per system builds the programs, the others
  *   download them; so does the installers' build, which needs only the
@@ -90,6 +93,12 @@ async function main() {
   const optional = flags.includes('--if-cargo')
   if (optional && process.env.CHURCH_HUB_AUDIO_PREBUILT === 'true') {
     console.log('church-hub-audio: built elsewhere, not built here')
+    return
+  }
+  if (optional && process.env.CHURCH_HUB_AUDIO_LATER === 'true') {
+    console.log(
+      'church-hub-audio: not built yet; a task that needs sound runs `bun run build:audio` in app/apps/server',
+    )
     return
   }
   if (optional && !hasCargo()) {

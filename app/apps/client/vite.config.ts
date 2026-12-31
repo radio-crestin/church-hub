@@ -17,6 +17,7 @@ import {
   publicAppPlugins,
   securityPolicyInHashes,
 } from './publicAppBuild'
+import { reloadInImportLoop } from './reloadInImportLoop'
 import tauriConf from '../../tauri/tauri.conf.json'
 
 const host = process.env.TAURI_DEV_HOST
@@ -140,6 +141,7 @@ const config = defineConfig(({ command, mode }) => {
       }),
       tailwindcss(),
       viteReact(),
+      reloadInImportLoop(),
       buildStamp(),
       ...(isPublicAppBuild ? publicAppPlugins() : []),
     ],
