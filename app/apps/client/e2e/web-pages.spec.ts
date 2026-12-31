@@ -1119,14 +1119,15 @@ test.describe('on a phone', () => {
       .poll(() => app.inputsOf(openedOn(app)).map(({ kind }) => kind))
       .toEqual(['down', 'up', 'text'])
 
-    // The section the screens show, drawn with a finger on the picture.
+    // The section the screens show, drawn with a finger on the picture, from its
+    // left edge: the app's menu stays away.
     app.commands.length = 0
     await phone.getByTestId('web-page-section-start').click()
     await expect(pad).toBeHidden()
     const across = (part: number) => picture.x + picture.width * part
     const downTo = (part: number) => picture.y + picture.height * part
     for (const [type, at] of [
-      ['touchStart', [0.2, 0.2]],
+      ['touchStart', [0.02, 0.2]],
       ['touchMove', [0.5, 0.5]],
       ['touchMove', [0.7, 0.8]],
       ['touchEnd', null],
@@ -1136,7 +1137,8 @@ test.describe('on a phone', () => {
     }
     expect(app.commands).toEqual([])
     await phone.getByTestId('web-page-section-use').click()
-    await expect.poll(askedSections).toEqual([sectionOf(0.2, 0.2, 0.5, 0.6)])
+    await expect.poll(askedSections).toEqual([sectionOf(0.02, 0.2, 0.68, 0.6)])
+    await expect(page.getByTestId('main-sidebar')).not.toBeInViewport()
     await expect(pad).toBeVisible()
     expect(await onScreens(request)).toBe('announcement')
     await phone.getByTestId('web-page-section-start').click()
