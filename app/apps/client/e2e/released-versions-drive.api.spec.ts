@@ -172,59 +172,81 @@ test.describe('A computer updated one version at a time, through Google Drive', 
     await drive.stop()
   })
 
-  test('has what v0.1.102 skipped, and its edit removes none of it', async () => {
-    await Promise.all([
-      first.startSmall('0.1.127'),
-      steps.startSmall('0.1.102'),
-    ])
-    await connect(first, '0.1.127')
+  /** A song and a program with details v0.1.102 doesn't know. */
+  async function addDetailed(title: string) {
     const song = await first.save('/api/songs', {
-      title: 'Song',
+      title,
       slides: slides('one'),
     })
     const songUuid = first.uuid('songs', song.id)
-    const program = await addProgram(first, 'Program')
+    const program = await addProgram(first, title)
     first.change((db) =>
       db
         .prepare('UPDATE songs SET alternate_titles = ? WHERE uuid = ?')
         .run(NAMES, songUuid),
     )
     setTimer(first, program.id)
+    return { songUuid, programUuid: program.uuid }
+  }
+  type Detailed = Awaited<ReturnType<typeof addDetailed>>
+
+  async function rename({ songUuid, programUuid }: Detailed, title: string) {
+    await steps.aSecondAfter('songs', songUuid)
+    await steps.aSecondAfter('schedules', programUuid)
+    await steps.save('/api/songs', {
+      id: steps.id('songs', songUuid),
+      title,
+    })
+    await steps.save('/api/schedules', {
+      id: steps.id('schedules', programUuid),
+      title,
+    })
+  }
+
+  function expectDetails({ songUuid, programUuid }: Detailed, title: string) {
+    for (const computer of [steps, first]) {
+      expect(songRow(computer, songUuid)).toEqual({ title, names: NAMES })
+      expect(timer(computer, programUuid)).toEqual(TIMER_SET)
+      expect(
+        computer.all('SELECT title FROM schedules WHERE uuid = ?', programUuid),
+      ).toEqual([{ title }])
+    }
+  }
+
+  test('has what v0.1.102 skipped, and no edit of its own removes any, one that waited neither', async () => {
+    await Promise.all([
+      first.startSmall('0.1.127'),
+      steps.startSmall('0.1.102'),
+    ])
+    await connect(first, '0.1.127')
+    const untouched = await addDetailed('Untouched')
+    const waiting = await addDetailed('Not renamed yet')
     await first.synced()
     await connect(steps, '0.1.102')
     await steps.synced()
 
-    // v0.1.127 knows these details, but never reads again what was skipped.
+    // v0.1.127 knows these details, never reads again what was skipped, and
+    // writes them to the file as empty. Two edits there wait for the update.
     await steps.server.crash()
     await steps.start('0.1.127')
     await steps.synced()
-    await first.synced()
-    for (const computer of [first, steps]) {
-      await computer.server.crash()
-      await computer.start()
-      await computer.synced()
-    }
-    await first.synced()
-    await steps.synced()
-    const expectDetails = (title: string) => {
-      for (const computer of [steps, first]) {
-        expect(songRow(computer, songUuid)).toEqual({ title, names: NAMES })
-        expect(timer(computer, program.uuid)).toEqual(TIMER_SET)
-      }
-    }
-    expectDetails('Song')
+    await rename(waiting, 'Renamed before the update')
+    await steps.server.crash()
+    expect(steps.pending()).toBe(2)
 
-    await steps.aSecondAfter('songs', songUuid)
-    await steps.save('/api/songs', {
-      id: steps.id('songs', songUuid),
-      title: 'Edited once updated',
-    })
-    await steps.save('/api/schedules', {
-      id: steps.id('schedules', program.uuid),
-      title: 'Program edited once updated',
-    })
+    // It syncs before the computer that still holds them.
+    await steps.start()
+    await steps.synced()
+    await first.server.crash()
+    await first.start()
+    await first.synced()
+    await steps.synced()
+    expectDetails(untouched, 'Untouched')
+    expectDetails(waiting, 'Renamed before the update')
+
+    await rename(untouched, 'Renamed once updated')
     await steps.synced()
     await first.synced()
-    expectDetails('Edited once updated')
+    expectDetails(untouched, 'Renamed once updated')
   })
 })

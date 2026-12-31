@@ -6,6 +6,14 @@ import { releasedAppDir } from './released-app'
 
 type Fields = Record<string, unknown>
 
+/**
+ * The app's song libraries are fetched from nowhere: a minute after its start
+ * a computer would add 25,000 songs of theirs, and each sync would carry them.
+ */
+const NO_SONG_UPDATES = {
+  CHURCH_HUB_SONG_SOURCES_RELEASE_URL: 'http://127.0.0.1:9',
+}
+
 /** A computer of the church: a server, its database, and its admin's requests. */
 export class ChurchComputer {
   readonly server: ExtraServer
@@ -23,7 +31,7 @@ export class ChurchComputer {
   /** `version`: a released one; none: this checkout's. */
   async start(version?: string): Promise<void> {
     this.server.appDir = version ? releasedAppDir(version) : this.thisApp
-    await this.server.start(this.env())
+    await this.server.start({ ...NO_SONG_UPDATES, ...this.env() })
     await this.api?.dispose()
     // An older version has no notices of an update to close.
     this.api = await this.server.adminRequest({ showsUpdate: true })
