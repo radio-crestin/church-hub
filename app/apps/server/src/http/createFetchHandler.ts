@@ -3599,6 +3599,7 @@ export function createFetchHandler(): (
           scheduleId,
           items: body.items,
           allOrNothing: body.allOrNothing,
+          openedItemIds: body.openedItemIds,
         })
 
         // Passages this Bible lacks: the answer says which.

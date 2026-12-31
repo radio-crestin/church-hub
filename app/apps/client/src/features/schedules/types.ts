@@ -372,6 +372,8 @@ export interface LegacyBiblePassageInput {
 export interface ReplaceScheduleItemsInput {
   /** Refused, with nothing changed, when a passage isn't in this Bible. */
   allOrNothing?: boolean
+  /** The items it had when this was opened: one added since stays. */
+  openedItemIds?: number[]
   items: Array<{
     /**
      * An item that stays as it is, only its place and its note changing; the

@@ -392,6 +392,12 @@ export const scheduleSchemas = {
         type: 'array',
         items: { $ref: '#/components/schemas/ReplaceScheduleItem' },
       },
+      openedItemIds: {
+        type: 'array',
+        items: { type: 'integer' },
+        description:
+          'The items the presentation had when the text now saved was opened: one added since by someone else stays, after the item it follows, and one removed since stays removed. Without it, only the items given stay',
+      },
       allOrNothing: {
         type: 'boolean',
         description:

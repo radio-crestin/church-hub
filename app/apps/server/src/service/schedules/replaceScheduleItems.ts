@@ -1,9 +1,10 @@
-import { and, eq, notInArray } from 'drizzle-orm'
+import { and, asc, eq, notInArray } from 'drizzle-orm'
 
 import { biblePassageToVerseteTineriEntry } from './biblePassageToVerseteTineriEntry'
 import { formatEntryReference } from './formatEntryReference'
 import { getEntryVerses } from './getEntryVerses'
 import { getScheduleById } from './getSchedules'
+import { placeAddedMeanwhile } from './placeAddedMeanwhile'
 import {
   type LegacyBiblePassage,
   resolveLegacyBiblePassage,
@@ -99,6 +100,12 @@ export interface ReplaceScheduleItemsInput {
    * (`skippedItems` says which); without it the others are saved.
    */
   allOrNothing?: boolean
+  /**
+   * The entries the presentation had when the text now saved was opened: one
+   * added since stays, where it is, and one removed since stays removed.
+   * Without it, only `items` stay.
+   */
+  openedItemIds?: number[]
 }
 
 /**
@@ -123,21 +130,36 @@ export interface ReplaceScheduleItemsResult extends OperationResult {
   skippedItems?: SkippedItem[]
 }
 
-/** The kept items (`keepItemId`), each checked to be in the presentation once. */
-function keptItemIds(input: ReplaceScheduleItemsInput): number[] {
-  const kept = input.items.flatMap(({ keepItemId }) => keepItemId ?? [])
-  const there = new Set(
-    getDatabase()
-      .select({ id: scheduleItems.id })
-      .from(scheduleItems)
-      .where(eq(scheduleItems.scheduleId, input.scheduleId))
-      .all()
-      .map(({ id }) => id),
-  )
-  if (new Set(kept).size < kept.length || kept.some((id) => !there.has(id))) {
+/** The presentation's items, in order. */
+const itemIdsOf = (scheduleId: number): number[] =>
+  getDatabase()
+    .select({ id: scheduleItems.id })
+    .from(scheduleItems)
+    .where(eq(scheduleItems.scheduleId, scheduleId))
+    .orderBy(asc(scheduleItems.sortOrder), asc(scheduleItems.id))
+    .all()
+    .map(({ id }) => id)
+
+/**
+ * The items that stay: those kept (`keepItemId`), each checked to be in the
+ * presentation once, and those added since the text was opened.
+ */
+function itemsThatStay(input: ReplaceScheduleItemsInput, there: number[]) {
+  const opened = input.openedItemIds
+  if (opened !== undefined && !Array.isArray(opened)) {
+    throw new Error('openedItemIds must be a list')
+  }
+  const kept = input.items
+    .flatMap(({ keepItemId }) => keepItemId ?? [])
+    .filter((id) => there.includes(id) || !opened?.includes(id))
+  if (
+    new Set(kept).size < kept.length ||
+    kept.some((id) => !there.includes(id))
+  ) {
     throw new Error('The presentation changed meanwhile: open it again')
   }
-  return kept
+  const known = new Set([...(opened ?? there), ...kept])
+  return { kept, added: new Set(there.filter((id) => !known.has(id))) }
 }
 
 /**
@@ -183,11 +205,13 @@ function replaceItems(
   }
 
   // Delete the items of this schedule that don't stay
+  const there = itemIdsOf(input.scheduleId)
+  const { kept, added } = itemsThatStay(input, there)
   db.delete(scheduleItems)
     .where(
       and(
         eq(scheduleItems.scheduleId, input.scheduleId),
-        notInArray(scheduleItems.id, keptItemIds(input)),
+        notInArray(scheduleItems.id, [...kept, ...added]),
       ),
     )
     .run()
@@ -225,6 +249,8 @@ function replaceItems(
   for (const [i, item] of input.items.entries()) {
     const note = toNote(item.note)
     if (item.keepItemId != null) {
+      // Removed by someone else since the text was opened.
+      if (!kept.includes(item.keepItemId)) continue
       db.update(scheduleItems)
         .set({
           sortOrder: i,
@@ -550,6 +576,20 @@ function replaceItems(
   if (allVtEntryInserts.length > 0) {
     db.insert(scheduleVerseteTineriEntries).values(allVtEntryInserts).run()
     log('debug', `Batch inserted ${allVtEntryInserts.length} VT entries`)
+  }
+
+  if (added.size > 0) {
+    const saved = itemIdsOf(input.scheduleId).filter((id) => !added.has(id))
+    for (const [sortOrder, id] of placeAddedMeanwhile(
+      saved,
+      there,
+      added,
+    ).entries()) {
+      db.update(scheduleItems)
+        .set({ sortOrder })
+        .where(eq(scheduleItems.id, id))
+        .run()
+    }
   }
 
   // Update schedule's updated_at

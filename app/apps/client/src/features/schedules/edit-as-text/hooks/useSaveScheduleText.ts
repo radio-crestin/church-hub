@@ -22,7 +22,8 @@ const titleKey = (title: string) => title.toLowerCase()
 
 interface UseSaveScheduleTextOptions {
   scheduleId: number | null
-  currentItems: ScheduleItem[]
+  /** The presentation's entries when the text was opened. */
+  openedItems: ScheduleItem[]
   onSaved: () => void
 }
 
@@ -31,10 +32,12 @@ interface UseSaveScheduleTextOptions {
  * aren't in the library are asked about, and lines that can't be found are
  * told (`problems`). Only then it is saved, all of it or nothing, and an entry
  * whose line stands stays as it is, with its formatting, marks and settings.
+ * What others changed since the text was opened stays too: entries they added,
+ * and the notes this text didn't change.
  */
 export function useSaveScheduleText({
   scheduleId,
-  currentItems,
+  openedItems,
   onSaved,
 }: UseSaveScheduleTextOptions) {
   const { t } = useTranslation('schedules')
@@ -76,11 +79,11 @@ export function useSaveScheduleText({
   function readLines(items: ParsedScheduleItem[], bible: TextBible | null) {
     const passages = new Map<ParsedScheduleItem, ItemToSave>()
     const found: TextProblem[] = []
-    const current = new Set(currentItems.map(({ id }) => id))
+    const left = new Set(openedItems.map(({ id }) => id))
     for (const item of items) {
       if (item.itemId !== undefined) {
         // Not here, or on two lines.
-        if (!current.delete(item.itemId)) {
+        if (!left.delete(item.itemId)) {
           const { lineNumber, content } = item
           found.push({ lineNumber, content, error: 'itemNotFound' })
         }
@@ -129,7 +132,7 @@ export function useSaveScheduleText({
 
     // A song's line that changed (its key) is still the same entry.
     const kept = new Set(items.map(({ itemId }) => itemId))
-    const songEntries = currentItems.filter(
+    const songEntries = openedItems.filter(
       ({ id, itemType }) => itemType === 'song' && !kept.has(id),
     )
     const entryOfSong = (songId: number) => {
@@ -158,12 +161,17 @@ export function useSaveScheduleText({
       songId: number | undefined,
       passage: ItemToSave | undefined,
     ): ItemToSave {
+      const keepItemId =
+        item.itemId ?? (songId ? entryOfSong(songId) : undefined)
       const note = noteOf(item)
-      if (item.itemId !== undefined) return { keepItemId: item.itemId, note }
-      if (passage) return { ...passage, note }
-      if (songId) {
-        return { type: 'song', songId, keepItemId: entryOfSong(songId), note }
+      if (keepItemId !== undefined) {
+        const opened = openedItems.find(({ id }) => id === keepItemId)
+        return isSameNote(note, opened?.note ?? null)
+          ? { keepItemId }
+          : { keepItemId, note }
       }
+      if (passage) return { ...passage, note }
+      if (songId) return { type: 'song', songId, note }
       if (item.type === 'announcement') {
         const slideContent = `<p>${escapeHtml(item.content)}</p>`
         return { type: 'slide', slideType: 'announcement', slideContent, note }
@@ -179,9 +187,10 @@ export function useSaveScheduleText({
       }
     }
 
-    await saveSongKeyLines(changedKeyLines(items, songIds, currentItems))
+    await saveSongKeyLines(changedKeyLines(items, songIds, openedItems))
     const result = await replaceScheduleItems(scheduleId, {
       allOrNothing: true,
+      openedItemIds: openedItems.map(({ id }) => id),
       items: saved.map(({ input }) => input),
     })
     if (result.skippedItems?.length) {
@@ -236,6 +245,12 @@ export function useSaveScheduleText({
         await write(items, choices)
       }),
   }
+}
+
+/** Whether a note is as it was, but for the spaces a line of text drops. */
+function isSameNote(note: string | null, opened: string | null): boolean {
+  const bare = (text: string | null) => (text ?? '').replace(/[ \t]+$/gm, '')
+  return bare(note) === bare(opened)
 }
 
 function escapeHtml(text: string): string {

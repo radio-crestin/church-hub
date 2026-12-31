@@ -170,6 +170,41 @@ test('any text can be saved as text: what isn’t recognized is a blank screen, 
   })
 })
 
+test('what others add while the text is open stays, and so does what is typed', async ({
+  page,
+  request,
+}) => {
+  await page.goto(`/schedules/${f.program}`)
+  await expect(rows(page)).toHaveCount(4)
+  const { dialog, field, save } = await openAsText(page)
+  const text = await field.inputValue()
+
+  const [first, , , last] = await itemsOf(request)
+  await post(request, `/api/schedules/${f.program}/items`, {
+    slideType: 'blank',
+    note: 'Their prayer',
+    afterItemId: first.id,
+  })
+  const noted = await request.put(
+    `/api/schedules/${f.program}/items/${last.id}/note`,
+    { data: { note: 'Their note' } },
+  )
+  expect(noted.ok()).toBe(true)
+
+  await field.fill(`My prayer\n${text}`)
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(6)
+  expect((await itemsOf(request)).map(({ note }) => note)).toEqual([
+    'My prayer',
+    null,
+    'Their prayer',
+    null,
+    null,
+    'Their note',
+  ])
+})
+
 test('a line that looks like a code left out is pointed out, and one that can’t be found is asked about before anything changes', async ({
   page,
   request,

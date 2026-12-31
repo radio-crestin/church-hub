@@ -343,3 +343,50 @@ test('what "Edit as text" saves keeps the entries it names as they are, in the n
   expect(now[0].note).toBeNull()
   expect(now.map(({ id }) => id)).not.toContain(removed.id)
 })
+
+test('what others did to the presentation while its text was open stays: what they added in its place, their notes, what they removed', async ({
+  request,
+}) => {
+  const program = await newProgram(request)
+  const say = (note: string, afterItemId?: number) =>
+    add(request, program, { slideType: 'blank', note, afterItemId })
+  const [first, second, third, fourth] = [
+    await say('first'),
+    await say('second'),
+    await say('third'),
+    await say('fourth'),
+  ]
+  const openedItemIds = [first.id, second.id, third.id, fourth.id]
+
+  // Meanwhile, somebody else:
+  await say('added after the first', first.id)
+  await say('added after the third', third.id)
+  await say('added at the end')
+  await request.delete(`/api/schedules/${program}/items/${fourth.id}`)
+  await send(
+    request,
+    'put',
+    `/api/schedules/${program}/items/${second.id}/note`,
+    { note: 'second, their words' },
+  )
+
+  // The text moves the second to the front, drops the third and adds one.
+  await send(request, 'put', `/api/schedules/${program}/items/replace`, {
+    openedItemIds,
+    items: [
+      { keepItemId: second.id },
+      { keepItemId: first.id, note: 'first, my words' },
+      { type: 'slide', slideType: 'blank', note: 'mine' },
+      { keepItemId: fourth.id },
+    ],
+  })
+  expect((await itemsOf(request, program)).map(({ note }) => note)).toEqual([
+    'second, their words',
+    // Both followed what is gone: they stay with what is before it.
+    'added after the third',
+    'added at the end',
+    'first, my words',
+    'added after the first',
+    'mine',
+  ])
+})

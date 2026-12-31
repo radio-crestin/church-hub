@@ -54,6 +54,9 @@ export function EditAsTextModal({
 
   const [text, setText] = useState('')
   const [plainView, setPlainView] = useState(false)
+  // The entries the text was made from. Others may change the presentation
+  // while it is open: what is typed stays, and so does what they did.
+  const [openedItems, setOpenedItems] = useState(currentItems)
 
   const codes = useMemo(
     () => ({
@@ -63,8 +66,8 @@ export function EditAsTextModal({
     [t],
   )
   const known = useMemo(
-    () => knownLines(currentItems, codes),
-    [currentItems, codes],
+    () => knownLines(openedItems, codes),
+    [openedItems, codes],
   )
   const items = useMemo(() => parseScheduleText(text, known), [text, known])
   const newBlanks = items.filter(
@@ -94,7 +97,7 @@ export function EditAsTextModal({
     saveWithSongs,
   } = useSaveScheduleText({
     scheduleId,
-    currentItems,
+    openedItems,
     onSaved: () => {
       onItemsUpdated()
       handleClose()
@@ -105,10 +108,9 @@ export function EditAsTextModal({
   // An older church computer would drop what it doesn't know of a saved text.
   const isTooOld = !keepsNotes(currentItems)
 
-  // The entries as text when the window opens. What is typed since stays,
-  // whatever another device changes meanwhile.
   useEffectOnChange(() => {
     if (!isOpen) return
+    setOpenedItems(currentItems)
     setText(
       generateScheduleText(currentItems, {
         formatHelpLines: HELP_LINES.map((line) =>
