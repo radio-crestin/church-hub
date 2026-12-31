@@ -83,7 +83,10 @@ test.describe('Istoric of the songs shown', () => {
       route.fulfill({ status: 404, json: { error: 'Not found' } }),
     )
     await page.goto('/songs')
-    await expect(history(page).getByRole('alert')).toBeVisible()
+    // The app asks again for some seconds first.
+    await expect(history(page).getByRole('alert')).toBeVisible({
+      timeout: 40_000,
+    })
     await expect(page.getByTestId('workspace-panel-list')).toBeVisible()
     await expect(page.getByTestId('workspace-panel-bookmarks')).toBeVisible()
   })
