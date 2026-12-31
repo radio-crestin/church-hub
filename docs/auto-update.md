@@ -185,7 +185,8 @@ systems, and puts it in the old file's place (`tauri-plugin-updater`,
 The hub offers what GitHub marks **Latest** and nothing else, so that is when
 a release reaches churches. Every release goes out
 as a **pre-release** first, so its installers can be tried by hand; churches
-get it only once it is promoted.
+get it only once GitHub's full tests passed on exactly its files and it is
+promoted.
 
 1. `scripts/release.sh <version>` on a branch: the version bump, merged as a PR.
    It needs the version's notes and "What's new" videos in English and Romanian
@@ -193,35 +194,61 @@ get it only once it is promoted.
    says how they are written, translated by Codex, and filmed.
 2. `scripts/release.sh tag`, on the computer that made the videos: makes the
    v<version> release as a pre-release draft with the videos in it, then tags
-   the merge commit on main. CI runs the gate (the tests only when no green
-   run of `test.yml` had exactly these files; a part no Mac took is then
-   started again by whoever pushed the tag, with "Re-run failed jobs": GitHub's
-   own restart, `test-rerun.yml`, is for runs before the tag), builds the
-   installers for every platform (macOS Apple Silicon and Intel, Windows,
-   Linux), writes `latest.json` and publishes the release, keeping the
-   pre-release flag.
+   the merge commit on main. CI builds the installers for every platform
+   (macOS Apple Silicon and Intel, Windows, Linux), writes `latest.json` and,
+   with CodeQL green, publishes the release as a pre-release. It doesn't wait
+   for the full tests: once the release is out it starts them on the tag
+   (`test.yml`, a run of its own, about an hour), unless they passed already
+   on exactly these files, on the release branch. A part no Mac took starts
+   again by itself (`test-rerun.yml`).
 3. On the release Mac, replace CI's unsigned macOS files with signed and
    notarized ones: `bun run release:macos:build`, then
    `bun run release:macos:publish -- v<version>`
    ([macos-signing.md](macos-signing.md)).
 4. Download the installers from the release page and try them.
-5. `scripts/release.sh promote`: marks it Latest and waits until GitHub's
-   `latest.json` and the hub's both report its version: a few minutes, since
-   the hub looks every 5 and copies the files signed since. Installed apps
-   offer the update from then on. It then points the Homebrew cask at it
-   ([macos-signing.md](macos-signing.md#homebrew)), and refuses to promote
-   while the macOS DMGs are still CI's unsigned ones or the videos are missing.
+5. `scripts/release.sh promote`: refuses while the full tests have not passed
+   on exactly the tag's files, and says how to run them
+   (`app/scripts/release/requireTested.ts`). Then it marks the release Latest
+   and waits until GitHub's `latest.json` and the hub's both report its
+   version: a few minutes, since the hub looks every 5 and copies the files
+   signed since. Installed apps offer the update from then on. It then points
+   the Homebrew cask at it ([macos-signing.md](macos-signing.md#homebrew)). It
+   also refuses while the macOS DMGs are still CI's unsigned ones or the
+   videos are missing.
 
 A release never promoted stays a pre-release, and churches keep the previous
 Latest: that is what happened to v0.1.103 (CH-078). A tag pushed without
-`release.sh tag` (from the GitHub UI) has no pre-release draft yet and is
-published as Latest by the current workflow; the workflow change in PR #185
-makes every release a pre-release there too.
+`release.sh tag` (from the GitHub UI) is published as a pre-release too.
 
 To check what churches get: `gh release list -L 3` shows which release is
 Latest, and
 `curl -s https://hub.radiocrestin.ro/cdn/releases/latest.json | jq .version`
 reports the version the hub offers.
+
+### Who can meet a version before its tests passed
+
+- Whoever opens its page on GitHub, where it says "Pre-release".
+- **Linux visitors of the website**, while no stable version the hub keeps
+  whole has a Linux file: the page then links the newest pre-release's
+  (`app/apps/landing/src/release/pickDownloads.ts`), marked as a test version.
+  That ends with the first promoted version that has one. Macs and Windows
+  get Latest's.
+
+### Marked Latest on GitHub's page
+
+A version can also be marked Latest by hand, on its GitHub page. Then
+`guard-latest.yml` makes the same check as `promote`, and puts a version whose
+full tests did not pass, or that GitHub can't answer for, back to pre-release;
+it says so in the "CI is failing" issue. What it can't do:
+
+- **It acts after the change**: the version is Latest for about a minute,
+  longer while all of GitHub's machines are busy. If the hub looks in that
+  time (it does every 5 minutes), it offers the version until its next look.
+  `promote` checks first and has no such gap: use it.
+- **It runs the tag's own copy**, so it isn't there for the versions up to
+  v0.1.129. Those were published only after their tests passed.
+- **It acts when a version becomes a release**, not when an older release is
+  marked Latest again: going back to one always works.
 
 ## The signing key
 

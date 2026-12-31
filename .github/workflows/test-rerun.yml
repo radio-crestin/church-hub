@@ -1,9 +1,8 @@
 name: Rerun parts without a machine
 
 # GitHub drops a job no machine took after 15 to 25 minutes, mostly one for a
-# Mac. When that is all that stopped a test run started by hand, this starts
-# the dropped parts again. A run with a failed test is left as it is, and so
-# is a release's own (build-release.yml): there, who starts it again counts.
+# Mac. When that is all that stopped a run of the full tests, this starts the
+# dropped parts again. A run with a failed test is left as it is.
 #
 # workflow_run runs the copy of this file on main, never a branch's.
 

@@ -1,0 +1,54 @@
+name: Only tested versions are Latest
+
+# The hub offers churches the version GitHub marks Latest. `release.sh promote`
+# refuses one whose full tests did not pass on exactly its files; this does the
+# same for a version marked Latest on GitHub's page: it puts it back to
+# pre-release, so GitHub's Latest is the version before it again. Not knowing
+# (GitHub didn't answer) counts as not tested: mark it again.
+#
+# GitHub runs the tag's own copy of this file, after the change: the version
+# is Latest until this ends, about a minute. The versions tagged before this
+# file existed (up to v0.1.129) were published only after their tests passed.
+
+on:
+  release:
+    # A pre-release made a release, or one published as a release at once.
+    types: [released]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Full tests passed?
+    # The repository's other releases (songs, PR builds) aren't versions.
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Checkout the version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: app/package.json
+
+      - name: Check its full tests passed
+        id: tested
+        timeout-minutes: 3
+        run: bun app/scripts/release/requireTested.ts "$TAG"
+
+      - name: Put it back to pre-release
+        if: always() && steps.tested.outcome != 'success'
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false
+          echo "::error::$TAG is a pre-release again: its full tests are not known to have passed on exactly its files."

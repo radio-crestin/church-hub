@@ -18,21 +18,25 @@
 #      radio-crestin/tap/church-hub`): version and the signed DMGs' sha256,
 #      committed to radio-crestin/homebrew-tap with your gh login, which needs
 #      push access there (`bun run release:homebrew`, docs/macos-signing.md).
-#      It refuses while the release's macOS DMGs are still CI's unsigned ones,
-#      or its videos are missing.
+#      It refuses while GitHub's full tests have not passed on exactly the
+#      version's files (app/scripts/release/requireTested.ts), while the
+#      release's macOS DMGs are still CI's unsigned ones, or while its videos
+#      are missing.
 #
 # Before the bump it runs scripts/security-check.sh (gitleaks since the last
 # tag, CodeQL locally on Linux only); any finding stops the release.
 #
-# CI takes over from the tag push (build-release.yml): first the pre-release
-# gate — the e2e suite and the compiled-sidecar smoke on macOS, Windows and
-# Linux — and only if it is green it builds the installers for every platform;
-# with CodeQL green too, it publishes the release (a pre-release stays one), then runs
-# `sync-version-back` (a no-op: main already has the bump).
+# CI takes over from the tag push (build-release.yml): it builds the installers
+# for every platform and, with CodeQL green, publishes the release as a
+# pre-release, then runs `sync-version-back` (a no-op: main already has the
+# bump). It doesn't wait for the full tests (the e2e suite and the
+# compiled-sidecar smoke on macOS, Windows and Linux): once the pre-release is
+# out it starts them on the tag, as a run of their own (test.yml).
 #
-# A red gate publishes nothing: fix main, then tag the next version. To catch
-# a platform failure before the merge, run the tests on the release branch,
-# main merged in:
+# Only a version that passed them is offered as an update: `promote` refuses any
+# other, and one marked Latest on GitHub's page is put back to pre-release
+# (guard-latest.yml). Red: fix main, then tag the next version. To know before
+# the merge, run them on the release branch, main merged in:
 #   gh workflow run test.yml --ref <release branch>
 # Green on exactly the files the tag has, they aren't run again for the tag.
 #
@@ -86,6 +90,11 @@ main_version() {
     | sed -E 's/.*"([^"]*)"$/\1/'
 }
 
+# GitHub's full tests passed on exactly the version's files, or nothing goes on.
+require_tested() {
+  bun "$REPO_ROOT/app/scripts/release/requireTested.ts" "v$1"
+}
+
 confirm() {
   read -r -p "$1 [y/N] " CONFIRM
   case "$CONFIRM" in
@@ -121,8 +130,8 @@ if [[ "$ARG" == "tag" ]]; then
   git -C "$REPO_ROOT" push origin "v$VERSION"
   echo
   echo "Tagged v$VERSION."
-  echo "CI runs the pre-release gate (e2e + smoke on macOS/Windows/Linux, CodeQL);"
-  echo "only if it is green, it builds every platform and publishes v$VERSION as a pre-release."
+  echo "CI builds every platform and, with CodeQL green, publishes v$VERSION as a pre-release."
+  echo "Then it starts the full tests (e2e + smoke on macOS/Windows/Linux): promote needs them green."
   echo "Watch: https://github.com/$REPO/actions"
   echo "Test its installers: https://github.com/$REPO/releases/tag/v$VERSION"
   echo "On the release Mac, sign the macOS build (docs/macos-signing.md):"
@@ -167,6 +176,7 @@ if [[ "$ARG" == "promote" ]]; then
     "false true true") ;;
     "false false true")
       echo "v$VERSION is already Latest."
+      require_tested "$VERSION"
       wait_for_hub "$VERSION"
       bun "$HOMEBREW_CASK" "v$VERSION"
       exit 0
@@ -176,6 +186,7 @@ if [[ "$ARG" == "promote" ]]; then
       exit 1
       ;;
   esac
+  require_tested "$VERSION"
   whats_new released "$VERSION"
   # The cask takes only the signed, notarized DMGs: refuse before shipping
   # CI's unsigned macOS files to churches.
