@@ -35,7 +35,7 @@ From `app/`:
 | `bun run lint` | Biome over the apps |
 | `bun run tsc:check` | Type-checks the client, the server and the landing page |
 | `bun run test:affected` | The e2e specs the branch's changes touch |
-| `bun run test:full` | Every spec (the release branch, before a release) |
+| `bun run test:full` | Every spec, by hand |
 
 ## Build it
 

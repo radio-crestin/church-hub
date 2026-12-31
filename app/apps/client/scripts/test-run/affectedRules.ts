@@ -409,7 +409,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // The one Bun the app is tested and built with, wherever it is named.
   {
     files:
-      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
+      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
     specs: /^bun-version/,
     addsToNames: true,
   },
