@@ -1019,7 +1019,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
 
   // The history of the songs shown on the screens (CH-482).
   runStep('add_songs_shown', 'Adding the history of songs shown', () =>
-    runOnce(rawDb, 'add_songs_shown_v1', () => addSongsShown(rawDb)),
+    addSongsShown(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

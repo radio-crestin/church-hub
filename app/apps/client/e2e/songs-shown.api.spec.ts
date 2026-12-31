@@ -1,8 +1,11 @@
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { answerOf } from './helpers/heavy-work/answer-of'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import type { SongsShownPage } from '../../server/src/service/songs-shown/types'
 
 /**
@@ -12,6 +15,10 @@ import type { SongsShownPage } from '../../server/src/service/songs-shown/types'
  */
 
 const DAY = 24 * 60 * 60
+const RESTORE = join(
+  import.meta.dirname,
+  '../../../scripts/restore-songs-shown.ts',
+)
 const now = () => Math.floor(Date.now() / 1000)
 
 test.describe
@@ -144,6 +151,39 @@ test.describe
       }
     })
 
+    test('taking only the settings of another database leaves it as it was', async () => {
+      const before = await history()
+      const folder = makeTempDir('songs-shown-import')
+      try {
+        const other = join(folder, 'other.sqlite')
+        const exported = await api.post('/api/database/export', {
+          data: { destinationPath: other },
+        })
+        expect(exported.ok(), await exported.text()).toBe(true)
+        const db = new DatabaseSync(other)
+        db.exec(`UPDATE songs_shown SET title = 'E2E Another church'`)
+        db.exec('DELETE FROM songs_shown WHERE id % 2 = 0')
+        db.close()
+
+        const imported = await api.post('/api/database/import', {
+          data: {
+            sourcePath: other,
+            options: {
+              songs: false,
+              bible: false,
+              schedules: false,
+              configurations: true,
+            },
+          },
+        })
+        expect(imported.ok(), await imported.text()).toBe(true)
+      } finally {
+        removeTempDir(folder)
+      }
+      // The settings of the same church: this session is still signed in.
+      expect(await history()).toEqual(before)
+    })
+
     test('a song deleted from the library stays in it, by the title it had', async () => {
       expect(
         (await api.delete(`/api/songs/${songs['E2E Aleluia']}`)).ok(),
@@ -160,9 +200,6 @@ test.describe
       inDatabase((db) => {
         // As the version before left it.
         db.exec('DROP TABLE songs_shown')
-        db.prepare('DELETE FROM app_settings WHERE key = ?').run(
-          'add_songs_shown_v1',
-        )
         db.exec('UPDATE songs SET last_presented_at = NULL')
         const shown = db.prepare(
           'UPDATE songs SET last_presented_at = ?, presentation_count = 9 WHERE id = ?',
@@ -178,11 +215,106 @@ test.describe
         ['E2E Osana', lastSunday * 1000],
         ['E2E Slavă Ție', longAgo * 1000],
       ])
-      // Cleared, the next start doesn't bring them back.
+      // Cleared, they stay gone: at the next start, and after the settings
+      // are reset too.
       expect((await api.delete('/api/songs-shown')).ok()).toBe(true)
       await server.stop()
       await start()
       expect((await history()).total).toBe(0)
+      const reset = await api.post('/api/database/factory-reset', { data: {} })
+      expect(reset.ok(), await reset.text()).toBe(true)
+      await server.stop()
+      await start()
+      expect((await history()).total).toBe(0)
+    })
+
+    test('older showings go in once each, by the song they were of, and nothing is guessed or changed', async () => {
+      for (const title of ['E2E Twin', 'E2E Twin', 'E2E Bucurați-vă']) {
+        await answerOf(
+          await api.post('/api/songs', {
+            data: { title, slides: [{ content: title, sortOrder: 0 }] },
+          }),
+        )
+      }
+      await show('E2E Osana')
+      await expect.poll(() => titles()).toEqual(['E2E Osana'])
+      const [today] = (await history()).items
+      const uuidOf = (title: string) => {
+        const db = new DatabaseSync(server.databasePath, { readOnly: true })
+        try {
+          const row = db
+            .prepare('SELECT uuid FROM songs WHERE title = ?')
+            .get(title) as { uuid: string }
+          return row.uuid
+        } finally {
+          db.close()
+        }
+      }
+
+      const folder = makeTempDir('songs-shown-restore')
+      try {
+        const [march, may] = [1772350000, 1777700000]
+        const osana = uuidOf('E2E Osana')
+        const source = join(folder, 'songs.sqlite')
+        const db = new DatabaseSync(source)
+        db.exec(
+          'CREATE TABLE shown (source text, song_uuid text, title text, time integer, kind text)',
+        )
+        const add = db.prepare('INSERT INTO shown VALUES (?, ?, ?, ?, ?)')
+        for (const row of [
+          ['a.db', osana, 'E2E Osana', march, 'shown'],
+          ['b.db', osana, 'E2E Osana', march, 'shown'],
+          ['b.db', osana, 'E2E Osana', may, 'shown'],
+          // From before songs had a uuid: the same showing, then a song only
+          // its title tells (with the cedilla letters of then).
+          ['old.db', null, 'E2E Osana', march, 'shown'],
+          ['old.db', '', 'E2E Bucuraţi-vă', march + 600, 'shown'],
+          // Two songs have the title, and none has it.
+          ['old.db', null, 'E2E Twin', march, 'shown'],
+          ['old.db', null, 'E2E Forgotten', march, 'shown'],
+          // Deleted since, but its uuid is known.
+          ['a.db', 'e2e-deleted', 'E2E Deleted', may + 60, 'shown'],
+          // Never shown, and dates that can't be.
+          ['a.db', osana, 'E2E Osana', may + 5000, 'sung'],
+          ['a.db', osana, 'E2E Osana', 0, 'shown'],
+          ['a.db', osana, 'E2E Osana', now() + DAY, 'shown'],
+        ])
+          add.run(...row)
+        db.close()
+
+        const restore = (...flags: string[]) =>
+          execFileSync(
+            'bun',
+            [RESTORE, '--into', server.databasePath, ...flags, source],
+            { cwd: folder, stdio: 'pipe', timeout: 120_000 },
+          ).toString()
+
+        expect(restore()).toContain('to add: 4')
+        expect((await history()).items).toEqual([today])
+
+        const said = restore('--apply')
+        expect(said).toContain('added: 4')
+        expect(said).toContain('LEFT OUT "E2E Twin"')
+        expect(said).toContain('LEFT OUT "E2E Forgotten"')
+        const { items } = await history()
+        expect(
+          items.map(({ title, shownAt }) => [title, shownAt / 1000]),
+        ).toEqual([
+          ['E2E Osana', today.shownAt / 1000],
+          ['E2E Deleted', may + 60],
+          ['E2E Osana', may],
+          ['E2E Bucurați-vă', march + 600],
+          ['E2E Osana', march],
+        ])
+        expect(items[0]).toEqual(today)
+
+        expect(restore('--apply')).toContain('added: 0')
+        expect((await history()).items).toEqual(items)
+      } finally {
+        removeTempDir(folder)
+      }
+      expect((await api.delete('/api/songs-shown')).ok()).toBe(true)
+      await stopShowing()
     })
 
     test('who may not show on the screens reads it and never empties it', async ({
