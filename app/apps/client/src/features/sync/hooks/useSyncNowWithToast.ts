@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { useSyncNow } from './useSyncNow'
 import type { SyncNowResult } from '../service'
+import { syncErrorText } from '../utils/syncErrorText'
 
 /** The toast key of a finished "Sync now", and its tone. */
 function outcomeOf(result: SyncNowResult): {
@@ -35,7 +36,7 @@ export function useSyncNowWithToast() {
       const { key, tone } = outcomeOf(result)
       showToast(
         t(`sections.sync.toast.${key}`, {
-          error: result.error ?? '',
+          error: syncErrorText(result.error ?? ''),
           count: result.applied ?? 0,
         }),
         tone,
@@ -43,7 +44,7 @@ export function useSyncNowWithToast() {
     } catch (error) {
       showToast(
         t('sections.sync.toast.syncFailed', {
-          error: error instanceof Error ? error.message : '',
+          error: syncErrorText(error instanceof Error ? error.message : ''),
         }),
         'error',
       )

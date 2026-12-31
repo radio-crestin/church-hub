@@ -1,11 +1,13 @@
 import { fetcher } from '~/utils/fetcher'
 
-/** Whether Church Hub's backend answers this computer (GET /api/backend/status). */
+/** Whether this computer syncs with Church Hub's backend (GET /api/backend/status). */
 export interface BackendStatus {
   sync: {
     enabled: boolean
     /** Unix ms since the sync service stopped answering; null while it answers. */
     unreachableSince: number | null
+    /** This version is too old to sync: changes wait until it is updated. */
+    updateRequired: boolean
     lastSyncAt: number | null
     pendingCount: number
     nextRetryAt: number | null

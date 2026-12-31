@@ -13,6 +13,7 @@ const GAP = 8
 
 /** What the sidebar row says, or null while everything answers. */
 function labelKey({ sync, relay }: BackendStatus): string | null {
+  if (sync.updateRequired) return 'backendStatus.updateToSync'
   if (sync.enabled && sync.unreachableSince !== null)
     return 'backendStatus.notSynced'
   if (relay.enabled && relay.unreachableSince !== null)
@@ -22,9 +23,10 @@ function labelKey({ sync, relay }: BackendStatus): string | null {
 
 /**
  * One quiet row in the sidebar while Church Hub's backend doesn't answer:
- * "Changes not synced", grey like everything that isn't live. It opens the
- * details (last sync, changes waiting, next try) and clears by itself once
- * the backend answers again. Never a dialog: the app works on as it was.
+ * "Changes not synced", grey like everything that isn't live; "Update to
+ * sync" while this version is too old for it. It opens the details (last
+ * sync, changes waiting, next try) and clears by itself once the sync goes
+ * on. Never a dialog: the app works on as it was.
  */
 export function BackendStatusIndicator({
   isCollapsed,
@@ -38,7 +40,8 @@ export function BackendStatusIndicator({
 
   if (!status || !key) return null
   const label = t(key)
-  const pending = status.sync.unreachableSince ? status.sync.pendingCount : 0
+  const { unreachableSince, updateRequired, pendingCount } = status.sync
+  const pending = unreachableSince || updateRequired ? pendingCount : 0
 
   return (
     <>

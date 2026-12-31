@@ -15,7 +15,9 @@ const POLL_MS = 15_000
 
 /** Whether something is down: only then does the status change unannounced. */
 const somethingDown = ({ sync, relay }: BackendStatus) =>
-  sync.unreachableSince !== null || relay.unreachableSince !== null
+  sync.unreachableSince !== null ||
+  sync.updateRequired ||
+  relay.unreachableSince !== null
 
 export function useBackendStatus() {
   const socketConnected = useSocketConnected()
