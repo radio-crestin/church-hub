@@ -416,9 +416,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('seed_songs', 'Seeding songs', () => seedSongs(rawDb))
 
   // Seed bible translations metadata
-  runStep('seed_bible_translations', 'Seeding bible translations', () =>
-    seedBibleTranslations(rawDb),
-  )
+  let seededBibles = false
+  runStep('seed_bible_translations', 'Seeding bible translations', () => {
+    seededBibles = seedBibleTranslations(rawDb)
+  })
+  // A first start has just parsed the songs' and the Bibles' files (~66 MB):
+  // left to itself, the collector still held them while the search index was
+  // built, 130 to 220 MB more at the start's peak.
+  if (seededBibles) Bun.gc(true)
 
   // Romanian's ș ț in the Bibles seeded with the cedilla ş ţ (not synced).
   runStep(
