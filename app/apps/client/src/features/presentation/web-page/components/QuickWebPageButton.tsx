@@ -2,7 +2,6 @@ import { Globe, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { useQuickWebPage } from '../hooks/useQuickWebPage'
 
 /**
@@ -31,7 +30,7 @@ export function QuickWebPageButton() {
       ) : (
         <Globe size={16} strokeWidth={1.5} />
       )}
-      <span className={`max-w-40 truncate ${PHONE_BAR_LABEL}`}>
+      <span className="truncate max-lg:sr-only lg:max-w-24 xl:max-w-40">
         {title ?? t('webPage.title')}
       </span>
     </Button>
