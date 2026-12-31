@@ -1,82 +1,59 @@
 import type { Page } from '@playwright/test'
 
 import type { VideoScript } from './types'
-import { setRemoteAccess } from '../../e2e/helpers/set-remote-access'
 
 /**
- * The church network's code on a Windows computer whose firewall keeps phones
- * out: the computer that films it is neither. Its code never names the network
- * it is filmed on.
+ * The menu of a computer whose version is too old to sync, with a change
+ * waiting: the one that films it is this version, which isn't.
  */
-async function showBlockedByWindows(page: Page) {
-  await page.route('**/api/network/lan-access', (route) =>
+async function showTooOldToSync(page: Page) {
+  const lastSyncAt = Date.now() - 26 * 60 * 60 * 1000
+  await page.route('**/api/backend/status', (route) =>
     route.fulfill({
-      json: { data: { on: true, blocked: true, platform: 'win32' } },
+      json: {
+        data: {
+          sync: {
+            enabled: true,
+            unreachableSince: null,
+            updateRequired: true,
+            waitsForService: false,
+            lastSyncAt,
+            pendingCount: 1,
+            nextRetryAt: null,
+          },
+          relay: { enabled: false, unreachableSince: null },
+        },
+      },
     }),
   )
-  await page.route('**/api/remote-access', async (route) => {
-    const response = await route.fetch()
-    const body = await response.json()
-    if (body.data.link) body.data.link.addresses = ['192.168.1.20']
-    await route.fulfill({ response, json: body })
-  })
-}
-
-/** A save waits its turn, as on a computer at work on something heavy. */
-async function savesWaitTheirTurn(page: Page) {
-  await page.route('**/api/songs', async (route) => {
-    if (route.request().method() === 'POST') await page.waitForTimeout(3000)
-    await route.continue()
-  })
 }
 
 /**
- * v0.1.127's video.
+ * v0.1.129's video.
  *
  * Each scene is filmed in both languages: what it presses is found by its test
  * id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.127',
+  version: '0.1.129',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'phone-code',
+      id: 'mixed-versions',
       highlight: 0,
-      isPoster: true,
       say: {
-        en: 'On a slow Windows computer, the code that connects a phone now always appears. And if Windows keeps phones out, Church Hub tells you, and shows you where to allow them.',
-        ro: 'Pe un calculator lent cu Windows, codul de conectare a telefonului apare acum de fiecare dată. Iar dacă Windows blochează conectarea telefoanelor, Church Hub te anunță și îți arată de unde le poți permite să se conecteze.',
+        en: 'The computers in your church no longer have to be updated on the same day. Edit a song on an older one, and nothing gets lost on the others.',
+        ro: 'Nu mai trebuie să actualizezi toate calculatoarele bisericii în aceeași zi. Poți modifica o cântare pe un calculator cu o versiune mai veche fără să se piardă nimic pe celelalte.',
       },
-      film: async ({ page, api, hand, start }) => {
-        await setRemoteAccess(api, false)
-        await showBlockedByWindows(page)
-        await page.goto('/settings/phones')
-        const code = page.getByTestId('pairing-qr')
-        const warning = page.getByTestId('lan-access-blocked')
-        await code.waitFor()
-        await warning.waitFor()
-        await hand.rest(1200)
-        start()
-        await hand.move(code)
-        await hand.rest(3500)
-        await hand.move(warning)
-        await hand.rest(6000)
-      },
-    },
-    {
-      id: 'busy-save',
-      highlight: 1,
-      say: {
-        en: 'And when the computer is very busy, what you save no longer fails. It waits its turn, and is saved a little later.',
-        ro: 'Iar când calculatorul e foarte ocupat, nu mai apar erori la salvare. Modificările așteaptă la rând și se salvează puțin mai târziu.',
-      },
-      film: async ({ page, demo, hand, start }) => {
-        await savesWaitTheirTurn(page)
-        await page.goto(`/songs/${demo.songIds[3]}/edit`)
+      film: async ({ page, api, demo, hand, start }) => {
+        const songId = demo.songIds[3]
+        const { title: before } = (
+          await (await api.get(`/api/songs/${songId}`)).json()
+        ).data as { title: string }
+        await page.goto(`/songs/${songId}/edit`)
         const save = page.getByTestId('song-editor-save')
         const title = page
           .getByTestId('song-editor-details')
@@ -85,12 +62,43 @@ export const videoScript: VideoScript = {
         await title.waitFor()
         await hand.rest(1000)
         start()
+        await hand.rest(1500)
         await hand.click(title)
         await page.keyboard.press('End')
         await hand.type(' nostru')
+        await hand.rest(800)
         await hand.click(save)
         await save.waitFor({ state: 'hidden' })
-        await hand.rest(3500)
+        await hand.rest(4000)
+        // As it was, for the other language's film.
+        const restored = await api.post('/api/songs', {
+          data: { id: songId, title: before },
+        })
+        if (!restored.ok()) throw new Error(await restored.text())
+      },
+    },
+    {
+      id: 'update-to-sync',
+      highlight: 1,
+      isPoster: true,
+      say: {
+        en: 'And if a version is too old to sync, Church Hub tells you. Everything else keeps working, and your changes wait on this computer until you update.',
+        ro: 'Iar dacă versiunea e prea veche pentru sincronizare, Church Hub te anunță. Restul funcționează ca înainte, iar modificările tale rămân pe acest calculator până faci actualizarea.',
+      },
+      film: async ({ page, hand, start }) => {
+        await showTooOldToSync(page)
+        await page.goto('/songs')
+        const row = page.getByTestId('backend-status-indicator')
+        await row.waitFor()
+        await hand.rest(1200)
+        start()
+        await hand.move(row)
+        await hand.rest(1500)
+        await hand.click(row)
+        await page.getByTestId('update-to-sync').waitFor()
+        await hand.rest(2500)
+        await hand.move(page.getByTestId('update-to-sync-button'))
+        await hand.rest(5000)
       },
     },
   ],
