@@ -6930,9 +6930,10 @@ export function createFetchHandler(): (
       }
     }
 
-    // DELETE /api/bible-history - Clear all history
+    // DELETE /api/bible-history - Clear all history. It is kept for years, so
+    // only who puts verses on the screens may
     if (req.method === 'DELETE' && url.pathname === '/api/bible-history') {
-      const permError = checkPermission('bible.view')
+      const permError = checkPermission('control_room.control')
       if (permError) return permError
 
       const result = clearHistory()

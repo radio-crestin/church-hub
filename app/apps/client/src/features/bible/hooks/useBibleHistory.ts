@@ -10,10 +10,18 @@ import type { AddToHistoryInput, BibleHistoryItem } from '../types'
 
 export const BIBLE_HISTORY_QUERY_KEY = ['bible-history']
 
+/**
+ * The page asks for it again with every chapter opened, and it holds years of
+ * verses: one shown here is added as it is shown (useAddToHistory), one shown
+ * from another device comes within this long.
+ */
+const HISTORY_FRESH_MS = 60_000
+
 export const bibleHistoryQuery = () =>
   queryOptions<BibleHistoryItem[]>({
     queryKey: BIBLE_HISTORY_QUERY_KEY,
     queryFn: getHistory,
+    staleTime: HISTORY_FRESH_MS,
   })
 
 export function useBibleHistory() {
@@ -25,8 +33,19 @@ export function useAddToHistory() {
 
   return useMutation({
     mutationFn: (input: AddToHistoryInput) => addToHistory(input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: BIBLE_HISTORY_QUERY_KEY })
+    onSuccess: (shown) => {
+      const history = queryClient.getQueryState<BibleHistoryItem[]>(
+        BIBLE_HISTORY_QUERY_KEY,
+      )
+      if (!shown || !history?.data || history.fetchStatus !== 'idle') {
+        queryClient.invalidateQueries({ queryKey: BIBLE_HISTORY_QUERY_KEY })
+        return
+      }
+      // Years of verses are megabytes: never read again for one shown.
+      queryClient.setQueryData<BibleHistoryItem[]>(BIBLE_HISTORY_QUERY_KEY, [
+        ...history.data.filter(({ id }) => id !== shown.id),
+        shown,
+      ])
     },
   })
 }

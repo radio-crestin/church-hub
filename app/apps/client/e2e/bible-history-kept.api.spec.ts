@@ -8,12 +8,15 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import { answerOf } from './helpers/heavy-work/answer-of'
+import { rawRequest } from './helpers/raw-request'
+import { signedInUser } from './helpers/signed-in-user'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
- * T-481: a church's old verses come back in its Bible history with
- * scripts/restore-bible-history.ts, while its app runs. Made-up rows, as many
- * as the church it was written for has, over the app's own Bibles.
+ * T-481: the Bible history stays until someone who runs the screens clears it,
+ * and a church's old verses come back in it with
+ * scripts/restore-bible-history.ts, while its app runs (made-up rows, as many
+ * as the church it was written for has, over the app's own Bibles).
  */
 
 const SCRIPT = fileURLToPath(
@@ -149,6 +152,47 @@ const showVerse = async (row: Row) =>
 
 const keyOf = (row: { verseId: number; translationId: number }) =>
   `${row.verseId}/${row.translationId}`
+
+test('the history outlives a close, an update and a crash; only Clear empties it, for good', async () => {
+  for (const verse of versesOfTheApp(3)) await showVerse(verse)
+  const shown = await history()
+  expect(shown).toHaveLength(3)
+
+  const reopen = async (end: () => Promise<void>) => {
+    await api.dispose()
+    await end()
+    await server.start()
+    api = await server.adminRequest()
+  }
+  await test.step('the app is closed', async () => {
+    await reopen(() => server.stop())
+    expect(await history()).toEqual(shown)
+  })
+  await test.step('an update closes it and opens it again', async () => {
+    await reopen(() => server.stop('SIDECAR RESTART'))
+    expect(await history()).toEqual(shown)
+  })
+  await test.step('the power goes', async () => {
+    await reopen(() => server.crash())
+    expect(await history()).toEqual(shown)
+  })
+  await test.step('who only follows the screens may not clear it', async () => {
+    const viewer = await signedInUser(api, server.baseURL, ['bible.view'])
+    const asViewer = (method: string) =>
+      rawRequest(server.baseURL, '/api/bible-history', {
+        method,
+        headers: { Cookie: `user_auth=${viewer}` },
+      })
+    expect((await asViewer('GET')).status).toBe(200)
+    expect((await asViewer('DELETE')).status).toBe(403)
+    expect(await history()).toEqual(shown)
+  })
+  await test.step('the user clears it', async () => {
+    await answerOk(api.delete('/api/bible-history'))
+    await reopen(() => server.stop())
+    expect(await history()).toEqual([])
+  })
+})
 
 test('old verses come back while the app runs: each once with its last date, nothing newer touched, nothing twice', async () => {
   const verses = versesOfTheApp(VERSES)

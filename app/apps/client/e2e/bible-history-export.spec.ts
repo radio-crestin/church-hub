@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 /**
  * Bible history export: the download button offers two scopes — the last
  * session, or the entire history — and each writes a schedule text file.
+ * And, as it is kept for years (T-481): showing a verse and clearing it.
  *
  * Serial, because every test here writes to the one global history list.
  */
@@ -72,6 +73,7 @@ test.describe('Bible history export', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/presentation/clear-temporary')
     await request.delete('/api/bible-history').catch(() => {})
   })
 
@@ -152,6 +154,47 @@ test.describe('Bible history export', () => {
       await expect(page.getByTestId('bible-history-export')).toBeHidden({
         timeout: 15000,
       })
+    })
+  })
+
+  test('a verse shown again goes on top without the whole history being read again, and Clear asks first', async ({
+    page,
+  }) => {
+    await openBibleWithHistory(page)
+    const items = page.getByTestId('bible-history-item')
+    await expect(items).toHaveCount(2)
+    await expect(items.first()).toContainText('Psalmi 23:1')
+
+    await test.step('a verse shown again', async () => {
+      const reads: string[] = []
+      page.on('request', (request) => {
+        if (
+          request.method() === 'GET' &&
+          new URL(request.url()).pathname === '/api/bible-history'
+        )
+          reads.push(request.url())
+      })
+      await items.last().dblclick()
+      await expect(items.first()).toContainText('Ioan 3:16')
+      expect(reads).toEqual([])
+      const saved = await (await page.request.get('/api/bible-history')).json()
+      expect(await items.count()).toBe(saved.data.length)
+    })
+    await test.step('Clear asks first, and leaves everything on Cancel', async () => {
+      const count = await items.count()
+      const clear = page.getByRole('button', { name: 'Șterge istoricul' })
+      const question = page.getByTestId('bible-history-clear-confirm')
+      await clear.first().click()
+      await question.getByRole('button', { name: 'Anulează' }).click()
+      await expect(question).toBeHidden()
+      await page.reload()
+      await expect(items).toHaveCount(count)
+
+      await clear.first().click()
+      await question.getByRole('button', { name: 'Șterge istoricul' }).click()
+      await expect(items).toHaveCount(0)
+      const saved = await (await page.request.get('/api/bible-history')).json()
+      expect(saved.data).toEqual([])
     })
   })
 })
