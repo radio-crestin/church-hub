@@ -18,7 +18,7 @@ export const knownPart = (
 ): LibraryAggregate => asRow(withoutUnknown(SHAPES[type], asFields(row)))
 
 /** What versions have added since the first that syncs. */
-export const LATER_FIELDS: ReadonlySet<string> = new Set(
+const LATER_FIELDS: ReadonlySet<string> = new Set(
   KNOWN_FIELDS.filter(({ isLater }) => isLater).map(({ name }) => name),
 )
 
@@ -47,6 +47,22 @@ export function writtenPart(
       )
     : unread
   return asRow(withoutUnread(type, SHAPES[type], asFields(row), neverHeld))
+}
+
+/**
+ * This device's row beside the church's same edit (every edit gets a later
+ * time): what is empty only here, some version of the app skipped once. An
+ * account's email is the church's, none too: v0.1.127 kept one that was
+ * removed on another device, and it would let that person in again.
+ */
+export function sameEditPart(
+  type: SyncEntityType,
+  row: LibraryAggregate,
+): LibraryAggregate {
+  const held = heldPart(type, row)
+  if (type !== 'user') return asRow(held)
+  const { email: _, ...account } = held
+  return asRow(account)
 }
 
 /** The row with what `from`, another copy of it, has and it leaves out. */
@@ -100,10 +116,16 @@ export function rowHereStands(
   )
 }
 
-/** The row as the shared file gets it: what neither side says stays unsaid. */
+/**
+ * The row as the shared file gets it. What neither side says stays unsaid:
+ * what `remote` leaves out, and what was empty there while this device
+ * hadn't read it (`unread`), as an earlier version here may have emptied it
+ * in the file without knowing. A device that still holds it sends it back.
+ */
 export const asShared = (
   type: SyncEntityType,
   row: LibraryAggregate,
   remote: LibraryAggregate,
+  unread: ReadonlySet<string>,
 ): LibraryAggregate =>
-  writtenPart(type, row, new Set(leftOutNames(type, remote)))
+  writtenPart(type, row, new Set([...leftOutNames(type, remote), ...unread]))

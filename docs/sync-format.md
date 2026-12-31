@@ -17,6 +17,7 @@ Most releases change nothing here, or only add. Then every version since v0.1.12
 | A device never had anything in a field the church's row leaves out | It doesn't write "empty" there (`sync_left_out`), so it can't clear what another device still holds. |
 | It is updated and knows more than before | It reads the whole church once more (`sync_known_names`, `readAgain`), in a helper process and not during a service. What the versions before v0.1.128 had skipped is told from the data they left (`note-names-known-before.ts`), also after several updates. Until then the kinds of rows it skipped something of wait; accounts and permissions never do. |
 | Its row and the church's are the same edit (same time, nothing waiting here), and something is empty only here | Some older version skipped it once: it is taken from the church. |
+| After such an update, the Google Drive file is empty where this device had skipped something | An earlier version here may have emptied it there: the file no longer says anything about it, and a device that still holds it sends it back. |
 | The church's data is in a newer format than its own, or the hub takes no format this old | It stops, says "Update to sync", and keeps its edits. Everything else works on. |
 
 What a person emptied stays empty: that is an edit, not a missing field.

@@ -19,8 +19,8 @@ import {
   churchRowStands,
   holdsMore,
   knownPart,
-  LATER_FIELDS,
   rowHereStands,
+  sameEditPart,
   writtenPart,
 } from './unknown-fields/standingRow'
 
@@ -173,14 +173,15 @@ export function mergeLibraries(
       const type = collection.entityType
       const isDirty = dirtyKeys.has(key)
       const base = isDirty ? bases.get(key) : undefined
-      // The same edit on both sides, as every edit gets a later time: what
-      // is empty here only, some version of the app skipped once.
+      // The same edit on both sides, and nothing waiting here.
       const isSameEdit =
         !isDirty && localRow?.updatedAt === remoteRow?.updatedAt
       // What the version that wrote it here knew and wrote of it.
       const written =
         localRow &&
-        writtenPart(type, localRow, isSameEdit ? LATER_FIELDS : unread, base)
+        (isSameEdit
+          ? sameEditPart(type, localRow)
+          : writtenPart(type, localRow, unread, base))
       const isRestored =
         restores &&
         written !== undefined &&
@@ -256,7 +257,9 @@ export function mergeLibraries(
           if (row.modifiedByDevice == null && remoteRow.modifiedByDevice) {
             row.modifiedByDevice = remoteRow.modifiedByDevice
           }
-          merged[collection.key].push(asShared(type, row, remoteRow) as never)
+          merged[collection.key].push(
+            asShared(type, row, remoteRow, unread) as never,
+          )
         }
       } else if (localRow && remoteDeadAt !== null) {
         if (remoteDeadAt > localRow.updatedAt && !base) {

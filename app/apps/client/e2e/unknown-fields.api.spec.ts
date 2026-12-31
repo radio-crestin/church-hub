@@ -200,20 +200,25 @@ const updatedFromOlder = (also = '') =>
 
 /**
  * As the computer stood before its first start on this version (stopped):
- * no list of what it had read, on data synced first by v0.1.102 or by
- * v0.1.127, which makes `seeded_defaults` before the sync's own tables.
+ * no list of what it had read, on data an older version synced first: the
+ * tables made since stand after the sync's own.
  */
-const beforeItsUpdate = (firstSyncedBy: '0.1.102' | '0.1.127') =>
+const beforeItsUpdate = (madeSince: readonly string[]) =>
   inDatabase((db) => {
     db.exec('DROP TABLE sync_known_names')
-    if (firstSyncedBy === '0.1.127') return
-    const { sql } = db
-      .prepare("SELECT sql FROM sqlite_master WHERE name = 'seeded_defaults'")
-      .get() as { sql: string }
-    db.exec('ALTER TABLE seeded_defaults RENAME TO seeded_before')
-    db.exec(sql)
-    db.exec('INSERT INTO seeded_defaults SELECT * FROM seeded_before')
-    db.exec('DROP TABLE seeded_before')
+    for (const name of madeSince) {
+      const [table, ...indexes] = db
+        .prepare(
+          `SELECT sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL
+            ORDER BY type = 'index'`,
+        )
+        .all(name) as { sql: string }[]
+      db.exec(`ALTER TABLE ${name} RENAME TO made_before`)
+      db.exec(table.sql)
+      db.exec(`INSERT INTO ${name} SELECT * FROM made_before`)
+      db.exec('DROP TABLE made_before')
+      for (const { sql } of indexes) db.exec(sql)
+    }
   })
 
 async function startComputer() {
@@ -538,36 +543,52 @@ test.describe
       })
     })
 
-    for (const { firstSyncedBy, title, names } of [
+    // In this order: this computer's data gets older from one to the next.
+    for (const { title, madeSince, after } of [
       {
-        firstSyncedBy: '0.1.127',
-        title: 'an edit that waited clears what v0.1.127 had read here',
-        names: null,
+        title: 'clears what v0.1.127 had read here',
+        madeSince: [],
+        after: { alternateTitles: null, otherVersions: [] },
       },
-      // Last: from here on this computer's data is one v0.1.102 synced first.
       {
-        firstSyncedBy: '0.1.102',
-        title: 'an edit that waited removes nothing v0.1.102 had skipped here',
-        names: '["Other name"]',
+        title: 'keeps the versions v0.1.118 had skipped here',
+        madeSince: ['song_music_links'],
+        after: { alternateTitles: null, otherVersions: [{ id: 'kept-1' }] },
+      },
+      {
+        title: 'removes nothing v0.1.102 had skipped here',
+        madeSince: ['seeded_defaults', 'song_music_links'],
+        after: {
+          alternateTitles: '["Other name"]',
+          otherVersions: [{ id: 'kept-1' }],
+        },
       },
     ] as const) {
-      test(`${title}, without a record of the row before it`, async () => {
+      test(`an edit that waited ${title}, without a record of the row before it`, async () => {
         const song = await newSong('Edited while refused', ['one'])
-        inDatabase((db) =>
-          db
-            .prepare(
-              `UPDATE songs SET alternate_titles = '["Other name"]' WHERE id = ?`,
-            )
-            .run(song.id),
-        )
+        await synced()
+        await elsewhere('song', song.uuid, (row) => ({
+          ...row,
+          alternateTitles: '["Other name"]',
+          otherVersions: [
+            {
+              id: 'kept-1',
+              device: 'Another computer',
+              savedAt: 1,
+              shown: { device: 'A phone', savedAt: 2 },
+              fields: { title: 'The other title' },
+            },
+          ],
+        }))
         await synced()
         await computer.stop()
-        beforeItsUpdate(firstSyncedBy)
+        beforeItsUpdate(madeSince)
         inDatabase((db) => {
           db.prepare(
             `UPDATE songs SET title = 'Edited, then updated', alternate_titles = NULL,
                     updated_at = unixepoch() + 5 WHERE id = ?`,
           ).run(song.id)
+          db.exec('DELETE FROM sync_other_versions')
           // With Google Drive none is kept.
           db.exec('DELETE FROM sync_edit_bases')
         })
@@ -575,7 +596,7 @@ test.describe
         await synced()
         expect((await inChurch(song.uuid)).data).toMatchObject({
           title: 'Edited, then updated',
-          alternateTitles: names,
+          ...after,
         })
       })
     }
@@ -819,6 +840,28 @@ test.describe
       await synced()
       expect((await inChurch(uuid)).data).toMatchObject({
         name: 'Signed in',
+        email: '',
+      })
+
+      // v0.1.127 took that edit but kept the email: gone with the update.
+      await computer.stop()
+      updatedFromOlder()
+      inDatabase((db) => {
+        db.exec('UPDATE sync_state SET applying = 1')
+        db.prepare(
+          "UPDATE users SET email = 'member@example.com' WHERE id = ?",
+        ).run(id)
+        db.exec('UPDATE sync_state SET applying = 0')
+      })
+      await startComputer()
+      await synced()
+      const again = await api.put(`/api/users/${id}`, {
+        data: { name: 'Signed in on the new version' },
+      })
+      expect(again.ok(), await again.text()).toBe(true)
+      await synced()
+      expect((await inChurch(uuid)).data).toMatchObject({
+        name: 'Signed in on the new version',
         email: '',
       })
     })
