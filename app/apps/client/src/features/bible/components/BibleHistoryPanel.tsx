@@ -1,20 +1,14 @@
-import { ChevronDown, History, Search, SearchX, Trash2 } from 'lucide-react'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { History, Search, SearchX, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
+import { HideSectionButton } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
-import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
+import { useOpenAtTop } from '~/ui/scroll/useOpenAtTop'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import { saveTextFile } from '~/utils/saveTextFile'
@@ -34,13 +28,8 @@ interface BibleHistoryPanelProps {
   onSelectVerse: (item: BibleHistoryItemType) => void
   /** A double-click: show the verse on screen right away. */
   onPresentVerse: (item: BibleHistoryItemType) => void
-  /**
-   * Renders a chevron beside the title so the panel behaves like the song
-   * page's Marcaje section: the body folds away while the header — and its
-   * export/clear actions — stay reachable.
-   */
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  /** Hides the section, where a bar beside the page can bring it back. */
+  onHide?: () => void
 }
 
 interface GroupedHistory {
@@ -101,8 +90,7 @@ function groupHistoryByDay(
 export function BibleHistoryPanel({
   onSelectVerse,
   onPresentVerse,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
 }: BibleHistoryPanelProps) {
   const { t, i18n } = useTranslation('bible')
   const panelRef = useRef<HTMLDivElement>(null)
@@ -144,15 +132,7 @@ export function BibleHistoryPanel({
   const totalItems = filteredItems.length
   const hasMore = visibleCount < totalItems
 
-  // On a phone the page itself scrolls, and its tabs share it: opened from the
-  // middle of a chapter, the list would start weeks back. Once, not again when
-  // the kept page comes back to the screen.
-  const isOpenedRef = useRef(false)
-  useLayoutEffect(() => {
-    if (isOpenedRef.current || !panelRef.current) return
-    isOpenedRef.current = true
-    getScrollContainer(panelRef.current).scrollTop = 0
-  }, [])
+  useOpenAtTop(panelRef)
 
   // Scroll to top when new item is added
   useEffect(() => {
@@ -229,26 +209,8 @@ export function BibleHistoryPanel({
       className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-line flex-shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {onToggleCollapse ? (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-expanded={!isCollapsed}
-              aria-label={
-                isCollapsed ? t('history.expand') : t('history.collapse')
-              }
-              data-testid="bible-history-collapse"
-              className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-            >
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                strokeWidth={1.75}
-              />
-            </button>
-          ) : null}
+      <div className="flex items-center gap-1 px-3 py-1.5 border-b border-line flex-shrink-0">
+        <div className="flex min-h-8 flex-1 items-center gap-2 min-w-0">
           <History className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
           <span className="text-sm font-medium text-fg">
             {t('history.title')}
@@ -280,89 +242,90 @@ export function BibleHistoryPanel({
             )}
           </div>
         )}
+        {onHide && (
+          <HideSectionButton
+            title={t('history.title')}
+            onHide={onHide}
+            testId="bible-history-hide"
+          />
+        )}
       </div>
 
-      {isCollapsed ? null : (
-        <>
-          {/* Search */}
-          {historyItems.length > 3 && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="relative">
-                <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
-                  strokeWidth={1.75}
-                />
-                <input
-                  ref={searchInputRef}
-                  data-slide-navigation=""
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('history.searchPlaceholder')}
-                  className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                {searchQuery && (
-                  <ClearSearchButton
-                    inputRef={searchInputRef}
-                    onClear={() => setSearchQuery('')}
-                    size={14}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
-                  />
-                )}
-              </div>
-            </div>
-          )}
+      {/* Search */}
+      {historyItems.length > 3 && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="relative">
+            <Search
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
+              strokeWidth={1.75}
+            />
+            <input
+              ref={searchInputRef}
+              data-slide-navigation=""
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('history.searchPlaceholder')}
+              className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            {searchQuery && (
+              <ClearSearchButton
+                inputRef={searchInputRef}
+                onClear={() => setSearchQuery('')}
+                size={14}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
+              />
+            )}
+          </div>
+        </div>
+      )}
 
-          {/* Content */}
-          <div
-            ref={scrollContainerRef}
-            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
-          >
-            {isLoading ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                ...
+      {/* Content */}
+      <div
+        ref={scrollContainerRef}
+        className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
+      >
+        {isLoading ? (
+          <div className="px-4 py-6 text-center text-sm text-fg-hint">...</div>
+        ) : historyItems.length === 0 ? (
+          <EmptyState icon={History} title={t('history.empty')} />
+        ) : filteredItems.length === 0 ? (
+          <EmptyState icon={SearchX} title={t('history.noResults')} />
+        ) : (
+          <div className="p-1.5 flex flex-col gap-2">
+            {visibleGroupedHistory.map((group) => (
+              <div key={group.date}>
+                {/* Date Header */}
+                <div className="sticky top-0 z-10 bg-panel px-2 py-1.5">
+                  <span className="text-xs font-medium text-fg-hint">
+                    {group.dateLabel}
+                  </span>
+                </div>
+                {/* Items for this day */}
+                <div className="flex flex-col gap-0.5">
+                  {group.items.map((item) => (
+                    <BibleHistoryItem
+                      key={item.id}
+                      item={item}
+                      onClick={() => onSelectVerse(item)}
+                      onDoubleClick={() => onPresentVerse(item)}
+                    />
+                  ))}
+                </div>
               </div>
-            ) : historyItems.length === 0 ? (
-              <EmptyState icon={History} title={t('history.empty')} />
-            ) : filteredItems.length === 0 ? (
-              <EmptyState icon={SearchX} title={t('history.noResults')} />
-            ) : (
-              <div className="p-1.5 flex flex-col gap-2">
-                {visibleGroupedHistory.map((group) => (
-                  <div key={group.date}>
-                    {/* Date Header */}
-                    <div className="sticky top-0 z-10 bg-panel px-2 py-1.5">
-                      <span className="text-xs font-medium text-fg-hint">
-                        {group.dateLabel}
-                      </span>
-                    </div>
-                    {/* Items for this day */}
-                    <div className="flex flex-col gap-0.5">
-                      {group.items.map((item) => (
-                        <BibleHistoryItem
-                          key={item.id}
-                          item={item}
-                          onClick={() => onSelectVerse(item)}
-                          onDoubleClick={() => onPresentVerse(item)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                {/* Load more trigger */}
-                {hasMore && (
-                  <div
-                    ref={loadMoreRef}
-                    className="py-2 text-center text-xs text-fg-hint"
-                  >
-                    ...
-                  </div>
-                )}
+            ))}
+            {/* Load more trigger */}
+            {hasMore && (
+              <div
+                ref={loadMoreRef}
+                className="py-2 text-center text-xs text-fg-hint"
+              >
+                ...
               </div>
             )}
           </div>
-        </>
-      )}
+        )}
+      </div>
       <ConfirmModal
         isOpen={isClearAsked}
         title={t('history.clearTitle')}

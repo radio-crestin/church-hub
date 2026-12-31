@@ -11,10 +11,9 @@ import { selectAction } from './helpers/actions-menu'
  *   - `workspace.<id>.layout`    — which panel sits in which column;
  *   - `workspace.<id>.sizes.*`   — how wide each column and how tall each row is.
  *
- * A panel is hidden by dragging its divider onto the edge, and shrinks to just
- * its header when its own collapse chevron is closed. Opening or shutting a
- * panel lays its whole column out again: shut panels keep their header and the
- * open ones share the rest (see workspace-panel-collapse.spec.ts).
+ * A section is shown and hidden from the bar beside the page
+ * (workspace-section-bar.spec.ts); any other panel by dragging its divider onto
+ * the edge.
  *
  * Move handles are not part of the ordinary page at all: hovering a panel
  * reveals nothing. The page menu's "Edit layout" row is the only way in — it

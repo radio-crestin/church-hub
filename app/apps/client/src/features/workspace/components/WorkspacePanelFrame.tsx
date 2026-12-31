@@ -1,6 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
 import { GripHorizontal } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { WorkspaceDropZones } from './WorkspaceDropZones'
@@ -14,11 +13,6 @@ interface WorkspacePanelFrameProps {
   draggingPanelId: string | null
   /** `true` while the page is in layout-editing mode. */
   editing: boolean
-  /**
-   * Reports the height the panel occupies while collapsed — its header alone.
-   * The column pins the collapsed row to exactly that, so nothing is clipped.
-   */
-  onMeasureCollapsedHeight?: (height: number) => void
 }
 
 /**
@@ -40,7 +34,6 @@ export function WorkspacePanelFrame({
   columnId,
   draggingPanelId,
   editing,
-  onMeasureCollapsedHeight,
 }: WorkspacePanelFrameProps) {
   const { t } = useTranslation('common')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef } =
@@ -48,32 +41,6 @@ export function WorkspacePanelFrame({
 
   const isDragging = draggingPanelId === panel.id
   const isDragActive = draggingPanelId !== null
-  const collapsed = panel.collapsed === true
-
-  // The height the row shrinks to, measured whichever state it is in — a row
-  // dragged onto its neighbour stops at its header too, not only one closed by
-  // its chevron.
-  //
-  // While collapsed the content sizes to itself, so observing it yields the
-  // header's natural height. While open the content fills the row instead, so
-  // the header itself is measured: panels that can be collapsed mark it, and
-  // one that does not falls back to the assumed height.
-  const contentRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = contentRef.current
-    if (!element || !onMeasureCollapsedHeight) return
-    const measured = collapsed
-      ? element
-      : element.querySelector<HTMLElement>('[data-panel-header]')
-    if (!measured) return
-
-    const report = () =>
-      onMeasureCollapsedHeight(measured.getBoundingClientRect().height)
-    report()
-    const observer = new ResizeObserver(report)
-    observer.observe(measured)
-    return () => observer.disconnect()
-  }, [collapsed, onMeasureCollapsedHeight])
 
   return (
     <div
@@ -89,12 +56,7 @@ export function WorkspacePanelFrame({
       {/* A flex column, not a plain block: panels are written to fill their
           slot with `flex-1` as often as with `h-full`, and both only work if
           the wrapper is a flex container with a definite height. */}
-      <div
-        ref={contentRef}
-        className={
-          collapsed && !isDragging ? '' : 'flex h-full min-h-0 w-full flex-col'
-        }
-      >
+      <div className="flex h-full min-h-0 w-full flex-col">
         {isDragging ? (
           <WorkspacePanelGhost title={panel.title} />
         ) : (

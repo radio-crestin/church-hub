@@ -24,6 +24,10 @@ const EXCLUDED_TABLES = [
   'sqlite_sequence',
   // The heavy jobs under way (service/heavy-work)
   'heavy_job_steps',
+  // What was shown on this computer's screens: no setting, and only a
+  // person's Clear empties it
+  'songs_shown',
+  'bible_history',
   // FTS virtual tables (will be rebuilt after import)
   'songs_fts',
   'songs_fts_trigram',

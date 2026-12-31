@@ -1,8 +1,9 @@
-import { ChevronDown, Tags } from 'lucide-react'
+import { Tags } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { TopicVerseSource } from '~/features/presentation/types'
+import { HideSectionButton } from '~/features/workspace'
 import { BibleTopicList } from './BibleTopicList'
 import { BibleTopicPassages } from './BibleTopicPassages'
 import type { BibleVerse } from '../../types'
@@ -17,8 +18,7 @@ interface BibleTopicsPanelProps {
   onPresentVerse: (verse: BibleVerse, topic: TopicVerseSource) => void
   /** Shows the verse in the Bible, selected but not presented */
   onOpenVerse: (verse: BibleVerse) => void
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  onHide?: () => void
 }
 
 /**
@@ -30,8 +30,7 @@ export function BibleTopicsPanel({
   activeVerseId,
   onPresentVerse,
   onOpenVerse,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
 }: BibleTopicsPanelProps) {
   const { t, i18n } = useTranslation('bible')
   const [query, setQuery] = useState('')
@@ -55,30 +54,25 @@ export function BibleTopicsPanel({
       className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
     >
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line flex-shrink-0">
-        {onToggleCollapse ? (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? t('topics.expand') : t('topics.collapse')}
-            data-testid="bible-topics-collapse"
-            className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint hover:bg-hover"
-          >
-            <ChevronDown
-              size={14}
-              className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-              strokeWidth={1.75}
-            />
-          </button>
-        ) : null}
-        <Tags className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
-        <span className="text-sm font-medium text-fg">{t('topics.title')}</span>
-        {topics.length > 0 && (
-          <span className="text-xs text-fg-hint">({topics.length})</span>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Tags className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
+          <span className="text-sm font-medium text-fg">
+            {t('topics.title')}
+          </span>
+          {topics.length > 0 && (
+            <span className="text-xs text-fg-hint">({topics.length})</span>
+          )}
+        </div>
+        {onHide && (
+          <HideSectionButton
+            title={t('topics.title')}
+            onHide={onHide}
+            testId="bible-topics-hide"
+          />
         )}
       </div>
 
-      {isCollapsed ? null : openTopic ? (
+      {openTopic ? (
         <BibleTopicPassages
           topicId={openTopic.id}
           templateId={topicQuery.data?.templateId ?? openTopic.templateId}

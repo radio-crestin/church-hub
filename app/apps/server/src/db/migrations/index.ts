@@ -74,6 +74,7 @@ import { addSongSlideNotes } from './add-song-slide-notes'
 import { addSongSlideStyleOverrides } from './add-song-slide-style-overrides'
 import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
+import { addSongsShown } from './add-songs-shown'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
 import { addVirtualConfigMixer } from './add-virtual-config-mixer'
@@ -1014,6 +1015,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Which sounds in OBS are this Church Hub's, from before they were marked (CH-451).
   runStep('remember_old_obs_sounds', 'Noting its own sounds in OBS', () =>
     rememberOldObsSounds(rawDb),
+  )
+
+  // The history of the songs shown on the screens (CH-482).
+  runStep('add_songs_shown', 'Adding the history of songs shown', () =>
+    addSongsShown(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

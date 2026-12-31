@@ -6,7 +6,6 @@ import {
   type DragStartEvent,
   MeasuringStrategy,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -15,9 +14,11 @@ import { GripHorizontal } from 'lucide-react'
 import {
   Fragment,
   type RefObject,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -31,21 +32,27 @@ import { isWebApp } from '~/config'
 import { isDemoPage } from '~/features/demo/demoPaths'
 import { WorkspaceColumnView } from './WorkspaceColumnView'
 import { WorkspaceEditToolbar } from './WorkspaceEditToolbar'
+import { WorkspaceSectionBar } from './WorkspaceSectionBar'
 import { WorkspaceSeparator } from './WorkspaceSeparator'
 import { WorkspaceTabs } from './WorkspaceTabs'
 import {
   useCollapsedColumns,
   type WorkspaceControl,
 } from '../hooks/useCollapsedColumns'
+import { useHideShutSections } from '../hooks/useHideShutSections'
 import {
   COLUMN_MIN_PERCENT,
   useLastColumnToggle,
 } from '../hooks/useLastColumnToggle'
 import { usePreviewColumnToggle } from '../hooks/usePreviewColumnToggle'
+import { useShutColumns } from '../hooks/useShutColumns'
 import { useWorkspaceEditing } from '../hooks/useWorkspaceEditing'
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
 import { columnMaxWidth } from '../service/columnMaxWidth'
+import { defaultSizesOf } from '../service/defaultSizesOf'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
+import { pointerWithinNow } from '../service/pointerWithinNow'
+import { sectionsInBarOrder } from '../service/sectionsInBarOrder'
 import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
 import { sizesStorageKey } from '../service/workspaceStorage'
@@ -56,6 +63,9 @@ import type {
   WorkspacePanel,
 } from '../types'
 
+/** The narrowest a column of sections may be dragged to, in pixels: a list's titles stay readable. */
+const SECTIONS_MIN_WIDTH = 220
+
 interface WorkspaceProps {
   /** Namespaces this workspace's persisted arrangement and sizes. */
   id: string
@@ -63,8 +73,8 @@ interface WorkspaceProps {
   /** Where panels sit until the operator moves them. */
   defaultLayout: WorkspaceLayout
   /**
-   * Width each column opens at, e.g. `['30%', '40%', '30%']`, in the order
-   * of the columns shown; or worked out from those columns, for a page whose
+   * Width each default column opens at, e.g. `['30%', '40%', '30%']`; while
+   * one has nothing to show, the others share the width. Or worked out from those columns, for a page whose
    * panels come and go and can be moved between them.
    */
   defaultColumnSizes?: string[] | ((columns: WorkspaceColumn[]) => string[])
@@ -117,6 +127,9 @@ interface WorkspaceProps {
  * layout" action in the page's menu is what puts the handles on the panels at
  * all: outside that mode the page has no move affordance, so an ordinary hover
  * can never start a rearrangement the operator did not ask for.
+ *
+ * On a page with sections, a slim bar at the right edge shows and hides each
+ * of them (WorkspaceSectionBar).
  */
 export function Workspace({
   id,
@@ -134,7 +147,12 @@ export function Workspace({
 }: WorkspaceProps) {
   const available = panels.filter((panel) => panel.available !== false)
   const availableIds = available.map((panel) => panel.id)
-  const panelsById = new Map(available.map((panel) => [panel.id, panel]))
+  // A hidden section keeps its slot in the arrangement and is not rendered.
+  const panelsById = new Map(
+    available
+      .filter(({ section }) => stacked || !section || section.isShown)
+      .map((panel) => [panel.id, panel]),
+  )
 
   const { layout, movePanel, resetLayout, isCustomised } = useWorkspaceLayout(
     id,
@@ -157,8 +175,9 @@ export function Workspace({
       : layout
 
   // Panels the page cannot offer right now (a missing permission, a
-  // desktop-only panel on a narrow window) keep their stored slot but are not
-  // rendered — and a column left with nothing to show takes up no space.
+  // desktop-only panel on a narrow window) and hidden sections keep their
+  // stored slot but are not rendered, and a column left with nothing to show
+  // takes up no space.
   const columns = previewLayout.columns
     .map((column) => ({
       id: column.id,
@@ -169,7 +188,10 @@ export function Workspace({
   const defaultColumnSizes =
     typeof defaultColumnSizesOf === 'function'
       ? defaultColumnSizesOf(columns)
-      : defaultColumnSizesOf
+      : defaultColumnSizesOf &&
+        defaultSizesOf(columns, defaultLayout, defaultColumnSizesOf)
+
+  const isHidingShut = useHideShutSections(id, columns, panelsById, stacked)
 
   const columnKey = columns.map((column) => column.id).join('|')
   const columnIds = useMemo(
@@ -207,12 +229,22 @@ export function Workspace({
     Number.parseFloat(defaultColumnSizes?.[previewIndex] ?? '40%'),
   )
 
+  const ownControl = useRef<WorkspaceControl>({ showPanel: () => {} })
+  const { asSeen, setShutIds } = useShutColumns(ownControl, available)
+  const reportHiddenPanels = useCallback(
+    (panelIds: string[]) => {
+      setShutIds(panelIds)
+      onHiddenPanelsChange?.(panelIds)
+    },
+    [onHiddenPanelsChange, setShutIds],
+  )
   const collapsedColumns = useCollapsedColumns(
     groupRef,
     columns,
     defaultColumnSizes,
-    onHiddenPanelsChange,
+    reportHiddenPanels,
   )
+  ownControl.current.showPanel = collapsedColumns.showPanel
   useImperativeHandle(
     controlRef,
     () => ({ showPanel: collapsedColumns.showPanel }),
@@ -293,6 +325,7 @@ export function Workspace({
     setDropTarget(null)
   }
 
+  const sectionGroups = sectionsInBarOrder(defaultLayout, available.map(asSeen))
   const group = (
     <Group
       // A new workspace id is a different arrangement: its columns and stored
@@ -301,10 +334,8 @@ export function Workspace({
       id={`${id}-columns`}
       groupRef={groupRef}
       orientation="horizontal"
-      className={
-        editing ? 'min-h-0 min-w-0 flex-1' : `min-h-0 min-w-0 ${className}`
-      }
-      defaultLayout={columnSizes}
+      className="min-h-0 min-w-0 flex-1"
+      defaultLayout={isHidingShut ? undefined : columnSizes}
       onLayoutChanged={(sizes, meta) => {
         onLayoutChanged(sizes, meta)
         collapsedColumns.report(sizes)
@@ -313,6 +344,10 @@ export function Workspace({
       {columns.map((column, index) => {
         const isLastColumn = index > 0 && index === lastIndex
         const isPreviewColumn = index > 0 && index === previewIndex
+        // The bar hides these, a section at a time.
+        const isOfSections = column.panelIds.every(
+          (panelId) => panelsById.get(panelId)?.section,
+        )
         const toggle = isLastColumn ? lastColumn : previewColumn
         return (
           <Fragment key={column.id}>
@@ -320,7 +355,7 @@ export function Workspace({
               <WorkspaceSeparator
                 orientation="horizontal"
                 columnToggle={
-                  isLastColumn || isPreviewColumn
+                  (isLastColumn && !isOfSections) || isPreviewColumn
                     ? {
                         collapsed: toggle.collapsed,
                         onToggle: toggle.toggle,
@@ -336,9 +371,11 @@ export function Workspace({
             <Panel
               id={column.id}
               className="min-h-0 min-w-0"
-              collapsible
+              collapsible={!isOfSections}
               collapsedSize="0%"
-              minSize={`${COLUMN_MIN_PERCENT}%`}
+              minSize={
+                isOfSections ? SECTIONS_MIN_WIDTH : `${COLUMN_MIN_PERCENT}%`
+              }
               maxSize={columnMaxWidth(column.panelIds, panelsById)}
               defaultSize={columnDefaultSizes?.[index]}
               panelRef={isLastColumn ? lastColumn.panelRef : undefined}
@@ -360,10 +397,20 @@ export function Workspace({
     </Group>
   )
 
+  const content =
+    sectionGroups.length > 0 ? (
+      <div className="flex min-h-0 min-w-0 flex-1 gap-2">
+        {group}
+        <WorkspaceSectionBar workspaceId={id} groups={sectionGroups} />
+      </div>
+    ) : (
+      group
+    )
+
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={pointerWithinNow}
       // The preview moves the panels as the pointer travels, so the drop zones
       // have to be re-measured while dragging or they would answer for where
       // the panels used to be.
@@ -373,18 +420,16 @@ export function Workspace({
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      {editing ? (
-        <div className={`flex min-h-0 min-w-0 flex-col gap-2 ${className}`}>
+      <div className={`flex min-h-0 min-w-0 flex-col gap-2 ${className}`}>
+        {editing && (
           <WorkspaceEditToolbar
             isCustomised={isCustomised}
             onReset={resetLayout}
             onDone={() => setEditing(false)}
           />
-          {group}
-        </div>
-      ) : (
-        group
-      )}
+        )}
+        {content}
+      </div>
 
       {/* The panel being carried is a small label under the pointer — the slot
           it would land in is already drawn in place, so this only has to say
