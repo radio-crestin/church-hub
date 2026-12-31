@@ -20,7 +20,6 @@ import {
   Bookmark,
   CalendarPlus,
   Check,
-  ChevronDown,
   Download,
   FileText,
   GripVertical,
@@ -37,6 +36,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePresentTemporarySong } from '~/features/presentation'
+import { HideSectionButton } from '~/features/workspace'
 import { usePersistedChoice } from '~/hooks/usePersistedChoice'
 import { useScrollToBottomOnAdd } from '~/hooks/useScrollToBottomOnAdd'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -406,15 +406,8 @@ interface SongBookmarksPanelProps {
    * dropping here only bookmarks it.
    */
   acceptsSongDrop?: boolean
-  /**
-   * When provided, renders a chevron toggle inline with the title so the
-   * panel can act as its own accordion section without a wrapping
-   * CollapsibleSection (which used to introduce a redundant header bar).
-   * The body is hidden when `isCollapsed` is true; the header keeps its
-   * actions visible so the operator still gets at Add/Export/Schedule/Clear.
-   */
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  /** Hides the section, where a bar beside the page can bring it back. */
+  onHide?: () => void
   /**
    * Hands every bookmarked song to a program. The same action sits in the
    * Programe header, but this is where the operator is looking: they have just
@@ -433,8 +426,7 @@ export function SongBookmarksPanel({
   onSelectSong,
   activeSongId,
   acceptsSongDrop = false,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
   onAddAllToSchedule,
   onSongPresented,
 }: SongBookmarksPanelProps) {
@@ -508,7 +500,7 @@ export function SongBookmarksPanel({
     () => serverItems.map((item) => item.uniqueId),
     [serverItems],
   )
-  useScrollToBottomOnAdd(serverIds, listRef, !isLoading && !isCollapsed)
+  useScrollToBottomOnAdd(serverIds, listRef, !isLoading)
 
   const filteredItems = useMemo(() => {
     // Folded on both sides so "cantare" finds "cântare" and vice versa.
@@ -819,39 +811,12 @@ export function SongBookmarksPanel({
           : 'border-line'
       } ${songJustLanded ? 'song-drop-land' : ''}`}
     >
-      {/* Header — when `onToggleCollapse` is wired, the leading chevron lets
-          this panel double as its own accordion section so the parent doesn't
-          have to wrap it in a CollapsibleSection (which used to stack a
-          redundant title bar above this one). Action buttons stay visible
-          even when collapsed so the operator can still Add/Export/Clear. */}
-      <div
-        data-panel-header
-        className="flex items-center px-3 py-2 border-b border-line flex-shrink-0"
-      >
+      <div className="flex items-center gap-1 px-3 py-2 border-b border-line flex-shrink-0">
         <OverflowActions
           testId="bookmarks-header-more"
           actions={headerActions}
           leading={
             <>
-              {onToggleCollapse ? (
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-expanded={!isCollapsed}
-                  aria-label={
-                    isCollapsed
-                      ? t('bookmarks.expand', 'Expand')
-                      : t('bookmarks.collapse', 'Collapse')
-                  }
-                  data-testid="bookmarks-collapse-toggle"
-                  className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-                >
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                  />
-                </button>
-              ) : null}
               <Bookmark
                 className="w-4 h-4 shrink-0 text-fg-label"
                 strokeWidth={1.5}
@@ -870,166 +835,163 @@ export function SongBookmarksPanel({
             </>
           }
         />
+        {onHide && (
+          <HideSectionButton
+            title={t('bookmarks.title')}
+            onHide={onHide}
+            testId="bookmarks-hide"
+          />
+        )}
       </div>
 
-      {/* Body — hidden in the collapsed accordion state. Kept as a fragment
-          so the panel's outer flex column still measures correctly. */}
-      {isCollapsed ? null : (
-        <>
-          {/* Add Note Input */}
-          {isAddingNote && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="flex items-center gap-1">
-                <input
-                  ref={newNoteInputRef}
-                  type="text"
-                  value={newNoteContent}
-                  onChange={(e) => setNewNoteContent(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAddNote()
-                    if (e.key === 'Escape') {
-                      setIsAddingNote(false)
-                      setNewNoteContent('')
-                    }
-                  }}
-                  placeholder={t('bookmarks.notePlaceholder')}
-                  className="flex-1 min-w-0 h-8 text-sm bg-field border-0 rounded-lg px-2.5 text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                <PanelHeaderButton
-                  onClick={handleAddNote}
-                  disabled={!newNoteContent.trim()}
-                  aria-label={t('common:buttons.save')}
-                >
-                  <Check size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-                <PanelHeaderButton
-                  onClick={() => {
-                    setIsAddingNote(false)
-                    setNewNoteContent('')
-                  }}
-                  aria-label={t('common:buttons.cancel')}
-                >
-                  <XIcon size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </div>
-            </div>
-          )}
+      {/* Add Note Input */}
+      {isAddingNote && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="flex items-center gap-1">
+            <input
+              ref={newNoteInputRef}
+              type="text"
+              value={newNoteContent}
+              onChange={(e) => setNewNoteContent(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddNote()
+                if (e.key === 'Escape') {
+                  setIsAddingNote(false)
+                  setNewNoteContent('')
+                }
+              }}
+              placeholder={t('bookmarks.notePlaceholder')}
+              className="flex-1 min-w-0 h-8 text-sm bg-field border-0 rounded-lg px-2.5 text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            <PanelHeaderButton
+              onClick={handleAddNote}
+              disabled={!newNoteContent.trim()}
+              aria-label={t('common:buttons.save')}
+            >
+              <Check size={14} strokeWidth={1.75} />
+            </PanelHeaderButton>
+            <PanelHeaderButton
+              onClick={() => {
+                setIsAddingNote(false)
+                setNewNoteContent('')
+              }}
+              aria-label={t('common:buttons.cancel')}
+            >
+              <XIcon size={14} strokeWidth={1.75} />
+            </PanelHeaderButton>
+          </div>
+        </div>
+      )}
 
-          {/* Sung/pending/all filter — only when there are song bookmarks. */}
-          {bookmarks.length > 0 && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div
-                className="flex items-center gap-0.5 rounded-lg bg-field p-0.5"
-                data-testid="bookmark-sung-filter"
-              >
-                {(
-                  [
-                    {
-                      key: 'all',
-                      label: t('bookmarks.filterAll'),
-                      n: bookmarks.length,
-                    },
-                    {
-                      key: 'pending',
-                      label: t('bookmarks.filterPending'),
-                      n: pendingCount,
-                    },
-                    {
-                      key: 'sung',
-                      label: t('bookmarks.filterSung'),
-                      n: sungCount,
-                    },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setSungFilter(opt.key)}
-                    aria-pressed={sungFilter === opt.key}
-                    data-testid={`bookmark-filter-${opt.key}`}
-                    className={`flex-1 h-7 rounded-md px-2 text-xs font-medium transition-colors ${
-                      sungFilter === opt.key
-                        ? 'bg-selected text-fg'
-                        : 'text-fg-label hover:text-fg'
-                    }`}
-                  >
-                    {opt.label}
-                    <span className="ml-1 text-fg-hint tabular-nums">
-                      {opt.n}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Search */}
-          {totalCount > 3 && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="relative">
-                <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
-                  strokeWidth={1.75}
-                />
-                <input
-                  ref={searchInputRef}
-                  data-slide-navigation=""
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('bookmarks.searchPlaceholder')}
-                  className="w-full h-8 pl-8 pr-7 text-sm bg-field border-0 rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                {searchQuery && (
-                  <ClearSearchButton
-                    inputRef={searchInputRef}
-                    onClear={() => setSearchQuery('')}
-                    size={14}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg"
-                  />
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Content */}
+      {/* Sung/pending/all filter — only when there are song bookmarks. */}
+      {bookmarks.length > 0 && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
           <div
-            ref={listRef}
-            data-testid="bookmarks-list"
-            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
+            className="flex items-center gap-0.5 rounded-lg bg-field p-0.5"
+            data-testid="bookmark-sung-filter"
           >
-            {isLoading ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                ...
-              </div>
-            ) : totalCount === 0 ? (
-              <EmptyState
-                icon={Bookmark}
-                title={t('bookmarks.empty')}
-                hint={t('bookmarks.emptyDescription')}
-              />
-            ) : filteredItems.length === 0 ? (
-              <EmptyState icon={SearchX} title={t('bookmarks.noResults')} />
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                modifiers={[restrictToVerticalAxis]}
-                onDragEnd={handleDragEnd}
+            {(
+              [
+                {
+                  key: 'all',
+                  label: t('bookmarks.filterAll'),
+                  n: bookmarks.length,
+                },
+                {
+                  key: 'pending',
+                  label: t('bookmarks.filterPending'),
+                  n: pendingCount,
+                },
+                {
+                  key: 'sung',
+                  label: t('bookmarks.filterSung'),
+                  n: sungCount,
+                },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setSungFilter(opt.key)}
+                aria-pressed={sungFilter === opt.key}
+                data-testid={`bookmark-filter-${opt.key}`}
+                className={`flex-1 h-7 rounded-md px-2 text-xs font-medium transition-colors ${
+                  sungFilter === opt.key
+                    ? 'bg-selected text-fg'
+                    : 'text-fg-label hover:text-fg'
+                }`}
               >
-                <SortableContext
-                  items={filteredItems.map((item) => item.uniqueId)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="p-1.5 flex flex-col gap-0.5">
-                    {filteredItems.map(renderItem)}
-                  </div>
-                </SortableContext>
-              </DndContext>
+                {opt.label}
+                <span className="ml-1 text-fg-hint tabular-nums">{opt.n}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Search */}
+      {totalCount > 3 && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="relative">
+            <Search
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
+              strokeWidth={1.75}
+            />
+            <input
+              ref={searchInputRef}
+              data-slide-navigation=""
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('bookmarks.searchPlaceholder')}
+              className="w-full h-8 pl-8 pr-7 text-sm bg-field border-0 rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            {searchQuery && (
+              <ClearSearchButton
+                inputRef={searchInputRef}
+                onClear={() => setSearchQuery('')}
+                size={14}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg"
+              />
             )}
           </div>
-        </>
+        </div>
       )}
+
+      {/* Content */}
+      <div
+        ref={listRef}
+        data-testid="bookmarks-list"
+        className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
+      >
+        {isLoading ? (
+          <div className="px-4 py-6 text-center text-sm text-fg-hint">...</div>
+        ) : totalCount === 0 ? (
+          <EmptyState
+            icon={Bookmark}
+            title={t('bookmarks.empty')}
+            hint={t('bookmarks.emptyDescription')}
+          />
+        ) : filteredItems.length === 0 ? (
+          <EmptyState icon={SearchX} title={t('bookmarks.noResults')} />
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={filteredItems.map((item) => item.uniqueId)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="p-1.5 flex flex-col gap-0.5">
+                {filteredItems.map(renderItem)}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
 
       <EditSongBookmarksTextModal
         isOpen={isEditingText}

@@ -51,8 +51,6 @@
   },
   "panel": {
     "title": "Presentations",
-    "expand": "Expand",
-    "collapse": "Collapse",
     "selectSchedule": "Choose a presentation",
     "searchPlaceholder": "Search this presentation",
     "songCount_one": "{{count}} song",

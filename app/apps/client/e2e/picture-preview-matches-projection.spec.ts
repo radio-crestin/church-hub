@@ -170,6 +170,15 @@ const PROJECTORS: {
   },
 ]
 
+/**
+ * No message of the app's own (songs a spec before this one added): it pops
+ * up in the page's corner, over the preview's.
+ */
+const keepMessagesAway = (context: BrowserContext) =>
+  context.route('**/api/notifications', (route) =>
+    route.fulfill({ json: { data: [] } }),
+  )
+
 /** Serves the screen with its clock, key, chords and next slide all on. */
 async function serveScreen(context: BrowserContext, titled = false) {
   await context.route(/\/api\/screens\/\d+$/, async (route) => {
@@ -365,6 +374,7 @@ test.describe('The preview looks exactly like the projector', () => {
       test.setTimeout(90_000)
       let shown = projector.slides[0]
       await context.clock.setFixedTime(NOW)
+      await keepMessagesAway(context)
       await serveScreen(context, projector.titled)
       const push = await servePresentation(context, () => shown.content)
 
@@ -460,6 +470,7 @@ test.describe('The preview looks exactly like the projector', () => {
       },
     })
     await context.clock.setFixedTime(NOW)
+    await keepMessagesAway(context)
     const push = await servePresentation(context, shown)
     let letFontIn = () => {}
     const held = new Promise<void>((resolve) => {

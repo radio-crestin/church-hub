@@ -685,6 +685,12 @@ export const syncOpenApi = {
               schema: {
                 type: 'object',
                 properties: {
+                  format: {
+                    type: 'integer',
+                    minimum: 1,
+                    description:
+                      'The sync format the app writes (docs/sync-format.md); one it doesn’t name is 1.',
+                  },
                   changes: {
                     type: 'array',
                     minItems: 1,
@@ -746,6 +752,9 @@ export const syncOpenApi = {
             'A row changed first elsewhere (code conflict, conflicts: [{ type, uuid, version }]): pull, merge, send again'
           ),
           '413': error('Body over 8 MB'),
+          '426': error(
+            'The format is older than the service takes (code update_required): the app keeps its changes and sends them once it is updated'
+          ),
           '503': error(
             'Lost the race for the next seq too many times (code busy)'
           ),

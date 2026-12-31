@@ -88,6 +88,17 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // Older and newer versions of the app in one church.
+  {
+    files:
+      /^(app\/apps\/server\/src\/(service\/sync\/|db\/(migrations\/(add-unknown-fields|note-names-known-before)|schema\/sync))|churchhub-backend\/src\/sync\/(requireSyncFormat|parseChanges))/,
+    specs: /^(unknown-fields|released-versions-(cloud|drive)|update-to-sync)\./,
+    addsToNames: true,
+  },
+  {
+    files: /^app\/apps\/client\/src\/features\/backend-status\//,
+    specs: /^(backend-down|update-to-sync)\./,
+  },
   // The themes, their photos and videos, and the seasons' moving backgrounds.
   {
     files:
@@ -326,7 +337,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // What the desktop app does with it, in this system's own web view.
   {
     files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
-    specs: /^web-page-native\./,
+    specs: /^web-page-(native|volume)\./,
   },
   // The countdown before the service, in presentations that run by themselves.
   {
@@ -380,8 +391,9 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/(workflows\/(build-release|test|test-os)\.yml|actions\/))/,
-    specs: /release-notes-written|generate-changelog|tested-everywhere/,
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(requireTested|testedEverywhere))|\.github\/(workflows\/(build-release|guard-latest|test|test-os)\.yml|actions\/))/,
+    specs:
+      /release-notes-written|generate-changelog|tested-everywhere|untested-never-offered/,
   },
   {
     files: /^\.github\/(workflows|actions|scripts)\//,
@@ -397,7 +409,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // The one Bun the app is tested and built with, wherever it is named.
   {
     files:
-      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
+      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
     specs: /^bun-version/,
     addsToNames: true,
   },

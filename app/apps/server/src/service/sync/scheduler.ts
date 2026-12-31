@@ -1,5 +1,7 @@
+import { waitsForService } from './readAgain'
 import { runSyncCycle } from './runSyncCycle'
-import { getSyncConfig } from './syncConfigStore'
+import { getSyncConfig, upsertSyncConfig } from './syncConfigStore'
+import { UPDATE_REQUIRED } from './syncFormat'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
 import { retryDelay } from '../backend'
@@ -97,8 +99,9 @@ async function nextSyncDueAt(): Promise<number | null> {
     )
     .get()
 
+  // Edits that wait for a service to end are no reason to ask every second.
   const editsDueAt =
-    (pending?.count ?? 0) > 0
+    (pending?.count ?? 0) > 0 && !waitsForService()
       ? ((pending?.newest ?? 0) + DEBOUNCE_SECONDS[config.transport]) * 1000
       : Number.POSITIVE_INFINITY
   const pollIntervalMs =
@@ -146,6 +149,12 @@ export function noteLocalWrite(): void {
   wakeAt(Date.now() + AFTER_WRITE_MS)
 }
 
+/** The app may have been updated since: its first cycle says how it stands. */
+async function forgetUpdateRequired(): Promise<void> {
+  const { lastError } = await getSyncConfig()
+  if (lastError === UPDATE_REQUIRED) await upsertSyncConfig({ lastError: null })
+}
+
 /**
  * Starts the sync scheduler with an initial sync shortly after startup (the
  * "import changes made elsewhere when I open the app" moment). Idempotent —
@@ -154,6 +163,7 @@ export function noteLocalWrite(): void {
 export function startSyncScheduler(): void {
   if (running) return
   running = true
+  void forgetUpdateRequired()
 
   startupTimer = setTimeout(() => {
     void (async () => {

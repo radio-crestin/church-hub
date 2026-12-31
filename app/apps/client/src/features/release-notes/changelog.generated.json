@@ -1,5 +1,182 @@
 [
   {
+    "version": "0.1.130",
+    "date": "2026-12-31T17:35:28+02:00",
+    "features": [],
+    "bugFixes": [],
+    "changes": [
+      {
+        "scope": null,
+        "message": "what's new in v0.1.130, in English and Romanian, with its video"
+      },
+      {
+        "scope": null,
+        "message": "T-487 Pre-releases are published without GitHub's full tests"
+      },
+      {
+        "scope": null,
+        "message": "T-484 Web page: a large \"Afișează pagina web\" button over the page, which moves to the corner while you set it up"
+      },
+      {
+        "scope": null,
+        "message": "T-482 A slim bar on the right shows and hides the sections, with a new song history"
+      },
+      {
+        "scope": null,
+        "message": "T-482 A slim bar on the right shows and hides the sections, with a new song history"
+      },
+      {
+        "scope": null,
+        "message": "T-484 Web page: a large \"Afișează pagina web\" button over the page, which moves to the corner while you set it up"
+      },
+      {
+        "scope": null,
+        "message": "T-481 The Bible history is never lost again when Church Hub closes"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "A bar for the sections",
+            "text": "Show or hide a section at the right with one click. Hidden ones take no space."
+          },
+          {
+            "title": "A history of songs",
+            "text": "See every song shown, by day and time, and show it again."
+          },
+          {
+            "title": "Web pages, easier to show",
+            "text": "A large button puts the page on the screens, and you can set its volume."
+          },
+          {
+            "title": "The Bible history stays",
+            "text": "Closing or updating Church Hub no longer empties it."
+          }
+        ],
+        "features": [
+          "A slim bar at the right of the songs list, a song's page and the Bible shows or hides each section with one click. Hidden sections take no space, and the last button hides them all and brings them back.",
+          "Songs have a history: every song shown on the screens, by day and time. You can search it, open a song or show it again. Only Clear empties it, and it asks first.",
+          "When you open a web page, a large “Show the web page” button lies over it. If you set up the screen first, the button moves to the top right, and the same button hides the page later.",
+          "Rest the mouse on a web page's sound button to set how loud the page plays. On a phone, tap the volume beside the button."
+        ],
+        "bugFixes": [
+          "The Bible history no longer empties when Church Hub closes, updates or stops by accident. The version you have now still empties it one last time, when it closes for this update.",
+          "Clear in the Bible history asks before it erases everything, and only people who can put verses on the screens see it.",
+          "The Bible history now shows the verses put on the screens from another device, opens at the newest one on a phone, and writes the dates in the app's language."
+        ],
+        "videoSeconds": 52
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "O bară pentru secțiuni",
+            "text": "Arăți sau ascunzi o secțiune din dreapta cu un clic. Cele ascunse nu ocupă loc."
+          },
+          {
+            "title": "Istoric pentru cântări",
+            "text": "Vezi ziua și ora la care ai afișat fiecare cântare și o poți reafișa."
+          },
+          {
+            "title": "Afișezi mai ușor paginile web",
+            "text": "Cu un buton mare afișezi pagina pe ecrane. Poți regla și volumul."
+          },
+          {
+            "title": "Istoricul versetelor se păstrează",
+            "text": "Nu se mai șterge când închizi sau actualizezi Church Hub."
+          }
+        ],
+        "features": [
+          "În lista de cântări, pe pagina unei cântări și în Biblie, ai în dreapta o bară îngustă. Cu un clic arăți sau ascunzi fiecare secțiune. Secțiunile ascunse nu ocupă loc, iar cu ultimul buton le ascunzi pe toate sau le arăți din nou.",
+          "La cântări, în „Istoric”, vezi toate cântările afișate pe ecrane, cu ziua și ora afișării. Poți căuta în istoric, deschide o cântare sau o poți afișa din nou. Istoricul se șterge doar când apeși pe „Șterge istoricul” și confirmi.",
+          "Când deschizi o pagină web, peste ea apare un buton mare, „Afișează pagina web”. Dacă pregătești mai întâi ecranul, butonul se mută în dreapta sus. Cu același buton ascunzi apoi pagina.",
+          "Ține cursorul pe butonul de sunet al paginii web ca să reglezi volumul. Pe telefon, atinge volumul de lângă buton."
+        ],
+        "bugFixes": [
+          "Istoricul versetelor nu se mai șterge când închizi Church Hub, când îl actualizezi sau când aplicația se închide pe neașteptate. Versiunea pe care o ai acum îl va mai șterge o singură dată, când se închide pentru această actualizare.",
+          "În istoricul versetelor, butonul „Șterge istoricul” îți cere confirmarea înainte să șteargă tot. Îl văd doar cei care au voie să afișeze versete pe ecrane.",
+          "În istoricul versetelor vezi acum și versetele afișate pe ecrane de pe alt dispozitiv. Pe telefon, istoricul se deschide la cel mai recent verset, iar datele apar în limba aplicației."
+        ],
+        "videoSeconds": 57
+      }
+    }
+  },
+  {
+    "version": "0.1.129",
+    "date": "2026-12-31T13:55:15+02:00",
+    "features": [],
+    "bugFixes": [
+      {
+        "scope": "start",
+        "message": "a first start no longer holds the seed files while it builds the search index"
+      },
+      {
+        "scope": "mixing",
+        "message": "a ring loud enough to trip the safety stop counts as the first ring"
+      }
+    ],
+    "changes": [
+      {
+        "scope": null,
+        "message": "what's new in v0.1.129, in English and Romanian, with its video"
+      },
+      {
+        "scope": null,
+        "message": "T-475 Release v0.1.128"
+      },
+      {
+        "scope": null,
+        "message": "T-477 Computers on different versions sync without losing anything"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "Different versions, nothing lost",
+            "text": "Computers of one church sync safely, even when some aren't updated yet."
+          },
+          {
+            "title": "Update to sync",
+            "text": "A version too old to sync says so, and keeps your changes until you update."
+          }
+        ],
+        "features": [
+          "The computers of one church can be on different versions of Church Hub: a song or program edited on an older one no longer loses details it doesn't know.",
+          "When a version is too old to sync, the menu says “Update to sync”. Everything else keeps working, and your changes sync after the update.",
+          "If you sync through Google Drive, update every computer: once one of them has this version and has synced, the older ones stop syncing until they are updated. They keep their changes."
+        ],
+        "bugFixes": [
+          "After an update, the app reads your church's data once more, so what an older version had skipped comes back. It waits until no service is running.",
+          "When a ring-out in the Mixer rings so loudly that the safety stop acts, the result now says at which level it first rang, not that nothing rang."
+        ],
+        "videoSeconds": 24
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Versiuni diferite, nimic pierdut",
+            "text": "Calculatoarele bisericii se sincronizează în siguranță, chiar dacă unele încă nu sunt actualizate."
+          },
+          {
+            "title": "Actualizează pentru sincronizare",
+            "text": "Dacă versiunea e prea veche pentru sincronizare, vezi un mesaj. Modificările rămân salvate până actualizezi."
+          }
+        ],
+        "features": [
+          "Calculatoarele bisericii pot avea versiuni diferite de Church Hub. Când modifici o cântare sau un program într-o versiune mai veche, se păstrează și detaliile pe care aceasta nu le recunoaște.",
+          "Dacă versiunea e prea veche pentru sincronizare, în meniu apare „Actualizează pentru sincronizare”. Restul funcționează ca înainte, iar modificările tale se sincronizează după actualizare.",
+          "Dacă folosești Google Drive pentru sincronizare, actualizează toate calculatoarele. După prima sincronizare a unui calculator cu noua versiune, cele cu versiuni mai vechi nu se mai sincronizează până le actualizezi. Modificările rămân salvate."
+        ],
+        "bugFixes": [
+          "După actualizare, aplicația citește din nou datele bisericii tale ca să recupereze ce a omis o versiune mai veche. Dacă e un program în desfășurare, așteaptă să se termine.",
+          "Dacă microfonia declanșează „Oprire de siguranță” când folosești „Elimină microfonia” din Mixer, vezi acum la ce nivel a apărut prima dată, în loc de mesajul că nu a apărut deloc."
+        ],
+        "videoSeconds": 27
+      }
+    }
+  },
+  {
     "version": "0.1.127",
     "date": "2026-12-31T02:29:53+02:00",
     "features": [],

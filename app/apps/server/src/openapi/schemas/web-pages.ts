@@ -40,6 +40,12 @@ export const webPageSchemas = {
         description:
           'The operator turned its sound off (off the screens it is always silent)',
       },
+      volume: {
+        type: 'integer',
+        description:
+          'How loud it plays while its sound is on: percent of its own loudness',
+        example: 100,
+      },
       isWaiting: {
         type: 'boolean',
         description:

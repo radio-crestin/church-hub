@@ -30,7 +30,6 @@ const DEFAULTS: Record<SyncEntityType, Fields> = {
 
 const ITEM_DEFAULTS: Fields = {
   sortOrder: 0,
-  isSung: 0,
   bibleVerses: [],
   verseteTineri: [],
 }
@@ -59,6 +58,31 @@ const inOrder = (entries: unknown, defaults: Fields = {}): Fields[] =>
         )
     : []
 
+/** What the merge counts with: anything but a number there reads as missing. */
+const NUMBERS = [
+  'createdAt',
+  'updatedAt',
+  'presentationCount',
+  'lastPresentedAt',
+  'lastManualEdit',
+]
+
+/** The record without what isn't of the kind the merge works with. */
+function readable(record: Fields): Fields {
+  const fields = { ...record }
+  for (const name of NUMBERS) {
+    if (!isMissing(fields[name]) && !Number.isFinite(fields[name])) {
+      delete fields[name]
+    }
+  }
+  if (Array.isArray(fields.otherVersions)) {
+    fields.otherVersions = fields.otherVersions.filter(
+      (held) => typeof held?.id === 'string',
+    )
+  } else delete fields.otherVersions
+  return fields
+}
+
 /**
  * A remote record of `entityType` with its missing fields defaulted, its
  * times too (now, or each other): what every device then applies alike.
@@ -68,7 +92,7 @@ export function withDefaults(
   record: LibraryAggregate,
 ): LibraryAggregate {
   const fields = filled(
-    record as unknown as Fields,
+    readable(record as unknown as Fields),
     DEFAULTS[entityType],
   ) as Fields
   const now = Math.floor(Date.now() / 1000)

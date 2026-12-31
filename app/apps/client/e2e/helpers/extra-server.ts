@@ -41,6 +41,12 @@ export class ExtraServer {
 
   private readonly lanAccess: boolean
 
+  /**
+   * The app folder it runs from: this checkout's, or a released version's
+   * (releasedAppDir). Changed while it is stopped, the next start updates it.
+   */
+  appDir = APP_DIR
+
   constructor(
     portOffset: 600 | 601 = 600,
     { lanAccess = true }: { lanAccess?: boolean } = {},
@@ -103,7 +109,7 @@ export class ExtraServer {
         'apps/server/src/index.ts',
       ],
       {
-        cwd: APP_DIR,
+        cwd: this.appDir,
         env: {
           ...process.env,
           ...NO_SOUND_CARDS_ENV,

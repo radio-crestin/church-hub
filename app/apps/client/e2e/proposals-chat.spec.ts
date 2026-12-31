@@ -286,10 +286,20 @@ test('Propuneri sits after Marcaje and before Programe', async ({
   page: operator,
 }) => {
   await setAppLanguage(operator, 'en')
+  // Every section shown, to see them all in their order.
+  await operator.addInitScript(() => {
+    for (const section of [
+      'songs-list:schedules',
+      'bible:bookmarks',
+      'bible:topics',
+      'bible:programs',
+    ])
+      window.localStorage.setItem(`${section}-open`, 'true')
+  })
   await operator.goto('/songs')
   await expect
     .poll(() => panelsOf(operator.getByTestId('workspace-column-col-2')))
-    .toEqual(['bookmarks', 'proposals', 'schedules'])
+    .toEqual(['bookmarks', 'history', 'proposals', 'schedules'])
 
   await operator.goto('/bible')
   await expect
@@ -310,6 +320,7 @@ test('Propuneri sits after Marcaje and before Programe', async ({
     .toEqual([
       'workspace-tab-list',
       'workspace-tab-bookmarks',
+      'workspace-tab-history',
       'workspace-tab-proposals',
       'workspace-tab-schedules',
     ])

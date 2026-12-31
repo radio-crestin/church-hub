@@ -103,6 +103,12 @@ export class FakeWebPageApp {
     return last?.type === 'sound' && last.on
   }
 
+  /** How loud it plays, percent, as the server said last; null: it never did. */
+  volumeOf(page: string) {
+    const last = this.of(page).findLast(({ type }) => type === 'volume')
+    return last?.type === 'volume' ? last.percent : null
+  }
+
   async waitFor(page: string, command: Record<string, unknown>) {
     await expect
       .poll(() => this.of(page))

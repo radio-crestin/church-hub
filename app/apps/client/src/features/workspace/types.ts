@@ -38,16 +38,11 @@ export interface WorkspacePanel {
    */
   openMinHeight?: number
   /**
-   * `true` when the panel's own collapse chevron is closed. The row then
-   * shrinks to its header height and gives the space to its neighbours.
-   *
-   * Declaring this at all — `true` or `false` — is what tells the workspace
-   * the panel has a header worth keeping: its row stops at that header when a
-   * divider is dragged onto it, instead of disappearing. Mark the header
-   * element with `data-panel-header` so it can be measured. A panel that
-   * leaves this undefined is hidden outright by the same drag.
+   * The panel is a section (Marcaje, Istoric, Programe…): the bar beside the
+   * workspace shows and hides it, and hidden it takes no space at all. Where
+   * the panels are tabs it is always there. A panel without one always shows.
    */
-  collapsed?: boolean
+  section?: WorkspaceSection
   /**
    * On a phone laid out as tabs, the panel stays at the top of the screen
    * above the tabs (the preview), instead of being a tab of its own.
@@ -55,6 +50,16 @@ export interface WorkspacePanel {
   pinned?: boolean
   /** On a phone laid out as tabs, shown after the tab's title (a count). */
   tabBadge?: ReactNode
+}
+
+/** How the bar shows and hides a panel (`useWorkspaceSection` keeps it). */
+export interface WorkspaceSection {
+  /** Its button's icon, the same as in the panel's header. */
+  icon: LucideIcon
+  isShown: boolean
+  setShown: (shown: boolean) => void
+  /** On its button's corner: a small count of what waits in it. */
+  badge?: ReactNode
 }
 
 /** One vertical stack of panels. Columns sit side by side, left to right. */

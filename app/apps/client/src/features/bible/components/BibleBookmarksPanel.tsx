@@ -19,7 +19,6 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   Bookmark,
   Check,
-  ChevronDown,
   Download,
   GripVertical,
   Pencil,
@@ -35,6 +34,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { applyStylesToText } from '~/features/presentation/utils/applyStylesToText'
+import { HideSectionButton } from '~/features/workspace'
 import { useScrollToBottomOnAdd } from '~/hooks/useScrollToBottomOnAdd'
 import { type OverflowAction, OverflowActions } from '~/ui/menu'
 import { EmptyState } from '~/ui/page'
@@ -336,14 +336,8 @@ interface BibleBookmarksPanelProps {
   activeVerseId?: number
   /** Translation used for imported references that do not name one. */
   translationId?: number
-  /**
-   * When provided, renders a chevron toggle inline with the title so the panel
-   * can act as its own accordion section. The body is hidden when collapsed;
-   * the header keeps its actions so the operator still gets at
-   * the slideshow and its "More" menu.
-   */
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  /** Hides the section, where a bar beside the page can bring it back. */
+  onHide?: () => void
 }
 
 export function BibleBookmarksPanel({
@@ -351,8 +345,7 @@ export function BibleBookmarksPanel({
   onPresentVerse,
   activeVerseId,
   translationId,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
 }: BibleBookmarksPanelProps) {
   const { t } = useTranslation('bible')
   const { data: bookmarks = [], isLoading } = useBibleBookmarks()
@@ -415,7 +408,7 @@ export function BibleBookmarksPanel({
     () => serverItems.map((item) => item.uniqueId),
     [serverItems],
   )
-  useScrollToBottomOnAdd(serverIds, listRef, !isLoading && !isCollapsed)
+  useScrollToBottomOnAdd(serverIds, listRef, !isLoading)
 
   const filteredItems = useMemo(() => {
     // Folded on both sides so "geneza" finds "Geneză" and vice versa.
@@ -605,34 +598,13 @@ export function BibleBookmarksPanel({
       data-testid="bible-bookmarks-panel"
       className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
     >
-      {/* Header — action buttons stay reachable even when collapsed so the
-          operator can still start a slideshow or reach "More"; in a narrow
-          column the ones that do not fit move into "More" too. */}
-      <div className="flex items-center px-3 py-1.5 border-b border-line flex-shrink-0">
+      {/* In a narrow column the actions that do not fit move into "More". */}
+      <div className="flex items-center gap-1 px-3 py-1.5 border-b border-line flex-shrink-0">
         <OverflowActions
           testId="bible-bookmarks-header-more"
           actions={headerActions}
           leading={
             <>
-              {onToggleCollapse ? (
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-expanded={!isCollapsed}
-                  aria-label={
-                    isCollapsed
-                      ? t('bookmarks.expand')
-                      : t('bookmarks.collapse')
-                  }
-                  className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-                >
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                    strokeWidth={1.75}
-                  />
-                </button>
-              ) : null}
               <Bookmark
                 className="w-4 h-4 shrink-0 text-fg-label"
                 strokeWidth={1.5}
@@ -651,119 +623,118 @@ export function BibleBookmarksPanel({
             </>
           }
         />
+        {onHide && (
+          <HideSectionButton
+            title={t('bookmarks.title')}
+            onHide={onHide}
+            testId="bible-bookmarks-hide"
+          />
+        )}
       </div>
 
-      {/* Body — hidden in the collapsed accordion state. Kept as a fragment so
-          the panel's outer flex column still measures correctly. */}
-      {isCollapsed ? null : (
-        <>
-          {isAddingNote && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="flex items-center gap-1">
-                <input
-                  ref={newNoteInputRef}
-                  type="text"
-                  value={newNoteContent}
-                  onChange={(e) => setNewNoteContent(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAddNote()
-                    if (e.key === 'Escape') {
-                      setIsAddingNote(false)
-                      setNewNoteContent('')
-                    }
-                  }}
-                  placeholder={t('bookmarks.notePlaceholder')}
-                  className="flex-1 min-w-0 h-8 text-sm bg-field rounded-[10px] px-2.5 text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddNote}
-                  disabled={!newNoteContent.trim()}
-                  aria-label={t('common:buttons.save')}
-                  className="p-1.5 text-fg-label hover:text-fg disabled:opacity-50"
-                >
-                  <Check size={14} strokeWidth={1.75} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddingNote(false)
-                    setNewNoteContent('')
-                  }}
-                  aria-label={t('common:buttons.cancel')}
-                  className="p-1.5 text-fg-hint hover:text-fg-label"
-                >
-                  <XIcon size={14} strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-          )}
+      {isAddingNote && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="flex items-center gap-1">
+            <input
+              ref={newNoteInputRef}
+              type="text"
+              value={newNoteContent}
+              onChange={(e) => setNewNoteContent(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddNote()
+                if (e.key === 'Escape') {
+                  setIsAddingNote(false)
+                  setNewNoteContent('')
+                }
+              }}
+              placeholder={t('bookmarks.notePlaceholder')}
+              className="flex-1 min-w-0 h-8 text-sm bg-field rounded-[10px] px-2.5 text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            <button
+              type="button"
+              onClick={handleAddNote}
+              disabled={!newNoteContent.trim()}
+              aria-label={t('common:buttons.save')}
+              className="p-1.5 text-fg-label hover:text-fg disabled:opacity-50"
+            >
+              <Check size={14} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddingNote(false)
+                setNewNoteContent('')
+              }}
+              aria-label={t('common:buttons.cancel')}
+              className="p-1.5 text-fg-hint hover:text-fg-label"
+            >
+              <XIcon size={14} strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      )}
 
-          {totalCount > 3 && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="relative">
-                <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
-                  strokeWidth={1.75}
-                />
-                <input
-                  ref={searchInputRef}
-                  data-slide-navigation=""
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('bookmarks.searchPlaceholder')}
-                  className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                {searchQuery && (
-                  <ClearSearchButton
-                    inputRef={searchInputRef}
-                    onClear={() => setSearchQuery('')}
-                    size={14}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
-                  />
-                )}
-              </div>
-            </div>
-          )}
-
-          <div
-            ref={listRef}
-            data-testid="bible-bookmarks-list"
-            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
-          >
-            {isLoading ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                ...
-              </div>
-            ) : totalCount === 0 ? (
-              <EmptyState
-                icon={Bookmark}
-                title={t('bookmarks.empty')}
-                hint={t('bookmarks.emptyDescription')}
+      {totalCount > 3 && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="relative">
+            <Search
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
+              strokeWidth={1.75}
+            />
+            <input
+              ref={searchInputRef}
+              data-slide-navigation=""
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('bookmarks.searchPlaceholder')}
+              className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            {searchQuery && (
+              <ClearSearchButton
+                inputRef={searchInputRef}
+                onClear={() => setSearchQuery('')}
+                size={14}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
               />
-            ) : filteredItems.length === 0 ? (
-              <EmptyState icon={SearchX} title={t('bookmarks.noResults')} />
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                modifiers={[restrictToVerticalAxis]}
-                onDragEnd={handleDragEnd}
-              >
-                <SortableContext
-                  items={filteredItems.map((item) => item.uniqueId)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="p-1.5 flex flex-col gap-0.5">
-                    {filteredItems.map(renderItem)}
-                  </div>
-                </SortableContext>
-              </DndContext>
             )}
           </div>
-        </>
+        </div>
       )}
+
+      <div
+        ref={listRef}
+        data-testid="bible-bookmarks-list"
+        className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
+      >
+        {isLoading ? (
+          <div className="px-4 py-6 text-center text-sm text-fg-hint">...</div>
+        ) : totalCount === 0 ? (
+          <EmptyState
+            icon={Bookmark}
+            title={t('bookmarks.empty')}
+            hint={t('bookmarks.emptyDescription')}
+          />
+        ) : filteredItems.length === 0 ? (
+          <EmptyState icon={SearchX} title={t('bookmarks.noResults')} />
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={filteredItems.map((item) => item.uniqueId)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="p-1.5 flex flex-col gap-0.5">
+                {filteredItems.map(renderItem)}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
 
       <ImportBibleBookmarksModal
         isOpen={isImportOpen}

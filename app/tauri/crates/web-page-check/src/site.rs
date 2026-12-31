@@ -149,6 +149,23 @@ const THIRD_PAGE: &str = r#"<!doctype html><title>Third</title><body style="heig
   onload = () => say('third page')
 </script>"#;
 
+/// A page, or a frame of one, with a sound it plays at 0.8. It says when that
+/// is turned: a browser tells it only when the volume really changed.
+fn plays(who: &str, frame: &str) -> String {
+    format!(
+        r#"<!doctype html><title>Plays</title><audio></audio>{frame}
+<script>
+  const say = (what) => fetch('/said', {{ method: 'POST', body: what }})
+  const sound = document.querySelector('audio')
+  sound.volume = 0.8
+  sound.onvolumechange = () => {{
+    say(`{who} plays at ${{sound.volume}}`)
+    sound.onvolumechange = () => say(`{who} turned down, still ${{sound.volume}} to itself`)
+  }}
+</script>"#
+    )
+}
+
 pub struct Site {
     port: u16,
     said: Arc<Mutex<Vec<String>>>,
@@ -330,6 +347,14 @@ fn answer(stream: TcpStream, port: u16, said: &Mutex<Vec<String>>) -> std::io::R
         "leads-here" => leads_here(port),
         "second" => SECOND_PAGE.into(),
         "third" => THIRD_PAGE.into(),
+        "plays" => {
+            let frame = format!(
+                "<iframe src='http://{}:{port}/plays-inside'></iframe>",
+                WEB[1]
+            );
+            plays("page", &frame)
+        }
+        "plays-inside" => plays("frame", ""),
         "app" => APP_PAGE.into(),
         _ => PAGE.into(),
     };

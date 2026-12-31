@@ -15,7 +15,7 @@ import {
  * here itself, and hands what goes up to the server, compressed, to send.
  */
 export const cloudSyncRoundJob: HeavyJob<RoundTask, RoundResult> = async (
-  { heldBack },
+  { heldBack, readsAgain },
   work,
 ) => {
   const identity = await getCloudIdentity()
@@ -35,6 +35,7 @@ export const cloudSyncRoundJob: HeavyJob<RoundTask, RoundResult> = async (
   return aliveWhile(work, () =>
     syncRound(identity, {
       heldBack,
+      readsAgain,
       onSongs: (songIds) => tell({ type: 'songs', songIds }),
     }),
   )

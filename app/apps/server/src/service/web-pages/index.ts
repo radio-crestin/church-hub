@@ -20,4 +20,5 @@ export {
   showWebPageItem,
   startWebPages,
   takeOffAndClose,
+  turnWebPageVolume,
 } from './webPagesOnScreens'

@@ -9,7 +9,7 @@ import {
   type WebPageAction,
   WebPageRefusedError,
 } from '../service/webPagesApi'
-import { workOnWebPage } from '../store/workedWebPage'
+import { askWhenToShow, workOnWebPage } from '../store/workedWebPage'
 import type { WebPages } from '../types'
 
 /** Opens pages and acts on them; what goes wrong is said in a toast. */
@@ -36,7 +36,7 @@ export function useWebPageActions() {
           ? now
           : now && { ...now, pages: [...now.pages, page] },
       )
-      workOnWebPage(page.id)
+      askWhenToShow(page.id)
       return refresh()
     },
     onError,

@@ -159,8 +159,12 @@ export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   },
 }
 
-/** A fresh install's first boot, until its start-up work settles: 730-746 MB on Linux, 629 MB on a Mac (what it holds, as above). */
-export const FIRST_BOOT_PEAK_RSS_MB = 750
+/**
+ * A fresh install's first boot, until its start-up work settles. Until v0.1.129
+ * it held the seed files' garbage while it built the search index: 635-764 MB
+ * on Linux, by when the collector ran. Freed before that, 508-540 MB.
+ */
+export const FIRST_BOOT_PEAK_RSS_MB = 600
 
 /**
  * Going live, from the control window's request to the projector showing

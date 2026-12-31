@@ -8,6 +8,7 @@ import type {
   LibraryScheduleItem,
   LibraryTombstone,
 } from './types'
+import { withUnknownFields } from './unknown-fields/withUnknownFields'
 import { getRawDatabase } from '../../db'
 import type { SyncEntityType } from '../../db/schema/sync'
 
@@ -19,7 +20,8 @@ import type { SyncEntityType } from '../../db/schema/sync'
  * Aggregates in `dirtyKeys` (`entityType:uuid`, the unsynced local edits) are
  * stamped with `modifiedByDevice = deviceName` so other devices can show where
  * each change was made; clean rows inherit their attribution from the remote
- * file during the merge.
+ * file during the merge. Each row comes with what this version doesn't know
+ * of it (unknown-fields).
  *
  * `only` (`entityType:uuid` keys) serializes just those rows, picked in SQL:
  * a cloud round merges the rows that changed, never the whole library, which
@@ -317,5 +319,5 @@ export async function serializeLibrary(
       }
     }
   }
-  return library
+  return withUnknownFields(library, only)
 }

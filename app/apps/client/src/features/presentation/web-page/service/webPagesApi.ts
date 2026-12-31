@@ -48,7 +48,7 @@ export async function openWebPage(page: {
 export type WebPageAction =
   | { action: 'show' | 'close' | 'back' | 'reload' }
   | { action: 'navigate'; address: string }
-  | { action: 'zoom'; percent: number }
+  | { action: 'zoom' | 'volume'; percent: number }
   | { action: 'mute'; muted: boolean }
 
 export function actOnWebPage(

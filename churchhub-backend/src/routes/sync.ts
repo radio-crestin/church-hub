@@ -32,6 +32,7 @@ import { requireMayActAs } from '../sync/requireMayActAs'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
 import { registerChurch } from '../sync/registerChurch'
 import { requirePermission } from '../sync/requirePermission'
+import { requireSyncFormat } from '../sync/requireSyncFormat'
 import { revokeDevice } from '../sync/revokeDevice'
 import { rotatePath } from '../sync/rotatePath'
 import { describeDevice } from '../sync/describeDevice'
@@ -328,12 +329,14 @@ sync.delete('/sync/churches/:churchId/media/items/:id', async (c) => {
   return c.json({ deleted: true })
 })
 
-/** POST /sync/churches/:churchId/changes: one checked, versioned write. */
+/** POST /sync/churches/:churchId/changes: one checked, versioned write, in a format still taken. */
 sync.post('/sync/churches/:churchId/changes', async (c) => {
   // The caller first: an unknown one never gets a body decompressed.
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
-  const changes = parseChanges(await readJsonBody(c))
+  const body = await readJsonBody(c)
+  requireSyncFormat(body, c.env)
+  const changes = parseChanges(body)
   const { state, ...result } = await commitChanges(
     store,
     who,
