@@ -184,7 +184,14 @@ test.describe('Notifications by permission', () => {
       pending.getByTestId('notification-sync-settings'),
     ).toBeVisible()
     await pending.getByTestId('notification-sync-now').click()
-    await expect(pending).toHaveCount(0)
+    await expect(pending)
+      .toHaveCount(0)
+      .catch(async (error: Error) => {
+        const updates = await page.request.get('/api/song-sources/updates')
+        throw new Error(
+          `${error.message}\nThe sync, as the server tells it: ${await updates.text()}\nThe page: ${await page.locator('body').innerText()}`,
+        )
+      })
     await expect(
       page.getByTestId('notification-songs-synced').first(),
     ).toContainText(waiting.title)

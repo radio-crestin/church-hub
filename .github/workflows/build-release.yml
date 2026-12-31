@@ -11,7 +11,10 @@ on:
 #
 # The pre-release gate: test.yml (the e2e suite and the compiled-sidecar
 # smoke on macOS, Windows and Linux) and codeql.yml (no serious alert).
-# Nothing is created, built or published unless both are green.
+# Nothing is created or built unless the tests passed, and nothing is
+# published unless both are green. The tests run once per version: when a
+# run started by hand already passed, whole, on exactly this tag's files, it
+# counts (app/scripts/release/findTestedRun.ts); else they run here.
 permissions:
   contents: read
 
@@ -34,7 +37,45 @@ env:
   VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN || '4GDD07pVU98dgX9qHiFHNswimJuq7gD1hE6nvTHXMBY' }}
 
 jobs:
+  tested:
+    name: Already tested?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: app/package.json
+
+      - name: Find a green test run of these files
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(bun app/scripts/release/findTestedRun.ts "$GITHUB_REPOSITORY")
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          if [ -n "$RUN" ]; then
+            echo "Tested already: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No green run of exactly these files: testing them now." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   test:
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/test.yml
     secrets: inherit
 
@@ -49,10 +90,19 @@ jobs:
   # can be started by anyone with write access, so every job that writes the
   # release or pushes to main runs only when the person re-running it is the
   # one who pushed the tag (github.actor stays the original pusher on a re-run).
+  #
+  # Each of these jobs names the results it needs: when the tests are skipped
+  # (tested already), GitHub would skip every later job without a condition
+  # of its own, and `!cancelled()` alone would let a failure through.
   create-release:
-    needs: [test, codeql]
-    if: github.triggering_actor == github.actor
+    needs: [tested, test]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.tested.result == 'success' &&
+      (needs.test.result == 'success' ||
+       (needs.test.result == 'skipped' && needs.tested.outputs.run != ''))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: release
     permissions:
       contents: write
@@ -175,8 +225,10 @@ jobs:
   # The installers — built by the same workflow that builds every PR's
   # test build, so the release path is exercised on each pull request.
   build:
-    needs: [test, codeql, create-release]
-    if: github.triggering_actor == github.actor
+    needs: [create-release]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.create-release.result == 'success'
     permissions:
       contents: write
     uses: ./.github/workflows/build-desktop.yml
@@ -194,9 +246,12 @@ jobs:
   # on the release — and only then is the draft published, so `latest` never
   # points at a release whose manifest or installers are still missing.
   updater-manifest:
-    needs: [build]
-    if: github.triggering_actor == github.actor
+    needs: [build, codeql]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.build.result == 'success' && needs.codeql.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -295,9 +350,12 @@ jobs:
   # RELEASE_DEPLOY_KEY deploy key (a release environment secret), which the
   # rule set lets through.
   sync-version-back:
-    needs: [build, updater-manifest]
-    if: github.triggering_actor == github.actor
+    needs: [updater-manifest]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.updater-manifest.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: release
     permissions:
       contents: read
@@ -329,7 +387,11 @@ jobs:
           CURRENT=$(grep -m1 '"version"' app/tauri/tauri.conf.json \
             | sed -E 's/.*: *"([^"]+)".*/\1/')
           NEWEST=$(printf '%s\n%s\n' "$CURRENT" "$TAURI_VERSION" | sort -V | tail -1)
-          if [ "$CURRENT" != "$TAURI_VERSION" ] && [ "$NEWEST" = "$CURRENT" ]; then
+          if [ "$CURRENT" = "$TAURI_VERSION" ]; then
+            echo "main already brought $TAURI_VERSION, with its change list."
+            exit 0
+          fi
+          if [ "$NEWEST" = "$CURRENT" ]; then
             echo "main is at $CURRENT, newer than $TAURI_VERSION — refusing to downgrade."
             exit 0
           fi
@@ -361,3 +423,32 @@ jobs:
           # [skip ci] so the push to main doesn't retrigger the test workflow.
           git commit -m "chore: sync version to v${GITHUB_REF#refs/tags/v} [skip ci]"
           git push origin main
+
+  # Only a run on main saves what the next version's tests and installers can
+  # read (main-build.yml): started here, once the release is out, so it takes
+  # no Mac from it. The installers' Rust dependencies only when they changed.
+  refresh-caches:
+    needs: [sync-version-back]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.sync-version-back.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Start the main build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          INSTALLERS=true
+          if git diff --quiet "$PREVIOUS" HEAD -- app/tauri/Cargo.lock; then INSTALLERS=false; fi
+          gh workflow run main-build.yml --ref main -f installers=$INSTALLERS

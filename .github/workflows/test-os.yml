@@ -1,0 +1,226 @@
+name: Test one system
+
+# test.yml's jobs on one system: the e2e suite in parts, each on a machine of
+# its own, all started at once. The first part also builds the audio programs,
+# which the others take from it once they have set themselves up (or from
+# main's cache, when their sources didn't change), and starts the compiled
+# sidecar; the last one also has the specs WebKit runs.
+#
+# Without e2e: the audio programs and the compiled sidecar only. The Intel Mac
+# does just that, and on main it saves the caches every branch and tag reads
+# (main-build.yml): one a tag saves is read by no other tag.
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The GitHub machine, e.g. ubuntu-latest.
+        type: string
+        required: true
+      parts:
+        description: The e2e parts, a JSON list counting from 1, e.g. [1,2,3].
+        type: string
+        default: '[1]'
+      e2e:
+        description: Whether the e2e suite runs here.
+        type: boolean
+        default: true
+
+# The callers grant the same: the parts look for the audio programs among the
+# run's files.
+permissions:
+  actions: read
+  contents: read
+
+env:
+  # Public PostHog tokens — write-only client-side keys, safe to embed in
+  # the bundle. Forks override via repository secrets. These need to be in
+  # the env when the client builds (Vite inlines VITE_PUBLIC_*) and when
+  # the compiled sidecar runs (it initialises posthog-node on import).
+  VITE_PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN || 'phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK' }}
+  VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com' }}
+  VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN || '4GDD07pVU98dgX9qHiFHNswimJuq7gD1hE6nvTHXMBY' }}
+  # One browser folder on every OS, so the cache path is the same.
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../ms-playwright
+
+jobs:
+  sidecar:
+    name: Release build smoke (${{ inputs.os }})
+    if: ${{ !inputs.e2e }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set the machine up
+        uses: ./.github/actions/test-setup
+
+      - name: Get the audio programs
+        uses: ./.github/actions/audio-programs
+        with:
+          build: true
+
+      - name: Smoke-test the compiled sidecar
+        working-directory: app/apps/server
+        timeout-minutes: 10
+        run: bun run smoke:sidecar
+
+      - name: Look for the Bun dependencies
+        if: runner.os != 'Windows' && github.ref == 'refs/heads/main'
+        id: bun-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
+          lookup-only: true
+
+      - name: Save Bun dependencies
+        if: runner.os != 'Windows' && github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ steps.bun-cache.outputs.cache-primary-key }}
+
+      - name: Look for the Playwright browsers
+        if: github.ref == 'refs/heads/main'
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
+          lookup-only: true
+
+      - name: Install Playwright browsers
+        if: github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: app/apps/client
+        run: npx playwright install chromium webkit
+
+      - name: Save Playwright browsers
+        if: github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+  e2e:
+    # Split by each spec file's measured time (scripts/e2e-shard.ts).
+    name: E2E (${{ inputs.os }}, ${{ matrix.part }}/${{ strategy.job-total }})
+    if: inputs.e2e
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 65
+    env:
+      CI: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The changelog spec lists every version tag and the commits between
+          # them; not the files each of them had.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Set the machine up
+        uses: ./.github/actions/test-setup
+
+      # First thing in part 1: the others wait for them.
+      - name: Build the audio programs
+        if: matrix.part == 1
+        uses: ./.github/actions/audio-programs
+        with:
+          build: true
+          name: audio-programs-${{ inputs.os }}
+
+      - name: Build client
+        working-directory: app
+        run: bun run --filter client build
+
+      - name: Pick this part's spec files
+        id: pick
+        working-directory: app/apps/client
+        run: bun scripts/e2e-shard.ts ${{ matrix.part }}/${{ strategy.job-total }} e2e-shard.txt --grep-invert "@obs"
+
+      - name: Restore Playwright browsers
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ runner.os }}-playwright-chromium-webkit-${{ hashFiles('app/apps/client/package.json') }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: app/apps/client
+        run: npx playwright install chromium ${{ steps.pick.outputs.webkit == 'true' && 'webkit' || '' }}
+
+      # About 100 packages, for WebKit only (GitHub's machines have what
+      # Chromium needs).
+      - name: Install WebKit's system packages
+        if: runner.os == 'Linux' && steps.pick.outputs.webkit == 'true'
+        working-directory: app/apps/client
+        run: bash ../../../.github/scripts/apt-retry.sh npx playwright install-deps chromium webkit
+
+      - name: Get the audio programs
+        if: matrix.part != 1
+        uses: ./.github/actions/audio-programs
+        with:
+          build: false
+          name: audio-programs-${{ inputs.os }}
+          builder: E2E (${{ inputs.os }}, 1/${{ strategy.job-total }})
+
+      # CHURCH_HUB_AUDIO_PREBUILT: the suite's own start would build them again.
+      - name: Run E2E tests (Linux, virtual display)
+        if: runner.os == 'Linux'
+        working-directory: app/apps/client
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
+        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
+
+      - name: Run E2E tests
+        if: runner.os != 'Linux'
+        working-directory: app/apps/client
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
+        run: npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
+
+      # Also after a failed test: it says what else is wrong.
+      - name: Smoke-test the compiled sidecar
+        if: ${{ !cancelled() && matrix.part == 1 }}
+        working-directory: app/apps/server
+        timeout-minutes: 10
+        run: bun run smoke:sidecar
+
+      # A report that can't be saved says nothing about the tests: it never
+      # fails the part. A failed test still does, in its own step above.
+      #
+      # Each spec file's time, for refreshing the parts' split
+      # (scripts/e2e-durations.ts), from every run that got to the end.
+      - name: Upload spec durations
+        if: success() || failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-durations-${{ inputs.os }}-${{ matrix.part }}
+          path: app/apps/client/e2e-report.json
+          retention-days: 30
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Upload Playwright report and traces
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-${{ inputs.os }}-${{ matrix.part }}
+          path: |
+            app/apps/client/playwright-report/
+            app/apps/client/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true

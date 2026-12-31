@@ -2,6 +2,26 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.127 — 2026-12-31
+
+### What's new
+
+**Fixed**
+
+- On a slow Windows computer, the page that connects a phone no longer stays empty: it shows the code, and says when the Windows firewall keeps phones out.
+- When the computer is very busy, a page you open or a change you save now comes a little late instead of failing.
+- An automation switched off on another device just as you open the Automations page now shows as off.
+
+### Ce e nou
+
+**Corectări**
+
+- Pe un calculator lent cu Windows, pagina de conectare a telefonului nu mai rămâne goală. Vezi codul și afli dacă firewallul din Windows blochează conectarea telefoanelor.
+- Când calculatorul e foarte ocupat, paginile se deschid și modificările se salvează cu o mică întârziere, fără să mai apară erori.
+- Dacă cineva oprește o automatizare de pe alt dispozitiv chiar când deschizi pagina Automatizări, acum o vezi oprită.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Phone codes on slow computers","text":"The code always appears, and a warning tells you if Windows keeps phones out."},{"title":"Late, but never lost","text":"When the computer is busy, what you save waits its turn instead of failing."}],"features":[],"bugFixes":["On a slow Windows computer, the page that connects a phone no longer stays empty: it shows the code, and says when the Windows firewall keeps phones out.","When the computer is very busy, a page you open or a change you save now comes a little late instead of failing.","An automation switched off on another device just as you open the Automations page now shows as off."],"videoSeconds":22},"ro":{"highlights":[{"title":"Codul pentru telefon pe calculatoare lente","text":"Codul apare mereu și afli dacă Windows blochează conectarea telefoanelor."},{"title":"Cu întârziere, dar fără pierderi","text":"Când calculatorul e ocupat, modificările așteaptă la rând și se salvează puțin mai târziu."}],"features":[],"bugFixes":["Pe un calculator lent cu Windows, pagina de conectare a telefonului nu mai rămâne goală. Vezi codul și afli dacă firewallul din Windows blochează conectarea telefoanelor.","Când calculatorul e foarte ocupat, paginile se deschid și modificările se salvează cu o mică întârziere, fără să mai apară erori.","Dacă cineva oprește o automatizare de pe alt dispozitiv chiar când deschizi pagina Automatizări, acum o vezi oprită."],"videoSeconds":27}} -->
+
 ## v0.1.126 — 2026-12-30
 
 ### What's new
@@ -106,7 +126,7 @@
 
 <!-- church-hub-notes {"en":{"highlights":[{"title":"Undo takes back your last change","text":"However soon you press it in Mixer, on a slow computer or phone too."},{"title":"Redo, one change at a time","text":"Undid too much? Each press of Redo brings one change back."},{"title":"It asks before removing a mixer","text":"If Undo would remove a mixer from Church Hub, you choose: remove it or keep it."}],"features":["If Undo or Redo in Mixer can't be sure what to take back, it changes nothing and says why.","When Undo goes back as far as adding a mixer, it asks before removing it.","When Redo brings a mixer back, a message offers to connect it."],"bugFixes":["In Mixer, Undo pressed right after a change no longer takes back an older one.","Undo two changes or more, and Redo now brings all of them back, one by one.","Undo works while a line check waits for the phone."],"videoSeconds":31},"ro":{"highlights":[{"title":"Anulezi mereu ultima ta modificare","text":"În Mixer, poți apăsa imediat pe Anulează, chiar și pe un calculator sau telefon lent."},{"title":"Refă câte o modificare","text":"Ai anulat prea mult? De fiecare dată când apeși Refă, recuperezi o modificare."},{"title":"Tu alegi dacă elimini mixerul","text":"Dacă Anulează ar elimina un mixer din Church Hub, alegi dacă îl elimini sau îl păstrezi."}],"features":["Dacă în Mixer nu e clar ce modificare trebuie anulată sau refăcută, aplicația nu schimbă nimic și îți explică de ce.","Când ajungi cu Anulează la adăugarea mixerului, aplicația te întreabă înainte să îl elimine.","Când aduci înapoi un mixer cu Refă, apare un mesaj din care îl poți conecta."],"bugFixes":["În Mixer, dacă apeși Anulează imediat după o modificare, nu se mai anulează una mai veche.","Dacă anulezi două sau mai multe modificări, acum le poți recupera pe toate cu Refă, una câte una.","Butonul Anulează funcționează și când verificarea microfoanelor așteaptă un răspuns de la telefon."],"videoSeconds":33}} -->
 
-## v0.1.122 — 2026-12-30
+## v0.1.122 — 2026-12-29
 
 ### What's new
 
@@ -148,7 +168,7 @@
 
 <!-- church-hub-notes {"en":{"highlights":[{"title":"A web page on the screens","text":"Add it by its address, get it ready where only you see it, then show it."},{"title":"Control it from the preview","text":"Click, scroll and type in the preview, or from your phone. Everyone sees the same page."},{"title":"Add anything with one search","text":"Press Ctrl+K, type a song, a verse or a web address, and press Enter."}],"features":["Put a web page in a presentation, next to songs and verses, and show it on the projector from the Church Hub app.","A web page never comes on the screens by itself. Hide, Esc or anything else you show takes it off at once.","Get the next web page ready in the preview while the church sees something else.","From your phone, move, click and type in the web page on the screens.","Add opens with one search for songs, Bible verses, web pages, videos, presentations and OBS scenes. The arrows choose, Enter adds.","Phones and screens opened in a browser show the web page too, without its sound.","Signing in with Google doesn't work inside a web page on the screens, nor do the page's own date, color and file pickers.","While Church Hub reads the mixer, the screen says so, and the faders can't be moved until they are right.","A small X Air mixer connects about twice as fast."],"bugFixes":["If the network drops while Church Hub connects to the mixer, the faders no longer stay in the wrong place.","After the mixer comes back, a fader no longer jumps from its old place when you move it."],"videoSeconds":43},"ro":{"highlights":[{"title":"O pagină web pe ecrane","text":"O adaugi după adresă, o pregătești văzând-o doar tu, apoi o arăți tuturor."},{"title":"O folosești din previzualizare","text":"Dai clic, derulezi și scrii în previzualizare sau de pe telefon. Toți văd aceeași pagină."},{"title":"Adaugi orice dintr-o singură căutare","text":"Apasă Ctrl+K, scrie o cântare, un verset sau o adresă web și apasă Enter."}],"features":["Poți pune o pagină web într-o prezentare, lângă cântări și versete, și o poți arăta pe proiector din aplicația Church Hub.","O pagină web nu apare niciodată singură pe ecrane. Dispare imediat când apeși Ascunde sau Esc ori când arăți altceva.","Poți pregăti următoarea pagină web în previzualizare cât timp biserica vede altceva.","De pe telefon poți mișca cursorul, da clic și scrie în pagina web de pe ecrane.","Adaugă se deschide cu o singură căutare pentru cântări, versete, pagini web, videoclipuri, prezentări și scene OBS. Alegi cu săgețile și adaugi cu Enter.","Pagina web se vede și pe telefoane și pe ecranele deschise în browser, dar fără sunet.","Într-o pagină web de pe ecrane nu te poți conecta cu Google și nu merg ferestrele ei de ales data, culoarea sau un fișier.","Cât timp Church Hub citește mixerul, ecranul îți spune asta, iar faderele rămân blocate până sunt toate la locul lor.","Un mixer X Air mic se conectează cam de două ori mai repede."],"bugFixes":["Dacă se întrerupe rețeaua cât timp Church Hub se conectează la mixer, faderele nu mai rămân într-o poziție greșită.","După ce mixerul revine, un fader nu mai sare din poziția lui veche când îl miști."],"videoSeconds":44}} -->
 
-## v0.1.121 — 2026-12-30
+## v0.1.121 — 2026-12-29
 
 ### What's new
 
@@ -348,7 +368,7 @@
 
 <!-- church-hub-notes {"en":{"features":["The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: \"Access from anywhere\" is on when you open the page, and once you turn it off it stays off.","Pages use all the space they have: no more holes beside or under cards, and a message like \"No mixer connected\" fills its panel. You will see it most in Mixing, Songs, the Bible, Presentations, Music, Gallery and Settings › Backup.","Rest the mouse on Mixing in the sidebar and its views open right under it, also when the sidebar is narrowed to icons; they fold when you leave. Mixing is now the last page in the list, unless you moved it yourself.","In a song's preview, the chords choice is a guitar icon at the bottom left, so the slide has more room. The guitar is filled when you use other chords than the default ones.","The button that chooses which screen the preview shows has a clearer icon, a monitor with two arrows, and names the screen when you point at it."],"bugFixes":["On a computer that also has a VPN, the phone code, the links and the stream address use the church network's address, so phones reach the computer.","When Windows Firewall blocks phones, Church Hub says so and shows how to allow them; when it can't tell, it says what to check.","On Windows, the AI helpers for the sound (Claude Code and Codex) start again, and their terminal shows what they write.","When the Bible page follows the screen into a new chapter, it no longer sends the verse on screen again, so a step you just took and the topic it came from stay put.","Windows' firewall question names Church Hub instead of \"Bun\", so you know what you are allowing.","The chords and screen menus of the preview are no longer cut off, and in a narrow preview Previous and Next stay whole and centred.","On a phone, the way back from Mixing's settings is visible again, and the buttons in Settings › Livestream fit the screen.","On a phone, a long presentation title no longer pushes every presentation's menu off the screen.","The Bible reading speed you pick stays where you set it, instead of jumping back a moment later.","The words a search found are highlighted the same way in Songs, the Bible and Presentations.","Changes names an X32's input and card routing blocks instead of showing their console address.","A room measurement made on Windows lists its recordings the same way as on a Mac or Linux."]},"ro":{"features":["Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit.","Paginile folosesc tot spațiul pe care îl au: nu mai rămân goluri lângă carduri sau sub ele, iar un mesaj ca „Niciun mixer conectat” umple tot panoul. Se vede cel mai bine în Mixer, Cântări, Biblia, Prezentări, Muzică, Galerie și Setări › Copie de rezervă.","Ține mouse-ul pe Mixer în bara laterală și vederile lui se deschid chiar sub el, și când bara e restrânsă la pictograme; se închid când pleci de acolo. Pagina, numită până acum Mixaj, este ultima din listă, dacă nu ai mutat-o tu.","În previzualizarea unei cântări, acordurile se aleg de la o pictogramă cu o chitară, în stânga jos, așa că slide-ul are mai mult loc. Chitara e plină când folosești alte acorduri decât cele implicite.","Butonul care alege ce ecran apare în previzualizare are o pictogramă mai clară, un monitor cu două săgeți, și îți spune numele ecranului când ții mouse-ul pe el."],"bugFixes":["Pe un calculator care are și VPN, codul pentru telefoane, linkurile și adresa transmisiunii folosesc adresa din rețeaua bisericii, așa că telefoanele ajung la calculator.","Când paravanul de protecție Windows blochează telefoanele, Church Hub îți spune și îți arată cum să le permiți accesul; când nu poate afla, îți spune ce să verifici.","Pe Windows, ajutorul AI pentru sunet (Claude Code și Codex) pornește din nou, iar terminalul lui arată ce scrie.","Când pagina Bibliei urmărește ecranul într-un capitol nou, nu mai trimite din nou versetul de pe ecran, așa că pasul tocmai făcut și tema din care vine rămân neschimbate.","Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți.","Meniurile pentru acorduri și ecran din previzualizare nu mai apar tăiate, iar într-o previzualizare îngustă butoanele Anterior și Următor rămân întregi și pe mijloc.","Pe telefon, butonul de întoarcere din setările paginii Mixer se vede din nou, iar butoanele din Setări › Transmisiune live încap pe ecran.","Pe telefon, titlul lung al unei prezentări nu mai împinge meniurile tuturor prezentărilor în afara ecranului.","Viteza de citire aleasă la Biblie rămâne cea setată, nu mai sare înapoi după o clipă.","Cuvintele găsite la căutare sunt evidențiate la fel în Cântări, Biblia și Prezentări.","În Modificări, blocurile de rutare ale intrărilor și ale cardului de la X32 apar cu numele lor, nu cu adresa din mixer.","O măsurătoare a sălii făcută pe Windows își arată înregistrările la fel ca pe Mac sau Linux."]}} -->
 
-## v0.1.115 — 2026-12-21
+## v0.1.115 — 2026-12-20
 
 ### What's new
 
@@ -758,6 +778,7 @@
 
 ### 🔧 Changes
 
+- bump
 - **tasks**: add T-078..T-089, close T-079, T-080, T-081, T-089
 - **rules**: watch PR checks until green before approval and merge (T-089)
 - **skills**: whatsapp-requests skill tracks the group's requests in a private ledger (T-081)
@@ -1000,7 +1021,7 @@ _No notable changes._
 
 - real-time Google Drive library sync, last-slide layout parity, first-run layout defaults
 
-## v0.1.83 — 2026-07-16
+## v0.1.83 — 2026-07-14
 
 ### 🐛 Bug Fixes
 
@@ -1032,7 +1053,7 @@ _No notable changes._
 
 - PowerPoint-style stage editing on the song page
 
-## v0.1.79 — 2026-06-18
+## v0.1.79 — 2026-06-16
 
 ### 🔧 Changes
 
@@ -1043,10 +1064,6 @@ _No notable changes._
 ### 🚀 Features
 
 - **songs**: discover & import new songs from external sources
-
-### 🐛 Bug Fixes
-
-- **e2e**: update discovery heading selector after screen rename
 
 ## v0.1.77 — 2026-06-11
 
@@ -1074,8 +1091,6 @@ _No notable changes._
 
 ### 🐛 Bug Fixes
 
-- **e2e**: exclude disabled buttons from song-slide selector
-- **test**: wait for the real server, not the boot 503, in api.test.ts
 - **release**: sync tauri.conf.json to the latest released version
 - **screen-editor**: expose songKey in the canvas preview sample
 - **songs**: allow song editors to add tags with songs.edit

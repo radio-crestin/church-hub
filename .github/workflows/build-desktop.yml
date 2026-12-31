@@ -13,10 +13,10 @@ name: Build desktop app
 #
 # Caches, shared by every workflow and ref: Rust (rust-cache, one key per
 # target), bun's download cache (same key as test.yml), Tauri's bundler
-# tools. Saved only by trusted builds of trusted code: a v* release (the tag
-# rule set decides who pushes one) and a main build run by hand on main
-# itself. PR builds only restore, so they never evict those from the 10 GB
-# budget or plant PR code in a cache a release restores.
+# tools. Saved only by a main build (main-build.yml) on main itself, which
+# every branch and tag can read: one that a tag saves is read by no other
+# tag. All other builds only restore, so they never evict those from the
+# 10 GB budget or plant PR code in a cache a release restores.
 
 on:
   workflow_call:
@@ -106,6 +106,7 @@ jobs:
   # `include` after `exclude` and adds the platform straight back.
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       platforms: ${{ steps.plan.outputs.platforms }}
     steps:
@@ -127,6 +128,7 @@ jobs:
           WANTED: ${{ inputs.platforms }}
           # smoke: launch the compiled sidecar first. Not on the Intel Mac
           #   build, cross-compiled on an ARM runner that can't run it.
+          # minutes: its time limit, a little above its longest build.
           # optional: Linux is new and not in the updater manifest yet, so a
           #   failed Linux build must not hold back the macOS/Windows release.
           # Linux ships an AppImage (one file for most distros), built on
@@ -134,19 +136,19 @@ jobs:
           #   and Windows bundles, hence --bundles.
           PLATFORMS: |
             [
-              { "target": "macos-arm64", "platform": "macos-latest",
+              { "target": "macos-arm64", "minutes": 45, "platform": "macos-latest",
                 "rust_target": "aarch64-apple-darwin",
                 "artifact_base": "church-hub-macos-arm64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": true, "optional": false },
-              { "target": "macos-x64", "platform": "macos-latest",
+              { "target": "macos-x64", "minutes": 45, "platform": "macos-latest",
                 "rust_target": "x86_64-apple-darwin",
                 "artifact_base": "church-hub-macos-x64", "artifact_ext": "dmg",
                 "tauri_args": "", "smoke": false, "optional": false },
-              { "target": "windows-x64", "platform": "windows-latest",
+              { "target": "windows-x64", "minutes": 55, "platform": "windows-latest",
                 "rust_target": "x86_64-pc-windows-msvc",
                 "artifact_base": "church-hub-windows-x64", "artifact_ext": "exe",
                 "tauri_args": "", "smoke": true, "optional": false },
-              { "target": "linux-x64", "platform": "ubuntu-22.04",
+              { "target": "linux-x64", "minutes": 40, "platform": "ubuntu-22.04",
                 "rust_target": "x86_64-unknown-linux-gnu",
                 "artifact_base": "church-hub-linux-x64", "artifact_ext": "AppImage",
                 "tauri_args": "--bundles appimage", "smoke": true, "optional": true }
@@ -171,6 +173,7 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.platforms) }}
 
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: ${{ matrix.minutes }}
     # A release build (the v* tag push of build-release.yml) takes the
     # updater signing key from the `release` environment, which only v* tags
     # may use. Every other build (PRs, main, by hand) runs without it and
@@ -184,7 +187,7 @@ jobs:
       # Caches are written only by a v* release or by main building its own
       # commit. A PR build started by hand also runs as main but checks out
       # the PR's code, which must never end up in a cache a release restores.
-      SAVE_CACHES: ${{ (github.ref == 'refs/heads/main' && inputs.ref == '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+      SAVE_CACHES: ${{ github.ref == 'refs/heads/main' && inputs.ref == '' }}
 
     steps:
       - name: Checkout repository
@@ -228,8 +231,7 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          bash .github/scripts/apt-retry.sh apt-get install -y \
             build-essential file patchelf \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libssl-dev libxdo-dev \
@@ -284,9 +286,22 @@ jobs:
           shared-key: ${{ matrix.rust_target }}
           save-if: ${{ env.SAVE_CACHES == 'true' }}
 
+      # Not the debug audio programs dev and tests use (minutes of Rust).
       - name: Install dependencies
         working-directory: app
         run: bun install --frozen-lockfile
+        env:
+          CHURCH_HUB_AUDIO_PREBUILT: true
+
+      # Those the installer ships, which the smoke test starts too; the Tauri
+      # build below finds them built.
+      - name: Build the audio programs
+        if: matrix.smoke
+        shell: bash
+        working-directory: app/apps/server
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+        run: bun scripts/build-audio.ts "$RUST_TARGET" --release
 
       # The v0.1.60 lesson: a sidecar that runs from source can still die
       # when compiled. Launch the compiled one, laid out like the bundle,

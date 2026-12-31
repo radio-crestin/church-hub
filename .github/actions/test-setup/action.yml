@@ -1,0 +1,38 @@
+name: Set a test machine up
+description: >-
+  Node, Bun, the packages the app builds and runs with, and its dependencies,
+  without the audio programs (the audio-programs action gives those).
+
+runs:
+  using: composite
+  steps:
+    - name: Install Linux audio + MIDI deps and a virtual display
+      if: runner.os == 'Linux'
+      shell: bash
+      run: bash .github/scripts/apt-retry.sh apt-get install -y libpulse-dev libasound2-dev libjack-jackd2-dev xvfb
+
+    - name: Setup Node.js
+      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      with:
+        node-version: 22
+
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: app/package.json
+
+    # Not on Windows: unpacking the cache there is slower than downloading.
+    # Exact key only; main-build.yml saves it.
+    - name: Restore Bun dependencies
+      if: runner.os != 'Windows'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: ${{ runner.os }}-bun-${{ hashFiles('app/bun.lock') }}
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: app
+      env:
+        CHURCH_HUB_AUDIO_PREBUILT: true
+      run: bun install --frozen-lockfile

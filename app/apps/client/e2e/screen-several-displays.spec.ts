@@ -56,6 +56,9 @@ async function data<T>(
 const readScreen = (request: APIRequestContext, id: number) =>
   data<ScreenRecord>(request, `/api/screens/${id}`)
 
+const windowLabel = (action: 'open' | 'close') =>
+  label('settings', `sections.screens.window.${action}`)
+
 /** The desktop app, with these monitors attached. */
 const desktopApp = (page: Page, monitors: object[]) =>
   fakeDesktopShell(page, {
@@ -150,8 +153,12 @@ test.describe('One screen on several displays', () => {
     })
 
     await test.step('closing and opening act on both', async () => {
+      // The button's word is what a press does: it turns a moment after the
+      // windows do.
+      await expect(toggle).toHaveText(windowLabel('close'))
       await toggle.click()
       await expect.poll(() => displaysOf(page, screen.id)).toEqual([])
+      await expect(toggle).toHaveText(windowLabel('open'))
       await toggle.click()
       await expect.poll(() => displaysOf(page, screen.id)).toEqual([1920, 3840])
     })

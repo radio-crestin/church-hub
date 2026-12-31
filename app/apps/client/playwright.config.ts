@@ -7,6 +7,7 @@ import { e2eWorkers, WORKERS_DECIDED } from './e2e/helpers/e2e-workers'
 import { nameE2eRunDir } from './e2e/helpers/run-dir'
 import { PORT_OFFSETS, PORTS_PER_SERVER } from './e2e/helpers/server-ports'
 import { testPort } from './e2e/helpers/test-port'
+import { WEBKIT_SPECS } from './e2e/helpers/webkit-specs'
 
 // Resolve `localhost` to 127.0.0.1 (the server binds IPv4 0.0.0.0; Node ≥17
 // would otherwise try ::1 first and fail). We must use the literal hostname
@@ -254,8 +255,7 @@ export default defineConfig({
     // (linux-web-view).
     {
       name: 'webkit',
-      testMatch:
-        /(preview-matches-projection|song-print-export|\/select|linux-web-view)\.spec\.ts/,
+      testMatch: WEBKIT_SPECS,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
