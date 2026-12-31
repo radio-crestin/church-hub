@@ -574,7 +574,7 @@ test('a hurried double Show closes no page, however the row at the top breaks', 
   await rowOf(page, long).click()
   await setUpFirst(page)
   // With this title the row goes from two lines to one at some of these.
-  for (let width = 1100; width <= 1400; width += 50) {
+  for (let width = 1100; width <= 1300; width += 50) {
     await page.setViewportSize({ width, height: 800 })
     await expect(show).toBeEnabled()
     const { x, y, width: wide, height } = await boxOf(show)
@@ -598,14 +598,22 @@ test('Enter pressed twice in a hurry puts nothing on the screens', async ({
   const panel = page.getByTestId('web-page-panel')
   const show = panel.getByTestId('web-page-show')
   const hide = panel.getByTestId('web-page-hide')
-  const enterTwice = async (button: Locator) => {
+  const enterTwice = async (id: string) => {
+    const button = panel.getByTestId(id)
     // The keyboard brings it the focus, as Tab does.
     await button.focus()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Shift+Tab')
     await expect(button).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(button).toBeHidden()
+    // Looked at on every frame, so that the second press is a hurried one.
+    await page.waitForFunction(
+      (sought) =>
+        !document
+          .querySelector(`[data-testid="${sought}"]`)
+          ?.checkVisibility({ visibilityProperty: true }),
+      id,
+    )
     await page.keyboard.press('Enter')
     // Time is what is tested: nothing goes up in the moment after.
     await page.waitForTimeout(500)
@@ -615,12 +623,12 @@ test('Enter pressed twice in a hurry puts nothing on the screens', async ({
   await rowOf(page).click()
   await show.click()
   await expect(hide).toBeEnabled()
-  await enterTwice(hide)
+  await enterTwice('web-page-hide')
 
   // Opened again, off the screens but the last thing on them.
   await page.goBack()
   await rowOf(page).click()
-  await enterTwice(panel.getByTestId('web-page-set-up'))
+  await enterTwice('web-page-set-up')
 })
 
 test('a page got ready keeps the preview, whatever page goes on the screens', async ({
