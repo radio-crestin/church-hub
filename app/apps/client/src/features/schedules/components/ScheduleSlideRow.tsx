@@ -9,6 +9,9 @@ import { ScheduleRowNumber } from './ScheduleRowNumber'
 import { ScheduleSungToggle } from './ScheduleSungToggle'
 import { scheduleRowClass } from './scheduleRowClass'
 import { useMediaItemText } from '../media-items/hooks/useMediaItemText'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
+import { useBlankScreenTitle } from '../notes/hooks/useBlankScreenTitle'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 
 interface ScheduleSlideRowProps {
@@ -27,6 +30,8 @@ interface ScheduleSlideRowProps {
   onToggleSung?: () => void
   /** Opens the program page's slide editor for this item. */
   onEdit?: () => void
+  /** Opens its note; without it, the note is only read. */
+  onEditNote?: (item: ScheduleItem) => void
   /** Drops the slide from the program. */
   onRemove?: () => void
 }
@@ -47,6 +52,7 @@ export function ScheduleSlideRow({
   onPresent,
   onToggleSung,
   onEdit,
+  onEditNote,
   onRemove,
 }: ScheduleSlideRowProps) {
   const { t } = useTranslation('schedules')
@@ -69,6 +75,7 @@ export function ScheduleSlideRow({
   }
 
   const mediaText = useMediaItemText(item)
+  const blankTitle = useBlankScreenTitle()
   const { label, testId } = (() => {
     if (mediaText) {
       return {
@@ -93,6 +100,9 @@ export function ScheduleSlideRow({
         testId: 'schedule-versete-tineri-item',
       }
     }
+    if (isBlankScreen(item)) {
+      return { label: blankTitle(item), testId: 'schedule-blank-item' }
+    }
     if (item.slideType === 'scene') {
       return {
         label:
@@ -115,7 +125,7 @@ export function ScheduleSlideRow({
       }}
       style={style}
       data-testid={testId}
-      className={`flex items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive })}`}
+      className={`flex flex-wrap items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive })}`}
     >
       {isSortable ? (
         <div
@@ -178,6 +188,12 @@ export function ScheduleSlideRow({
           <XIcon size={14} strokeWidth={1.75} />
         </button>
       ) : null}
+
+      <ScheduleItemNote
+        item={item}
+        onEdit={onEditNote}
+        className="px-2.5 pb-1.5"
+      />
     </div>
   )
 }

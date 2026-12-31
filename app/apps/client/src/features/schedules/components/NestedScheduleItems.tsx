@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { ScheduleItemSubItems } from './ScheduleItemSubItems'
 import { ScheduleItemTypeIcon } from './ScheduleItemTypeIcon'
 import { useMediaItemText } from '../media-items/hooks/useMediaItemText'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
+import { useBlankScreenTitle } from '../notes/hooks/useBlankScreenTitle'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 import { countScheduleItemSteps } from '../utils/scheduleFlatItems'
 
@@ -29,6 +32,7 @@ export function NestedScheduleItems(props: SubItemsProps) {
         return (
           <div key={child.id} data-testid="nested-schedule-item">
             <NestedItemTitle item={child} />
+            <ScheduleItemNote item={child} className="pb-1" />
             <ScheduleItemSubItems
               {...props}
               item={child}
@@ -45,17 +49,20 @@ export function NestedScheduleItems(props: SubItemsProps) {
 function NestedItemTitle({ item }: { item: ScheduleItem }) {
   const { t } = useTranslation('schedules')
   const mediaText = useMediaItemText(item)
+  const blankTitle = useBlankScreenTitle()
   const title =
     mediaText?.title ??
     (item.itemType === 'song'
       ? item.song?.title
       : item.slideType === 'scene'
         ? item.obsSceneName
-        : item.slideType === 'versete_tineri'
-          ? t('presenter.verseteTineri')
-          : item.itemType === 'bible_passage'
-            ? item.biblePassageReference
-            : t('presenter.announcement'))
+        : isBlankScreen(item)
+          ? blankTitle(item)
+          : item.slideType === 'versete_tineri'
+            ? t('presenter.verseteTineri')
+            : item.itemType === 'bible_passage'
+              ? item.biblePassageReference
+              : t('presenter.announcement'))
   return (
     <div className="flex min-w-0 items-center gap-2 py-1 text-xs font-medium text-fg-label">
       <ScheduleItemTypeIcon item={item} size="sm" />

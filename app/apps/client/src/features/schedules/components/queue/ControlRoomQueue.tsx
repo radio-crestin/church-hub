@@ -131,6 +131,7 @@ export function ControlRoomQueue() {
             key={target.id}
             scheduleId={target.id}
             onEditItem={!program && canEdit ? adding.edit : undefined}
+            onEditNote={canEdit ? adding.editNote : undefined}
           />
         </div>
       )}

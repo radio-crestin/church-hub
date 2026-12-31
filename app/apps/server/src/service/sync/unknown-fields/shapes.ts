@@ -139,6 +139,7 @@ const scheduleItem: FieldsOf<LibraryScheduleItem> = {
   biblePassageReference: 'always',
   biblePassageTranslation: 'always',
   obsSceneName: 'always',
+  note: 'later',
   itemConfig: 'later',
   childScheduleUuid: 'later',
   advanceSeconds: 'later',

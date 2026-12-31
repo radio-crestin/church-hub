@@ -18,6 +18,7 @@ export function QueueAdding({ children }: { children: ReactNode }) {
     () => ({
       open: () => editorsRef.current?.open(),
       edit: (item) => editorsRef.current?.edit(item),
+      editNote: (item) => editorsRef.current?.editNote(item),
     }),
     [],
   )

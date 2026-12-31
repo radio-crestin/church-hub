@@ -252,6 +252,36 @@ test('who opens programs without the song list reads the songs in them, and no o
   expect(await songs()).toEqual(['song:played', 'song:played-later'])
 })
 
+test('a program’s notes reach only who edits or runs it, also from its other versions', async () => {
+  const items = [
+    { itemType: 'song', songUuid: 'song1', note: 'secret: sing it twice' },
+    { itemType: 'slide', slideType: 'blank', note: 'secret: the elder prays' },
+  ]
+  const readBy = async (uuid: string, ...permissions: string[]) => {
+    await write(person(uuid, permissions))
+    const { rows } = await readAll((await addressOf((await join(uuid)).token)).readUrl)
+    return JSON.stringify(rows.get('schedule:sunday'))
+  }
+  const program = row('schedule', 'sunday', {
+    title: 'Sunday',
+    items,
+    otherVersions: [{ id: 'v1', device: 'Phone', savedAt: 1, fields: { title: 'Old', items } }],
+  })
+  await write(program)
+  // Once from the segments, once from the snapshot they are gathered in.
+  for (const from of ['segments', 'snapshot']) {
+    const singer = await readBy(`singer-${from}`, 'programs.view', 'songs.view', 'control_room.view')
+    expect(singer).toContain('Sunday')
+    expect(singer).toContain('blank')
+    expect(singer).not.toContain('secret')
+    // Left out, not empty: a device never takes it for an edit that cleared them.
+    expect(singer).not.toContain('"note"')
+    expect(await readBy(`editor-${from}`, 'programs.view', 'programs.edit')).toContain('the elder prays')
+    expect(await readBy(`operator-${from}`, 'programs.view', 'control_room.control')).toContain('sing it twice')
+    await compact(createSyncStore(live.env), churchId)
+  }
+})
+
 test('a right given or taken away makes the device start over, with what it may read now', async () => {
   const { readUrl } = await addressOf((await join('singer')).token)
   const before = await readAll(readUrl)

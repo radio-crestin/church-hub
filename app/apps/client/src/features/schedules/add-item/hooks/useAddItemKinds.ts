@@ -9,6 +9,7 @@ import {
   ListTree,
   type LucideIcon,
   Megaphone,
+  MonitorOff,
   Music,
   Presentation,
   Timer,
@@ -61,6 +62,7 @@ export function useAddItemKinds(
     ...kind('announcement', Megaphone, () =>
       windows.onAddSlide('announcement'),
     ),
+    ...kind('blank', MonitorOff, windows.onAddBlankScreen),
     ...kind('scene', Camera, hasChurchPc() && onAddScene),
     ...kind(
       'music',

@@ -1,4 +1,5 @@
 import type { LiveContentType } from './content-types'
+import { isBlankScreen } from '../../presentation/isBlankScreen'
 import type { PresentationState } from '../../presentation/types'
 
 const DEBUG = process.env.DEBUG === 'true'
@@ -51,6 +52,9 @@ export function detectContentType(state: PresentationState): LiveContentType {
     if (contentType === 'versete_tineri') {
       return 'versete_tineri'
     }
+
+    // A blank screen is as good as nothing presented.
+    if (isBlankScreen(state.temporaryContent)) return 'empty'
 
     if (contentType === 'scene') {
       return 'scene'

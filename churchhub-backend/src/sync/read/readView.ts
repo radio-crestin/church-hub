@@ -9,6 +9,8 @@ const PARTS = {
   songs: ['songs.view'],
   bible: ['bible.view'],
   programs: ['programs.view'],
+  // What is written for those who edit or run a program, never on a screen.
+  programNotes: ['programs.edit', 'control_room.control'],
   music: ['music.use'],
   settings: ['settings.view', 'settings.edit'],
   // Whoever manages accounts sends whole ones back, so reads them whole.

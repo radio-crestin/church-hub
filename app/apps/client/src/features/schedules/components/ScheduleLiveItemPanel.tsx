@@ -1,4 +1,13 @@
-import { Book, Camera, Loader2, Megaphone, Music, User, X } from 'lucide-react'
+import {
+  Book,
+  Camera,
+  Loader2,
+  Megaphone,
+  MonitorOff,
+  Music,
+  User,
+  X,
+} from 'lucide-react'
 import { type ReactNode, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +15,9 @@ import { useClearTemporaryContent } from '~/features/presentation'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import { ScheduleItemSubItems } from './ScheduleItemSubItems'
 import type { ScheduleFlatNavigation } from '../hooks/useScheduleFlatNavigation'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
+import { blankScreenText } from '../notes/utils/blankScreenText'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 
 interface ScheduleLiveItemPanelProps {
@@ -44,6 +56,14 @@ function describeItem(
       icon: <Camera size={14} className="text-fg" strokeWidth={1.75} />,
       title:
         item.slideContent || item.obsSceneName || t('slideTemplates.scene'),
+    }
+  }
+  if (isBlankScreen(item)) {
+    return {
+      icon: (
+        <MonitorOff size={14} className="text-fg-label" strokeWidth={1.75} />
+      ),
+      title: blankScreenText(item.note).title || t('slideTemplates.blank'),
     }
   }
   return {
@@ -111,6 +131,8 @@ export function ScheduleLiveItemPanel({
           )}
         </button>
       </div>
+
+      <ScheduleItemNote item={liveItem} className="shrink-0 pt-2" />
 
       <div
         ref={containerRef}

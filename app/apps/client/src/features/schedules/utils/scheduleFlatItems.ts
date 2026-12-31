@@ -13,6 +13,8 @@ export type ScheduleFlatItemType =
   | 'entry'
   | 'announcement'
   | 'scene'
+  /** A blank screen: nothing is shown, but it is walked over. */
+  | 'blank'
   | 'video'
   /** A Slides item's slide with its animations up to one click (deckSteps). */
   | 'deck'
@@ -24,7 +26,7 @@ export type ScheduleFlatItemType =
  * One presentable step of a program. A program item is rarely a single step:
  * a song is one step per (chorus-expanded) slide, a passage one per verse, a
  * Versete Tineri slide one per entry, a Slides deck one per slide and click.
- * Announcements and OBS scenes are a single step each.
+ * Announcements, OBS scenes and blank screens are a single step each.
  */
 export interface ScheduleFlatItem {
   item: ScheduleItem
@@ -64,7 +66,7 @@ export function countScheduleItemSteps(item: ScheduleItem): number {
   if (item.itemType === 'slides') {
     return deckSteps(item.itemConfig as SlideDeck).length
   }
-  // announcement, scene — a single step
+  // announcement, scene, blank screen — a single step
   return 1
 }
 
@@ -113,6 +115,8 @@ export function buildScheduleFlatItems(
         })
       } else if (item.slideType === 'scene') {
         result.push({ item, type: 'scene', index: 0 })
+      } else if (item.slideType === 'blank') {
+        result.push({ item, type: 'blank', index: 0 })
       } else {
         result.push({ item, type: 'announcement', index: 0 })
       }
