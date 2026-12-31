@@ -1,5 +1,6 @@
 import { and, asc, eq, notInArray } from 'drizzle-orm'
 
+import { asSavedByOlderApp } from './asSavedByOlderApp'
 import { biblePassageToVerseteTineriEntry } from './biblePassageToVerseteTineriEntry'
 import { formatEntryReference } from './formatEntryReference'
 import { getEntryVerses } from './getEntryVerses'
@@ -103,7 +104,7 @@ export interface ReplaceScheduleItemsInput {
   /**
    * The entries the presentation had when the text now saved was opened: one
    * added since stays, where it is, and one removed since stays removed.
-   * Without it, only `items` stay.
+   * An app from before v0.1.131 doesn't say (asSavedByOlderApp).
    */
   openedItemIds?: number[]
 }
@@ -191,18 +192,23 @@ export function replaceScheduleItems(
 
 /** Optimized with batch inserts for verses and entries. */
 function replaceItems(
-  input: ReplaceScheduleItemsInput,
+  request: ReplaceScheduleItemsInput,
 ): ReplaceScheduleItemsResult {
-  log('debug', `Replacing items in schedule: ${input.scheduleId}`)
+  log('debug', `Replacing items in schedule: ${request.scheduleId}`)
 
   const db = getDatabase()
   const now = new Date()
 
   // Verify schedule exists
-  const schedule = getScheduleById(input.scheduleId)
+  const schedule = getScheduleById(request.scheduleId)
   if (!schedule) {
     throw new Error('Schedule not found')
   }
+  // No entries at all: the presentation is emptied, by any version.
+  const input =
+    request.openedItemIds === undefined && request.items.length > 0
+      ? asSavedByOlderApp(request, schedule.items)
+      : request
 
   // Delete the items of this schedule that don't stay
   const there = itemIdsOf(input.scheduleId)

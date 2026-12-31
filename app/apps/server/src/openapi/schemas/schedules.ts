@@ -396,7 +396,7 @@ export const scheduleSchemas = {
         type: 'array',
         items: { type: 'integer' },
         description:
-          'The items the presentation had when the text now saved was opened: one added since by someone else stays, after the item it follows, and one removed since stays removed. Without it, only the items given stay',
+          'The items the presentation had when the text now saved was opened: one added since by someone else stays, after the item it follows, and one removed since stays removed. Left out by apps from before v0.1.131, whose text has no line for a blank screen, music or a video: those stay then, and an entry sent as it was stays that entry',
       },
       allOrNothing: {
         type: 'boolean',

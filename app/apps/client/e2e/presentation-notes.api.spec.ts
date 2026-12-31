@@ -271,7 +271,11 @@ test('what "Edit as text" saves keeps the entries it names as they are, in the n
   )
   const replace = (items: unknown[], more = {}) =>
     request.put(`/api/schedules/${program}/items/replace`, {
-      data: { items, ...more },
+      data: {
+        items,
+        openedItemIds: [announcement, kept, music, removed].map((i) => i.id),
+        ...more,
+      },
     })
   const before = await itemsOf(request, program)
 
@@ -389,4 +393,85 @@ test('what others did to the presentation while its text was open stays: what th
     'added after the first',
     'mine',
   ])
+})
+
+test('a phone on an older version, whose text shows neither notes nor blank screens nor videos, loses none of them', async ({
+  request,
+}) => {
+  const program = await newProgram(request)
+  const song = await newSong(request, 'Older')
+  const other = await newSong(request, 'Other')
+  const [translation] = (
+    await (await request.get('/api/bible/translations')).json()
+  ).data as { id: number }[]
+  const reading = (personName: string) => ({
+    personName,
+    translationId: translation.id,
+    bookCode: 'JHN',
+    bookName: 'Ioan',
+    startChapter: 3,
+    startVerse: 16,
+    endChapter: 3,
+    endVerse: 16,
+  })
+  for (const data of [
+    { songId: song.id, note: 'Slowly' },
+    { slideType: 'blank', note: 'Prayer' },
+    { verseteTineriEntries: [reading('Ana')], note: 'Microphone 2' },
+    {
+      slideType: 'announcement',
+      slideContent: '<p>Bread &amp; <b>wine</b></p>',
+      note: 'Wait',
+    },
+    { media: { itemType: 'video', itemConfig: { source: 'random' } } },
+    { songId: other.id },
+  ]) {
+    await add(request, program, data)
+  }
+  const before = await itemsOf(request, program)
+
+  // As v0.1.130 sends it: no ids of entries, the other song's line deleted,
+  // the reader changed.
+  const items = (readerName: string) => [
+    { type: 'song', songId: song.id },
+    {
+      type: 'slide',
+      slideType: 'versete_tineri',
+      verseteTineriEntries: [reading(readerName)],
+    },
+    {
+      type: 'slide',
+      slideType: 'announcement',
+      slideContent: '<p>Bread &amp; wine</p>',
+    },
+  ]
+  const save = (readerName: string) =>
+    send(request, 'put', `/api/schedules/${program}/items/replace`, {
+      items: items(readerName),
+    })
+  const saved = async () =>
+    (await itemsOf(request, program)).map(({ id, note }) => [id, note])
+  await save('Ana')
+  expect(await saved()).toEqual(
+    before.slice(0, 5).map(({ id, note }) => [id, note]),
+  )
+
+  await save('Maria')
+  const now = await itemsOf(request, program)
+  expect(now.map(({ note }) => note)).toEqual([
+    'Slowly',
+    'Prayer',
+    null,
+    'Wait',
+    null,
+  ])
+  expect(now[2]).toMatchObject({
+    verseteTineriEntries: [{ personName: 'Maria' }],
+  })
+
+  // Emptied on purpose, as the queue is: nothing stays.
+  await send(request, 'put', `/api/schedules/${program}/items/replace`, {
+    items: [],
+  })
+  expect(await saved()).toEqual([])
 })

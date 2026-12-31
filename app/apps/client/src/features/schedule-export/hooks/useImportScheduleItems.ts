@@ -1,7 +1,10 @@
 import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
-import { replaceScheduleItems } from '../../schedules/service/schedules'
+import {
+  getScheduleById,
+  replaceScheduleItems,
+} from '../../schedules/service/schedules'
 import type { ReplaceScheduleItemsInput } from '../../schedules/types'
 import { searchSongs } from '../../songs/service/songs'
 import type { ChurchProgramData, ExportedScheduleItem } from '../types'
@@ -133,9 +136,12 @@ export function useImportScheduleItems() {
           }
         }
 
-        // Replace schedule items
+        // The file's entries take the place of all there now.
+        const current = await getScheduleById(scheduleId)
+        if (!current) throw new Error(i18n.t('schedules:messages.notFound'))
         const result = await replaceScheduleItems(scheduleId, {
           items: convertedItems,
+          openedItemIds: current.items.map(({ id }) => id),
         })
 
         if (!result.success) {
