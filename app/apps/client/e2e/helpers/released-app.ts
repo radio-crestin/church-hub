@@ -48,28 +48,33 @@ function ensureTag(tag: string): void {
   }
 }
 
+/** How the released versions open Drive: v0.1.102, and those since v0.1.109. */
+const DRIVE_CALL =
+  /google\.drive\(\{\s*version: 'v3',\s*auth: client,?\s*(rootUrl: DRIVE_ROOT_URL,\s*)?\}\)/
+
 /**
- * v0.1.102 has no address of its own for a stand-in Drive (the server's
- * DRIVE_API_ORIGIN): its requests and its uploads are sent there, so none
- * ever reaches Google.
+ * The versions before v0.1.128 send their uploads, and v0.1.102 its requests
+ * too, to Google whatever address they are given: all of it goes to the
+ * stand-in Drive (the server's DRIVE_API_ORIGIN), or nowhere without one, so
+ * none ever reaches Google.
  */
 function useDriveOrigin(appDir: string): void {
   const file = join(appDir, 'apps/server/src/service/backup/getDriveService.ts')
   const source = readFileSync(file, 'utf8')
-  const call = "google.drive({ version: 'v3', auth: client })"
-  if (!source.includes(call)) throw new Error(`${file} opens Drive otherwise`)
+  if (!DRIVE_CALL.test(source)) throw new Error(`${file} opens Drive otherwise`)
   const atOrigin = `
-function atOrigin(auth: OAuth2Client): drive_v3.Drive {
-  const rootUrl = process.env.DRIVE_API_ORIGIN + '/'
+function atOrigin(auth: any): drive_v3.Drive {
+  const rootUrl = (process.env.DRIVE_API_ORIGIN || 'http://127.0.0.1:9') + '/'
   const drive = google.drive({ version: 'v3', auth, rootUrl })
   for (const name of ['create', 'update'] as const) {
     const send = drive.files[name].bind(drive.files) as any
-    drive.files[name] = (params: any) => send(params, { rootUrl })
+    drive.files[name] = (params: any, options?: any) =>
+      send(params, { ...options, rootUrl })
   }
   return drive
 }
 `
-  writeFileSync(file, source.replace(call, 'atOrigin(client)') + atOrigin)
+  writeFileSync(file, source.replace(DRIVE_CALL, 'atOrigin(client)') + atOrigin)
 }
 
 /**
@@ -113,6 +118,6 @@ export function releasedAppDir(version: string): string {
   for (const name of readdirSync(MODULES_DIR)) {
     if (name !== '@church-hub') link(join(MODULES_DIR, name), name)
   }
-  if (version === '0.1.102') useDriveOrigin(appDir)
+  useDriveOrigin(appDir)
   return appDir
 }

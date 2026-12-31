@@ -25,6 +25,22 @@ const VERSIONS = ['0.1.102']
 /** Drive's one library file (server: LIBRARY_FILE_NAME). */
 const DRIVE_FILE = 'church-hub-sync-library-v1.json.gz'
 
+/** Its Google account connected, and its sync turned on. */
+async function connect(computer: ChurchComputer, version?: string) {
+  computer.change((db) =>
+    db
+      .prepare(
+        "INSERT INTO google_drive_auth (access_token, refresh_token, expires_at, email) VALUES ('ya29.e2e', '1//e2e', ?, 'e2e@example.com')",
+      )
+      .run(Math.floor(Date.now() / 1000) + 86_400),
+  )
+  await computer.start(version)
+  const on = await computer.api.put('/api/sync/config', {
+    data: { syncEnabled: true },
+  })
+  expect(on.ok()).toBe(true)
+}
+
 test.describe('Released versions through Google Drive', () => {
   test.setTimeout(400_000)
   const drive = new FakeDrive()
@@ -34,22 +50,6 @@ test.describe('Released versions through Google Drive', () => {
     JSON.parse(
       gunzipSync(drive.contentsOf(DRIVE_FILE) as Buffer).toString('utf8'),
     ) as { schemaVersion: number }
-
-  /** Its Google account connected, and its sync turned on. */
-  async function connect(computer: ChurchComputer, version?: string) {
-    computer.change((db) =>
-      db
-        .prepare(
-          "INSERT INTO google_drive_auth (access_token, refresh_token, expires_at, email) VALUES ('ya29.e2e', '1//e2e', ?, 'e2e@example.com')",
-        )
-        .run(Math.floor(Date.now() / 1000) + 86_400),
-    )
-    await computer.start(version)
-    const on = await computer.api.put('/api/sync/config', {
-      data: { syncEnabled: true },
-    })
-    expect(on.ok()).toBe(true)
-  }
 
   test.beforeAll(() => drive.start())
   test.afterAll(async () => {
@@ -155,4 +155,76 @@ test.describe('Released versions through Google Drive', () => {
       }
     })
   }
+})
+
+test.describe('A computer updated one version at a time, through Google Drive', () => {
+  test.setTimeout(400_000)
+  const drive = new FakeDrive()
+  const env = () => ({ DRIVE_API_ORIGIN: drive.url })
+  const first = new ChurchComputer(600, env)
+  const steps = new ChurchComputer(601, env)
+  const NAMES = '["Other name"]'
+
+  test.beforeAll(() => drive.start())
+  test.afterAll(async () => {
+    await first.server.dispose()
+    await steps.server.dispose()
+    await drive.stop()
+  })
+
+  test('has what v0.1.102 skipped, and its edit removes none of it', async () => {
+    await Promise.all([
+      first.startSmall('0.1.127'),
+      steps.startSmall('0.1.102'),
+    ])
+    await connect(first, '0.1.127')
+    const song = await first.save('/api/songs', {
+      title: 'Song',
+      slides: slides('one'),
+    })
+    const songUuid = first.uuid('songs', song.id)
+    const program = await addProgram(first, 'Program')
+    first.change((db) =>
+      db
+        .prepare('UPDATE songs SET alternate_titles = ? WHERE uuid = ?')
+        .run(NAMES, songUuid),
+    )
+    setTimer(first, program.id)
+    await first.synced()
+    await connect(steps, '0.1.102')
+    await steps.synced()
+
+    // v0.1.127 knows these details, but never reads again what was skipped.
+    await steps.server.crash()
+    await steps.start('0.1.127')
+    await steps.synced()
+    await first.synced()
+    for (const computer of [first, steps]) {
+      await computer.server.crash()
+      await computer.start()
+      await computer.synced()
+    }
+    await first.synced()
+    await steps.synced()
+    const expectDetails = (title: string) => {
+      for (const computer of [steps, first]) {
+        expect(songRow(computer, songUuid)).toEqual({ title, names: NAMES })
+        expect(timer(computer, program.uuid)).toEqual(TIMER_SET)
+      }
+    }
+    expectDetails('Song')
+
+    await steps.aSecondAfter('songs', songUuid)
+    await steps.save('/api/songs', {
+      id: steps.id('songs', songUuid),
+      title: 'Edited once updated',
+    })
+    await steps.save('/api/schedules', {
+      id: steps.id('schedules', program.uuid),
+      title: 'Program edited once updated',
+    })
+    await steps.synced()
+    await first.synced()
+    expectDetails('Edited once updated')
+  })
 })
