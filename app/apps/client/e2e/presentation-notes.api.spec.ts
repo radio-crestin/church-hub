@@ -221,7 +221,9 @@ test('only who edits or runs presentations gets the notes, also of a presentatio
     expect(Object.keys(answers)).toContain('/api/schedules/queue')
     // They see that a blank screen is there, not what it says.
     expect(answers[`/api/schedules/${program}`]).toContain('"blank"')
-    expect(JSON.stringify(answers)).not.toContain(SECRET)
+    for (const [path, answer] of Object.entries(answers)) {
+      expect(answer, path).not.toContain(SECRET)
+    }
     expect(written).toBe(403)
   }
   for (const permissions of [
