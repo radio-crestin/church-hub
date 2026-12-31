@@ -401,7 +401,7 @@ export function SongVersionsPanel({
           onClose={onClose}
         />
       ) : (
-        <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <div className="@container flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <Layers
               className="h-4 w-4 shrink-0 text-fg-label"
@@ -431,7 +431,9 @@ export function SongVersionsPanel({
                 className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
               >
                 <Compass size={14} strokeWidth={1.75} />
-                <span className="hidden xl:inline">{t('sameTheme.title')}</span>
+                <span className="hidden @md:inline">
+                  {t('sameTheme.title')}
+                </span>
               </button>
             ) : null}
             {canAdd && !isLoading ? (

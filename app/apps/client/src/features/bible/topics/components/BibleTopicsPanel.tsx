@@ -54,11 +54,15 @@ export function BibleTopicsPanel({
       className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
     >
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line flex-shrink-0">
-        <Tags className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
-        <span className="text-sm font-medium text-fg">{t('topics.title')}</span>
-        {topics.length > 0 && (
-          <span className="text-xs text-fg-hint">({topics.length})</span>
-        )}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Tags className="w-4 h-4 text-fg-label" strokeWidth={1.5} />
+          <span className="text-sm font-medium text-fg">
+            {t('topics.title')}
+          </span>
+          {topics.length > 0 && (
+            <span className="text-xs text-fg-hint">({topics.length})</span>
+          )}
+        </div>
         {onHide && (
           <HideSectionButton
             title={t('topics.title')}

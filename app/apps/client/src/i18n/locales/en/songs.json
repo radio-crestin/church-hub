@@ -217,7 +217,7 @@
     "empty": "Songs will appear here after you show them on screen.",
     "today": "Today",
     "yesterday": "Yesterday",
-    "searchPlaceholder": "Search history",
+    "searchPlaceholder": "Search by song title",
     "noResults": "No songs found",
     "loadError": "Couldn't load the history. Try again.",
     "clear": "Clear history",

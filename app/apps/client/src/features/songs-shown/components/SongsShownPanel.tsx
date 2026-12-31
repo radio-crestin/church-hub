@@ -8,6 +8,7 @@ import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { PanelHeaderButton } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
+import { useOpenAtTop } from '~/ui/scroll/useOpenAtTop'
 import { ClearSearchButton } from '~/ui/search'
 import { SongsShownList } from './SongsShownList'
 import { useClearSongsShown } from '../hooks/useClearSongsShown'
@@ -34,6 +35,8 @@ export function SongsShownPanel({
   const [query, setQuery] = useState('')
   const { debouncedValue: search } = useDebouncedValue(query.trim(), 200)
   const [isClearAsked, setIsClearAsked] = useState(false)
+  const panelRef = useRef<HTMLElement>(null)
+  useOpenAtTop(panelRef)
   const searchRef = useRef<HTMLInputElement>(null)
   const canClear = useCanPresent()
   const clear = useClearSongsShown()
@@ -46,6 +49,7 @@ export function SongsShownPanel({
 
   return (
     <section
+      ref={panelRef}
       aria-label={t('shown.title')}
       data-testid="songs-shown-panel"
       className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel"
