@@ -238,8 +238,13 @@ test.describe('Bible history export', () => {
     const last = page
       .getByTestId('bible-verses-scroll')
       .getByText('mânia lui Dumnezeu')
-    await last.scrollIntoViewIfNeeded()
-    await expect(last).toBeInViewport()
+    // A turn of the wheel takes the scroll over: until then the app may put the
+    // chapter back at its start. The short limit only says when to scroll again.
+    await expect(async () => {
+      await last.hover()
+      await page.mouse.wheel(0, 1)
+      await expect(last).toBeInViewport({ timeout: 1000 })
+    }).toPass()
 
     await page.getByTestId('workspace-tab-history').click()
     await expect(
