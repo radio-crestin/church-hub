@@ -60,9 +60,29 @@ const nameOnly = (user: Row, mayChat: boolean): Row => ({
   updatedAt: user.updatedAt,
 })
 
+/**
+ * A program without its items' notes, those of the versions kept with it
+ * included. The field is left out, which says "not told", never "empty".
+ */
+function withoutNotes(program: Row): Row {
+  const items = program.items as Row[] | undefined
+  const versions = program.otherVersions as { fields?: Row }[] | undefined
+  return {
+    ...program,
+    ...(items && { items: items.map(({ note: _, ...item }) => item) }),
+    ...(versions && {
+      otherVersions: versions.map((version) => ({
+        ...version,
+        fields: withoutNotes(version.fields ?? {}),
+      })),
+    }),
+  }
+}
+
 /** The row as the view shows it; null when it holds none of it. */
 export function readableRow(view: ReadView, type: EntityType, uuid: string, row: Row): Row | null {
   if (!mayRead(view, type, uuid)) return null
+  if (type === 'schedule' && !view.parts.has('programNotes')) return withoutNotes(row)
   const own = uuid === view.userId
   return type === 'user' && !own && !view.parts.has('people') ? nameOnly(row, view.mayChat(uuid)) : row
 }
