@@ -391,8 +391,9 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(findTestedRun|testedEverywhere))|\.github\/(workflows\/(build-release|test|test-os)\.yml|actions\/))/,
-    specs: /release-notes-written|generate-changelog|tested-everywhere/,
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/(generate-changelog|release\/(requireTested|testedEverywhere))|\.github\/(workflows\/(build-release|guard-latest|test|test-os)\.yml|actions\/))/,
+    specs:
+      /release-notes-written|generate-changelog|tested-everywhere|untested-never-offered/,
   },
   {
     files: /^\.github\/(workflows|actions|scripts)\//,
