@@ -343,6 +343,9 @@ test.describe
       )
       test.setTimeout(test.info().timeout + SETTLE_TIMEOUT_MS)
       firstBoot = await settledFirstBoot()
+      process.stdout.write(
+        `[resource-budgets] first boot: ${JSON.stringify(firstBoot)}\n`,
+      )
       api = await server.adminRequest()
       screens = {
         primary: await createScreen('primary'),

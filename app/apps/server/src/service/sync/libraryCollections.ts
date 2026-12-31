@@ -1,4 +1,4 @@
-import { LIBRARY_SCHEMA_VERSION } from './constants'
+import { SYNC_FORMAT } from './constants'
 import {
   serializeBibleBookmarks,
   upsertBibleBookmark,
@@ -24,7 +24,11 @@ import {
 } from './records/songBookmarks'
 import { serializeTags, upsertTag } from './records/tags'
 import { serializeUsers, upsertUser } from './records/users'
-import { SYNCED_TABLES, type SyncedTable } from './syncedTables'
+import {
+  SYNCED_SETTING_KEYS,
+  SYNCED_TABLES,
+  type SyncedTable,
+} from './syncedTables'
 import type {
   LibraryAggregate,
   LibraryCollectionKey,
@@ -47,10 +51,15 @@ export interface LibraryCollection extends SyncedTable {
   key: LibraryCollectionKey
   titleOf: (item: LibraryAggregate) => string
   records?: RecordIO
+  /** Whether this version has a row of this uuid: a newer one's setting isn't. */
+  isKnownHere?: (uuid: string) => boolean
 }
 
-const field = (name: string) => (item: LibraryAggregate) =>
-  String((item as unknown as Record<string, unknown>)[name] ?? '')
+/** The text in a row's field: '' for anything else, whatever was sent. */
+const field = (name: string) => (item: LibraryAggregate) => {
+  const value = (item as unknown as Record<string, unknown>)[name]
+  return typeof value === 'string' ? value : ''
+}
 
 const COLLECTIONS: Record<
   SyncEntityType,
@@ -123,6 +132,8 @@ const COLLECTIONS: Record<
     key: 'settings',
     titleOf: field('uuid'),
     records: { serialize: serializeSettings, upsert: upsertSetting },
+    isKnownHere: (uuid) =>
+      (SYNCED_SETTING_KEYS as readonly string[]).includes(uuid),
   },
 }
 
@@ -138,7 +149,7 @@ export const COLLECTION_BY_TYPE = Object.fromEntries(
 /** A library with nothing in it. */
 export function emptyLibrary(updatedByDevice = ''): LibraryFile {
   const library = {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
+    schemaVersion: SYNC_FORMAT,
     updatedByDevice,
     tombstones: [],
   } as unknown as LibraryFile

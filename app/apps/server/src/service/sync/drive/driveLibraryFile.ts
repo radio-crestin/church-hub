@@ -2,13 +2,15 @@ import { Readable } from 'node:stream'
 import type { drive_v3 } from 'googleapis'
 
 import { createLogger } from '../../../utils/logger'
+import { DRIVE_ROOT_URL } from '../../backup/getDriveService'
 import {
   APP_DATA_FOLDER,
   LIBRARY_FILE_NAME,
   LIBRARY_MIME_TYPE,
-  LIBRARY_SCHEMA_VERSION,
+  SYNC_FORMAT,
 } from '../constants'
 import { normalizeLibrary } from '../normalizeLibrary'
+import { requireKnownFormat } from '../syncFormat'
 import type { LibraryFile } from '../types'
 
 const logger = createLogger('sync')
@@ -37,7 +39,7 @@ export async function findLibraryFile(
   return { fileId: file.id, version: String(file.version ?? '') }
 }
 
-/** Downloads and parses the shared library file. */
+/** The shared library file; throws UPDATE_REQUIRED when a newer format wrote it. */
 export async function downloadLibrary(
   drive: drive_v3.Drive,
   fileId: string,
@@ -48,7 +50,9 @@ export async function downloadLibrary(
   )
   const compressed = new Uint8Array(res.data as ArrayBuffer)
   const json = new TextDecoder().decode(Bun.gunzipSync(compressed))
-  return normalizeLibrary(JSON.parse(json) as LibraryFile)
+  const library = JSON.parse(json) as LibraryFile
+  requireKnownFormat(library.schemaVersion)
+  return normalizeLibrary(library)
 }
 
 /**
@@ -66,18 +70,22 @@ export async function uploadLibrary(
     body: Readable.from(Buffer.from(body)),
   }
   const appProperties = {
-    schemaVersion: String(LIBRARY_SCHEMA_VERSION),
+    schemaVersion: String(SYNC_FORMAT),
     updatedByDevice: library.updatedByDevice,
   }
 
   if (existingFileId) {
     try {
-      const res = await drive.files.update({
-        fileId: existingFileId,
-        requestBody: { appProperties },
-        media,
-        fields: 'id, version',
-      })
+      const res = await drive.files.update(
+        {
+          fileId: existingFileId,
+          requestBody: { appProperties },
+          media,
+          fields: 'id, version',
+        },
+        // Uploads take their address from here, not from the service's.
+        { rootUrl: DRIVE_ROOT_URL },
+      )
       return {
         fileId: res.data.id ?? existingFileId,
         version: String(res.data.version ?? ''),
@@ -90,15 +98,18 @@ export async function uploadLibrary(
     }
   }
 
-  const res = await drive.files.create({
-    requestBody: {
-      name: LIBRARY_FILE_NAME,
-      parents: [APP_DATA_FOLDER],
-      appProperties,
+  const res = await drive.files.create(
+    {
+      requestBody: {
+        name: LIBRARY_FILE_NAME,
+        parents: [APP_DATA_FOLDER],
+        appProperties,
+      },
+      media,
+      fields: 'id, version',
     },
-    media,
-    fields: 'id, version',
-  })
+    { rootUrl: DRIVE_ROOT_URL },
+  )
   if (!res.data.id) throw new Error('Drive did not return a file id')
   return { fileId: res.data.id, version: String(res.data.version ?? '') }
 }

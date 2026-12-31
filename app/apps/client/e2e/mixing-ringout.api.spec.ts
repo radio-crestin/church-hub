@@ -187,6 +187,8 @@ test.describe('Mixing: ring-out', () => {
       raise: 'output',
       maxDb: 6,
       stepDb: 0.5,
+      // Above the practice singer, whose loudest note (-5.8 dBFS) passes the default -6 and would end the run early.
+      maxLevelDbfs: -3,
       userAgreed: true,
       wait: false,
     })
@@ -219,5 +221,54 @@ test.describe('Mixing: ring-out', () => {
     expect(await read(request, [FADER])).toEqual([0])
     expect((await tool(request, 'ringout_status')).running).toBe(false)
     await tool(request, 'ringout_undo', { ringOutId: started.ringOutId })
+  })
+
+  test('a ring so loud it trips the safety stop still counts as the first ring', async ({
+    request,
+  }) => {
+    // The singer turned far down, 630 and 2500 Hz turned up as much: one 3 dB step makes both run away, and trips the
+    // safety stop before the climb hears a ring by itself: the louder one gets its notch, the other ends the run.
+    const channel = { kind: 'channel', number: 13 }
+    const boost = (band: number, hz: number) =>
+      Object.entries({ type: 'PEQ', f: hz, q: 4, g: 10.5 }).map(
+        ([param, value]) => ({
+          target: channel,
+          param: `eq/${band}/${param}`,
+          value,
+        }),
+      )
+    const applied = await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          { target: channel, param: 'preamp/trim', value: -18 },
+          {
+            target: { kind: 'send', channel: 13, bus: 1 },
+            param: 'level',
+            value: 8,
+          },
+          ...boost(2, 630),
+          ...boost(3, 2500),
+          { target: channel, param: 'eq/on', value: true },
+        ],
+      },
+    })
+    expect(applied.ok(), await applied.text()).toBe(true)
+
+    const run = await tool<RingOut>(request, 'ringout_run', {
+      micChannel: 13,
+      into: 1,
+      raise: 'output',
+      maxDb: 6,
+      stepDb: 3,
+      maxLevelDbfs: -23,
+      userAgreed: true,
+    })
+    expect(run.stoppedBecause).toBe('safety')
+    expect(run.notches).not.toHaveLength(0)
+    expect(run.firstRingDb).toBe(3)
+    expect(run.summary).toContain('first ring at 3 dB')
+    // Whatever it heard, the fader is back where it started.
+    expect(await read(request, [FADER])).toEqual([0])
+    await tool(request, 'ringout_undo', { ringOutId: run.ringOutId })
   })
 })

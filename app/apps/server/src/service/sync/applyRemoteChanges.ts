@@ -1,6 +1,7 @@
 import { MAX_SLIDES_PER_SONG, MAX_SYNC_UPDATES } from './constants'
 import { setEditBase } from './join-edits/editBases'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
+import { queueRestored } from './queueRestored'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
 import { upsertLibrarySchedule } from './records/upsertLibrarySchedule'
@@ -13,6 +14,7 @@ import type {
   LibrarySong,
   LibraryTombstone,
 } from './types'
+import { keepUnknownFields } from './unknown-fields/unknownFieldsStore'
 import { writeUntracked } from './writeUntracked'
 import { getRawDatabase } from '../../db'
 import { saveInBackground } from '../../db/writeTurns'
@@ -99,6 +101,8 @@ export interface ApplyOptions {
    * and so left out, has to be read and merged again.
    */
   mergeAgain?: ReadonlySet<string>
+  /** Queues the rows that bring something back to the church (restoredOn). */
+  sendsRestored?: boolean
   /** Hears the songs each piece wrote or removed, once it is saved. */
   onSongs?: (songIds: number[]) => void
 }
@@ -143,6 +147,7 @@ export async function applyRemoteChanges(
     deleted,
     commit = () => {},
     mergeAgain = new Set(),
+    sendsRestored = false,
     onSongs,
   }: ApplyOptions,
 ): Promise<ApplyResult> {
@@ -215,6 +220,7 @@ export async function applyRemoteChanges(
         default:
           localId = records?.upsert(op.data as never) ?? null
       }
+      keepUnknownFields(op.entityType, op.data)
       // The local row now equals the applied remote version; a resurrected
       // entity must also drop its local tombstone.
       db.query(
@@ -225,7 +231,7 @@ export async function applyRemoteChanges(
     if (op.joinedOn) {
       // This device's edits, still to send, now stand on the remote row.
       setEditBase(op.entityType, op.joinedOn)
-    } else {
+    } else if (!op.isLocalRow) {
       // The local state now matches the merged file for this key.
       for (const table of ['sync_pending', 'sync_edit_bases']) {
         db.query(
@@ -233,6 +239,8 @@ export async function applyRemoteChanges(
         ).run(op.entityType, op.uuid)
       }
     }
+
+    if (sendsRestored) queueRestored(op)
 
     if (!op.silent) {
       db.query(
@@ -257,7 +265,11 @@ export async function applyRemoteChanges(
    * left out, and the ops after it still apply; the sync never wedges on it.
    */
   const applyOp = (op: ApplyOp) => {
-    if (edited.has(pendingKey(op.entityType, op.uuid))) return
+    if (edited.has(pendingKey(op.entityType, op.uuid))) {
+      // The edit made meanwhile stays; it goes out with what it can't know.
+      if (op.data) keepUnknownFields(op.entityType, op.data)
+      return
+    }
     let localId: number | null | undefined
     try {
       localId = db.transaction(() => writeOp(op))()
