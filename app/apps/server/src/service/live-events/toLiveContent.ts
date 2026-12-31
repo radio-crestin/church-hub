@@ -6,6 +6,7 @@ import {
 import { describeSong } from './describeSong'
 import type { LiveContent, LiveMedia } from './types'
 import { toPlainText } from '../../utils/toPlainText'
+import { isBlankScreen } from '../presentation/isBlankScreen'
 import type { PresentationState, TemporaryContent } from '../presentation/types'
 
 const NOTHING: LiveContent = {
@@ -138,7 +139,7 @@ function describe(content: TemporaryContent): Omit<LiveContent, 'visible'> {
 /** What the presentation holds and whether the screens show it now. */
 export function toLiveContent(state: PresentationState): LiveContent {
   const content = state.temporaryContent
-  if (!content) return NOTHING
+  if (!content || isBlankScreen(content)) return NOTHING
   return {
     ...describe(content),
     visible: state.isPresenting && !state.isHidden,

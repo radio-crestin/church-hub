@@ -58,6 +58,7 @@ import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
 import { addScheduleItemMidiRepeated } from './add-schedule-item-midi-repeated'
+import { addScheduleItemNote } from './add-schedule-item-note'
 import { addScheduleItemSung } from './add-schedule-item-sung'
 import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
@@ -1033,6 +1034,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The history of the songs shown on the screens (CH-482).
   runStep('add_songs_shown', 'Adding the history of songs shown', () =>
     addSongsShown(rawDb),
+  )
+
+  // Notes on a presentation's items, and its blank screens' text (CH-488).
+  runStep('add_schedule_item_note', 'Adding notes to presentations', () =>
+    addScheduleItemNote(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

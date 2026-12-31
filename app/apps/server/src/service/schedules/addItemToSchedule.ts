@@ -6,6 +6,7 @@ import { formatEntryReference } from './formatEntryReference'
 import { getEntryVerses } from './getEntryVerses'
 import { getScheduleItemById } from './getSchedules'
 import { updateScheduleSearchIndex } from './search'
+import { toNote } from './toNote'
 import type {
   AddToScheduleInput,
   ScheduleItem,
@@ -75,6 +76,7 @@ export function addItemToSchedule(
         parseItemConfig(configured.itemType, configured.itemConfig),
       )
     : null
+  const note = toNote(input.note)
   const childScheduleId = input.childScheduleId
   if (childScheduleId !== undefined) {
     assertNestable(input.scheduleId, childScheduleId)
@@ -158,6 +160,7 @@ export function addItemToSchedule(
           scheduleId: input.scheduleId,
           itemType: 'schedule',
           childScheduleId,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -172,6 +175,7 @@ export function addItemToSchedule(
           scheduleId: input.scheduleId,
           itemType: configured.itemType,
           itemConfig: mediaConfig,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -186,6 +190,7 @@ export function addItemToSchedule(
           scheduleId: input.scheduleId,
           itemType: 'song',
           songId: input.songId!,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -202,6 +207,7 @@ export function addItemToSchedule(
           itemType: 'slide',
           slideType: 'versete_tineri',
           slideContent: null, // Content is stored in entries
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -313,6 +319,7 @@ export function addItemToSchedule(
           itemType: 'bible_passage',
           biblePassageReference: passageRef,
           biblePassageTranslation: passage.translationAbbreviation,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -345,6 +352,7 @@ export function addItemToSchedule(
           slideType: 'scene',
           slideContent: null,
           obsSceneName: input.obsSceneName!,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,
@@ -355,14 +363,16 @@ export function addItemToSchedule(
 
       log('info', `Scene added: ${input.obsSceneName}`)
     } else {
-      // Regular slide (announcement)
+      // Regular slide (announcement), or a blank screen
       const result = db
         .insert(scheduleItems)
         .values({
           scheduleId: input.scheduleId,
           itemType: 'slide',
           slideType: input.slideType!,
-          slideContent: input.slideContent!,
+          slideContent:
+            input.slideType === 'blank' ? null : input.slideContent!,
+          note,
           sortOrder: targetOrder,
           createdAt: now,
           updatedAt: now,

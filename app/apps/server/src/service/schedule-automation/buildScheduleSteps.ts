@@ -12,6 +12,8 @@ export type ScheduleStepType =
   | 'entry'
   | 'announcement'
   | 'scene'
+  /** A blank screen: nothing is shown, but it is walked over. */
+  | 'blank'
   | 'video'
   | 'deck'
   | 'countdown'
@@ -58,6 +60,8 @@ export function buildScheduleSteps(items: ScheduleItem[]): ScheduleStep[] {
       })
     } else if (item.slideType === 'scene') {
       steps.push({ item, type: 'scene', index: 0 })
+    } else if (item.slideType === 'blank') {
+      steps.push({ item, type: 'blank', index: 0 })
     } else if (item.itemType === 'video') {
       if (item.video && !isBackgroundVideo(item))
         steps.push({ item, type: 'video', index: 0 })

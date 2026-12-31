@@ -133,6 +133,7 @@ export async function serializeLibrary(
         bible_passage_reference: string | null
         bible_passage_translation: string | null
         obs_scene_name: string | null
+        note: string | null
         item_config: string | null
         child_schedule_uuid: string | null
         advance_seconds: number | null
@@ -144,7 +145,7 @@ export async function serializeLibrary(
     >(
       `SELECT i.id, i.schedule_id, i.item_type, s.uuid AS song_uuid,
               i.slide_type, i.slide_content, i.bible_passage_reference,
-              i.bible_passage_translation, i.obs_scene_name, i.item_config,
+              i.bible_passage_translation, i.obs_scene_name, i.note, i.item_config,
               c.uuid AS child_schedule_uuid, i.advance_seconds, i.is_sung,
               i.sung_at, i.sort_order
          FROM schedule_items i
@@ -255,6 +256,7 @@ export async function serializeLibrary(
       biblePassageReference: item.bible_passage_reference,
       biblePassageTranslation: item.bible_passage_translation,
       obsSceneName: item.obs_scene_name,
+      note: item.note,
       itemConfig: item.item_config,
       childScheduleUuid: item.child_schedule_uuid,
       advanceSeconds: item.advance_seconds,

@@ -89,7 +89,7 @@ export const scheduleItems = sqliteTable(
       { onDelete: 'cascade' },
     ),
     slideType: text('slide_type', {
-      enum: ['announcement', 'versete_tineri', 'scene'],
+      enum: ['announcement', 'versete_tineri', 'scene', 'blank'],
     }),
     slideContent: text('slide_content'),
     // Bible passage fields (when itemType === 'bible_passage')
@@ -100,6 +100,10 @@ export const scheduleItems = sqliteTable(
     // An item's settings as JSON (music, video, verses, and how many of a
     // Versete Biblice slide's passages it shows): service/schedule-items.
     itemConfig: text('item_config'),
+    // Words for those who run the presentation, shown on no screen and sent
+    // to nobody who only watches (service/schedules/notesFor). A blank
+    // screen's own text too; NULL = none.
+    note: text('note'),
     // Seconds each slide of this item stays up while the presentation runs by
     // itself; NULL = the presentation's timing.
     advanceSeconds: integer('advance_seconds'),

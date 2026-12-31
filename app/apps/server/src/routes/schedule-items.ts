@@ -11,19 +11,25 @@ import {
 import {
   getScheduleItemById,
   setScheduleItemConfig,
+  setScheduleItemNote,
 } from '../service/schedules'
 import type { Permission } from '../service/users/types'
+import { toErrorMessage } from '../utils/toErrorMessage'
 
 type HandleCors = (req: Request, res: Response) => Response
 
 const CONFIG_PATH = /^\/api\/schedules\/(\d+)\/items\/(\d+)\/config$/
+const NOTE_PATH = /^\/api\/schedules\/(\d+)\/items\/(\d+)\/note$/
 const PLAY_PATH = /^\/api\/schedules\/(\d+)\/items\/(\d+)\/play$/
 const REPICK_PATH = /^\/api\/schedules\/(\d+)\/repick$/
 const STEP_PATH = /^\/api\/schedules\/(\d+)\/steps\/(\d+)\/present$/
 
 /**
- * A presentation's items with settings (music, video, verses, countdown):
+ * A presentation's items, their notes and those with settings (music, video,
+ * verses, countdown):
  *
+ * - PUT  /api/schedules/:id/items/:itemId/note    `{ note }` what only those
+ *   who edit or run it read; a blank screen's text (null or '': none)
  * - PUT  /api/schedules/:id/items/:itemId/config  `{ itemConfig }` its settings
  *   (a deck's slide or a countdown on screen shows the edit)
  * - POST /api/schedules/:id/items/:itemId/play    a music item plays now
@@ -77,6 +83,27 @@ export async function handleScheduleItemRoutes(
       repickSchedule(Number(config[1]))
     }
     return respond(200, { data: item })
+  }
+
+  const note = pathname.match(NOTE_PATH)
+  if (note && req.method === 'PUT') {
+    const denied = deny('programs.edit')
+    if (denied) return denied
+    const body = (await req.json().catch(() => null)) as {
+      note?: unknown
+    } | null
+    if (body?.note === undefined) return respond(400, { error: 'Missing note' })
+    try {
+      const result = setScheduleItemNote(
+        Number(note[1]),
+        Number(note[2]),
+        body.note,
+      )
+      if (!result.success) return respond(404, { error: result.error })
+    } catch (error) {
+      return respond(400, { error: toErrorMessage(error) })
+    }
+    return respond(200, { data: getScheduleItemById(Number(note[2])) })
   }
 
   const play = pathname.match(PLAY_PATH)

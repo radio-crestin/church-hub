@@ -34,7 +34,7 @@ const SCHEDULE_ITEM_FIELDS = `
   'slideType', i.slide_type, 'slideContent', i.slide_content,
   'biblePassageReference', i.bible_passage_reference,
   'biblePassageTranslation', i.bible_passage_translation,
-  'obsSceneName', i.obs_scene_name, 'itemConfig', i.item_config,
+  'obsSceneName', i.obs_scene_name, 'note', i.note, 'itemConfig', i.item_config,
   'childScheduleUuid',
     (SELECT uuid FROM schedules WHERE id = i.child_schedule_id),
   'advanceSeconds', i.advance_seconds, 'isSung', i.is_sung,

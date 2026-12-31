@@ -84,6 +84,9 @@ export async function presentScheduleStep(
       }
       return presentTemporaryScene({ obsSceneName: sceneName, ...common })
     }
+    // No scene to switch to: only the empty slide (isBlankScreen).
+    case 'blank':
+      return presentTemporaryScene({ obsSceneName: '', ...common })
     case 'video':
       return presentTemporaryVideo({
         mediaId: item.video?.mediaId ?? '',

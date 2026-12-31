@@ -12,6 +12,7 @@ export {
 } from './getSchedules'
 export { markScheduleItemSung } from './markScheduleItemSung'
 export { midiAudioOf } from './midiAudioOf'
+export { notesFor } from './notesFor'
 export { planRepeatedMidi } from './planRepeatedMidi'
 export { prepareScheduleMidi } from './prepareScheduleMidi'
 export { removeItemFromSchedule } from './removeItemFromSchedule'
@@ -42,6 +43,7 @@ export {
   setScheduleItemMidiRepeatsVerses,
   setScheduleItemMidiVerseTimes,
 } from './setScheduleItemMidi'
+export { setScheduleItemNote } from './setScheduleItemNote'
 export {
   setScheduleItemTemplate,
   setScheduleTemplate,

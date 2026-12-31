@@ -16,14 +16,16 @@ function toPlainPreview(html: string): string {
 
 /**
  * A peek at the item after `item`, for the stage screen's "what comes next"
- * strip. Mirrors the client's `getNextScheduleItemPreview` (without the label,
+ * strip; past blank screens, which have nothing to show. Mirrors the client's `getNextScheduleItemPreview` (without the label,
  * which nothing displays).
  */
 export function nextItemPreview(
   items: ScheduleItem[],
   item: ScheduleItem,
 ): NextItemPreview | undefined {
-  const next = items[items.findIndex((i) => i.id === item.id) + 1]
+  const next = items
+    .slice(items.findIndex((i) => i.id === item.id) + 1)
+    .find((i) => i.slideType !== 'blank')
   if (!next || next.id === item.id) return undefined
 
   if (next.itemType === 'song') {

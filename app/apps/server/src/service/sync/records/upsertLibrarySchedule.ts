@@ -47,9 +47,9 @@ export function upsertLibrarySchedule(
     `INSERT INTO schedule_items (
        schedule_id, item_type, song_id, slide_type, slide_content,
        bible_passage_reference, bible_passage_translation, obs_scene_name,
-       item_config, child_schedule_id, advance_seconds, is_sung, sung_at,
+       note, item_config, child_schedule_id, advance_seconds, is_sung, sung_at,
        sort_order, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
   const insertVerse = db.query(
     `INSERT INTO schedule_bible_passage_verses (schedule_item_id, verse_id, reference, text, sort_order)
@@ -131,6 +131,7 @@ export function upsertLibrarySchedule(
       mergedEntry ? null : item.biblePassageReference,
       mergedEntry ? null : item.biblePassageTranslation,
       item.obsSceneName,
+      item.note ?? null,
       item.itemConfig ?? null,
       childScheduleId,
       item.advanceSeconds ?? null,

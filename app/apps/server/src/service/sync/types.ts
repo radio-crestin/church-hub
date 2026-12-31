@@ -112,6 +112,8 @@ export interface LibraryScheduleItem {
   biblePassageReference: string | null
   biblePassageTranslation: string | null
   obsSceneName: string | null
+  /** Absent from libraries written before CH-488. */
+  note?: string | null
   /**
    * A music, video or verses item's settings, as JSON (service/schedule-items).
    * Absent from libraries written before them. Music folders and tracks,
