@@ -17,12 +17,18 @@
   const known = new Set()
   /** Those the page plays through Web Audio, which is turned down below. */
   const throughAudio = new WeakSet()
-  const turn = (it) =>
-    set.call(it, throughAudio.has(it) ? own.get(it) : own.get(it) * share)
+  const wanted = (it) =>
+    throughAudio.has(it) ? own.get(it) : own.get(it) * share
+  const turn = (it) => set.call(it, wanted(it))
+  // Linux gives a sound that starts the volume the last one of the app had.
+  const keep = ({ target }) => {
+    if (Math.abs(get.call(target) - wanted(target)) > 0.01) turn(target)
+  }
   const know = (it) => {
     if (own.has(it)) return
     own.set(it, get.call(it))
     known.add(new WeakRef(it))
+    it.addEventListener('volumechange', keep)
     turn(it)
   }
   Object.defineProperty(media, 'volume', {

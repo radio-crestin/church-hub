@@ -19,8 +19,9 @@ const SCRIPT = readFileSync(
 
 /** Looks past the script, at what the browser itself was told. */
 const SPY = `
-  const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume').get
-  window.realVolume = (it) => real.call(it)
+  const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume')
+  window.realVolume = (it) => real.get.call(it)
+  window.systemSets = (it, volume) => real.set.call(it, volume)
   window.waysOut = []
   const connect = AudioNode.prototype.connect
   AudioNode.prototype.connect = function (to, ...how) {
@@ -32,6 +33,7 @@ const SPY = `
 declare global {
   interface Window {
     realVolume: (it: HTMLMediaElement) => number
+    systemSets: (it: HTMLMediaElement, volume: number) => void
     waysOut: AudioNode[]
     playing: HTMLMediaElement[]
     __churchHubVolume: (share: number) => void
@@ -218,4 +220,21 @@ test('a sound that starts by itself is turned down wherever the page keeps it', 
   expect(await real()).toEqual([0.3, 0.3])
   await turn(page, 0.1)
   expect(await real()).toEqual([0.1, 0.1])
+})
+
+test('the volume Linux remembers from the last page is never this one’s', async ({
+  page,
+}) => {
+  await open(page)
+  // As its sound system does to every sound that starts.
+  const start = () =>
+    page
+      .locator('#player')
+      .evaluate((it: HTMLVideoElement) => window.systemSets(it, 0.1))
+  await turn(page, 1)
+  await start()
+  await expect.poll(() => player(page)).toEqual({ page: 1, real: 1 })
+  await turn(page, 0.5)
+  await start()
+  await expect.poll(() => player(page)).toEqual({ page: 1, real: 0.5 })
 })

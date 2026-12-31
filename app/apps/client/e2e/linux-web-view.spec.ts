@@ -78,4 +78,36 @@ test.describe('The Linux app’s web view', () => {
     expect(colours.outlineStyle).toBe('solid')
     expect(colours.outlineColor).toBe(colours.color)
   })
+
+  test('plays the app’s own videos at their volume, whatever a web page before had', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const { set } = Object.getOwnPropertyDescriptor(
+        HTMLMediaElement.prototype,
+        'volume',
+      ) as Required<PropertyDescriptor>
+      // As its sound system does to every sound that starts.
+      window.addEventListener('system-volume', () =>
+        set.call(document.querySelector('#e2e-video'), 0.1),
+      )
+    })
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-desktop', 'linux')
+    await page.evaluate(() => {
+      const video = document.createElement('video')
+      video.id = 'e2e-video'
+      document.body.append(video)
+    })
+    const video = page.locator('#e2e-video')
+    for (const volume of [1, 0.6]) {
+      await video.evaluate((it: HTMLVideoElement, given) => {
+        if (given !== 1) it.volume = given
+        window.dispatchEvent(new Event('system-volume'))
+      }, volume)
+      await expect
+        .poll(() => video.evaluate((it: HTMLVideoElement) => it.volume))
+        .toBeCloseTo(volume)
+    }
+  })
 })

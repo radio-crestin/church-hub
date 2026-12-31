@@ -49,6 +49,7 @@ try {
   // Silently fail if error handlers can't be initialized (e.g., SSR)
 }
 
+import { keepMediaVolume } from '~/utils/keepMediaVolume'
 import {
   getApiUrl,
   isMobile,
@@ -531,6 +532,7 @@ if (typeof window !== 'undefined') {
   // styles.css: what the desktop would draw in its own colours.
   if (isTauri && getCurrentPlatform() === 'linux') {
     document.documentElement.dataset.desktop = 'linux'
+    keepMediaVolume()
   }
 
   const guestChatLink = isTauri
