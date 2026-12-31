@@ -898,6 +898,14 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     [navigate, searchQuery, aiSearchId],
   )
 
+  const songsShownPanel = useSongsShownWorkspacePanel({
+    workspaceId: 'song-detail',
+    isLargeScreen,
+    startsShown: false,
+    activeSongId: numericId,
+    onOpenSong: openOtherSong,
+  })
+
   const handleAddAllBookmarksToSchedule = useCallback(() => {
     setBookmarkSongIds(bookmarks.map((b) => b.songId))
     setShowAddBookmarksToScheduleModal(true)
@@ -1047,14 +1055,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       onClose={onClose}
     />
   )
-
-  const songsShownPanel = useSongsShownWorkspacePanel({
-    workspaceId: 'song-detail',
-    isLargeScreen,
-    startsShown: false,
-    activeSongId: song.id,
-    onOpenSong: openOtherSong,
-  })
 
   // Marcaje / Istoric / Propuneri / Programe / Muzică / Versiuni: side panels on a computer,
   // tabs under the verses on a tablet, where each is always open (the tab is
