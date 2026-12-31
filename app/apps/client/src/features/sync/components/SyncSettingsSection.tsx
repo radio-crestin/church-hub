@@ -2,6 +2,7 @@ import { AlertTriangle, Clock, Loader2, RefreshCw } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { UpdateToSyncButton } from '~/features/backend-status/components/UpdateToSyncButton'
 import { Switch } from '~/ui/switch/Switch'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
@@ -10,6 +11,7 @@ import { SyncPendingList } from './SyncPendingList'
 import { useSyncConfig } from '../hooks/useSyncConfig'
 import { useSyncNowWithToast } from '../hooks/useSyncNowWithToast'
 import { useSyncStatus } from '../hooks/useSyncStatus'
+import { isTooOldToSync } from '../utils/isTooOldToSync'
 import { syncErrorText } from '../utils/syncErrorText'
 
 const POLL_INTERVAL_OPTIONS_MINUTES = [1, 5, 15, 30]
@@ -152,21 +154,25 @@ export function SyncSettingsSection() {
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={syncNow.run}
-          disabled={!connected || !enabled || syncNow.isPending}
-          className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 sm:self-auto"
-        >
-          {syncNow.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw strokeWidth={1.5} className="h-4 w-4" />
-          )}
-          {syncNow.isPending
-            ? t('sections.sync.now.syncing')
-            : t('sections.sync.now.button')}
-        </button>
+        {isTooOldToSync(status) ? (
+          <UpdateToSyncButton />
+        ) : (
+          <button
+            type="button"
+            onClick={syncNow.run}
+            disabled={!connected || !enabled || syncNow.isPending}
+            className="inline-flex h-8 items-center gap-2 self-stretch justify-center rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 sm:self-auto"
+          >
+            {syncNow.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw strokeWidth={1.5} className="h-4 w-4" />
+            )}
+            {syncNow.isPending
+              ? t('sections.sync.now.syncing')
+              : t('sections.sync.now.button')}
+          </button>
+        )}
       </div>
 
       {/* Changes lists: local queue + history received from other devices, one

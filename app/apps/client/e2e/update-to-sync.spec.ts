@@ -112,7 +112,10 @@ test.describe
         'Update Church Hub to sync',
       )
       await expect(details.getByTestId('cloud-details-sync-now')).toBeHidden()
-      await details.getByTestId('update-to-sync-button').click()
+      await page.goto('/settings/backup')
+      const backup = page.getByRole('main')
+      await expect(backup.getByText('Sync now')).toBeHidden()
+      await backup.getByTestId('update-to-sync-button').click()
       await expect(page).toHaveURL(/\/settings\/updates$/)
     })
 

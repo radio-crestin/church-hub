@@ -12,6 +12,9 @@ function outcomeOf(result: SyncNowResult): {
   key: string
   tone: 'success' | 'error'
 } {
+  if (result.error === UPDATE_REQUIRED) {
+    return { key: 'updateRequired', tone: 'error' }
+  }
   if (!result.success) return { key: 'syncFailed', tone: 'error' }
   if (result.skipped === 'disabled')
     return { key: 'syncDisabled', tone: 'error' }
@@ -46,13 +49,10 @@ export function useSyncNowWithToast() {
         tone,
       )
     } catch (error) {
-      const message = error instanceof Error ? error.message : ''
       showToast(
-        message === UPDATE_REQUIRED
-          ? t('sections.sync.toast.updateRequired')
-          : t('sections.sync.toast.syncFailed', {
-              error: syncErrorText(message),
-            }),
+        t('sections.sync.toast.syncFailed', {
+          error: syncErrorText(error instanceof Error ? error.message : ''),
+        }),
         'error',
       )
     }
