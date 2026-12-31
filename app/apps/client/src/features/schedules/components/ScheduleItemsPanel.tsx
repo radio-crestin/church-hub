@@ -43,6 +43,9 @@ import { ScheduleSungToggle } from './ScheduleSungToggle'
 import { useScheduleItemExpansion } from '../hooks/useScheduleItemExpansion'
 import { useMediaItemText } from '../media-items/hooks/useMediaItemText'
 import { isBackgroundVideo } from '../media-items/isBackgroundVideo'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
+import { useBlankScreenTitle } from '../notes/hooks/useBlankScreenTitle'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 import { itemStepSeconds } from '../utils/itemStepSeconds'
 import {
@@ -74,6 +77,8 @@ interface ScheduleItemsPanelProps {
   onEditItem?: (item: ScheduleItem) => void
   onChangeSong?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
+  /** Opens an entry's note, from its menu or the note itself. */
+  onEditNote?: (item: ScheduleItem) => void
   /** Flips an item's done-marker. Every kind carries one. */
   onToggleSung?: (item: ScheduleItem) => void
   /** Inserts right after an entry, from the bar between entries; absent hides the bar. */
@@ -138,6 +143,7 @@ export function ScheduleItemsPanel({
   onEditItem,
   onChangeSong,
   onEditKeyLine,
+  onEditNote,
   onToggleSung,
   onQuickInsert,
   selectedItemId = null,
@@ -361,6 +367,7 @@ export function ScheduleItemsPanel({
                   onDeckStepClick={onDeckStepClick}
                   onToggleSung={onToggleSung}
                   onEditKeyLine={onEditKeyLine}
+                  onEditNote={onEditNote}
                   itemAdvance={itemAdvance}
                   onItemTemplateChange={onItemTemplateChange}
                   midiScheduleId={midiScheduleId}
@@ -395,6 +402,7 @@ export function ScheduleItemsPanel({
           onDelete={handleDeleteFromContextMenu}
           onChangeSong={onChangeSong}
           onEditKeyLine={onEditKeyLine}
+          onEditNote={onEditNote}
         />
       )}
     </div>
@@ -424,6 +432,7 @@ interface SortableItemWrapperProps {
   onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
   onToggleSung?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
+  onEditNote?: (item: ScheduleItem) => void
   itemAdvance?: ItemAdvance
   onItemTemplateChange?: (item: ScheduleItem, templateId: number | null) => void
   midiScheduleId?: number
@@ -452,6 +461,7 @@ function SortableItemWrapper({
   onDeckStepClick,
   onToggleSung,
   onEditKeyLine,
+  onEditNote,
   itemAdvance,
   onItemTemplateChange,
   midiScheduleId,
@@ -473,6 +483,7 @@ function SortableItemWrapper({
   }
 
   const mediaText = useMediaItemText(item)
+  const blankTitle = useBlankScreenTitle()
   // A web page has no steps to open: its row is the page, lit while it is live.
   const isWebPage = item.itemType === 'web_page'
   const isLivePage =
@@ -606,6 +617,7 @@ function SortableItemWrapper({
             {item.itemType === 'slide' &&
               item.slideType === 'scene' &&
               (item.slideContent || item.obsSceneName)}
+            {isBlankScreen(item) && blankTitle(item)}
             {item.itemType === 'bible_passage' && (
               <span className="flex items-center gap-1">
                 {item.biblePassageReference}
@@ -643,6 +655,9 @@ function SortableItemWrapper({
                   })}
                 </>
               )}
+            {isBlankScreen(item) && item.note && (
+              <>{t('slideTemplates.blank')}</>
+            )}
             {item.itemType === 'slide' &&
               item.slideType === 'scene' &&
               item.obsSceneName &&
@@ -726,6 +741,8 @@ function SortableItemWrapper({
           )}
         </div>
       </div>
+
+      <ScheduleItemNote item={item} onEdit={onEditNote} className="px-3 pb-3" />
 
       {/* Expanded Content — the item's presentable steps */}
       {isExpanded && !isWebPage && (

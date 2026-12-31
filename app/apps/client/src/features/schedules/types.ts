@@ -31,7 +31,12 @@ export type ScheduleItemType =
 /**
  * Slide template types for standalone slides (same as queue)
  */
-export type SlideTemplate = 'announcement' | 'versete_tineri' | 'scene'
+export type SlideTemplate =
+  | 'announcement'
+  | 'versete_tineri'
+  | 'scene'
+  /** A blank screen: a step that shows nothing, its text in the item's note. */
+  | 'blank'
 
 /**
  * Bible passage verse (nested within bible_passage schedule items)
@@ -187,6 +192,12 @@ export interface ScheduleItem {
   verseteTineriEntries: ScheduleVerseteTineriEntry[]
   // Scene fields (present when itemType === 'slide' && slideType === 'scene')
   obsSceneName: string | null
+  /**
+   * Words for those who edit or run the presentation, on no screen; what a
+   * blank screen says in the list. Null for whoever only watches; absent from
+   * an older church computer (notes/utils/keepsNotes).
+   */
+  note: string | null
   /** Seconds each slide of this item stays up when it runs by itself; null = the presentation's. */
   advanceSeconds: number | null
   /** This item's own slide template; null = the presentation's. */
@@ -297,6 +308,8 @@ export interface AddToScheduleInput {
   songId?: number
   slideType?: SlideTemplate
   slideContent?: string
+  /** Its note, or a blank screen's text. */
+  note?: string | null
   afterItemId?: number
   // Bible passage fields
   biblePassage?: BiblePassageInput
@@ -357,7 +370,14 @@ export interface LegacyBiblePassageInput {
 }
 
 export interface ReplaceScheduleItemsInput {
+  /** Refused, with nothing changed, when a passage isn't in this Bible. */
+  allOrNothing?: boolean
   items: Array<{
+    /**
+     * An item that stays as it is, only its place and its note changing; the
+     * other fields are ignored then.
+     */
+    keepItemId?: number
     type: 'song' | 'slide'
     songId?: number
     slideType?: SlideTemplate
@@ -383,6 +403,8 @@ export interface ReplaceScheduleItemsInput {
     legacyBiblePassage?: LegacyBiblePassageInput
     // Scene fields
     obsSceneName?: string
+    /** Its note, or a blank screen's text. */
+    note?: string | null
   }>
 }
 
@@ -392,7 +414,10 @@ export interface ReplaceScheduleItemsInput {
 export interface MissingSongItem {
   title: string
   lineNumber: number
-  resolved?: { type: 'existing'; songId: number } | { type: 'create' }
+  resolved?:
+    | { type: 'existing'; songId: number }
+    | { type: 'create' }
+    | { type: 'blank' }
 }
 
 /**

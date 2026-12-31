@@ -1,8 +1,16 @@
-import { AlertTriangle, Edit, Music2, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  AlertTriangle,
+  Edit,
+  Music2,
+  RefreshCw,
+  StickyNote,
+  Trash2,
+} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 
 interface ContextMenuPosition {
@@ -19,6 +27,8 @@ interface ScheduleItemContextMenuProps {
   onDelete: (item: ScheduleItem) => void
   onChangeSong?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
+  /** Its note; none on a blank screen, whose text Edit opens. */
+  onEditNote?: (item: ScheduleItem) => void
   /** Each action proposes the change instead (Worship team). */
   proposing?: boolean
 }
@@ -31,6 +41,7 @@ export function ScheduleItemContextMenu({
   onDelete,
   onChangeSong,
   onEditKeyLine,
+  onEditNote,
   proposing = false,
 }: ScheduleItemContextMenuProps) {
   const { t } = useTranslation('schedules')
@@ -151,6 +162,21 @@ export function ScheduleItemContextMenu({
         >
           <Music2 size={14} strokeWidth={1.75} />
           {label('editKeyLine')}
+        </button>
+      )}
+
+      {onEditNote && !isBlankScreen(item) && (
+        <button
+          type="button"
+          onClick={() => {
+            onEditNote(item)
+            onClose()
+          }}
+          data-testid="schedule-item-menu-note"
+          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-body hover:bg-hover transition-colors"
+        >
+          <StickyNote size={14} strokeWidth={1.75} />
+          {t(item.note ? 'contextMenu.editNote' : 'contextMenu.addNote')}
         </button>
       )}
 

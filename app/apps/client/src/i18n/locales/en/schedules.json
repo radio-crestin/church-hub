@@ -134,7 +134,8 @@
   "slideTemplates": {
     "announcement": "Announcement",
     "versete_tineri": "Bible verses",
-    "scene": "OBS scene"
+    "scene": "OBS scene",
+    "blank": "Blank screen"
   },
   "scenePicker": {
     "title": "Choose scene",
@@ -244,6 +245,8 @@
   },
   "contextMenu": {
     "edit": "Edit",
+    "addNote": "Add note",
+    "editNote": "Edit note",
     "delete": "Remove",
     "changeSong": "Change song",
     "editKeyLine": "Edit song key",
@@ -256,10 +259,20 @@
       "delete": "Propose removing"
     }
   },
+  "notes": {
+    "title": "Note",
+    "titleOf": "Note: {{name}}",
+    "add": "Add",
+    "placeholder": "What to remember here",
+    "hint": "Only those who run the presentation see it. It never shows on a screen.",
+    "blankPlaceholder": "For example: Prayer",
+    "blankHint": "The text is optional. Only those who run the presentation see it. It never shows on a screen.",
+    "editOf": "Edit note: {{note}}"
+  },
   "editAsText": {
     "title": "Edit presentation as text",
-    "description": "Add a code like [TYPE] at the end of each item. Lines starting with # are comments.",
-    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (Bible reading; the name is optional)",
+    "description": "End each line with a code, like [S] for a song. A line without a code is a blank screen, and one that starts with // is a note for the item above it. Lines starting with # are comments.",
+    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (Bible reading; the name is optional)\n# Prayer (no code: a blank screen, only you see its text)\n# // Piano starts alone (a note for the item above)",
     "formatHelpLines": {
       "title": "Format examples:",
       "songSuffix": "S",
@@ -270,19 +283,32 @@
       "youthVersesComment": "Bible readings (the reader’s name is optional):",
       "youthVerses": "John 3:16, Name - John 3:17 [VT]",
       "sceneComment": "OBS scene switch:",
-      "scene": "Scene name [SC]"
+      "scene": "Scene name [SC]",
+      "blankComment": "Blank screen, for example during a prayer (only you see its text):",
+      "blank": "Prayer",
+      "blankSuffix": "B",
+      "noteComment": "A note for the item above it, on no screen:",
+      "note": "// Piano starts alone"
     },
     "preview": "Items found: {{count}}",
     "preview_one": "{{count}} item detected",
     "preview_other": "{{count}} items detected",
+    "previewWithBlank_one": "{{items}}, {{count}} of them a blank screen",
+    "previewWithBlank_other": "{{items}}, {{count}} of them blank screens",
     "errors": {
       "noBibleTranslation": "No Bible translation is set. Choose one in the Bible settings.",
       "invalidBibleReference": "Invalid Bible reference. Check the book, chapter, and verse.",
       "invalidVtFormat": "Check the Bible reference, like “John 3:16” or “Ana - John 3:16”.",
-      "versesNotFound": "Couldn’t find the verses. Check the reference."
+      "versesNotFound": "Couldn’t find the verses. Check the reference.",
+      "itemNotFound": "This item is not in this presentation, or is on another line too."
     },
-    "errors_one": "{{count}} error",
-    "errors_other": "{{count}} errors",
+    "becomesBlank": "“{{text}}” will be a blank screen.",
+    "looksLikeVerse": "“{{text}}” looks like a Bible verse, but will be a blank screen.",
+    "looksLikeSong": "“{{text}}” is a song in your library, but will be a blank screen.",
+    "makeVerse": "Make it a verse",
+    "makeSong": "Make it a song",
+    "makeBlank": "Make it a blank screen",
+    "updateComputer": "Update Church Hub on the church’s computer to edit this presentation as text.",
     "save": "Save",
     "cancel": "Cancel",
     "copy": "Copy",
@@ -295,16 +321,17 @@
       "description": "These songs aren’t in your song library.",
       "searchAndSelect": "Search",
       "createNew": "Create",
+      "blank": "Blank screen",
+      "linked": "Song chosen",
+      "willCreate": "Will be created",
+      "willBeBlank": "Will be a blank screen",
       "continue": "Continue",
       "skip": "Skip"
     },
     "messages": {
       "applied": "Presentation updated",
       "error": "Couldn’t update the presentation. Try again.",
-      "songCreated": "Song “{{title}}” created",
-      "partialSuccess": "Items skipped because verses were missing: {{count}}",
-      "partialSuccess_one": "{{count}} item skipped due to missing verses",
-      "partialSuccess_other": "{{count}} items skipped due to missing verses"
+      "songCreated": "Song “{{title}}” created"
     },
     "lineError": "Line {{line}}: {{message}}",
     "quotedLine": "“{{text}}”",
@@ -734,11 +761,6 @@
     "noItems": "No items to import. Check the file and try again.",
     "createSong": "Couldn’t add “{{title}}”. Try importing the song again.",
     "exportFailed": "Couldn’t create the archive. Try exporting the presentation again."
-  },
-  "textErrors": {
-    "format": "End each line with [S], [A], [V], [VT], or [SC].",
-    "unknown": "Check the code at the end of the line.",
-    "empty": "Enter text before the code."
   },
   "songMatch": {
     "done": "All songs matched or skipped."

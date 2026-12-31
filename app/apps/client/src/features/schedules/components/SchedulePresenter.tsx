@@ -99,6 +99,11 @@ import {
   MediaItemEditors,
   type MediaItemEditorsHandle,
 } from '../media-items/MediaItemEditors'
+import {
+  ItemNoteDialog,
+  type ItemNoteDialogHandle,
+} from '../notes/components/ItemNoteDialog'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { AddToScheduleInput, ScheduleItem, SlideTemplate } from '../types'
 import { isAutomationOn } from '../utils/isAutomationOn'
 
@@ -459,6 +464,17 @@ export function SchedulePresenter({
     setShowScenePicker(true)
   }, [])
 
+  const noteDialogRef = useRef<ItemNoteDialogHandle>(null)
+  const handleAddBlankScreen = useCallback(
+    () =>
+      noteDialogRef.current?.addBlankScreen(quickInsertAfterId ?? undefined),
+    [quickInsertAfterId],
+  )
+  const handleEditNote = useCallback(
+    (item: ScheduleItem) => noteDialogRef.current?.edit(item),
+    [],
+  )
+
   const addFound = useAddFoundItem(scheduleId, refetch)
   const handleAdd = useCallback(
     (input: AddToScheduleInput, name: string) =>
@@ -580,12 +596,14 @@ export function SchedulePresenter({
       } else if (item.itemType === 'bible_passage') {
         // Open bible passage picker for editing
         setEditingBiblePassageItem(item)
+      } else if (isBlankScreen(item)) {
+        handleEditNote(item)
       } else if (item.itemType === 'slide') {
         // Open slide modal for editing (announcements and versete tineri)
         setEditingSlideItem(item)
       }
     },
-    [openDeckEditor],
+    [openDeckEditor, handleEditNote],
   )
 
   // Change song handler - replace song in schedule with another
@@ -828,6 +846,7 @@ export function SchedulePresenter({
                   }
                   onAdd={handleAdd}
                   onAddSlide={handleAddSlide}
+                  onAddBlankScreen={handleAddBlankScreen}
                   onAddScene={handleAddScene}
                   onAddMedia={(type) =>
                     mediaEditorsRef.current?.add(
@@ -907,6 +926,7 @@ export function SchedulePresenter({
                       : undefined
                 }
                 proposing={canPropose}
+                onEditNote={canEditProgram ? handleEditNote : undefined}
                 onToggleSung={canEditProgram ? handleToggleSung : undefined}
                 // No dragging and no edit menu for who may not change it.
                 readOnly={!canEditProgram && !canPropose}
@@ -1309,6 +1329,13 @@ export function SchedulePresenter({
           setQuickInsertAfterId(null)
           refetch()
         }}
+      />
+
+      <ItemNoteDialog
+        ref={noteDialogRef}
+        scheduleId={scheduleId}
+        onChanged={() => setQuickInsertAfterId(null)}
+        onAddCancelled={handleReopenAddMenu}
       />
 
       {/* Edit as Text Modal */}

@@ -144,6 +144,24 @@ export async function setScheduleItemAdvance(
   return response.data?.success ?? false
 }
 
+/** Writes an entry's note, or a blank screen's text; an empty one removes it. */
+export async function setScheduleItemNote(
+  scheduleId: number,
+  itemId: number,
+  note: string,
+): Promise<ScheduleItem> {
+  const response = await fetcher<ApiResponse<ScheduleItem>>(
+    `/api/schedules/${scheduleId}/items/${itemId}/note`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note }),
+    },
+  )
+  if (!response.data) throw new Error(response.error ?? 'Note not saved')
+  return response.data
+}
+
 /** The template a presentation's slides are drawn with; null: each screen's own. */
 export async function setScheduleTemplate(
   scheduleId: number,

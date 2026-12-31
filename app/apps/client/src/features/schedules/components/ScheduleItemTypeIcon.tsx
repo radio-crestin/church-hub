@@ -7,6 +7,7 @@ import {
   ListMusic,
   ListTree,
   Megaphone,
+  MonitorOff,
   Music,
   Presentation,
   Timer,
@@ -58,6 +59,9 @@ function describeKind(item: ScheduleItem) {
   }
   if (item.slideType === 'scene') {
     return { Icon: Camera }
+  }
+  if (item.slideType === 'blank') {
+    return { Icon: MonitorOff }
   }
   return { Icon: Megaphone }
 }

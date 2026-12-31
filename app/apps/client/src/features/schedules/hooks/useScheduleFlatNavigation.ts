@@ -16,6 +16,7 @@ import {
 import { createLogger } from '~/utils/logger'
 import { useSchedule } from './useSchedule'
 import { usePresentScheduleStep } from '../media-items/hooks/usePresentScheduleStep'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import {
   readProgramPosition,
   rememberProgramPosition,
@@ -430,14 +431,15 @@ export function useScheduleFlatNavigation({
     ],
   )
 
-  // A video, a countdown or a web page goes up through the server, which builds it as its
-  // runner does.
+  // A video, a countdown, a web page or a blank screen goes up through the
+  // server, which builds it as its runner does.
   const presentSingleStep = useCallback(
     async (item: ScheduleItem) => {
       if (
         item.itemType !== 'video' &&
         item.itemType !== 'countdown' &&
-        item.itemType !== 'web_page'
+        item.itemType !== 'web_page' &&
+        !isBlankScreen(item)
       ) {
         return
       }
@@ -480,6 +482,7 @@ export function useScheduleFlatNavigation({
         case 'video':
         case 'countdown':
         case 'web_page':
+        case 'blank':
           return presentSingleStep(item)
         case 'deck':
           return presentDeckStep(item, index)

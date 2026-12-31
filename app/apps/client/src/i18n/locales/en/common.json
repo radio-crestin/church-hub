@@ -29,6 +29,8 @@
     "biblePassageDescription": "Add a Bible passage with multiple verses.",
     "announcement": "Announcement",
     "announcementDescription": "Add an announcement slide.",
+    "blank": "Blank screen",
+    "blankDescription": "A pause between items: the screens show nothing.",
     "verseteTineri": "Bible verses",
     "verseteTineriDescription": "Add Bible verses, and who reads them if you like.",
     "scene": "OBS scene",

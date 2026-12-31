@@ -7,6 +7,7 @@ import { ScheduleItemTypeIcon } from './ScheduleItemTypeIcon'
 import { ScheduleRowNumber } from './ScheduleRowNumber'
 import { ScheduleSungToggle } from './ScheduleSungToggle'
 import { scheduleRowClass } from './scheduleRowClass'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
 import type { ScheduleItem } from '../types'
 
 interface ScheduleVerseRowProps {
@@ -25,6 +26,8 @@ interface ScheduleVerseRowProps {
   onSelect: () => void
   /** Opens the program page's editor for this item. */
   onEdit?: () => void
+  /** Opens its note; without it, the note is only read. */
+  onEditNote?: (item: ScheduleItem) => void
   /** Absent without permission to edit the program. */
   onRemove?: () => void
   onToggleSung: () => void
@@ -45,6 +48,7 @@ export function ScheduleVerseRow({
   onPresent,
   onSelect,
   onEdit,
+  onEditNote,
   onRemove,
   onToggleSung,
 }: ScheduleVerseRowProps) {
@@ -82,7 +86,7 @@ export function ScheduleVerseRow({
       }}
       style={style}
       data-testid="schedule-verse-item"
-      className={`flex items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive, isActive })}`}
+      className={`flex flex-wrap items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive, isActive })}`}
     >
       {isSortable ? (
         <div
@@ -168,6 +172,12 @@ export function ScheduleVerseRow({
           <XIcon size={14} strokeWidth={1.75} />
         </button>
       ) : null}
+
+      <ScheduleItemNote
+        item={item}
+        onEdit={onEditNote}
+        className="px-2.5 pb-1.5"
+      />
     </div>
   )
 }
