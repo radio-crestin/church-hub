@@ -490,6 +490,19 @@ test.describe
         ).run(program.id)
       })
       await synced()
+      await elsewhere('song', song, (row) => ({
+        ...row,
+        otherVersions: [
+          {
+            id: 'let-go',
+            device: 'A phone',
+            savedAt: 1,
+            shown: { device: 'A computer', savedAt: 2 },
+            fields: { title: 'Its other title' },
+          },
+        ],
+      }))
+      await synced()
       expect((await inChurch(song)).data.alternateTitles).toBe('["Other name"]')
 
       // v0.1.127 knows these fields: an edit there that empties them is one.
@@ -500,6 +513,10 @@ test.describe
           `UPDATE songs SET alternate_titles = NULL, updated_at = unixepoch() + 5
             WHERE id = ?`,
         ).run(id)
+        // Its kept version was let go there too, after the row was marked.
+        db.exec(
+          "DELETE FROM sync_other_versions WHERE versions LIKE '%let-go%'",
+        )
         db.prepare(
           `UPDATE schedules SET loop = 0, autoplay_seconds = NULL, updated_at = unixepoch() + 5
             WHERE id = ?`,
@@ -520,7 +537,10 @@ test.describe
         email: '',
       })
 
-      expect((await inChurch(song)).data.alternateTitles).toBeNull()
+      expect((await inChurch(song)).data).toMatchObject({
+        alternateTitles: null,
+        otherVersions: [],
+      })
       expect((await inChurch(program.uuid)).data).toMatchObject({
         playback: { loop: 0, autoplaySeconds: null },
         items: [{ advanceSeconds: null }],
