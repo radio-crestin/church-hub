@@ -193,6 +193,46 @@ test.describe
       expect(items[0]).toMatchObject({ songId: null, title: 'E2E Aleluia' })
     })
 
+    test('the same song at the next service is another showing, though the app stayed on and the screens were never cleared', async () => {
+      const osana = async () => (await history('?search=osana')).total
+      const post = async (path: string, data: object = {}) =>
+        expect((await api.post(path, { data })).ok()).toBe(true)
+      /** As if the hours between two services went by, the server still on. */
+      const laterThatDay = () =>
+        inDatabase((db) => {
+          db.exec('PRAGMA busy_timeout = 10000')
+          db.exec('UPDATE songs_shown SET shown_at = shown_at - 4 * 60 * 60')
+        })
+
+      await show('E2E Slavă Ție')
+      await show('E2E Osana')
+      await expect.poll(() => titles()).toContain('E2E Osana')
+      let shown = await osana()
+      const goneBy = {
+        hidden: () => post('/api/presentation/clear'),
+        'behind a verse': () =>
+          post('/api/presentation/temporary-bible', {
+            verseId: 1,
+            reference: 'E2E 1:1',
+            text: 'E2E',
+            translationAbbreviation: 'E2E',
+            bookName: 'E2E',
+            translationId: 1,
+            bookId: 1,
+            bookCode: 'GEN',
+            chapter: 1,
+            currentVerseIndex: 0,
+          }),
+      }
+      for (const [how, leave] of Object.entries(goneBy)) {
+        await leave()
+        await laterThatDay()
+        await show('E2E Osana')
+        await expect.poll(osana, `shown again after ${how}`).toBe(++shown)
+      }
+      await stopShowing()
+    })
+
     test('the first start after the update puts in when each song was shown last, and nothing made up', async () => {
       const lastSunday = now() - 4 * DAY
       const longAgo = now() - 200 * DAY

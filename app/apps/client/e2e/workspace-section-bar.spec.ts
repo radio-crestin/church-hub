@@ -151,6 +151,25 @@ for (const { workspace, main, path, sections } of PAGES) {
   })
 }
 
+test.describe('on a small laptop', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  for (const { workspace, path, sections } of PAGES) {
+    test(`${workspace}: a click puts its section in sight, however many are open`, async ({
+      page,
+    }) => {
+      await page.goto(path())
+      await expect(bar(page)).toBeVisible()
+      await allSections(page).click()
+      for (const section of sections) {
+        await button(page, section).click()
+        // Not just its header.
+        await expect(panel(page, section)).toBeInViewport({ ratio: 0.9 })
+      }
+    })
+  }
+})
+
 test('a section under the preview goes with it, and its button brings both back', async ({
   page,
 }) => {
