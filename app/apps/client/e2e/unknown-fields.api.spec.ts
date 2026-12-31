@@ -329,6 +329,52 @@ test.describe
       ])
     })
 
+    test('what an older version left out is back in the church’s data without an edit here, for who joins after', async () => {
+      const song = await newSong('Song edited by an older one', ['one'])
+      const program = await newProgram('Program edited by an older one', [
+        'timer',
+      ])
+      inDatabase((db) => {
+        db.prepare(
+          `UPDATE songs SET alternate_titles = '["Other name"]' WHERE id = ?`,
+        ).run(song.id)
+        db.prepare(
+          `UPDATE schedule_items SET item_config = '{"minutes":5}' WHERE schedule_id = ?`,
+        ).run(program.id)
+      })
+      await synced()
+      await elsewhere('song', song.uuid, ({ alternateTitles: _, ...row }) => ({
+        ...row,
+        title: 'Song edited there',
+      }))
+      await elsewhere('schedule', program.uuid, (row) => ({
+        ...row,
+        title: 'Program edited there',
+        items: row.items.map(({ itemConfig: _, ...item }) => item),
+      }))
+      await synced()
+
+      // A computer that joins now reads this, and its next edit sends it on.
+      await expect
+        .poll(async () => {
+          await syncNow()
+          return (await inChurch(song.uuid)).data
+        })
+        .toMatchObject({
+          title: 'Song edited there',
+          alternateTitles: '["Other name"]',
+        })
+      await expect
+        .poll(async () => {
+          await syncNow()
+          return (await inChurch(program.uuid)).data
+        })
+        .toMatchObject({
+          title: 'Program edited there',
+          items: [{ itemConfig: '{"minutes":5}' }],
+        })
+    })
+
     test('an updated app reads once what the version before it skipped, and the edits that waited remove none of it', async () => {
       const song = await newSong('Skipped song', ['one'])
       const edited = await newSong('Skipped song, edited', ['one'])
@@ -397,6 +443,54 @@ test.describe
       const afterOnce = filesRead()
       await synced()
       expect(filesRead()).toBe(afterOnce)
+    })
+
+    test('what was cleared on the version before the update, and still waited, stays cleared', async () => {
+      const saved = await api.post('/api/songs', {
+        data: {
+          title: 'Cleared song',
+          alternateTitles: ['Other name'],
+          slides: [verse('one', 0)],
+        },
+      })
+      const { id } = (await saved.json()).data as { id: number }
+      const song = uuidOf('songs', id)
+      const program = await newProgram('Cleared program', ['timer'])
+      inDatabase((db) => {
+        db.prepare(
+          'UPDATE schedules SET loop = 1, autoplay_seconds = 12 WHERE id = ?',
+        ).run(program.id)
+        db.prepare(
+          'UPDATE schedule_items SET advance_seconds = 30 WHERE schedule_id = ?',
+        ).run(program.id)
+      })
+      await synced()
+      expect((await inChurch(song)).data.alternateTitles).toBe('["Other name"]')
+
+      // v0.1.127 knows these fields: an edit there that empties them is one.
+      await computer.stop()
+      asOlderVersion()
+      inDatabase((db) => {
+        db.prepare(
+          `UPDATE songs SET alternate_titles = NULL, updated_at = unixepoch() + 5
+            WHERE id = ?`,
+        ).run(id)
+        db.prepare(
+          `UPDATE schedules SET loop = 0, autoplay_seconds = NULL, updated_at = unixepoch() + 5
+            WHERE id = ?`,
+        ).run(program.id)
+        db.prepare(
+          'UPDATE schedule_items SET advance_seconds = NULL WHERE schedule_id = ?',
+        ).run(program.id)
+      })
+      await startComputer()
+      await synced()
+
+      expect((await inChurch(song)).data.alternateTitles).toBeNull()
+      expect((await inChurch(program.uuid)).data).toMatchObject({
+        playback: { loop: 0, autoplaySeconds: null },
+        items: [{ advanceSeconds: null }],
+      })
     })
 
     test('during a service it doesn’t read the church again and sends nothing; after it, both', async () => {
