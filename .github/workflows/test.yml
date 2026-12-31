@@ -1,21 +1,21 @@
 name: Test
 
-# The pre-release gate, on macOS, Windows and Linux (test-os.yml, once per
+# The full tests of a version, on macOS, Windows and Linux (test-os.yml, once per
 # system):
 #   - e2e: the Playwright suite (app/apps/client/e2e), the project's only tests,
 #   - smoke: the COMPILED sidecar boots and serves the API (the v0.1.60
 #     lesson: a sidecar that runs from source can die once compiled).
 #
-# Runs only before a release: build-release.yml calls it on a v* tag, unless
-# a run started by hand already passed on exactly the tag's files, and
-# publishes nothing unless it is green. Pull requests and pushes run no tests
-# here. Run it on the release branch, main merged in, before the merge:
+# Runs only for a release: build-release.yml starts it on the v* tag once the
+# version is published as a pre-release, unless a run already passed on exactly
+# the tag's files. No version is offered as an update unless it is green
+# (app/scripts/release/requireTested.ts). Pull requests and pushes run no tests
+# here. To know before the merge, run it on the release branch, main merged in:
 #   gh workflow run test.yml --ref <release branch>
 # It takes no input that would leave a test out: a green run must always mean
-# the whole suite (app/scripts/release/findTestedRun.ts counts on it).
+# the whole suite.
 
 on:
-  workflow_call:
   workflow_dispatch:
 
 # actions: read, to find what another part of the run built (test-os.yml).
