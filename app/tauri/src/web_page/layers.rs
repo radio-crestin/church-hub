@@ -5,18 +5,20 @@
 use super::section::{Lies, View, NOTHING};
 use super::system;
 #[cfg(windows)]
-use super::system::drawn_width;
+use super::system::lies_so;
 use crate::page_area::LogicalRect;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use tauri::webview::WebviewBuilder;
 use tauri::{Manager, Webview, Window};
 
-/// A page that is busy draws late.
-const DRAWN_WITHIN: Duration = Duration::from_secs(2);
-/// It is drawn by then, whether or not it told so: the screens never stay dark.
-const SHOWN_AFTER: Duration = Duration::from_secs(10);
-/// From a picture of a page to the same on its window.
+/// A page that is busy answers late, and is asked again.
+const TOLD_WITHIN: Duration = Duration::from_secs(2);
+/// A whole page is shown by then, whether or not it told that it is drawn: the
+/// screens don't stay dark for it. A section never is: beside it lies the rest.
+const WHOLE_SHOWN_AFTER: Duration = Duration::from_secs(10);
+/// From what a page has drawn to the same on its window.
 const A_FRAME: Duration = Duration::from_millis(50);
 
 /// Adds a page under the app's page of a window; it is never seen on the way.
@@ -128,10 +130,19 @@ fn lay_unseen(
     let page = page.clone();
     let started = Instant::now();
     std::thread::spawn(move || {
+        let mut look = next_look();
         while is_last() {
-            let is_late = started.elapsed() > SHOWN_AFTER;
-            if !is_late && !is_drawn(&page, lies.page) {
-                continue;
+            let is_late = lies.seen.is_none() && started.elapsed() > WHOLE_SHOWN_AFTER;
+            if !is_late {
+                match drawn(&page, look) {
+                    Some(drawn) if lies_so(&page, lies, drawn) => {}
+                    // It drew itself as it was before.
+                    Some(_) => {
+                        look = next_look();
+                        continue;
+                    }
+                    None => continue,
+                }
             }
             std::thread::sleep(A_FRAME);
             println!(
@@ -156,31 +167,56 @@ fn lay_unseen(
     Ok(())
 }
 
-/// Whether a page has drawn itself at its new size. Waits for it to tell.
-fn is_drawn(page: &Webview, at: LogicalRect) -> bool {
-    let (sender, told) = mpsc::channel();
-    let asked = drawn_width(page, move |width| {
-        let _ = sender.send(width);
-    });
-    let width = match asked {
-        Ok(()) => told.recv_timeout(DRAWN_WITHIN).ok().flatten(),
-        Err(_) => None,
-    };
-    let is_new = width.is_some_and(|width| (width - at.width).abs() < 2.0);
-    if !is_new {
-        std::thread::sleep(A_FRAME);
-    }
-    is_new
+/// How a page was laid out when it drew itself: its width in its own pixels, and
+/// how many of the screen's each of them is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Drawn {
+    pub width: f64,
+    pub ratio: f64,
 }
 
-/// How wide a page has drawn itself: as wide as its picture is.
-#[cfg(not(windows))]
-fn drawn_width(
-    page: &Webview,
-    tell: impl FnOnce(Option<f64>) + Send + 'static,
-) -> tauri::Result<()> {
-    let scale = page.window().scale_factor()?;
-    system::take_picture(page, 0, true, move |picture| {
-        tell(picture.map(|picture| f64::from(picture.width) / scale));
-    })
+/// Each look at a page has a number, for it to tell them apart.
+fn next_look() -> u64 {
+    static LOOKS: AtomicU64 = AtomicU64::new(0);
+    LOOKS.fetch_add(1, Ordering::Relaxed)
 }
+
+/// How a page has drawn itself since this look at it began, once it has. Only the
+/// page can tell: a picture of it is of its new size before its window shows it.
+fn drawn(page: &Webview, look: u64) -> Option<Drawn> {
+    let (sender, told) = mpsc::channel();
+    page.eval_with_callback(format!("({TELL_DRAWN})({look})"), move |answer| {
+        let _ = sender.send(answer);
+    })
+    .ok()?;
+    let answer = told.recv_timeout(TOLD_WITHIN).unwrap_or_default();
+    match serde_json::from_str::<Option<(f64, f64)>>(&answer) {
+        Ok(Some((width, ratio))) => Some(Drawn { width, ratio }),
+        _ => {
+            std::thread::sleep(A_FRAME);
+            None
+        }
+    }
+}
+
+/// Whether a page drew itself where it lies. WebKit tells a page of its zoom before
+/// its size, and leaves the zoom out of its ratio.
+#[cfg(not(windows))]
+fn lies_so(_: &Webview, lies: Lies, drawn: Drawn) -> bool {
+    (drawn.width - lies.page.width / lies.zoom).abs() < 1.5
+}
+
+/// A browser starts the third frame once the first is on its way to the screen.
+const TELL_DRAWN: &str = "(look) => {
+    const key = Symbol.for('church-hub-drawn')
+    if (window[key]?.look !== look) {
+        const mine = (window[key] = { look, drawn: null })
+        requestAnimationFrame(() => {
+            const drawn = [innerWidth, devicePixelRatio]
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                mine.drawn = drawn
+            }))
+        })
+    }
+    return window[key].drawn
+}";

@@ -34,6 +34,14 @@ const CORNER: Section = Section {
     height: 0.2,
 };
 
+/// The page draws nothing for 12 s from its next change of size on: longer than
+/// a whole page is waited for (src/web_page/layers.rs).
+const GETS_STUCK: &str = "addEventListener('resize', () => {
+  const since = performance.now()
+  while (performance.now() - since < 12000);
+  say('was stuck')
+}, { once: true }), say('gets stuck')";
+
 /// How the page is shown, as the app keeps it (src/web_page/open_page.rs).
 struct Shown {
     view: View,
@@ -267,6 +275,21 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
         "it is scrolled as far down as it was",
         stands_where_it_was(page, site).map(quietly),
     );
+
+    if on_window::can_look() {
+        layers::cover(page)?;
+        page.eval(GETS_STUCK).map_err(text)?;
+        site.hears("gets stuck")?;
+        shown.change(page, |view| view.section = Some(SMALL))?;
+        system::uncover(page).map_err(text)?;
+        steps.note(
+            "a page that is stuck stays dark until its section is drawn",
+            sees_only(window, SMALL),
+        );
+        site.hears("was stuck")?;
+        shown.change(page, |view| view.section = None)?;
+        on_window::waits_for_beside(window)?;
+    }
     if steps.0.is_empty() {
         Ok(())
     } else {

@@ -3,20 +3,25 @@
 //! which reaches that page alone: no window comes forward, nothing touches the
 //! computer's pointer or keyboard.
 
+use super::layers::Drawn;
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
+use super::section::Lies;
 use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::mpsc;
+use std::time::Duration;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
-    ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2Controller3,
+    ICoreWebView2NavigationCompletedEventArgs2, ICoreWebView2Settings4, ICoreWebView2_10,
+    ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
     COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
@@ -105,6 +110,35 @@ pub fn put_zoomed(page: &Webview, rect: LogicalRect, zoom: f64) -> tauri::Result
             )
         }
     })
+}
+
+/// How many of the screen's pixels one of the page's is, before its zoom. More than
+/// its window's scale where the system's text is set larger.
+fn raster_scale(controller: &ICoreWebView2Controller) -> windows::core::Result<f64> {
+    let mut scale = 1.0;
+    // SAFETY: a live controller, on the thread that made it.
+    unsafe {
+        controller
+            .cast::<ICoreWebView2Controller3>()?
+            .RasterizationScale(&mut scale)?;
+    }
+    Ok(scale)
+}
+
+/// Whether a page drew itself where it lies. Its zoom and its size reach it apart.
+pub fn lies_so(page: &Webview, lies: Lies, drawn: Drawn) -> bool {
+    let (sender, read) = mpsc::channel();
+    let asked = with_page(page, move |controller| {
+        let _ = sender.send(raster_scale(controller)?);
+        Ok(())
+    });
+    let scale = asked.and_then(|()| page.window().scale_factor());
+    let (Ok(scale), Ok(raster)) = (scale, read.recv_timeout(Duration::from_secs(2))) else {
+        return false;
+    };
+    let ratio = raster * lies.zoom;
+    let width = lies.page.width * scale / ratio;
+    (drawn.ratio / ratio - 1.0).abs() < 0.001 && (drawn.width - width).abs() < 1.5
 }
 
 /// Only `seen` of the page is drawn, from its own corner; None: all of it.
@@ -410,38 +444,8 @@ fn take_scaled(
         std::thread::spawn(move || {
             let frame = serde_json::from_str(&said).ok();
             let picture = frame.and_then(|frame| to_picture(&frame, 1.0));
-            // One asked for by `drawn_width` at the same time is far smaller.
-            take(picture.filter(|picture| picture.width + 2 >= width));
+            take(picture);
         });
-    })
-}
-
-/// How wide the page has drawn itself, in its window's own measure. Told at once,
-/// however large it is: a picture of all of it can take seconds.
-pub fn drawn_width(
-    page: &Webview,
-    tell: impl FnOnce(Option<f64>) + Send + 'static,
-) -> tauri::Result<()> {
-    let scale = page.window().scale_factor()?;
-    with_page(page, move |controller| {
-        // SAFETY: a live controller, on the thread that made it.
-        let browser = unsafe { controller.CoreWebView2()? };
-        if casts_answer() {
-            return cast(&browser, 64, move |said| {
-                let frame: Option<Value> = serde_json::from_str(said).ok();
-                tell(frame.and_then(|frame| frame["metadata"]["deviceWidth"].as_f64()));
-            });
-        }
-        let how = json!({ "format": "jpeg", "quality": 1, "optimizeForSpeed": true });
-        ask(&browser, "Page.captureScreenshot", &how, move |answer| {
-            let size = answer.and_then(|said| {
-                let jpeg = std::io::Cursor::new(jpeg_of(&said)?);
-                image::ImageReader::with_format(jpeg, image::ImageFormat::Jpeg)
-                    .into_dimensions()
-                    .ok()
-            });
-            tell(size.map(|(width, _)| f64::from(width) / scale));
-        })
     })
 }
 
@@ -477,14 +481,11 @@ pub fn send_input(page: &Webview, input: Input) -> tauri::Result<()> {
     with_page(page, move |controller| {
         let mut bounds = RECT::default();
         let mut zoom = 1.0;
-        let mut scale = 1.0;
+        let scale = raster_scale(controller)?;
         // SAFETY: a live controller, on the thread that made it.
         let browser = unsafe {
             controller.Bounds(&mut bounds)?;
             controller.ZoomFactor(&mut zoom)?;
-            controller
-                .cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3>()?
-                .RasterizationScale(&mut scale)?;
             controller.CoreWebView2()?
         };
         // DevTools count in the page's own pixels, before its zoom.
