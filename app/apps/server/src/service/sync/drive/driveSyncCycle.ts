@@ -6,28 +6,32 @@ import { broadcastSyncApplied } from '../../../websocket'
 import { refreshPresentedSong } from '../../presented-song/refreshPresentedSong'
 import { tellPagesSongsChanged } from '../../presented-song/tellPagesSongsChanged'
 import { getPendingKeys } from '../getPendingKeys'
+import { noteWaiting, readAgain } from '../readAgain'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
 import { runSyncJob } from '../runSyncJob'
 import { getSyncState } from '../syncStateStore'
 import type { SyncCycleResult } from '../types'
-import { unreadNames } from '../unknown-fields/knownNames'
 
 /**
  * One cycle with the library file on Drive. Nothing changed here since the
  * file's version last merged, by this version of the app: done at once; else
- * a helper merges the two.
+ * a helper merges the two, the first time after an update not during a
+ * service (readAgain).
  */
 export async function driveSyncCycle(
   drive: drive_v3.Drive,
 ): Promise<SyncCycleResult> {
   let wroteSongs = false
   try {
+    const again = readAgain('drive')
+    noteWaiting(again === 'later')
+    if (again === 'later') return { success: true, skipped: 'after_service' }
     const state = getSyncState()
     const remoteRef = await findLibraryFile(drive)
     if (
       getPendingKeys().size === 0 &&
-      unreadNames('drive').size === 0 &&
+      again === 'no' &&
       remoteRef !== null &&
       remoteRef.fileId === state.remoteFileId &&
       remoteRef.version === state.remoteFileVersion

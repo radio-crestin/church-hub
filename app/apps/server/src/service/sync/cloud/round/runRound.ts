@@ -1,11 +1,11 @@
 import { RoundTooLarge } from './RoundTooLarge'
-import { readAgain } from './readAgain'
 import { ROUND_LIMITS } from './roundLimits'
 import { syncRound } from './syncRound'
 import type { RoundRequest, RoundResult, RoundTask } from './types'
 import { createLogger } from '../../../../utils/logger'
+import { noteWaiting, readAgain } from '../../readAgain'
 import { runSyncJob } from '../../runSyncJob'
-import { SYNCED_TABLES } from '../../syncedTables'
+import { typesNotReadYet } from '../../unknown-fields/knownNames'
 import { type CloudIdentity, getCloudIdentity } from '../cloudIdentityStore'
 import {
   announceChangesCommitted,
@@ -28,11 +28,13 @@ export async function runRound(
   signal: AbortSignal,
   onSongs: (songIds: number[]) => void,
 ): Promise<RoundResult> {
-  const again = readAgain(identity)
+  // A church not read here yet is read whole anyway.
+  const again = identity.seq === 0 ? 'no' : readAgain('cloud')
+  noteWaiting(again === 'later')
   const task: RoundTask = {
     heldBack:
       again === 'later'
-        ? SYNCED_TABLES.map(({ entityType }) => entityType)
+        ? [...typesHeldBack(identity.serviceUrl), ...typesNotReadYet('cloud')]
         : typesHeldBack(identity.serviceUrl),
     readsAgain: again === 'now',
   }

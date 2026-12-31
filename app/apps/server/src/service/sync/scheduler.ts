@@ -1,5 +1,4 @@
-import { getCloudIdentity } from './cloud/cloudIdentityStore'
-import { readAgain } from './cloud/round/readAgain'
+import { waitsForService } from './readAgain'
 import { runSyncCycle } from './runSyncCycle'
 import { getSyncConfig, upsertSyncConfig } from './syncConfigStore'
 import { UPDATE_REQUIRED } from './syncFormat'
@@ -101,11 +100,8 @@ async function nextSyncDueAt(): Promise<number | null> {
     .get()
 
   // Edits that wait for a service to end are no reason to ask every second.
-  const identity =
-    config.transport === 'cloud' ? await getCloudIdentity() : null
-  const sendsLater = identity !== null && readAgain(identity) === 'later'
   const editsDueAt =
-    (pending?.count ?? 0) > 0 && !sendsLater
+    (pending?.count ?? 0) > 0 && !waitsForService()
       ? ((pending?.newest ?? 0) + DEBOUNCE_SECONDS[config.transport]) * 1000
       : Number.POSITIVE_INFINITY
   const pollIntervalMs =

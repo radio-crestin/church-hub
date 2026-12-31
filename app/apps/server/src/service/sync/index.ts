@@ -56,6 +56,7 @@ export {
   PENDING_PREVIEW_MAX,
   pendingPreviewLimit,
 } from './pendingPreviewLimit'
+export { waitsForService } from './readAgain'
 export { runSyncCycle } from './runSyncCycle'
 export {
   nextSyncRetryAt,

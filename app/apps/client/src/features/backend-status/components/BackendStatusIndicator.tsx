@@ -14,6 +14,7 @@ const GAP = 8
 /** What the sidebar row says, or null while everything answers. */
 function labelKey({ sync, relay }: BackendStatus): string | null {
   if (sync.updateRequired) return 'backendStatus.updateToSync'
+  if (sync.waitsForService) return 'backendStatus.afterService'
   if (sync.enabled && sync.unreachableSince !== null)
     return 'backendStatus.notSynced'
   if (relay.enabled && relay.unreachableSince !== null)
@@ -24,7 +25,8 @@ function labelKey({ sync, relay }: BackendStatus): string | null {
 /**
  * One quiet row in the sidebar while Church Hub's backend doesn't answer:
  * "Changes not synced", grey like everything that isn't live; "Update to
- * sync" while this version is too old for it. It opens the details (last
+ * sync" while this version is too old for it, "Syncs after the service"
+ * while the first sync after an update waits for one to end. It opens the details (last
  * sync, changes waiting, next try) and clears by itself once the sync goes
  * on. Never a dialog: the app works on as it was.
  */
@@ -35,13 +37,17 @@ export function BackendStatusIndicator({
 }) {
   const { t } = useTranslation('sidebar')
   const { data: status } = useBackendStatus()
-  const { anchor, toggle, buttonRef, panelRef } = useAnchoredPopover()
+  const { anchor, toggle, close, buttonRef, panelRef } = useAnchoredPopover()
   const key = status ? labelKey(status) : null
 
   if (!status || !key) return null
   const label = t(key)
-  const { unreachableSince, updateRequired, pendingCount } = status.sync
-  const pending = unreachableSince || updateRequired ? pendingCount : 0
+  const { sync } = status
+  const isHeld =
+    sync.unreachableSince !== null ||
+    sync.updateRequired ||
+    sync.waitsForService
+  const pending = isHeld ? sync.pendingCount : 0
 
   return (
     <>
@@ -53,12 +59,10 @@ export function BackendStatusIndicator({
         data-tooltip={isCollapsed ? label : undefined}
         aria-label={label}
         onClick={toggle}
-        className={`flex w-full h-9 max-md:h-11 items-center gap-3 rounded-lg px-3 md:px-2.5 text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors ${isCollapsed ? 'md:justify-center' : ''}`}
+        className={`flex w-full min-h-9 max-md:min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 md:px-2.5 text-left text-sm leading-tight text-fg-label hover:bg-hover hover:text-fg transition-colors ${isCollapsed ? 'md:justify-center' : ''}`}
       >
         <CloudOff size={18} strokeWidth={1.5} className="shrink-0" />
-        <span className={`truncate ${isCollapsed ? 'md:hidden' : ''}`}>
-          {label}
-        </span>
+        <span className={isCollapsed ? 'md:hidden' : ''}>{label}</span>
         {pending > 0 && (
           <span
             className={`ml-auto text-xs text-fg-hint tabular-nums ${isCollapsed ? 'md:hidden' : ''}`}
@@ -80,7 +84,7 @@ export function BackendStatusIndicator({
               bottom: window.innerHeight - anchor.top + GAP,
             }}
           >
-            <BackendStatusDetails status={status} />
+            <BackendStatusDetails status={status} onLeave={close} />
           </div>,
           document.body,
         )}

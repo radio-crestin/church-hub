@@ -22,10 +22,10 @@ import { dirtyKey, mergeLibraries } from '../../mergeLibraries'
 import { serializeLibrary } from '../../serializeLibrary'
 import { getSyncState } from '../../syncStateStore'
 import {
-  neverRead,
   rememberKnownNames,
   unreadNames,
 } from '../../unknown-fields/knownNames'
+import { listLeftOut, noteLeftOut } from '../../unknown-fields/leftOutStore'
 import { takeUpKnownFields } from '../../unknown-fields/takeUpKnownFields'
 import { buildPushChanges } from '../buildPushChanges'
 import { type CloudIdentity, saveReadCursor } from '../cloudIdentityStore'
@@ -97,13 +97,10 @@ export async function syncRound(
 
   // What the version that wrote the rows here didn't know: the church's
   // stands, before any of them is sent without it.
-  const unread =
-    identity.seq === 0
-      ? neverRead()
-      : readsAgain
-        ? unreadNames('cloud')
-        : new Set<string>()
-  if (unread.size > 0) await takeUpKnownFields(unread)
+  const unread = unreadNames('cloud')
+  if (unread.size > 0 && (identity.seq === 0 || readsAgain)) {
+    await takeUpKnownFields(unread)
+  }
 
   const remote = await fetchRemoteChanges(identity, {
     again: readsAgain,
@@ -158,15 +155,19 @@ export async function syncRound(
     dirtyKeys,
     keys,
   )
+  // The church PC, or a super admin's device: it may write every row.
+  const view = remote ? remote.view : identity.readView
+  const bases = getEditBases()
   const { merged, applyOps } = mergeLibraries(
     local,
     remote?.library ?? null,
     dirtyKeys,
     cycleStartSeconds,
     {
-      bases: getEditBases(),
+      bases,
       editedRemotely: editedSinceDeletedHere(remote?.versions),
       unread,
+      restores: view === null || view === 'all',
     },
   )
   // A first read of the church: the rows new here are no news (no "added
@@ -191,6 +192,8 @@ export async function syncRound(
         if (firstRead || readsAgain) rememberKnownNames('cloud')
         if (!remote) return
         setSyncVersions(remote.versions)
+        noteLeftOut('song', remote.library.songs)
+        noteLeftOut('schedule', remote.library.schedules)
         forgetSyncVersions(withdrawnKeys)
         saveReadCursor({
           seq: remote.seq,
@@ -204,6 +207,7 @@ export async function syncRound(
           ? [...remote.versions.keys()].filter(isJoinable).concat(withdrawnKeys)
           : [],
       ),
+      sendsRestored: true,
       onSongs,
     })
   const { appliedCount, reportedCount, isOvertaken } =
@@ -237,6 +241,7 @@ export async function syncRound(
           applyOps,
           getSyncVersions(keys),
           getChangeAuthors(),
+          { bases, unread, leftOut: listLeftOut(dirtyKeys) },
         )
       : []
   ).filter((change) => !heldBack.includes(change.type))
@@ -275,6 +280,13 @@ export async function syncRound(
          AND entity_type NOT IN (SELECT value FROM json_each(?))`,
     ).run(sentUpTo, JSON.stringify(heldBack))
     settleEditBases(changes)
+    for (const type of ['song', 'schedule'] as const) {
+      const sent = changes.filter((change) => change.type === type)
+      noteLeftOut(
+        type,
+        sent.flatMap(({ data }) => data ?? []),
+      )
+    }
     db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
       cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
     )

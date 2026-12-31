@@ -1,6 +1,7 @@
 import { MAX_SLIDES_PER_SONG, MAX_SYNC_UPDATES } from './constants'
 import { setEditBase } from './join-edits/editBases'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
+import { queueRestored } from './queueRestored'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
 import { upsertLibrarySchedule } from './records/upsertLibrarySchedule'
@@ -100,6 +101,8 @@ export interface ApplyOptions {
    * and so left out, has to be read and merged again.
    */
   mergeAgain?: ReadonlySet<string>
+  /** Queues the rows that bring something back to the church (restoredOn). */
+  sendsRestored?: boolean
   /** Hears the songs each piece wrote or removed, once it is saved. */
   onSongs?: (songIds: number[]) => void
 }
@@ -144,6 +147,7 @@ export async function applyRemoteChanges(
     deleted,
     commit = () => {},
     mergeAgain = new Set(),
+    sendsRestored = false,
     onSongs,
   }: ApplyOptions,
 ): Promise<ApplyResult> {
@@ -235,6 +239,8 @@ export async function applyRemoteChanges(
         ).run(op.entityType, op.uuid)
       }
     }
+
+    if (sendsRestored) queueRestored(op)
 
     if (!op.silent) {
       db.query(

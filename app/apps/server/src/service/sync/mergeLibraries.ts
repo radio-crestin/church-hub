@@ -15,7 +15,9 @@ import type {
   MergeResult,
 } from './types'
 import {
+  asShared,
   churchRowStands,
+  holdsMore,
   knownPart,
   rowHereStands,
   writtenPart,
@@ -54,12 +56,18 @@ export interface BothSides {
   editedRemotely: ReadonlySet<string>
   /** What the version that last read the church didn't know (unknown-fields). */
   unread: ReadonlySet<string>
+  /**
+   * What this device's row holds and an older version's edit left out goes
+   * back to the church. Off for a device whose user may not write it.
+   */
+  restores: boolean
 }
 
 const NOTHING_KNOWN: BothSides = {
   bases: new Map(),
   editedRemotely: new Set(),
   unread: new Set(),
+  restores: true,
 }
 
 /** What the remote file holds that this version doesn't know: kept in it. */
@@ -95,7 +103,10 @@ export function mergeLibraries(
   sides: Partial<BothSides> = {},
 ): MergeResult {
   if (remote) requireKnownFormat(remote.schemaVersion)
-  const { bases, editedRemotely, unread } = { ...NOTHING_KNOWN, ...sides }
+  const { bases, editedRemotely, unread, restores } = {
+    ...NOTHING_KNOWN,
+    ...sides,
+  }
 
   const merged: LibraryFile = {
     ...unknownIn(remote),
@@ -160,8 +171,16 @@ export function mergeLibraries(
 
       const type = collection.entityType
       // What the version that wrote it here knew and wrote of it.
-      const written = localRow && writtenPart(type, localRow, unread)
       const base = dirtyKeys.has(key) ? bases.get(key) : undefined
+      const written = localRow && writtenPart(type, localRow, unread, base)
+      const isRestored =
+        restores &&
+        written !== undefined &&
+        remoteRow !== undefined &&
+        holdsMore(type, written, remoteRow)
+      /** Newer than both rows, so every device takes what comes back. */
+      const restoredAt =
+        1 + Math.max(localRow?.updatedAt ?? 0, remoteRow?.updatedAt ?? 0)
       const joined =
         base && written && remoteRow
           ? joinEdits(
@@ -190,7 +209,8 @@ export function mergeLibraries(
         })
       } else if (localRow && written && remoteRow) {
         if (remoteRow.updatedAt > localRow.updatedAt) {
-          const row = churchRowStands(type, remoteRow, written)
+          const filled = churchRowStands(type, remoteRow, written)
+          const row = isRestored ? { ...filled, updatedAt: restoredAt } : filled
           merged[collection.key].push(row as never)
           const silent = contentKey(row) === contentKey(localRow)
           applyOps.push({
@@ -202,9 +222,14 @@ export function mergeLibraries(
             title: collection.titleOf(remoteRow),
             sourceDevice: remoteRow.modifiedByDevice ?? null,
             silent,
+            restoredOn: isRestored ? remoteRow : undefined,
           })
         } else {
-          const row = rowHereStands(type, written, remoteRow, localRow)
+          const here = rowHereStands(type, written, remoteRow, localRow)
+          const row =
+            isRestored && here.updatedAt === remoteRow.updatedAt
+              ? { ...here, updatedAt: restoredAt }
+              : here
           if (row !== localRow && valueKey(row) !== valueKey(localRow)) {
             applyOps.push({
               entityType: type,
@@ -215,6 +240,7 @@ export function mergeLibraries(
               title: collection.titleOf(row),
               silent: true,
               isLocalRow: true,
+              restoredOn: isRestored ? remoteRow : undefined,
             })
           }
           // Local wins; clean local rows carry no attribution of their own —
@@ -222,7 +248,7 @@ export function mergeLibraries(
           if (row.modifiedByDevice == null && remoteRow.modifiedByDevice) {
             row.modifiedByDevice = remoteRow.modifiedByDevice
           }
-          merged[collection.key].push(row as never)
+          merged[collection.key].push(asShared(type, row, remoteRow) as never)
         }
       } else if (localRow && remoteDeadAt !== null) {
         if (remoteDeadAt > localRow.updatedAt && !base) {

@@ -317,6 +317,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                             description:
                               'This version of the app is too old to sync: its changes wait until it is updated.',
                           },
+                          waitsForService: {
+                            type: 'boolean',
+                            description:
+                              'Changes wait for the service to end: the first sync after an update reads the whole church again, never during one.',
+                          },
                           lastSyncAt: { type: ['integer', 'null'] },
                           pendingCount: {
                             type: 'integer',
@@ -416,6 +421,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                           'not_connected',
                           'no_changes',
                           'stopped',
+                          'after_service',
                         ],
                       },
                       applied: {

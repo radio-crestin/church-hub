@@ -273,6 +273,20 @@ export const syncUnknownFields = sqliteTable(
 )
 
 /**
+ * The fields the church's row leaves out, as a JSON list of names: an older
+ * version of the app, which doesn't know them, edited it there.
+ */
+export const syncLeftOut = sqliteTable(
+  'sync_left_out',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    names: text('names').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)
+
+/**
  * What the version that last read the whole church knew of it, by where it
  * read it (`cloud`, `drive`), as a JSON list of names (knownNames). One that
  * knows more reads the church again.

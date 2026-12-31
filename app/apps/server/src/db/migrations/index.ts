@@ -105,6 +105,7 @@ import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
 import { moveMixLayersIntoAutomations } from './move-mix-layers-into-automations'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
+import { noteNamesKnownBefore } from './note-names-known-before'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
@@ -804,6 +805,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Google Drive library sync: uuid identity columns, sync engine tables and
   // change-tracking triggers. Must run LAST so seeded rows get their uuid
   // backfilled without being marked as dirty local edits.
+  runStep('note_names_known_before', 'Noting what this data last synced', () =>
+    noteNamesKnownBefore(rawDb),
+  )
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),

@@ -4,24 +4,38 @@ import { useTranslation } from 'react-i18next'
 
 import { useSyncNow } from '~/features/sync/hooks/useSyncNow'
 import { Button } from '~/ui/button'
+import { SyncAfterService } from './SyncAfterService'
 import { SyncFacts } from './SyncFacts'
 import { UpdateToSync } from './UpdateToSync'
 import { backendStatusQueryKey } from '../hooks/useBackendStatus'
 import type { BackendStatus } from '../service/backendStatus'
 
 /** What the "not synced" indicator explains when opened. */
-export function BackendStatusDetails({ status }: { status: BackendStatus }) {
+export function BackendStatusDetails({
+  status,
+  onLeave,
+}: {
+  status: BackendStatus
+  /** Hears that a button in it opens another page. */
+  onLeave: () => void
+}) {
   const { t } = useTranslation('sidebar')
   const syncNow = useSyncNow()
   const queryClient = useQueryClient()
   const { sync, relay } = status
   const syncDown =
-    sync.enabled && sync.unreachableSince !== null && !sync.updateRequired
+    sync.enabled &&
+    sync.unreachableSince !== null &&
+    !sync.updateRequired &&
+    !sync.waitsForService
   const relayDown = relay.enabled && relay.unreachableSince !== null
 
   return (
     <div className="space-y-3 text-sm" data-testid="backend-status-details">
-      {sync.updateRequired && <UpdateToSync sync={sync} />}
+      {sync.updateRequired && <UpdateToSync sync={sync} onLeave={onLeave} />}
+      {!sync.updateRequired && sync.waitsForService && (
+        <SyncAfterService sync={sync} />
+      )}
       {syncDown && (
         <section className="space-y-1">
           <h3 className="font-medium text-fg">
@@ -60,7 +74,7 @@ export function BackendStatusDetails({ status }: { status: BackendStatus }) {
       )}
       {relayDown && (
         <section
-          className={`space-y-1 ${syncDown || sync.updateRequired ? 'border-t border-line pt-3' : ''}`}
+          className={`space-y-1 ${syncDown || sync.updateRequired || sync.waitsForService ? 'border-t border-line pt-3' : ''}`}
         >
           <h3 className="font-medium text-fg">
             {t('backendStatus.relay.title')}

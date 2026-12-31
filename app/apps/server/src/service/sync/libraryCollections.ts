@@ -55,8 +55,11 @@ export interface LibraryCollection extends SyncedTable {
   isKnownHere?: (uuid: string) => boolean
 }
 
-const field = (name: string) => (item: LibraryAggregate) =>
-  String((item as unknown as Record<string, unknown>)[name] ?? '')
+/** The text in a row's field: '' for anything else, whatever was sent. */
+const field = (name: string) => (item: LibraryAggregate) => {
+  const value = (item as unknown as Record<string, unknown>)[name]
+  return typeof value === 'string' ? value : ''
+}
 
 const COLLECTIONS: Record<
   SyncEntityType,

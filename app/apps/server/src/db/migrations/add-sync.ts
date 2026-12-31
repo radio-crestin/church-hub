@@ -7,6 +7,7 @@ import {
   type SyncedTable,
   syncedRowsSql,
 } from '../../service/sync/syncedTables'
+import { tableExists } from '../tableExists'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -113,16 +114,6 @@ const CHILD_TABLES: Array<{
     parentIdExpr: 'R.user_id',
   },
 ]
-
-function tableExists(db: Database, name: string): boolean {
-  return (
-    db
-      .query<{ name: string }, [string]>(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-      )
-      .get(name) !== null
-  )
-}
 
 function columnExists(db: Database, table: string, column: string): boolean {
   return (

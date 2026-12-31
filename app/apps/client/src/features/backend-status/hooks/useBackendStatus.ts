@@ -17,6 +17,7 @@ const POLL_MS = 15_000
 const somethingDown = ({ sync, relay }: BackendStatus) =>
   sync.unreachableSince !== null ||
   sync.updateRequired ||
+  sync.waitsForService ||
   relay.unreachableSince !== null
 
 export function useBackendStatus() {

@@ -1,8 +1,11 @@
 import { fillIn } from './fillIn'
+import { KNOWN_FIELDS } from './knownNames'
 import { type Fields, SHAPES } from './shapes'
+import { withoutUnsaid } from './unsaid'
 import { withoutUnknown } from './withoutUnknown'
-import { withoutUnread } from './withoutUnread'
+import { saysSomethingAt, withoutUnread } from './withoutUnread'
 import type { SyncEntityType } from '../../../db/schema/sync'
+import { sameValue } from '../join-edits/sameValue'
 import type { LibraryAggregate } from '../types'
 
 const asFields = (row: LibraryAggregate) => row as unknown as Fields
@@ -14,13 +17,34 @@ export const knownPart = (
   row: LibraryAggregate,
 ): LibraryAggregate => asRow(withoutUnknown(SHAPES[type], asFields(row)))
 
-/** The row without the empty fields its writer didn't know (withoutUnread). */
-export const writtenPart = (
+/**
+ * The row without the empty fields its writer didn't know (`unread`): one
+ * that held something before the edit (`base`) was emptied on purpose.
+ */
+export function writtenPart(
   type: SyncEntityType,
   row: LibraryAggregate,
   unread: ReadonlySet<string>,
-): LibraryAggregate =>
-  asRow(withoutUnread(type, SHAPES[type], asFields(row), unread))
+  base?: LibraryAggregate,
+): LibraryAggregate {
+  const neverHeld = base
+    ? new Set(
+        [...unread].filter((name) => {
+          const [kind, ...path] = name.split('.')
+          return kind === type && !saysSomethingAt(base, path)
+        }),
+      )
+    : unread
+  return asRow(withoutUnread(type, SHAPES[type], asFields(row), neverHeld))
+}
+
+const LATER_FIELDS: ReadonlySet<string> = new Set(
+  KNOWN_FIELDS.filter(({ isLater }) => isLater).map(({ name }) => name),
+)
+
+/** The row with only those later fields it has something in. */
+const heldPart = (type: SyncEntityType, row: LibraryAggregate): Fields =>
+  withoutUnread(type, SHAPES[type], asFields(row), LATER_FIELDS)
 
 /** The row with what `from`, another copy of it, has and it leaves out. */
 export const filledFrom = (
@@ -31,13 +55,26 @@ export const filledFrom = (
 
 /**
  * The church's row, taken here: what its writer left out (an older version)
- * stays as it is in `local`, this device's.
+ * and this device's (`local`) holds stays.
  */
 export const churchRowStands = (
   type: SyncEntityType,
   remote: LibraryAggregate,
   local: LibraryAggregate,
-): LibraryAggregate => filledFrom(type, remote, asFields(local))
+): LibraryAggregate => filledFrom(type, remote, heldPart(type, local))
+
+/**
+ * Whether this device's row holds something the church's leaves out: an
+ * older version edited it there without knowing that. It is sent back.
+ */
+export function holdsMore(
+  type: SyncEntityType,
+  local: LibraryAggregate,
+  remote: LibraryAggregate,
+): boolean {
+  const filled = churchRowStands(type, remote, local)
+  return filled !== remote && !sameValue(filled, remote)
+}
 
 /**
  * This device's row stands (`row`, or the edits of both in it). What this
@@ -51,14 +88,19 @@ export function rowHereStands(
   remote: LibraryAggregate,
   local: LibraryAggregate,
 ): LibraryAggregate {
-  const shape = SHAPES[type]
   const [known, theirs] = [knownPart(type, row), knownPart(type, remote)]
   if (row === local && known === row && theirs === remote) return local
-  return asRow(
-    fillIn(
-      shape,
-      fillIn(shape, asFields(known), asFields(remote)),
-      asFields(local),
-    ),
+  return filledFrom(
+    type,
+    filledFrom(type, known, asFields(remote)),
+    asFields(local),
   )
 }
+
+/** The row as the shared file gets it: what neither side says stays unsaid. */
+export const asShared = (
+  type: SyncEntityType,
+  row: LibraryAggregate,
+  remote: LibraryAggregate,
+): LibraryAggregate =>
+  withoutUnsaid(type, row, (name) => asFields(remote)[name] === undefined)

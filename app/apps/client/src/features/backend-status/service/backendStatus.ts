@@ -8,6 +8,8 @@ export interface BackendStatus {
     unreachableSince: number | null
     /** This version is too old to sync: changes wait until it is updated. */
     updateRequired: boolean
+    /** Changes wait for the service to end, the first after an update. */
+    waitsForService: boolean
     lastSyncAt: number | null
     pendingCount: number
     nextRetryAt: number | null

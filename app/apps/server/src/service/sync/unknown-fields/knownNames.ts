@@ -1,7 +1,8 @@
 import { partsOf, SHAPES, type Shape } from './shapes'
 import { getRawDatabase } from '../../../db'
+import type { SyncEntityType } from '../../../db/schema/sync'
 import type { SyncTransport } from '../syncConfigStore'
-import { SYNCED_SETTING_KEYS } from '../syncedTables'
+import { SYNCED_SETTING_KEYS, SYNCED_TABLES } from '../syncedTables'
 
 /** Every field of a shape by its path (`schedule.items.itemConfig`). */
 function* fieldNames(
@@ -16,22 +17,21 @@ function* fieldNames(
   }
 }
 
+/** The fields of the rows this version reads and writes. */
+export const KNOWN_FIELDS = Object.entries(SHAPES).flatMap(([type, shape]) => [
+  ...fieldNames(type, shape),
+])
+
 /** All this version reads of a church's data: its rows' fields, its settings. */
-const KNOWN = [
-  ...Object.entries(SHAPES).flatMap(([type, shape]) => [
-    ...fieldNames(type, shape),
-  ]),
-  ...SYNCED_SETTING_KEYS.map((key) => ({
-    name: `setting:${key}`,
-    isLater: true,
-  })),
+const KNOWN_NAMES = [
+  ...KNOWN_FIELDS.map(({ name }) => name),
+  ...SYNCED_SETTING_KEYS.map((key) => `setting:${key}`),
 ]
 
 /**
  * What this version knows and the one that last read the church's data
  * didn't: it left that out, and only reading the whole church again brings
- * it. A version before v0.1.128 kept no list: all that was ever added.
- * Empty when nothing is new.
+ * it. Empty when nothing is new, or nothing was ever read here.
  */
 export function unreadNames(transport: SyncTransport): Set<string> {
   const row = getRawDatabase()
@@ -39,16 +39,26 @@ export function unreadNames(transport: SyncTransport): Set<string> {
       'SELECT names FROM sync_known_names WHERE transport = ?',
     )
     .get(transport)
-  if (!row) return neverRead()
+  if (!row) return new Set()
   const read = new Set(JSON.parse(row.names) as string[])
-  return new Set(
-    KNOWN.map(({ name }) => name).filter((name) => !read.has(name)),
-  )
+  return new Set(KNOWN_NAMES.filter((name) => !read.has(name)))
 }
 
-/** All that was added since the first version that syncs. */
-export const neverRead = (): Set<string> =>
-  new Set(KNOWN.filter(({ isLater }) => isLater).map(({ name }) => name))
+/** Accounts and what they may do: taking a right away never waits. */
+const NEVER_WAIT: ReadonlySet<string> = new Set(['user', 'role'])
+
+/**
+ * The kinds of rows the version before this one skipped something of: one
+ * edited here before the church is read again may lack it, so it waits.
+ */
+export function typesNotReadYet(transport: SyncTransport): SyncEntityType[] {
+  const types = new Set(
+    [...unreadNames(transport)].map((name) => name.split(/[.:]/)[0]),
+  )
+  return SYNCED_TABLES.map(({ entityType }) => entityType).filter(
+    (type) => types.has(type) && !NEVER_WAIT.has(type),
+  )
+}
 
 /** This version read the whole church, in the transaction that wrote it. */
 export function rememberKnownNames(transport: SyncTransport): void {
@@ -57,5 +67,5 @@ export function rememberKnownNames(transport: SyncTransport): void {
       `INSERT INTO sync_known_names (transport, names) VALUES (?, ?)
        ON CONFLICT (transport) DO UPDATE SET names = excluded.names`,
     )
-    .run(transport, JSON.stringify(KNOWN.map(({ name }) => name)))
+    .run(transport, JSON.stringify(KNOWN_NAMES))
 }
