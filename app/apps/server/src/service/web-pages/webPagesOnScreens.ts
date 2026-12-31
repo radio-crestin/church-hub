@@ -3,8 +3,10 @@ import {
   askForWaitingPages,
   askPresentedPage,
   closeAllWebPages,
+  closeScreensOf,
   closeWebPage,
   findOpenWebPage,
+  forgetPictures,
   onWebPageSettled,
   openWebPage,
   setWebPageMuted,
@@ -147,12 +149,13 @@ function followScreens(state: PresentationState) {
   if (before) {
     setSound(before)
     // Off the screens it is the operator's alone again.
-    findOpenWebPage(before)?.stream.closeGuests()
-    findOpenWebPage(before)?.stream.closeMjpegGuests()
+    const page = findOpenWebPage(before)
+    if (page) closeScreensOf(page)
   }
   if (!now) return
   // The last picture may be of the operator signing in on it.
-  findOpenWebPage(now)?.stream.forgetFrame()
+  const page = findOpenWebPage(now)
+  if (page) forgetPictures(page)
   setSound(now)
 }
 

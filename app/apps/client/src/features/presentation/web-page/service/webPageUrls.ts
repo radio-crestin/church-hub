@@ -23,8 +23,10 @@ export function webPageStreamSocketUrl(
 }
 
 /** A page's live picture as MJPEG, for an <img>. */
-export const webPageMjpegUrl = (pageId: string, session: string) =>
-  signedIn(`${getApiUrl()}/api/web-pages/${pageId}/stream.mjpg`, { session })
+export const webPageMjpegUrl = (
+  pageId: string,
+  query: Record<string, string>,
+) => signedIn(`${getApiUrl()}/api/web-pages/${pageId}/stream.mjpg`, query)
 
 /** Where what someone does on the preview goes (null: no server). */
 export function webPageInputUrl(pageId: string): string | null {

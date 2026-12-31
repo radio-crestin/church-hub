@@ -308,9 +308,15 @@ export function createStreamRelay(mjpeg: MjpegStream) {
     [...viewers.values()].filter((viewer) => viewer.remote).length
 
   /** Viewers that may see it only while it is on the screens go. */
-  function closeGuests() {
+  const closeGuests = () => closeWhere(({ guest }) => guest === true)
+
+  /** All but who works what it shows go: they get another stream from now on. */
+  const closeScreens = () =>
+    closeWhere(({ guest, remote }) => guest === true || remote === true)
+
+  function closeWhere(matches: (viewer: Viewer) => boolean) {
     for (const [sink, viewer] of viewers) {
-      if (!viewer.guest) continue
+      if (!matches(viewer)) continue
       sink.close()
       viewers.delete(sink)
     }
@@ -335,6 +341,7 @@ export function createStreamRelay(mjpeg: MjpegStream) {
     viewerMessage,
     closeViewer,
     closeGuests,
+    closeScreens,
     remoteViewerCount,
     closeRelay,
   }

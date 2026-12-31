@@ -3,6 +3,8 @@
 #[path = "../../../src/web_page/blocked_address.rs"]
 #[allow(dead_code)]
 pub mod blocked_address;
+#[path = "../../../src/web_page/cut_out.rs"]
+pub mod cut_out;
 #[path = "../../../src/web_page/harden.rs"]
 pub mod harden;
 #[path = "../../../src/web_page/layers.rs"]
@@ -22,6 +24,8 @@ pub mod picture {
         pub pixels: crate::screen_capture::frame::Pixels,
     }
 }
+#[path = "../../../src/web_page/section.rs"]
+pub mod section;
 #[cfg_attr(target_os = "linux", path = "../../../src/web_page/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "../../../src/web_page/macos.rs")]
 #[cfg_attr(windows, path = "../../../src/web_page/windows.rs")]

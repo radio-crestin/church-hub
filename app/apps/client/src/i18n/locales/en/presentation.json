@@ -771,6 +771,17 @@
     "typingHint": "It appears on the page as you type",
     "touchpad": "Touchpad",
     "touchpadHint": "Slide to move the pointer, tap to click. Two fingers scroll.",
+    "section": {
+      "title": "Section",
+      "draw": "Drag over the part you want to show",
+      "adjust": "Move it or pull its corners",
+      "smallest": "A section can't be smaller than this",
+      "use": "Use the section",
+      "cancel": "Cancel",
+      "clear": "Whole page",
+      "waits": "Nothing changes on the screens until you press “Use the section”.",
+      "keys": "The part of the page the screens show. The arrow keys move it, Shift with them changes its size, Enter uses it."
+    },
     "errors": {
       "address": "This is not a web address.",
       "own": "Church Hub’s own pages, and pages on this computer, can’t be shown as a web page.",

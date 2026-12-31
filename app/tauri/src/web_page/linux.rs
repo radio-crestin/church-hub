@@ -3,6 +3,7 @@
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
+use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use gdk::ffi as gdk_ffi;
 use gtk::cairo::ImageSurface;
@@ -33,6 +34,21 @@ pub fn cover(page: &Webview) -> tauri::Result<()> {
 
 pub fn uncover(page: &Webview) -> tauri::Result<()> {
     page.with_webview(|page| crate::page_overlay::raise(&page.inner().upcast()))
+}
+
+/// Lays the page at `rect` and at `zoom`: its zoom first, for WebKit draws a page
+/// at once for its new size, and a site would see a width it never has.
+pub fn put_zoomed(page: &Webview, rect: LogicalRect, zoom: f64) -> tauri::Result<()> {
+    page.with_webview(move |page| {
+        let page = page.inner();
+        page.set_zoom_level(zoom);
+        crate::page_overlay::place_now(page.upcast_ref(), rect);
+    })
+}
+
+/// Only `seen` of the page is drawn, from its own corner; None: all of it.
+pub fn show_part(page: &Webview, seen: Option<LogicalRect>) -> tauri::Result<()> {
+    page.with_webview(move |page| crate::page_overlay::draw_part(&page.inner().upcast(), seen))
 }
 
 pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
@@ -86,6 +102,7 @@ pub fn can_go_back(page: &Webview, tell: impl FnOnce(bool) + Send + 'static) -> 
 pub fn take_picture(
     page: &Webview,
     _width: u32,
+    _anew: bool,
     take: impl FnOnce(Option<Taken>) + Send + 'static,
 ) -> tauri::Result<()> {
     page.with_webview(move |page| {
