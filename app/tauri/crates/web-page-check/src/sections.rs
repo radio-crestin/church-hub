@@ -26,6 +26,14 @@ const WIDE: Section = Section {
     height: 0.15,
 };
 
+/// Where the button, the field and the page's ground meet, in its middle.
+const CORNER: Section = Section {
+    x: 0.4,
+    y: 0.4,
+    width: 0.2,
+    height: 0.2,
+};
+
 /// How the page is shown, as the app keeps it (src/web_page/open_page.rs).
 struct Shown {
     view: View,
@@ -122,6 +130,25 @@ fn sees_only(window: &WebviewWindow, section: Section) -> Result<String, String>
     Err(format!("the section is not alone in its window: {seen}"))
 }
 
+/// Waits until the button fills the section's first quarter, and the page the
+/// rest: a page that lies elsewhere than it was asked to shows more or less of it.
+fn sees_corner(window: &WebviewWindow) -> Result<String, String> {
+    let (across, down) = part_of(CORNER, window)?;
+    let all = across * down;
+    let until = Instant::now() + Duration::from_secs(20);
+    loop {
+        let looks = on_window::parts_of(window)?;
+        let is_there = |seen: f64, part: f64| (seen - part * all).abs() < 0.01;
+        if is_there(looks.green, 0.25) && is_there(looks.beside, 0.75) {
+            return Ok(String::new());
+        }
+        if Instant::now() > until {
+            return Err(format!("{looks:?}, not a quarter and the rest of {all:.2}"));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 /// What went wrong, step by step: the ones after it say more of the cause.
 #[derive(Default)]
 struct Steps(Vec<String>);
@@ -200,18 +227,20 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
             "many changes at once, and nothing beside it is seen",
             sees_only(window, WIDE),
         );
+        shown.change(page, |view| view.section = Some(CORNER))?;
+        steps.note("it is the part that was chosen", sees_corner(window));
     }
-    // Never narrower, which many a site draws as for a phone. On Linux a smaller
-    // enlargement may leave it wider for a moment, unseen (web_page/linux.rs).
+    // Never narrower, which many a site draws as for a phone, nor lower. On Linux
+    // a smaller enlargement may leave it larger for a moment, unseen (linux.rs).
     let sizes = site.said_after("laid out").split_off(laid_out);
     let is_as_it_was = |size: &String| {
-        let width = size
-            .split([' ', 'x'])
-            .nth(2)
-            .and_then(|width| width.parse().ok());
-        width.is_some_and(|width: f64| {
-            width == SIZE.width || (cfg!(target_os = "linux") && width > SIZE.width)
-        })
+        let mut sides = size.split([' ', 'x']).filter_map(|side| side.parse().ok());
+        let mut is_kept = |was: f64| {
+            sides.next().is_some_and(|is: f64| {
+                (is - was).abs() <= 1.0 || (cfg!(target_os = "linux") && is > was)
+            })
+        };
+        is_kept(SIZE.width) && is_kept(SIZE.height)
     };
     let is_laid_out_anew = !sizes.iter().all(is_as_it_was);
     steps.note(

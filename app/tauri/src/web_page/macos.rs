@@ -367,6 +367,14 @@ pub fn harden(page: &Webview, wrong: impl Fn(Trouble) + Send + 'static) -> tauri
                 view.setHidden(true);
                 view.setHidden(false);
             }
+            // Enlarged for a section, it reaches out of its window. WebKit would
+            // push what is in it down by as much, as from under a title bar.
+            if view.respondsToSelector(sel!(_setAutomaticallyAdjustsContentInsets:)) {
+                let _: () = msg_send![view, _setAutomaticallyAdjustsContentInsets: false];
+            }
+            if view.respondsToSelector(sel!(_setTopContentInset:)) {
+                let _: () = msg_send![view, _setTopContentInset: 0.0_f64];
+            }
         }
     })
 }
