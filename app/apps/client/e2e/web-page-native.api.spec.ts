@@ -60,5 +60,7 @@ test('the desktop app works a page in this system’s own web view', async () =>
     check.on('exit', resolve)
   })
   expect(code, said).toBe(0)
+  // In the run's log too: which steps this system's web view really went through.
+  console.log(said.match(/^ok: .*$/gm)?.join('\n'))
   await test.info().attach('what worked', { body: said })
 })
