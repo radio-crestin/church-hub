@@ -33,7 +33,7 @@
 # compiled-sidecar smoke on macOS, Windows and Linux): once the pre-release is
 # out it starts them on the tag, as a run of their own (test.yml).
 #
-# Only a version that passed them reaches churches: `promote` refuses any
+# Only a version that passed them is offered as an update: `promote` refuses any
 # other, and one marked Latest on GitHub's page is put back to pre-release
 # (guard-latest.yml). Red: fix main, then tag the next version. To know before
 # the merge, run them on the release branch, main merged in:

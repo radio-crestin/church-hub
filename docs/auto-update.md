@@ -225,6 +225,15 @@ Latest, and
 `curl -s https://hub.radiocrestin.ro/cdn/releases/latest.json | jq .version`
 reports the version the hub offers.
 
+### Who can meet a version before its tests passed
+
+- Whoever opens its page on GitHub, where it says "Pre-release".
+- **Linux visitors of the website**, while no stable version the hub keeps
+  whole has a Linux file: the page then links the newest pre-release's
+  (`app/apps/landing/src/release/pickDownloads.ts`), marked as a test version.
+  That ends with the first promoted version that has one. Macs and Windows
+  get Latest's.
+
 ### Marked Latest on GitHub's page
 
 A version can also be marked Latest by hand, on its GitHub page. Then
@@ -235,7 +244,7 @@ it says so in the "CI is failing" issue. What it can't do:
 - **It acts after the change**: the version is Latest for about a minute,
   longer while all of GitHub's machines are busy. If the hub looks in that
   time (it does every 5 minutes), it offers the version until its next look.
-  `promote` has no such gap.
+  `promote` checks first and has no such gap: use it.
 - **It runs the tag's own copy**, so it isn't there for the versions up to
   v0.1.129. Those were published only after their tests passed.
 - **It acts when a version becomes a release**, not when an older release is
