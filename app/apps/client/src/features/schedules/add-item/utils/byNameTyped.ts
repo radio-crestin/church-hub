@@ -5,7 +5,8 @@ import type { AddItemGroup, AddItemResult } from '../types'
 /**
  * The groups, and what each holds, by how well a name fits what is typed: the
  * very name, then one with its words, then what only sounds like it or has it
- * in its text, as many songs do. Those that fit alike keep their order.
+ * in its text, as many songs do. Those that fit alike keep their order, and
+ * the songs always do: it is the one of the songs page's search.
  */
 export function byNameTyped(
   typed: string,
@@ -24,10 +25,13 @@ export function byNameTyped(
   return groups
     .map((group) => ({
       ...group,
-      results: [
-        ...group.results.filter(isCalled),
-        ...group.results.filter((result) => !isCalled(result)),
-      ],
+      results:
+        group.id === 'songs'
+          ? group.results
+          : [
+              ...group.results.filter(isCalled),
+              ...group.results.filter((result) => !isCalled(result)),
+            ],
     }))
     .sort((a, b) => nearest(a) - nearest(b))
 }

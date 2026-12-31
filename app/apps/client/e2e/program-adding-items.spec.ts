@@ -1,4 +1,9 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  test,
+} from '@playwright/test'
 
 /**
  * Preparing Sunday's presentation (QA of the presenting flows): starting one
@@ -129,6 +134,78 @@ const uniqueWord = () =>
   `x${Array.from(crypto.getRandomValues(new Uint8Array(9)), (byte) =>
     String.fromCharCode(97 + (byte % 26)),
   ).join('')}`
+
+for (const { on, viewport, theme } of [
+  { on: 'a computer', viewport: { width: 1440, height: 900 }, theme: 'light' },
+  { on: 'a phone', viewport: { width: 390, height: 844 }, theme: 'dark' },
+]) {
+  test(`songs come in the order of the songs page, their key in its yellow, on ${on}`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.route('**/api/settings/app_settings/theme', (route) =>
+      route.fulfill({ json: { data: { key: 'theme', value: theme } } }),
+    )
+    const word = uniqueWord()
+    const id = await createProgram(request)
+    const songIds: number[] = []
+    for (const [title, keyLine] of [
+      [word, null],
+      [`${word} alb`, 'Re major'],
+      [`${word}ul negru`, 'Sol major'],
+      [`Un ${word}`, null],
+    ]) {
+      const res = await request.post('/api/songs', {
+        data: { title, keyLine, slides: [{ content: 'Strofa', sortOrder: 0 }] },
+      })
+      songIds.push((await res.json()).data.id)
+    }
+    const inKey = (list: Locator) =>
+      list
+        .getByText('Re major', { exact: true })
+        .evaluate((key) => getComputedStyle(key).color)
+
+    try {
+      const orders: string[][] = []
+      // A space after the last word, as phone keyboards leave, says it is whole.
+      for (const typed of [word, `${word} `]) {
+        await page.goto('/songs')
+        await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+        const answered = page.waitForResponse(
+          (response) =>
+            response.url().includes('/api/songs/search') &&
+            new URL(response.url()).searchParams.get('q') === typed,
+        )
+        await page.getByTestId('songs-search').fill(typed)
+        const { data } = await (await answered).json()
+        const order = data.map(({ title }: { title: string }) => title)
+        await expect(page.getByTestId('song-card-title')).toHaveText(order)
+        const yellow = await inKey(page.locator('main'))
+        orders.push(order)
+
+        await page.goto(`/schedules/${id}`)
+        await page.getByTestId('schedule-add-item').click()
+        await page.getByTestId('add-item-search').fill(typed)
+        const matches = page.getByTestId('add-item-match')
+        await expect(matches).toHaveCount(order.length)
+        await expect
+          .poll(async () =>
+            (await matches.allInnerTexts()).map((text) => text.split('\n')[0]),
+          )
+          .toEqual(order)
+        expect(await inKey(page.getByRole('listbox'))).toBe(yellow)
+      }
+      // Not a case any order would pass: the very name isn't first, and the
+      // space changes what is found.
+      expect(orders[0][0]).not.toBe(word)
+      expect(orders[1]).not.toEqual(orders[0])
+    } finally {
+      for (const songId of songIds) await request.delete(`/api/songs/${songId}`)
+      await request.delete(`/api/schedules/${id}`)
+    }
+  })
+}
 
 test.describe('The add window, by keyboard alone', () => {
   let id: number
