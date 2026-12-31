@@ -49,7 +49,7 @@ dev:
   web:
     run: cd app && PORT=$PORT VITE_DEV_PORT=$((PORT+1)) bun run dev:apps
     reload: hot
-    for: the pages; the server starts again by itself
+    for: the pages (most reload by themselves to show a change); the server starts again by itself
   audio:
     run: cd app/apps/server && bun run build:audio
     reload: rebuild
