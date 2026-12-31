@@ -24,7 +24,7 @@ export interface ShareStreamSource {
    */
   jpegInBand: boolean
   /** Where a web page's picture comes from; the same place when it is not said. */
-  ofWebPage?: (pageId: string) => ShareStreamSource
+  ofWebPage?: (pageId: string, isWhole?: boolean) => ShareStreamSource
 }
 
 /** The church's own screens: the server's websocket. */

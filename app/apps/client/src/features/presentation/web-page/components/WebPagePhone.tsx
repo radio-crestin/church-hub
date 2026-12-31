@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Crop,
   Eye,
   Keyboard,
   Minus,
@@ -32,13 +33,15 @@ import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
+import { SectionPhoneBar } from '../section/components/SectionPhoneBar'
+import { useSectionDraft } from '../section/hooks/useSectionDraft'
 import { workOnWebPage } from '../store/workedWebPage'
 import type { WebPageInput, WorkedWebPage } from '../types'
 import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
-  'flex h-12 w-13 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'flex h-12 w-11 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 interface WebPagePhoneProps {
   page: WorkedWebPage
@@ -59,7 +62,10 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const [isTyping, setIsTyping] = useState(false)
   const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
   const isReady = page.status === 'ready' && !page.isUndecided
-  const controls = canControl && isReady
+  const { previewScreen } = usePreviewScreen()
+  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
+  const draft = useSectionDraft(page, size.width)
+  const controls = canControl && isReady && !draft.isSelecting
   const sendToPage = useWebPageInput(page.id, controls)
   const [clicks, setClicks] = useState(0)
   const send = useCallback(
@@ -69,8 +75,6 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
     },
     [sendToPage],
   )
-  const { previewScreen } = usePreviewScreen()
-  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
   const isHeld = useJustChanged(
     `${page.isOnScreens} ${page.isUndecided}`,
     DOUBLE_PRESS_MS,
@@ -153,6 +157,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           pageWidth={size.width}
           canControl={canControl}
           send={send}
+          draft={draft}
         />
         {controls && (
           <MousePointer2
@@ -166,7 +171,12 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         {!page.isUndecided && <WebPageStatus page={page} />}
         <WhenToShow key={page.id} page={page} />
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-2">
+      {draft.isSelecting && (
+        <SectionPhoneBar draft={draft} hasSection={page.section !== null} />
+      )}
+      <div
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-2 ${draft.isSelecting ? 'hidden' : ''}`}
+      >
         <button
           type="button"
           aria-label={t('webPage.back')}
@@ -216,6 +226,17 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         </button>
         <button
           type="button"
+          data-testid="web-page-section-start"
+          aria-label={t('webPage.section.title')}
+          aria-pressed={page.section !== null}
+          disabled={page.status !== 'ready'}
+          onClick={draft.start}
+          className={`${TOOL} aria-pressed:bg-selected aria-pressed:text-fg`}
+        >
+          <Crop size={20} strokeWidth={1.5} />
+        </button>
+        <button
+          type="button"
           aria-label={t('webPage.keyboard')}
           aria-pressed={isTyping}
           disabled={!controls}
@@ -233,7 +254,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           small={isTyping}
         />
       ) : (
-        isReady && (
+        isReady &&
+        !draft.isSelecting && (
           <p className="text-center text-sm text-fg-hint">
             {t('webPage.viewHint')}
           </p>

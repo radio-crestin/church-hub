@@ -16,10 +16,13 @@ import { useTranslation } from 'react-i18next'
 
 import { SegmentedTabs } from '~/ui/tabs'
 import { useWebPageActions } from '../hooks/useWebPageActions'
+import { SectionButton } from '../section/components/SectionButton'
+import type { SectionDraft } from '../section/hooks/useSectionDraft'
 import type { OpenWebPage } from '../types'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 interface WebPageToolbarProps {
+  draft: SectionDraft
   page: OpenWebPage
   canControl: boolean
   onControlChange: (canControl: boolean) => void
@@ -27,6 +30,7 @@ interface WebPageToolbarProps {
 
 /** What a browser has above a page: back, reload, its address, its size, its sound. */
 export function WebPageToolbar({
+  draft,
   page,
   canControl,
   onControlChange,
@@ -85,6 +89,11 @@ export function WebPageToolbar({
           <Volume2 size={18} strokeWidth={1.5} />
         )}
       </IconButton>
+      <SectionButton
+        draft={draft}
+        hasSection={page.section !== null}
+        disabled={page.status !== 'ready'}
+      />
       <SegmentedTabs
         testIdPrefix="web-page-mode"
         activeId={canControl ? 'control' : 'view'}

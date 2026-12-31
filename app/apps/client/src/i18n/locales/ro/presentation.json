@@ -774,6 +774,16 @@
     "typingHint": "Apare în pagină pe măsură ce scrii",
     "touchpad": "Touchpad",
     "touchpadHint": "Glisează ca să miști cursorul, atinge ca să dai clic. Cu două degete derulezi.",
+    "section": {
+      "title": "Secțiune",
+      "draw": "Trage peste partea pe care vrei s-o arăți",
+      "adjust": "Mut-o sau trage de colțuri",
+      "use": "Folosește secțiunea",
+      "cancel": "Renunță",
+      "clear": "Toată pagina",
+      "waits": "Pe ecrane nu se schimbă nimic până apeși „Folosește secțiunea”. Esc renunță.",
+      "keys": "Partea din pagină care apare pe ecrane. Săgețile o mută, Shift și săgețile îi schimbă mărimea, Enter o folosește."
+    },
     "errors": {
       "address": "Aceasta nu e o adresă web.",
       "own": "Paginile Church Hub și cele de pe acest computer nu pot fi arătate ca pagină web.",

@@ -16,6 +16,8 @@ import { useScreenSize } from '../../hooks/useScreenSize'
 import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageInput } from '../hooks/useWebPageInput'
+import { SectionBar } from '../section/components/SectionBar'
+import { useSectionDraft } from '../section/hooks/useSectionDraft'
 import type { WorkedWebPage } from '../types'
 import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 
@@ -46,6 +48,7 @@ export function WebPagePanel({
   const { previewScreen } = usePreviewScreen()
   const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
   const ratio = size.width / size.height
+  const draft = useSectionDraft(page, size.width)
   const { isOnScreens } = page
   const { onHide, isHiding } = controls
   const isHeld = useJustChanged(
@@ -102,11 +105,16 @@ export function WebPagePanel({
           )}
         </div>
       </div>
-      <WebPageToolbar
-        page={page}
-        canControl={canControl}
-        onControlChange={setCanControl}
-      />
+      {draft.isSelecting ? (
+        <SectionBar draft={draft} />
+      ) : (
+        <WebPageToolbar
+          draft={draft}
+          page={page}
+          canControl={canControl}
+          onControlChange={setCanControl}
+        />
+      )}
       <div className="grid min-h-40 place-items-center lg:flex-1 lg:min-h-0 lg:[container-type:size]">
         <div
           className={`relative w-full lg:w-[min(100cqw,calc(100cqh*var(--ratio)))] ${page.isUndecided ? 'min-h-44' : ''}`}
@@ -119,6 +127,7 @@ export function WebPagePanel({
             pageWidth={size.width}
             canControl={canControl}
             send={send}
+            draft={draft}
             // Escape is the way off the screens, whatever has the keyboard.
             onEscape={isOnScreens ? onHide : () => blurField()}
           />
@@ -128,7 +137,11 @@ export function WebPagePanel({
       </div>
       {isOnScreens ? (
         <p className="shrink-0 pt-3 text-center text-xs text-fg-hint">
-          {canControl ? t('webPage.keysHint') : t('webPage.viewHint')}
+          {draft.isSelecting
+            ? t('webPage.section.waits')
+            : canControl
+              ? t('webPage.keysHint')
+              : t('webPage.viewHint')}
         </p>
       ) : (
         <OnScreensStrip {...controls} />

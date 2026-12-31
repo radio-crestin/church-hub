@@ -2,6 +2,10 @@ import { type PointerEvent, useEffect, useRef, useState } from 'react'
 
 import { WebPageKeyboard } from './WebPageKeyboard'
 import { WebPageView } from './WebPageView'
+import { usePictureBox } from '../hooks/usePictureBox'
+import { SectionShade } from '../section/components/SectionShade'
+import { SectionTool } from '../section/components/SectionTool'
+import type { SectionDraft } from '../section/hooks/useSectionDraft'
 import type { OpenWebPage, WebPageInput } from '../types'
 import { partOfPicture } from '../utils/partOfPicture'
 
@@ -18,6 +22,8 @@ interface WebPageStageProps {
   /** Off, the page is only watched: nothing done here reaches it. */
   canControl: boolean
   send: (input: WebPageInput) => void
+  /** The section the screens show, while it is chosen here. */
+  draft: SectionDraft
   /** Escape while the page has the keyboard; absent, a click never gives it. */
   onEscape?: () => void
 }
@@ -25,13 +31,15 @@ interface WebPageStageProps {
 /**
  * The page's live picture, used like the page itself: clicks, the wheel, a
  * finger and, once it was clicked, the keyboard go to the page. A blue line
- * says that it has the keyboard. It fills the box it is put in.
+ * says that it has the keyboard. What is beside the section the screens show is
+ * dimmed, and still the page's to click. It fills the box it is put in.
  */
 export function WebPageStage({
   page,
   pageWidth,
   canControl,
   send,
+  draft,
   onEscape,
 }: WebPageStageProps) {
   const viewRef = useRef<HTMLDivElement>(null)
@@ -42,7 +50,8 @@ export function WebPageStage({
   const lastPressRef = useRef({ x: 0, y: 0, at: 0, clicks: 0 })
   const [hasKeys, setHasKeys] = useState(false)
   const isReady = page.status === 'ready'
-  const controls = canControl && isReady
+  const controls = canControl && isReady && !draft.isSelecting
+  const box = usePictureBox(viewRef)
 
   const at = (event: { clientX: number; clientY: number }) =>
     viewRef.current &&
@@ -137,8 +146,14 @@ export function WebPageStage({
       onPointerCancel={letGo}
     >
       <div ref={viewRef} className="absolute inset-0">
-        {isReady && <WebPageView pageId={page.id} session={page.id} />}
+        {isReady && <WebPageView pageId={page.id} session={page.id} isWhole />}
       </div>
+      {isReady && box && draft.isSelecting && (
+        <SectionTool box={box} draft={draft} />
+      )}
+      {isReady && box && !draft.isSelecting && page.section && (
+        <SectionShade box={box} section={page.section} />
+      )}
       {controls && onEscape && (
         <WebPageKeyboard
           ref={keyboardRef}
