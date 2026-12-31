@@ -16,7 +16,9 @@ import {
   listWebPages,
   moveWebPage,
   muteWebPage,
+  openQuickPage,
   openWebPage,
+  parseTypedAddress,
   parseWebPageAddress,
   parseWebPageSection,
   setWebPageSection,
@@ -119,7 +121,7 @@ async function actOnPage(
       break
     case 'navigate': {
       const isLastMove = startMove(page.id)
-      const { url, error } = await parseWebPageAddress(String(body.address))
+      const { url, error } = await parseTypedAddress(String(body.address))
       if (error !== undefined) return json({ error }, 422)
       // The page stays where it is, on the screens too.
       const answers = await canReachSite(url)
@@ -267,6 +269,12 @@ export async function handleWebPageRoutes(
   // POST /api/web-pages/open - Opens a page for the operator alone
   if (req.method === 'POST' && url.pathname === `${PATH}/open`) {
     return answer(await openPage(req))
+  }
+
+  // POST /api/web-pages/quick - The page of the control room's own button
+  if (req.method === 'POST' && url.pathname === `${PATH}/quick`) {
+    if (!isShellLinked()) return answer(json({ error: 'no_app' }, 409))
+    return answer(json({ data: toClient(openQuickPage()) }))
   }
 
   // POST /api/web-pages/:id/{show,close,back,reload,navigate,zoom,section,mute,volume}

@@ -21,8 +21,8 @@ use objc2_core_graphics::{
     CGImageByteOrderInfo, CGScrollEventUnit,
 };
 use objc2_foundation::{
-    NSArray, NSDictionary, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo, NSRange,
-    NSString, NSUUID,
+    NSArray, NSBundle, NSDictionary, NSError, NSNotFound, NSNumber, NSPoint, NSProcessInfo,
+    NSRange, NSString, NSUUID,
 };
 use objc2_web_kit::{
     WKContentRuleList, WKContentRuleListStore, WKSnapshotConfiguration, WKWebView,
@@ -261,6 +261,17 @@ pub fn cover(page: &Webview) -> tauri::Result<()> {
 
 pub fn uncover(page: &Webview) -> tauri::Result<()> {
     with_view(page, |view| order(view, NSWindowOrderingMode::Above))
+}
+
+/// What Safari, the browser of this view's engine, says it is on this Mac.
+pub fn safari_name() -> Option<String> {
+    let safari = NSBundle::bundleWithPath(&NSString::from_str("/Applications/Safari.app"))?;
+    let key = NSString::from_str("CFBundleShortVersionString");
+    let version = safari.objectForInfoDictionaryKey(&key)?;
+    let version = version.downcast::<NSString>().ok()?;
+    Some(format!(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/{version} Safari/605.1.15"
+    ))
 }
 
 /// Lays the page at `rect` and at `zoom`, one right after the other. First what

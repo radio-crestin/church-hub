@@ -736,6 +736,8 @@
   },
   "webPage": {
     "title": "Web page",
+    "openNew": "New web page",
+    "backToPage": "Back to the web page “{{title}}”",
     "show": "Show the web page",
     "hide": "Hide the web page",
     "setUpFirst": "Let me set up the screen first",
@@ -752,6 +754,7 @@
     "volume": "Page volume",
     "address": "Address",
     "addressPlaceholder": "Paste or type an address",
+    "searchPlaceholder": "Search Google or type an address",
     "name": "Name",
     "usedBefore": "Used before",
     "showQueue": "Show the queue",

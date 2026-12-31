@@ -25,6 +25,8 @@ export interface WebPage {
   /** The presentation item it was opened from, if any, and that presentation. */
   itemId: number | null
   scheduleId: number | null
+  /** The one of the control room's own button (openQuickPage.ts). */
+  isQuick: boolean
   /** Where it is now: links followed in it move it on. */
   url: string
   title: string

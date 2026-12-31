@@ -15,6 +15,11 @@ export const webPageSchemas = {
         nullable: true,
         description: 'The presentation it was opened from',
       },
+      isQuick: {
+        type: 'boolean',
+        description:
+          'The control room’s own page, which its button opened and comes back to',
+      },
       url: {
         type: 'string',
         format: 'uri',

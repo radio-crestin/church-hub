@@ -679,6 +679,128 @@ test('a page got ready keeps the preview, whatever page goes on the screens', as
   await expect(panel.getByRole('button', { name: 'Hide' })).toBeVisible()
 })
 
+test('a page opened beside Share is searched from the top, and waits until it is needed', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto('/present')
+  const button = page.getByTestId('control-room-web-page')
+  await expect(button).toHaveText('Web page')
+  await button.click()
+
+  // It leads nowhere yet: one types at once, whatever the page still does.
+  const panel = page.getByTestId('web-page-panel')
+  const address = panel.getByTestId('web-page-address')
+  await expect(address).toBeFocused()
+  await expect(address).toHaveValue('')
+  await expect(address).toHaveAttribute('placeholder', /Search Google/)
+  const opened = openedPage()
+  await page.keyboard.type('weather')
+  app.report({ page: opened, url: 'https://www.google.com/?hl=ro' })
+  app.report({ page: opened, title: 'Google', loaded: true })
+  await expect(panel.getByTestId('web-page-title')).toHaveText('Google')
+  await page.keyboard.type(' in Cluj')
+  await expect(address).toHaveValue('weather in Cluj')
+  await page.keyboard.press('Enter')
+  const url = 'https://www.google.com/search?q=weather+in+Cluj'
+  await app.waitFor(opened, { type: 'navigate', url })
+  // The keyboard is the app's again, not the address's.
+  await expect(address).not.toBeFocused()
+  await expect(address).toHaveValue('weather in Cluj')
+  app.report({ page: opened, url, title: 'Weather in Cluj', loaded: true })
+  await expect(address).toHaveValue(url.replace('https://', ''))
+  expect(await onScreens(request)).toBe('announcement')
+
+  // Pressed again while the page is there, the next thing is typed.
+  await button.click()
+  await expect(address).toBeFocused()
+  await page.keyboard.type('camp.test')
+  await page.keyboard.press('Enter')
+  await app.waitFor(opened, { type: 'navigate', url: 'https://camp.test/' })
+  // Until the page leaves, the address is the one it is at.
+  await expect(address).toHaveValue(url.replace('https://', ''))
+
+  // Left for what is on the screens, it waits under its own name.
+  await panel
+    .getByRole('button', { name: 'Back to what is on the screens' })
+    .click()
+  await expect(panel).toBeHidden()
+  await expect(button).toHaveText('Weather in Cluj')
+  await button.click()
+  await expect(panel.getByTestId('web-page-title')).toHaveText(
+    'Weather in Cluj',
+  )
+  expect(app.commands.filter(({ type }) => type === 'open')).toHaveLength(1)
+
+  await panel.getByRole('button', { name: 'Show the web page' }).click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+
+  // The next one is got ready while that one is on the screens.
+  await expect(button).toHaveText('Web page')
+  await button.click()
+  await expect(address).toHaveValue('')
+  await expect(panel.getByText('Only you see this page')).toBeVisible()
+  expect(openedPage()).not.toBe(opened)
+  expect(await onScreens(request)).toBe('web_page')
+})
+
+test('the address is always the one the page is at, whatever was typed', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto('/present')
+  await page.getByTestId('control-room-web-page').click()
+  const address = page.getByTestId('web-page-address')
+  await expect(address).toBeFocused()
+  const opened = openedPage()
+  const goTo = async (typed: string) => {
+    await address.fill(typed)
+    await address.press('Enter')
+    await expect(address).not.toBeFocused()
+  }
+  const isAt = async (url: string) => {
+    app.report({ page: opened, url, title: url, loaded: true })
+    await expect(page.getByTestId('web-page-title')).toHaveText(url)
+  }
+
+  // Back at a site, or never let go by it, what was typed there is gone.
+  await goTo('hostile.test')
+  await isAt('https://hostile.test/')
+  await goTo('bank.test')
+  await expect(address).toHaveValue('hostile.test')
+  await isAt('https://bank.test/')
+  await expect(address).toHaveValue('bank.test')
+  await isAt('https://hostile.test/')
+  await expect(address).toHaveValue('hostile.test')
+
+  // Only Google itself is as good as no address, not who takes its name.
+  await isAt('https://www.google.com/')
+  await expect(address).toHaveValue('')
+  await isAt('https://www.google.hostile.test/')
+  await expect(address).toHaveValue('www.google.hostile.test')
+})
+
+test('an address that can’t be used stays to be put right', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await setUpFirst(page)
+  const address = page.getByTestId('web-page-address')
+  const typed = 'dead.test/photos'
+  await address.fill(typed)
+  await address.press('Enter')
+  await expect(page.getByText(/This page doesn’t answer/)).toBeVisible()
+  await expect(address).toHaveValue(typed)
+  await expect(address).toBeFocused()
+  await address.blur()
+  await expect(address).toHaveValue('camp.test/2027')
+})
+
 test('after a button of the preview, one goes on typing in the page', async ({
   page,
   request,
@@ -1293,6 +1415,32 @@ test.describe('on a phone', () => {
     await pressTwice(page, hide)
     await expect(show).toBeEnabled()
     expect(await onScreens(request)).toBeNull()
+  })
+
+  test('a new page opens from the menu, and is there again after going back', async ({
+    page,
+    request,
+  }) => {
+    await showWelcome(request)
+    await page.goto('/present')
+    const menu = page.getByTestId('control-room-actions-menu')
+    const entry = page.getByTestId('control-room-web-page')
+    await menu.click()
+    await expect(entry).toHaveText('New web page')
+    await entry.click()
+    const phone = page.getByTestId('web-page-phone')
+    await expect(phone).toBeVisible()
+    await expect.poll(openedPage).not.toBe('')
+    const title = 'Psalms'
+    app.report({ page: openedPage(), url: 'https://songs.test/', title })
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Back to/ }).click()
+    await menu.click()
+    await expect(entry).toHaveText(title)
+    await entry.click()
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+    expect(app.commands.filter(({ type }) => type === 'open')).toHaveLength(1)
+    expect(await onScreens(request)).toBe('announcement')
   })
 
   test('one tap silences the page, and a tap on the volume opens its slider', async ({
