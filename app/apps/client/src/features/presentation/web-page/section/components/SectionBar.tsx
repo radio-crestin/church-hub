@@ -16,7 +16,7 @@ export function SectionBar({ draft }: { draft: SectionDraft }) {
   return (
     <div
       data-testid="web-page-section-bar"
-      className="flex min-h-11 flex-wrap items-center gap-2 pb-3"
+      className="flex min-h-14 flex-wrap items-center gap-2 pb-3"
     >
       <p className="mr-auto flex items-center gap-2 text-sm text-fg">
         <Crop

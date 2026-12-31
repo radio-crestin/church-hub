@@ -100,6 +100,7 @@ export function WebPagePanel({
               onHide={onHide}
               isHiding={isHiding}
               isHeld={isHeld}
+              draft={draft}
               className="h-9 px-4"
             />
           )}
@@ -144,7 +145,7 @@ export function WebPagePanel({
               : t('webPage.viewHint')}
         </p>
       ) : (
-        <OnScreensStrip {...controls} />
+        <OnScreensStrip {...controls} isEscapeTaken={draft.isSelecting} />
       )}
     </div>
   )

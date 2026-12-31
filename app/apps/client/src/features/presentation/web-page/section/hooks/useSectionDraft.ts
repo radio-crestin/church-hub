@@ -19,6 +19,8 @@ export interface SectionDraft {
   use: () => void
   /** The whole page again. */
   clear: () => void
+  /** Uses what is drawn, or leaves the tool when nothing is, then does `next`. */
+  settle: (next: () => void) => void
 }
 
 /**
@@ -38,10 +40,15 @@ export function useSectionDraft(
   const isSelecting = draft?.pageId === id && page.status === 'ready'
   const section = isSelecting ? draft.section : null
   const cancel = () => setDraft(null)
-  const save = (chosen: WebPageSection | null) =>
+  const save = (chosen: WebPageSection | null, next?: () => void) =>
     act.mutate(
       { id, action: 'section', section: chosen },
-      { onSuccess: cancel },
+      {
+        onSuccess: () => {
+          cancel()
+          next?.()
+        },
+      },
     )
   return {
     isSelecting,
@@ -58,5 +65,10 @@ export function useSectionDraft(
       if (section && !act.isPending) save(section)
     },
     clear: () => save(null),
+    settle: (next) => {
+      if (section) return save(section, next)
+      cancel()
+      next()
+    },
   }
 }

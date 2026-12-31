@@ -986,6 +986,18 @@ test('the section drawn on the preview is what the screens are to show, once it 
   await expect.poll(() => askedSections().at(-1)).toBeNull()
   await expect(drawn).toBeHidden()
   expect(await onScreens(request)).toBe('web_page')
+
+  // Shown while one is drawn, the page goes up with that one, never whole.
+  await panel.getByTestId('web-page-hide').click()
+  await expect.poll(() => onScreens(request)).toBeNull()
+  app.commands.length = 0
+  await choose.click()
+  await drag(page, [0.2, 0.2], [0.7, 0.7])
+  await panel.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  const order = app.commands.map(({ type }) => type)
+  expect(askedSections()).toEqual([sectionOf(0.2, 0.2, 0.5, 0.5)])
+  expect(order.indexOf('section')).toBeLessThan(order.indexOf('sound'))
   // The tool gone, Escape is the way off the screens again.
   await page.keyboard.press('Escape')
   await expect.poll(() => onScreens(request)).toBeNull()

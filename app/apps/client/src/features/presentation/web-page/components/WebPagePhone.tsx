@@ -144,6 +144,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             onHide={onHide}
             isHiding={isHiding}
             isHeld={isHeld}
+            draft={draft}
             className="h-11 px-4"
           />
         )}

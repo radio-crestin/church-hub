@@ -31,7 +31,8 @@ export function OnScreensStrip({
   onPrev,
   onNext,
   canMove,
-}: OnScreensControls) {
+  isEscapeTaken,
+}: OnScreensControls & { isEscapeTaken: boolean }) {
   const { t } = useTranslation(['presentation', 'bible'])
   const { data: state } = usePresentationState()
   const { previewScreen } = usePreviewScreen()
@@ -61,7 +62,11 @@ export function OnScreensStrip({
             </p>
             {content && <ContentTypeButton temporaryContent={content} />}
           </div>
-          <HideButton onHide={onHide} isHiding={isHiding} />
+          <HideButton
+            onHide={onHide}
+            isHiding={isHiding}
+            isEscapeTaken={isEscapeTaken}
+          />
           {canMove && (
             <div className="ml-auto flex gap-2">
               <button type="button" onClick={onPrev} className={STEP}>
