@@ -91,6 +91,7 @@
       "macIntelLink": "Descarcă pentru Intel",
       "windowsArm": "Nu există încă o versiune pentru ARM. Windows 11 pe ARM poate rula această versiune de 64 de biți prin emulare.",
       "linuxArm": "Nu există încă o versiune pentru Linux pe ARM.",
+      "linuxNone": "Nu există încă o versiune pentru Linux. O oferim abia după ce trece toate testele.",
       "phone": "Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub."
     },
     "moreSystems": "Alte sisteme",

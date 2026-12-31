@@ -2,16 +2,16 @@
   "latest": "v9.9.1",
   "releases": [
     {
-      "tag": "v9.9.2",
+      "tag": "v0.1.129",
       "prerelease": true,
       "publishedAt": "2026-03-10T10:00:00Z",
       "files": [
         {
-          "name": "church-hub-linux-x64-v-9.9.2.AppImage",
+          "name": "church-hub-linux-x64-v-0.1.129.AppImage",
           "size": 91226112
         },
         {
-          "name": "church-hub-windows-x64-v-9.9.2.exe",
+          "name": "church-hub-windows-x64-v-0.1.129.exe",
           "size": 53251499
         }
       ]

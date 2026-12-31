@@ -223,8 +223,8 @@ test.describe('Landing page', () => {
         name: 'Linux',
         visitor: { userAgent: AGENTS.linuxFirefox, hints: null },
         label: 'Descarcă pentru Linux (AppImage)',
-        href: download('v9.9.2', 'church-hub-linux-x64-v-9.9.2.AppImage'),
-        meta: 'Versiunea 9.9.2 · 91 MB · .AppImage · versiune de test',
+        href: download('v0.1.129', 'church-hub-linux-x64-v-0.1.129.AppImage'),
+        meta: 'Versiunea 0.1.129 · 91 MB · .AppImage · versiune de test',
         current: 'linux-x64',
       },
     ]
@@ -317,71 +317,129 @@ test.describe('Landing page', () => {
     await context.close()
   })
 
-  test('a system with only a version for testing gets it, and every place that offers it says so', async ({
+  test('Linux is offered only a version whose full tests passed, and with none the page says so', async ({
     browser,
   }) => {
     const context = await newVisitor(browser, {
       userAgent: AGENTS.linuxFirefox,
       hints: null,
     })
-    let testing = true
+    const release = (
+      version: string,
+      prerelease: boolean,
+      platforms: string[],
+    ) => ({
+      tag: `v${version}`,
+      prerelease,
+      publishedAt: '2026-03-12T10:00:00Z',
+      files: platforms.map((platform) => ({
+        name: `church-hub-${platform.replace('.', `-v-${version}.`)}`,
+        size: 60_000_000,
+      })),
+    })
+    const linux = ['linux-x64.AppImage', 'windows-x64.exe']
+    const stable = release('0.1.102', false, ['windows-x64.exe'])
+    let hub = {}
     await context.route(`${RELEASES}/index.json`, (route) =>
-      route.fulfill({
-        json: {
-          latest: testing ? 'v9.9.3' : 'v9.9.4',
-          releases: [
-            {
-              tag: 'v9.9.4',
-              prerelease: testing,
-              publishedAt: '2026-03-12T10:00:00Z',
-              files: [
-                {
-                  name: 'church-hub-linux-x64-v-9.9.4.AppImage',
-                  size: 60_000_000,
-                },
-              ],
-            },
-            {
-              tag: 'v9.9.3',
-              prerelease: false,
-              publishedAt: '2026-03-11T10:00:00Z',
-              files: [
-                {
-                  name: 'church-hub-windows-x64-v-9.9.3.exe',
-                  size: 60_000_000,
-                },
-              ],
-            },
-          ],
-        },
-      }),
+      route.fulfill({ json: hub }),
     )
     const page = await context.newPage()
-    const file = download('v9.9.4', 'church-hub-linux-x64-v-9.9.4.AppImage')
+    const button = page.locator('[data-cta-link]')
     const meta = page.locator('[data-cta-meta]')
-    const version = page.locator(
-      '[data-platform="linux-x64"] [data-download-version]',
-    )
+    const row = page.locator('[data-platform="linux-x64"]')
     const inMenu = page.locator(
       '[data-cta-menu-item="linux-x64"] [data-cta-menu-version]',
     )
 
-    await page.goto(landing.url)
-    await expect(heroLink(page)).toHaveAttribute('href', file)
-    const marked = 'Versiunea 9.9.4 · 60 MB · .AppImage · versiune de test'
-    await expect(meta).toHaveText([marked, marked])
-    await expect(version).toHaveText('v9.9.4 · 60 MB · versiune de test')
-    const item = 'v9.9.4 · 60 MB · versiune de test'
-    await expect(inMenu).toHaveText([item, item])
+    /** Every place that offers Linux gives this version, and says when it is a test one. */
+    async function expectOffered(version: string, mark: string) {
+      const file = download(
+        `v${version}`,
+        `church-hub-linux-x64-v-${version}.AppImage`,
+      )
+      for (const link of await button.all()) {
+        await expect(link).toHaveAttribute('href', file)
+      }
+      const line = `Versiunea ${version} · 60 MB · .AppImage${mark}`
+      await expect(meta).toHaveText([line, line])
+      await expect(row.locator('[data-download]')).toHaveAttribute('href', file)
+      const item = `v${version} · 60 MB${mark}`
+      await expect(row.locator('[data-download-version]')).toHaveText(item)
+      await expect(inMenu).toHaveText([item, item])
+      await expect(page.getByText('chmod +x')).toBeVisible()
+      await expect(
+        page.getByText('Nu există încă o versiune pentru Linux'),
+      ).toBeHidden()
+    }
 
-    // Released to everyone: the page stops saying so, with no new build.
-    testing = false
-    await page.reload()
-    await expect(heroLink(page)).toHaveAttribute('href', file)
-    const released = 'Versiunea 9.9.4 · 60 MB · .AppImage'
-    await expect(meta).toHaveText([released, released])
-    await expect(version).toHaveText('v9.9.4 · 60 MB')
-    await expect(inMenu).toHaveText(['v9.9.4 · 60 MB', 'v9.9.4 · 60 MB'])
+    /** No place gives a Linux file, and the buttons and the list say there is none. */
+    async function expectNone(sentence: string) {
+      await expect(
+        page.getByText(sentence).filter({ visible: true }),
+      ).toHaveCount(3)
+      await expect(row).toBeHidden()
+      for (const link of await button.all()) {
+        await expect(link).toHaveAttribute('href', '#download')
+      }
+      expect((await openMenu(page)).map(([system]) => system)).toEqual([
+        'windows-x64',
+      ])
+      await expect(
+        page.locator('a[href*="linux"]').filter({ visible: true }),
+      ).toHaveCount(0)
+      await expect(
+        page.getByText('chmod +x').filter({ visible: true }),
+      ).toHaveCount(0)
+    }
+
+    await test.step('up to v0.1.129, a pre-release passed them before it came out', async () => {
+      hub = {
+        latest: 'v0.1.102',
+        releases: [release('0.1.127', true, linux), stable],
+      }
+      await page.goto(landing.url)
+      await expectOffered('0.1.127', ' · versiune de test')
+    })
+
+    // The page is built with v0.1.129's file: it takes that back too.
+    for (const version of ['0.1.130', '0.2.0', '1.0.0']) {
+      await test.step(`v${version}, a pre-release, may still fail them`, async () => {
+        hub = {
+          latest: 'v0.1.102',
+          releases: [
+            release(version, true, linux),
+            release('0.1.129', true, []),
+            stable,
+          ],
+        }
+        await page.reload()
+        await expectNone(
+          'Nu există încă o versiune pentru Linux. O oferim abia după ce trece toate testele.',
+        )
+      })
+    }
+
+    await test.step('in English too', async () => {
+      await context.addInitScript(() =>
+        localStorage.setItem('church-hub-landing-locale', 'en'),
+      )
+      await page.goto(`${landing.url}/en/`)
+      await expectNone(
+        'There’s no version for Linux yet. We offer one only after it passes all our tests.',
+      )
+      await context.addInitScript(() =>
+        localStorage.setItem('church-hub-landing-locale', 'ro'),
+      )
+    })
+
+    await test.step('offered to everyone, it passed them: the page gives it with no new build', async () => {
+      hub = {
+        latest: 'v0.1.130',
+        releases: [release('0.1.130', false, linux), stable],
+      }
+      await page.goto(landing.url)
+      await expectOffered('0.1.130', '')
+    })
     await context.close()
   })
 

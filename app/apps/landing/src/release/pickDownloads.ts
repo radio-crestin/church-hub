@@ -1,3 +1,5 @@
+import { passedFullTests } from './passedFullTests'
+
 /**
  * The installers the landing page offers, picked from the hub's releases.
  * Runs at build time (baked into the page) and in the browser (asked
@@ -20,7 +22,7 @@ export interface HubReleases {
   releases: HubRelease[]
 }
 
-interface HubRelease {
+export interface HubRelease {
   /** `v0.1.119` */
   tag: string
   prerelease: boolean
@@ -53,14 +55,16 @@ function installerOf(release: HubRelease, platform: Platform) {
   )
 }
 
-/** The version offered to everyone (when there is one), the ones before it, then any pre-release. */
+/** The version offered to everyone (when there is one), the ones before it, then the pre-releases that passed their full tests. */
 function byPreference({ latest, releases }: HubReleases) {
   const newest = releases.findIndex(({ tag }) => tag === latest)
   return [
     ...releases
       .slice(Math.max(newest, 0))
       .filter((release) => !release.prerelease),
-    ...releases.filter((release) => release.prerelease),
+    ...releases.filter(
+      (release) => release.prerelease && passedFullTests(release),
+    ),
   ]
 }
 
@@ -69,7 +73,8 @@ const versionOf = (release: HubRelease) => release.tag.replace(/^v/, '')
 /**
  * Each platform's installer from the version offered to everyone, else from
  * the newest one before it that has one, else from the newest pre-release
- * that has one (Linux builds skipped some stable releases).
+ * that has one and passed its full tests (Linux builds skipped some stable
+ * releases). No installer at all rather than an untested one.
  */
 export function pickDownloads(hub: HubReleases): Downloads {
   const candidates = byPreference(hub)

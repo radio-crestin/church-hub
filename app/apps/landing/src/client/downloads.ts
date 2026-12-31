@@ -17,6 +17,7 @@ import { fetchReleases } from '../release/fetchReleases'
 import { formatReleaseDate } from '../release/formatReleaseDate'
 import { installerHref } from '../release/installerHref'
 import { isOffered } from '../release/isOffered'
+import { lacksLinux } from '../release/lacksLinux'
 import {
   type Downloads,
   PLATFORMS,
@@ -73,6 +74,16 @@ function showRows(
     const version = row.querySelector('[data-download-version]')
     if (link) link.href = installerHref(platform, installer)
     if (version) version.textContent = installerVersion(text, installer, lang())
+  }
+}
+
+/** Under the list: how to open the Linux file, or that there is none. */
+function showLinuxNotes(downloads: Downloads) {
+  const none = lacksLinux(downloads)
+  for (const note of document.querySelectorAll<HTMLElement>(
+    '[data-linux-note]',
+  )) {
+    note.hidden = (note.dataset.linuxNote === 'none') !== none
   }
 }
 
@@ -134,6 +145,13 @@ function showButtons(
       if (shortLabel)
         shortLabel.textContent = installerShortLabel(text, platform)
       if (detail) detail.textContent = `${text.systems[platform].detail} · `
+    } else if (link && label && meta) {
+      // Also takes back a version the page was built with and the hub no longer has.
+      link.href = '#download'
+      label.textContent = text.cta.download
+      meta.textContent = text.cta.metaDefault
+      if (shortLabel) shortLabel.textContent = text.cta.download
+      if (detail) detail.textContent = ''
     }
     if (!noteLine) continue
     noteLine.hidden = !note
@@ -151,9 +169,10 @@ function show(
   downloads: Downloads,
   system: VisitorSystem | null,
 ) {
-  const choice = chooseInstaller(system, downloads.byPlatform)
+  const choice = chooseInstaller(system, downloads)
   showReleaseLines(downloads)
   showRows(data, downloads, choice)
+  showLinuxNotes(downloads)
   showMenuItems(data, downloads, choice)
   showButtons(data, downloads, system, choice)
 }
