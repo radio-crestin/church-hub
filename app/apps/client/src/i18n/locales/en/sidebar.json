@@ -106,7 +106,7 @@
         "web": "Reload"
       },
       "install": "Install the new version to sync again. Your changes stay on this computer until then.",
-      "notOffered": "Syncing needs a newer version of Church Hub, and none is offered yet. Your changes stay on this computer and sync after the update. Church Hub looks for a new version every hour."
+      "notOffered": "Syncing needs a newer version of Church Hub. Your changes stay on this computer and sync after the update. Church Hub looks for a new version every hour."
     },
     "wait": {
       "title": "Your changes sync after the service",

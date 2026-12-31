@@ -62,7 +62,10 @@ export function BackendStatusIndicator({
         className={`flex w-full min-h-9 max-md:min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 md:px-2.5 text-left text-sm leading-tight text-fg-label hover:bg-hover hover:text-fg transition-colors ${isCollapsed ? 'md:justify-center' : ''}`}
       >
         <CloudOff size={18} strokeWidth={1.5} className="shrink-0" />
-        <span className={isCollapsed ? 'md:hidden' : ''}>{label}</span>
+        {/* Wraps rather than widen the sidebar, which is as wide as its rows. */}
+        <span className={`w-0 grow ${isCollapsed ? 'md:hidden' : ''}`}>
+          {label}
+        </span>
         {pending > 0 && (
           <span
             className={`ml-auto text-xs text-fg-hint tabular-nums ${isCollapsed ? 'md:hidden' : ''}`}

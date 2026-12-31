@@ -107,7 +107,7 @@
         "web": "Reîncarcă"
       },
       "install": "Instalează versiunea nouă ca sincronizarea să meargă din nou. Până atunci, modificările rămân pe acest calculator.",
-      "notOffered": "Sincronizarea are nevoie de o versiune mai nouă de Church Hub, care încă nu este disponibilă. Modificările rămân pe acest calculator și se sincronizează după actualizare. Church Hub caută o versiune nouă în fiecare oră."
+      "notOffered": "Sincronizarea are nevoie de o versiune mai nouă de Church Hub. Modificările rămân pe acest calculator și se sincronizează după actualizare. Church Hub caută o versiune nouă în fiecare oră."
     },
     "wait": {
       "title": "Modificările se sincronizează după program",
