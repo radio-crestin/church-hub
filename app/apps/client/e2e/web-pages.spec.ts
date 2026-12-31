@@ -86,26 +86,26 @@ async function pressTwice(
   where?: { x: number; y: number },
 ) {
   const at = where ?? (await centreOf(button))
-  const second = button.evaluate(
-    (first, { x, y }) =>
-      new Promise<void>((resolve) => {
-        const said = first.textContent
-        const watch = new MutationObserver(() => {
-          if (first.isConnected && first.textContent === said) return
-          watch.disconnect()
-          ;(document.elementFromPoint(x, y) as HTMLElement).click()
-          resolve()
-        })
-        watch.observe(document.body, {
-          subtree: true,
-          childList: true,
-          characterData: true,
-        })
-      }),
-    at,
-  )
+  // It watches before the first press, or it could miss what that changes.
+  const watching = await button.evaluateHandle((first, { x, y }) => {
+    const said = first.textContent
+    const second = new Promise<void>((resolve) => {
+      const watch = new MutationObserver(() => {
+        if (first.isConnected && first.textContent === said) return
+        watch.disconnect()
+        ;(document.elementFromPoint(x, y) as HTMLElement).click()
+        resolve()
+      })
+      watch.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+    })
+    return { second }
+  }, at)
   await page.mouse.click(at.x, at.y)
-  await second
+  await watching.evaluate(({ second }) => second)
 }
 
 async function boxOf(locator: Locator) {
