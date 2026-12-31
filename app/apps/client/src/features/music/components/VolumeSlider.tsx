@@ -1,9 +1,9 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useHeldVolume } from '~/hooks/useHeldVolume'
 import { Button } from '~/ui/button'
 import { Slider } from '~/ui/slider'
-import { useHeldVolume } from '../hooks/useHeldVolume'
 
 interface VolumeSliderProps {
   volume: number

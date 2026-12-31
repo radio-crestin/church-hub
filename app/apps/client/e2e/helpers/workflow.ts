@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { REPO_ROOT } from '../../scripts/test-run/repoPaths'
 
 interface WorkflowStep {
+  id?: string
   name?: string
   if?: string
   uses?: string
@@ -12,6 +13,8 @@ interface WorkflowStep {
 
 interface WorkflowJob {
   if: string
+  needs?: string[]
+  uses?: string
   steps: WorkflowStep[]
   strategy: {
     matrix: { include: { os: string; parts: string; e2e: boolean }[] }
@@ -21,6 +24,7 @@ interface WorkflowJob {
 
 /** What GitHub is told to run, read from .github/workflows (Bun has the YAML reader). */
 export function readWorkflow(file: string): {
+  on: Record<string, { types?: string[] } | null>
   jobs: Record<string, WorkflowJob>
 } {
   return readYaml(`workflows/${file}`)

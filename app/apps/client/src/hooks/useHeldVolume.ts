@@ -8,12 +8,12 @@ const ARRIVAL_TIMEOUT_MS = 2000
 /**
  * The volume a slider shows: the finger's own while it drags, and until the
  * player reports it back, so it never jumps to an old one on the way; else
- * the player's, whoever set it. The moves are sent a few times a second, the
- * last one always.
+ * the player's, whoever set it. The moves are sent a few times a second, each
+ * once `send` is done with the one before, the last one always.
  */
 export function useHeldVolume(
   volume: number,
-  send: (volume: number) => void,
+  send: (volume: number) => void | Promise<unknown>,
 ): {
   shown: number
   move: (volume: number) => void
@@ -27,13 +27,20 @@ export function useHeldVolume(
   sender.current = send
   const waiting = useRef<number | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isSending = useRef(false)
 
-  const sendWaiting = useCallback(() => {
+  const sendWaiting = useCallback(async () => {
     timer.current = null
     if (waiting.current === null) return
-    sender.current(waiting.current)
+    const next = waiting.current
     waiting.current = null
-    timer.current = setTimeout(sendWaiting, SEND_EVERY_MS)
+    isSending.current = true
+    try {
+      await sender.current(next)
+    } finally {
+      isSending.current = false
+      timer.current = setTimeout(sendWaiting, SEND_EVERY_MS)
+    }
   }, [])
 
   // A slider that goes away mid-drag still sends where it was left.
@@ -48,7 +55,7 @@ export function useHeldVolume(
   const move = (next: number) => {
     setHeld({ volume: next, released: false })
     waiting.current = next
-    if (!timer.current) sendWaiting()
+    if (!timer.current && !isSending.current) sendWaiting()
   }
 
   const release = (next: number) => {

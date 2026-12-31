@@ -740,7 +740,9 @@
   },
   "webPage": {
     "title": "Pagină web",
-    "show": "Arată pe ecrane",
+    "show": "Afișează pagina web",
+    "hide": "Ascunde pagina web",
+    "setUpFirst": "Pregătesc întâi ecranul",
     "onlyYou": "Doar tu vezi pagina",
     "control": "Control",
     "viewOnly": "Doar privești",
@@ -751,6 +753,7 @@
     "larger": "Mai mare",
     "mute": "Oprește-i sunetul",
     "unmute": "Pornește-i sunetul",
+    "volume": "Volumul paginii",
     "address": "Adresă",
     "addressPlaceholder": "Lipește sau scrie o adresă",
     "name": "Nume",

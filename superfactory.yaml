@@ -64,9 +64,10 @@ dev:
     run: cd churchhub-backend && HOST=127.0.0.1 PORT=$PORT bun --watch src/node/server.ts
     reload: restart
     for: Church Hub's cloud service
-# How `sf test` runs the tests: a task's own (app/), and a release's full tests, every check
-# and test the project has in one command (app/scripts/full-tests.ts; root CLAUDE.md).
+# How `sf test` runs the tests: a task's own (app/), and a release's, in one command: lint, types, the
+# build and the tests of what the release changed (app/scripts/release-tests.ts; root CLAUDE.md). Every
+# test the project has is `bun run test:full`, by hand.
 tests:
   affected: bun run test:affected --base "$SF_TEST_BASE"
-  full: bun run test:full
+  full: bun run test:release
   junit: app/apps/client/e2e-junit.xml

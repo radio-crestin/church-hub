@@ -28,7 +28,6 @@ export function SongVersionsSheetHeader({
 
   return (
     <div
-      data-panel-header
       data-testid="versions-sheet-header"
       className="flex flex-shrink-0 flex-col border-b border-line"
     >

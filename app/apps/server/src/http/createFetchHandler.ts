@@ -97,6 +97,7 @@ import { handleSongLibraryRoutes } from '../routes/song-library'
 import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
+import { handleSongsShownRoutes } from '../routes/songs-shown'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
 import { handleWebPageRoutes } from '../routes/web-pages'
 import { handleWebhookRoutes } from '../routes/webhooks'
@@ -185,6 +186,7 @@ import {
   type AddToHistoryInput,
   addToHistory,
   clearHistory,
+  countHistory,
   getHistory,
 } from '../service/bible-history'
 import {
@@ -6893,9 +6895,11 @@ export function createFetchHandler(): (
       )
     }
 
-    // POST /api/bible-history - Add verse to history
+    // POST /api/bible-history - Add a verse shown to the history, so only for
+    // who may show it. Answers how many it has too, so a page knows when its
+    // own list is no longer the same
     if (req.method === 'POST' && url.pathname === '/api/bible-history') {
-      const permError = checkPermission('bible.view')
+      const permError = checkPermission('control_room.control')
       if (permError) return permError
 
       try {
@@ -6914,10 +6918,13 @@ export function createFetchHandler(): (
 
         return handleCors(
           req,
-          new Response(JSON.stringify({ data: result.data }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          new Response(
+            JSON.stringify({ data: result.data, total: countHistory() }),
+            {
+              status: 201,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
         )
       } catch {
         return handleCors(
@@ -6930,9 +6937,10 @@ export function createFetchHandler(): (
       }
     }
 
-    // DELETE /api/bible-history - Clear all history
+    // DELETE /api/bible-history - Clear all history. It is kept for years, so
+    // only who puts verses on the screens may
     if (req.method === 'DELETE' && url.pathname === '/api/bible-history') {
-      const permError = checkPermission('bible.view')
+      const permError = checkPermission('control_room.control')
       if (permError) return permError
 
       const result = clearHistory()
@@ -7958,6 +7966,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (lastSongShownResponse) return lastSongShownResponse
+
+    // The history of the songs shown on the screens
+    const songsShownResponse = handleSongsShownRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (songsShownResponse) return songsShownResponse
 
     // Per-song edit history (list, entry detail, restore)
     const songHistoryResponse = await handleSongHistoryRoutes(

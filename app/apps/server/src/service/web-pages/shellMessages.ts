@@ -24,6 +24,7 @@ export type ShellCommand = { page: string } & (
   | { type: 'navigate'; url: string }
   | { type: 'zoom'; percent: number }
   | { type: 'sound'; on: boolean }
+  | { type: 'volume'; percent: number }
   | { type: 'input'; input: WebPageInput }
 )
 

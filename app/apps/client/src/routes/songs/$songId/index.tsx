@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import {
+  Bookmark,
+  CalendarDays,
   CalendarPlus,
   Compass,
   Download,
@@ -112,6 +114,10 @@ import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongS
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { preferredSongEditorMode } from '~/features/songs/utils/preferredSongEditorMode'
 import {
+  SONGS_SHOWN_PANEL_ID,
+  useSongsShownWorkspacePanel,
+} from '~/features/songs-shown'
+import {
   OtherVersionNotice,
   useLibraryLoadingKnown,
   useMarkEntitySeen,
@@ -121,6 +127,7 @@ import {
   SIDE_PANEL_MAX_WIDTH,
   useDefaultLayoutMigration,
   useEditLayoutAction,
+  useWorkspaceSection,
   Workspace,
 } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
@@ -128,6 +135,7 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
+import { CountBadge } from '~/ui/badge'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import type { ActionMenuItem } from '~/ui/menu'
@@ -149,14 +157,22 @@ interface SongSearchParams {
 /**
  * Where each panel starts out on the classic song page: verses on the left, the
  * control panel (with the live preview) in the middle with the song's music and
- * versions under it, and Marcaje / Programe stacked on the right. Operators drag them
+ * versions under it, and Marcaje / Istoric / Programe stacked on the right. Operators drag them
  * anywhere from there.
  */
 const CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['slides'] },
     { id: 'col-2', panelIds: ['control', 'music', 'versions'] },
-    { id: 'col-3', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
+    {
+      id: 'col-3',
+      panelIds: [
+        'bookmarks',
+        SONGS_SHOWN_PANEL_ID,
+        PROPOSALS_PANEL_ID,
+        'schedules',
+      ],
+    },
   ],
 }
 
@@ -181,6 +197,7 @@ const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
       id: 'col-2',
       panelIds: [
         'bookmarks',
+        SONGS_SHOWN_PANEL_ID,
         PROPOSALS_PANEL_ID,
         'schedules',
         'music',
@@ -446,25 +463,29 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const { previewMode: previewModeChoice, togglePreviewMode } = usePreviewMode()
   const previewMode = previewModeChoice && !isPhone
   const [stagedSlideIndex, setStagedSlideIndex] = useState<number | null>(null)
-  // Right-column panel state. Persisted per device so the operator's last
-  // choice (which sections are expanded) carries over to the next song they
-  // open. Where those panels *sit* is owned by the workspace, not by this page.
-  const [bookmarksOpen, setBookmarksOpen] = usePersistedBoolean(
+  // Which sections the bar beside the page shows. Persisted per device, so the
+  // operator's choice carries over to the next song they open. Where the
+  // sections *sit* is owned by the workspace, not by this page.
+  const bookmarksSection = useWorkspaceSection(
     'song-detail:bookmarks-open',
+    Bookmark,
     true,
   )
-  // Programe starts collapsed: it is an opt-in third section, and expanding it
-  // by default would shrink the two panels operators already rely on.
-  const [schedulesOpen, setSchedulesOpen] = usePersistedBoolean(
+  // Programe and Istoric start hidden: more sections would shrink the ones
+  // operators already rely on.
+  const schedulesSection = useWorkspaceSection(
     'song-detail:schedules-open',
+    CalendarDays,
     false,
   )
-  const [versionsOpen, setVersionsOpen] = usePersistedBoolean(
+  const versionsSection = useWorkspaceSection(
     'song-detail:versions-open',
+    Layers,
     true,
   )
-  const [musicOpen, setMusicOpen] = usePersistedBoolean(
+  const musicSection = useWorkspaceSection(
     'song-detail:music-open',
+    Music,
     true,
   )
   const canUseMusic = useCanUseMusic()
@@ -487,11 +508,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const keyLineDialogRef = useRef<KeyLineEditDialogHandle>(null)
   const categoryDialogRef = useRef<CategoryEditDialogHandle>(null)
 
-  // Feeds the Versions accordion's "+N" attention badge for unread suggestions.
-  // We deliberately do NOT auto-expand the section on songs that have new
-  // suggestions: the operator's collapsed/expanded choice is a persisted
-  // preference that must carry across song navigation — the badge alone flags
-  // that there's something new to look at, without fighting their choice.
+  // Feeds the Versions section's "+N" and its button's badge in the bar, for
+  // unread suggestions. We deliberately do NOT show the section on songs that
+  // have new suggestions: whether it is shown is a persisted choice that must
+  // carry across song navigation. The badge alone flags that there's something
+  // new to look at, without fighting that choice.
   const undismissedSuggestionCount = useUndismissedSuggestionCount(numericId)
 
   // Expanded slides (with auto-inserted choruses) — used for navigation bounds
@@ -877,6 +898,14 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     [navigate, searchQuery, aiSearchId],
   )
 
+  const songsShownPanel = useSongsShownWorkspacePanel({
+    workspaceId: 'song-detail',
+    isLargeScreen,
+    startsShown: false,
+    activeSongId: numericId,
+    onOpenSong: openOtherSong,
+  })
+
   const handleAddAllBookmarksToSchedule = useCallback(() => {
     setBookmarkSongIds(bookmarks.map((b) => b.songId))
     setShowAddBookmarksToScheduleModal(true)
@@ -1009,10 +1038,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       canAdd={canAddSongVersion}
       canEdit={canEditSongVersion}
       canDelete={canDeleteSongVersion}
-      isCollapsed={isLargeScreen && !versionsOpen}
-      onToggleCollapse={
-        isLargeScreen ? () => setVersionsOpen(!versionsOpen) : undefined
-      }
+      onHide={isLargeScreen ? () => versionsSection.setShown(false) : undefined}
       onShowSameTheme={() => setShowSameThemeModal(true)}
       onClose={onClose}
       attentionBadge={
@@ -1025,15 +1051,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     <SongMusicPanel
       songId={song.id}
       songTitle={song.title}
-      isCollapsed={isLargeScreen && !musicOpen}
-      onToggleCollapse={
-        isLargeScreen ? () => setMusicOpen(!musicOpen) : undefined
-      }
+      onHide={isLargeScreen ? () => musicSection.setShown(false) : undefined}
       onClose={onClose}
     />
   )
 
-  // Marcaje / Propuneri / Programe / Muzică / Versiuni: side panels on a computer,
+  // Marcaje / Istoric / Propuneri / Programe / Muzică / Versiuni: side panels on a computer,
   // tabs under the verses on a tablet, where each is always open (the tab is
   // the toggle). An unavailable panel keeps its stored slot for when it
   // returns.
@@ -1042,7 +1065,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       id: 'bookmarks',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
-      collapsed: !bookmarksOpen,
+      section: bookmarksSection,
       render: () => (
         <SongBookmarksPanel
           onSelectSong={(bookmark) => openOtherSong(bookmark.songId)}
@@ -1050,20 +1073,20 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             bookmarks.length > 0 ? handleAddAllBookmarksToSchedule : undefined
           }
           activeSongId={song.id}
-          isCollapsed={isLargeScreen && !bookmarksOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setBookmarksOpen(!bookmarksOpen) : undefined
+          onHide={
+            isLargeScreen ? () => bookmarksSection.setShown(false) : undefined
           }
         />
       ),
     },
+    songsShownPanel,
     proposalsPanel,
     {
       id: 'schedules',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       available: canViewSchedules,
-      collapsed: !schedulesOpen,
+      section: schedulesSection,
       render: () => (
         <SchedulePanel
           activeSongId={song.id}
@@ -1077,9 +1100,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           onAddAllBookmarks={
             bookmarks.length > 0 ? handleAddAllBookmarksToSchedule : undefined
           }
-          isCollapsed={isLargeScreen && !schedulesOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setSchedulesOpen(!schedulesOpen) : undefined
+          onHide={
+            isLargeScreen ? () => schedulesSection.setShown(false) : undefined
           }
         />
       ),
@@ -1089,7 +1111,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tMusic('songs.panel.title'),
       available: canUseMusic,
-      collapsed: !musicOpen,
+      section: musicSection,
       // Its title row and a file: the preview above it keeps its size.
       defaultSize: '14%',
       openMinHeight: 100,
@@ -1098,9 +1120,18 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     {
       id: 'versions',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
-      title: isLargeScreen ? t('versions.title') : t('layout.versionsTab'),
+      title: t('layout.versionsTab'),
       available: canViewSongVersions,
-      collapsed: !versionsOpen,
+      section: {
+        ...versionsSection,
+        badge: (
+          <CountBadge
+            count={undismissedSuggestionCount}
+            size="small"
+            testId="versions-bar-count"
+          />
+        ),
+      },
       render: () => renderVersionsPanel(),
     },
   ]

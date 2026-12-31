@@ -19,6 +19,8 @@ export interface OpenWebPage extends WebPage {
 /** The page the control room's preview is for. */
 export interface WorkedWebPage extends OpenWebPage {
   isOnScreens: boolean
+  /** Just opened to be shown: the preview asks whether now or set up first. */
+  isUndecided: boolean
 }
 
 export interface WebPages {

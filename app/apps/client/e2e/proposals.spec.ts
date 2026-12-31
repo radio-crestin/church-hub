@@ -261,14 +261,16 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
       await expect(operator.getByTestId('control-room-queue')).toBeVisible()
       await expect(operator.getByTestId('proposals-panel')).toHaveCount(0)
 
-      // Folded like Marcaje, it keeps its header and how many wait.
+      // Hidden, its button in the bar brings it back; the device keeps it so.
       await operator.goto('/bible')
       const panel = operator.getByTestId('proposals-panel')
-      await panel.getByTestId('proposals-collapse-toggle').click()
-      await expect(panel.getByTestId('proposals-list')).toHaveCount(0)
+      await panel.getByTestId('proposals-hide').click()
+      await expect(panel).toHaveCount(0)
       await operator.reload()
-      await expect(panel.getByTestId('proposals-list')).toHaveCount(0)
-      await panel.getByTestId('proposals-collapse-toggle').click()
+      const inBar = operator.getByTestId('workspace-section-proposals')
+      await expect(inBar).toHaveAttribute('aria-pressed', 'false')
+      await expect(panel).toHaveCount(0)
+      await inBar.click()
       await expect(panel.getByTestId('proposals-list')).toBeVisible()
 
       // On a phone it is a tab of the songs list and of the Bible, next to

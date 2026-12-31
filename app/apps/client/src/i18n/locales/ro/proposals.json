@@ -21,9 +21,7 @@
     "title": "Propuneri",
     "empty": "Nicio propunere încă.",
     "emptyHint": "Aici apar cântările și versetele propuse de echipa de laudă.",
-    "mineEmptyHint": "Propune o cântare sau un verset din pagina lor.",
-    "expand": "Extinde",
-    "collapse": "Restrânge"
+    "mineEmptyHint": "Propune o cântare sau un verset din pagina lor."
   },
   "card": {
     "label": "Propunere"

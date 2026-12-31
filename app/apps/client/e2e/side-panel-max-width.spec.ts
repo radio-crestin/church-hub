@@ -122,14 +122,14 @@ test.describe('The side panels keep to a width', () => {
     await page.goto('/bible')
     await expectNarrowSide(
       page,
-      'workspace-panel-bookmarks',
+      'workspace-panel-history',
       'workspace-panel-navigation',
     )
     await storeWideSideColumn(page, 'bible')
     await page.reload()
     await expectNarrowSide(
       page,
-      'workspace-panel-bookmarks',
+      'workspace-panel-history',
       'workspace-panel-navigation',
     )
     await context.close()
@@ -154,7 +154,7 @@ test.describe('The side panels keep to a width', () => {
     await page.goto('/bible')
     await expectNarrowSide(
       page,
-      'workspace-panel-bookmarks',
+      'workspace-panel-history',
       'workspace-panel-navigation',
     )
   })

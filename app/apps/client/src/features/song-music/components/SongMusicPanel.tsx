@@ -1,8 +1,9 @@
-import { ChevronDown, Music, Plus, Sparkles, X } from 'lucide-react'
+import { Music, Plus, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useServerAudioPlayer } from '~/features/music/hooks'
+import { HideSectionButton } from '~/features/workspace'
 import { MusicFilePickerModal } from './MusicFilePickerModal'
 import { MusicTimingDialog } from './MusicTimingDialog'
 import { SongMusicRow } from './SongMusicRow'
@@ -13,8 +14,8 @@ import type { SongMusicFile } from '../types'
 interface SongMusicPanelProps {
   songId: number
   songTitle: string
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  /** Hides the section, where a bar beside the page can bring it back. */
+  onHide?: () => void
   /** Closes the sheet it sits in, on a phone. */
   onClose?: () => void
 }
@@ -26,8 +27,7 @@ interface SongMusicPanelProps {
 export function SongMusicPanel({
   songId,
   songTitle,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
   onClose,
 }: SongMusicPanelProps) {
   const { t } = useTranslation('music')
@@ -61,27 +61,7 @@ export function SongMusicPanel({
       className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel"
       data-testid="song-music-panel"
     >
-      <div
-        data-panel-header
-        className={`flex shrink-0 items-center gap-2 px-3 py-2 ${
-          isCollapsed ? '' : 'border-b border-line'
-        }`}
-      >
-        {onToggleCollapse && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-expanded={!isCollapsed}
-            aria-label={t('songs.panel.title')}
-            data-testid="song-music-collapse"
-            className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint hover:bg-hover"
-          >
-            <ChevronDown
-              size={14}
-              className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-            />
-          </button>
-        )}
+      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
         <Music className="h-4 w-4 shrink-0 text-fg-label" strokeWidth={1.5} />
         <h2 className="min-w-0 truncate text-sm font-medium text-fg">
           {t('songs.panel.title')}
@@ -108,6 +88,13 @@ export function SongMusicPanel({
           <Plus size={14} strokeWidth={1.75} />
           {t('songs.panel.add')}
         </button>
+        {onHide && (
+          <HideSectionButton
+            title={t('songs.panel.title')}
+            onHide={onHide}
+            testId="song-music-hide"
+          />
+        )}
         {onClose && (
           <button
             type="button"
@@ -121,12 +108,12 @@ export function SongMusicPanel({
         )}
       </div>
 
-      {!isCollapsed && isError && !files && (
+      {isError && !files && (
         <p className="px-3.5 py-3 text-sm text-danger" role="alert">
           {t('songs.panel.loadError')}
         </p>
       )}
-      {!isCollapsed && files && (
+      {files && (
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {files.length === 0 && (
             <p className="px-1.5 py-1 text-sm text-fg-hint">

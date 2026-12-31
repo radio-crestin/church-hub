@@ -736,7 +736,9 @@
   },
   "webPage": {
     "title": "Web page",
-    "show": "Show on screens",
+    "show": "Show the web page",
+    "hide": "Hide the web page",
+    "setUpFirst": "Let me set up the screen first",
     "onlyYou": "Only you see this page",
     "control": "Control",
     "viewOnly": "View only",
@@ -747,6 +749,7 @@
     "larger": "Larger",
     "mute": "Turn its sound off",
     "unmute": "Turn its sound on",
+    "volume": "Page volume",
     "address": "Address",
     "addressPlaceholder": "Paste or type an address",
     "name": "Name",

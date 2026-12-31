@@ -2,7 +2,6 @@ import { Loader2, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
-import { ShowOnScreensButton } from './ShowOnScreensButton'
 import { ContentTypeButton } from '../../components/ContentTypeButton'
 import { LiveThumbnailButton } from '../../components/LiveThumbnailButton'
 import { usePresentationState } from '../../hooks/usePresentationState'
@@ -16,9 +15,9 @@ interface WebPagePhoneBarProps {
 }
 
 /**
- * The phone's live row while one works on a web page: the screen, then the
- * page's Show or what is live, then Stop. Stop keeps its own place at the end,
- * so a second tap on it never lands on Show.
+ * The phone's live row while one works on a web page: the screen, what is live
+ * there and its Stop. With the page itself there, or nothing, it is empty: the
+ * page's own button at the top hides it.
  */
 export function WebPagePhoneBar({
   page,
@@ -27,27 +26,24 @@ export function WebPagePhoneBar({
 }: WebPagePhoneBarProps) {
   const { t } = useTranslation('bible')
   const { data: state } = usePresentationState()
-  const isLive = hasScreenContent(state) && !state?.isHidden
+  const isOtherLive =
+    hasScreenContent(state) && !state?.isHidden && !page.isOnScreens
   const content = state?.temporaryContent
   return (
     <PhoneBottomBar keepsTabBar>
-      <div
-        data-testid="web-page-controls"
-        className="flex items-center gap-2 border-t border-line bg-panel px-3 py-1"
-      >
-        {isLive && <LiveThumbnailButton testId="web-page" />}
-        {page.isOnScreens ? (
-          content && <ContentTypeButton temporaryContent={content} iconOnly />
-        ) : (
-          <ShowOnScreensButton page={page} className="h-14 flex-1 px-3" />
-        )}
-        {isLive ? (
+      {isOtherLive && (
+        <div
+          data-testid="web-page-controls"
+          className="flex items-center gap-2 border-t border-line bg-panel px-3 py-1"
+        >
+          <LiveThumbnailButton testId="web-page" />
+          {content && <ContentTypeButton temporaryContent={content} iconOnly />}
           <button
             type="button"
             onClick={onHide}
             disabled={isHiding}
             aria-label={t('controls.hide')}
-            data-testid="web-page-hide"
+            data-testid="web-page-stop-other"
             className="ml-auto flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-danger-tint text-danger transition-colors enabled:active:bg-danger-fill enabled:active:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {isHiding ? (
@@ -56,10 +52,8 @@ export function WebPagePhoneBar({
               <Square size={16} strokeWidth={2} fill="currentColor" />
             )}
           </button>
-        ) : (
-          <span className="w-12 shrink-0" aria-hidden />
-        )}
-      </div>
+        </div>
+      )}
     </PhoneBottomBar>
   )
 }

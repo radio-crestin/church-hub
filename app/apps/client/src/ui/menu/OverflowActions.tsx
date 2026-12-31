@@ -22,7 +22,7 @@ export type OverflowAction = ActionMenuItem &
   )
 
 interface OverflowActionsProps {
-  /** The title side of the row: chevron, icon, title, count. */
+  /** The title side of the row: icon, title, count. */
   leading: React.ReactNode
   actions: OverflowAction[]
   /** Test id of the "More" trigger; its menu is `${testId}-panel`. */
@@ -30,7 +30,7 @@ interface OverflowActionsProps {
 }
 
 /**
- * How far the first action may cut the title: enough for the chevron, the
+ * How far the first action may cut the title: enough for the
  * panel icon and the first few letters. Past it, that action moves into
  * "More" too. Only the trigger itself may still squeeze the title below it,
  * because an unreachable menu would be worse than a short title.

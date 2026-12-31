@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { BackupProgress, useBackupJob } from '~/features/backup/progress'
 import { SongCheckingNotification } from '~/features/song-discovery/components/SongCheckingNotification'
 import { EmptyState, Page, PageHeader, PagePanel } from '~/ui/page'
+import { groupByDay } from '~/utils/groupByDay'
 import { NotificationItem } from './NotificationItem'
 import { NotificationsPageActions } from './NotificationsPageActions'
 import { useNotificationHistory } from '../hooks/useNotificationHistory'
 import { markSeen } from '../seenNotifications'
 import type { AppNotification } from '../service/notificationsApi'
-import { groupByDay } from '../utils/groupByDay'
 
 /**
  * Every notification of the last 60 days, newest first, by day. One stays
@@ -28,10 +28,15 @@ export function NotificationsPage() {
     for (const { id } of notifications) markSeen(id)
   }, [notifications])
 
-  const days = groupByDay(notifications, i18n.language, {
-    today: t('today'),
-    yesterday: t('yesterday'),
-  })
+  const days = groupByDay(
+    notifications,
+    ({ createdAt }) => createdAt,
+    i18n.language,
+    {
+      today: t('today'),
+      yesterday: t('yesterday'),
+    },
+  )
 
   return (
     <Page testId="notifications-page">

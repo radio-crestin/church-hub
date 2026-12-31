@@ -17,7 +17,7 @@ The macOS app churches download (the DMGs and the updater archives, which the hu
    bun run release:macos:publish -- v<version> --dry-run
    bun run release:macos:publish -- v<version>
    ```
-4. Try the installers from the release page: install the signed DMG and start a camera livestream once from it (macOS asks for the camera and microphone, and the stream shows the camera). Then `scripts/release.sh promote`, which also updates the [Homebrew cask](#homebrew).
+4. Try the installers from the release page: install the signed DMG and start a camera livestream once from it (macOS asks for the camera and microphone, and the stream shows the camera). Then, once GitHub's full tests are green on the version (`promote` refuses it before), `scripts/release.sh promote`, which also updates the [Homebrew cask](#homebrew).
 
 If CI's macOS jobs are re-run after step 3, they upload unsigned files again: run step 3 again.
 

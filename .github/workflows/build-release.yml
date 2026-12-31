@@ -6,15 +6,17 @@ on:
       - 'v*.*.*'
 
 # Read-only by default; the jobs that write the release or push to main
-# ask for contents: write themselves. The test jobs, which install and
-# run the whole dependency tree, never hold a write token.
+# ask for contents: write themselves.
 #
-# The pre-release gate: test.yml (the e2e suite and the compiled-sidecar
-# smoke on macOS, Windows and Linux) and codeql.yml (no serious alert).
-# Nothing is created or built unless the tests passed, and nothing is
-# published unless both are green. The tests run once per version: when a
-# run started by hand already passed, whole, on exactly this tag's files, it
-# counts (app/scripts/release/findTestedRun.ts); else they run here.
+# Every version is published as a pre-release, which the app never offers as an
+# update (the website may link its Linux file, as a test version). It
+# needs codeql.yml green (no serious alert), and doesn't wait for the full
+# tests (test.yml: the e2e suite and the compiled-sidecar smoke on macOS,
+# Windows and Linux): they start once it is out, as a run of their own, which
+# holds nothing here. Until they pass on exactly the tag's files,
+# `scripts/release.sh promote` refuses the version, and guard-latest.yml puts
+# it back to pre-release when it is marked Latest on GitHub's page
+# (app/scripts/release/requireTested.ts).
 permissions:
   contents: read
 
@@ -37,48 +39,6 @@ env:
   VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_CONVERSATIONS_TOKEN || '4GDD07pVU98dgX9qHiFHNswimJuq7gD1hE6nvTHXMBY' }}
 
 jobs:
-  tested:
-    name: Already tested?
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      run: ${{ steps.find.outputs.run }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-
-      - name: Find a green test run of these files
-        id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          RUN=$(bun app/scripts/release/findTestedRun.ts "$GITHUB_REPOSITORY")
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
-          if [ -n "$RUN" ]; then
-            echo "Tested already: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No green run of exactly these files: testing them now." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
-  test:
-    needs: tested
-    if: needs.tested.outputs.run == ''
-    permissions:
-      actions: read
-      contents: read
-    uses: ./.github/workflows/test.yml
-    secrets: inherit
-
   codeql:
     uses: ./.github/workflows/codeql.yml
     permissions:
@@ -90,17 +50,8 @@ jobs:
   # can be started by anyone with write access, so every job that writes the
   # release or pushes to main runs only when the person re-running it is the
   # one who pushed the tag (github.actor stays the original pusher on a re-run).
-  #
-  # Each of these jobs names the results it needs: when the tests are skipped
-  # (tested already), GitHub would skip every later job without a condition
-  # of its own, and `!cancelled()` alone would let a failure through.
   create-release:
-    needs: [tested, test]
-    if: >-
-      !cancelled() && github.triggering_actor == github.actor &&
-      needs.tested.result == 'success' &&
-      (needs.test.result == 'success' ||
-       (needs.test.result == 'skipped' && needs.tested.outputs.run != ''))
+    if: github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
@@ -328,15 +279,49 @@ jobs:
               exit 1
             fi
           done
-          # A draft someone marked as pre-release (gh release edit --prerelease)
-          # stays one and never becomes `latest`, so the updater skips it.
-          if [ "$(gh release view "$TAG" --repo "$REPO" --json isPrerelease -q .isPrerelease)" = "true" ]; then
+          # Always as a pre-release, never as `latest`: its full tests have
+          # not run yet. One that is out already (a re-run) stays as it is.
+          if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft)" = "true" ]; then
             gh release edit "$TAG" --repo "$REPO" --draft=false --prerelease --latest=false
             echo "Published $TAG as a pre-release"
           else
-            gh release edit "$TAG" --repo "$REPO" --draft=false --latest
-            echo "Published $TAG"
+            echo "$TAG was published before: left as it is"
           fi
+
+  # The full tests of what was just published, unless they passed on exactly
+  # these files already (on the release branch, before the merge). A run of
+  # their own, so they hold nothing here and never turn this run red, nor does
+  # failing to start them: a version without them is only never offered.
+  full-tests:
+    needs: [updater-manifest]
+    if: >-
+      !cancelled() && github.triggering_actor == github.actor &&
+      needs.updater-manifest.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: app/package.json
+
+      - name: Start the full tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if bun app/scripts/release/requireTested.ts "$TAG"; then exit 0; fi
+          gh workflow run test.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "Started the full tests on $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Keep `main` in lock-step with whatever was just released. Without this,
   # `app/tauri/tauri.conf.json` on `main` drifts behind the tag (the build job
