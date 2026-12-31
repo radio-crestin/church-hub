@@ -388,6 +388,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /ci-time-limits/,
     addsToNames: true,
   },
+  {
+    files:
+      /^(\.github\/actions\/audio-programs\/|app\/apps\/server\/scripts\/take-audio-programs)/,
+    specs: /audio-programs-handover/,
+    addsToNames: true,
+  },
   // The one Bun the app is tested and built with, wherever it is named.
   {
     files:
