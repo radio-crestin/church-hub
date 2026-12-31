@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-import { AUTOMATIONS_QUERY_KEY } from '~/features/automations/constants'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
 import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
@@ -26,7 +25,6 @@ const KEPT_FRESH_BY_THE_SOCKET = [
   ['schedules'],
   ['schedule'],
   ['mixing'],
-  AUTOMATIONS_QUERY_KEY,
   slideHighlightsQueryKey,
   backendStatusQueryKey,
   NOTIFICATIONS_QUERY_KEY,
