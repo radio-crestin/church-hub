@@ -1,30 +1,36 @@
-import { AlertCircle, FileText, Loader2, X } from 'lucide-react'
+import { FileText, Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
-import { getSelectedBibleTranslationIds } from '~/service/bible/bible'
-import { useToast } from '~/ui/toast'
+import { Button } from '~/ui/button'
 import { MissingSongResolver } from './MissingSongResolver'
-import { getBooks, getTranslationById } from '../../bible/service/bible'
-import { parsePassageRange } from '../../bible/utils/parsePassageRange'
-import { searchSongs, upsertSong } from '../../songs/service/songs'
-import { saveSongKeyLines } from '../service/saveSongKeyLines'
-import { replaceScheduleItems } from '../service/schedules'
-import type { MissingSongItem, ScheduleItem, SlideTemplate } from '../types'
-import { changedKeyLines } from '../utils/changedKeyLines'
-import { generateScheduleText } from '../utils/generateScheduleText'
-import type { ParsedScheduleItem } from '../utils/parseScheduleText'
+import { TextProblems } from '../edit-as-text/components/TextProblems'
+import { TextSummary } from '../edit-as-text/components/TextSummary'
+import { useSaveScheduleText } from '../edit-as-text/hooks/useSaveScheduleText'
+import { useTextLookalikes } from '../edit-as-text/hooks/useTextLookalikes'
+import { asBlankScreenLines } from '../edit-as-text/utils/asBlankScreenLines'
+import { plainScheduleText } from '../edit-as-text/utils/plainScheduleText'
+import { keepsNotes } from '../notes/utils/keepsNotes'
+import type { ScheduleItem } from '../types'
+import { generateScheduleText, knownLines } from '../utils/generateScheduleText'
 import { parseScheduleText } from '../utils/parseScheduleText'
-import { passageRangeToReadingFields } from '../utils/passageRangeToReadingFields'
-import { splitReadingList } from '../utils/splitReadingList'
 
-interface ValidationError {
-  lineNumber: number
-  type: 'bible_passage' | 'versete_tineri' | 'song' | 'scene'
-  content: string
-  message: string
-}
+const HELP_LINES = [
+  'title',
+  'song',
+  'announcement',
+  'bibleComment',
+  'bible',
+  'youthVersesComment',
+  'youthVerses',
+  'sceneComment',
+  'scene',
+  'blankComment',
+  'blank',
+  'noteComment',
+  'note',
+]
 
 interface EditAsTextModalProps {
   isOpen: boolean
@@ -32,41 +38,6 @@ interface EditAsTextModalProps {
   scheduleId: number | null
   currentItems: ScheduleItem[]
   onItemsUpdated: () => void
-}
-
-type ModalState = 'editing' | 'resolving' | 'processing'
-
-interface VerseteTineriEntryInput {
-  personName: string
-  translationId: number
-  bookCode: string
-  bookName: string
-  startChapter: number
-  startVerse: number
-  endChapter: number
-  endVerse: number
-}
-
-interface ProcessedItem {
-  type: 'song' | 'slide'
-  songId?: number
-  slideType?: SlideTemplate
-  slideContent?: string
-  // Bible passage fields
-  biblePassage?: {
-    translationId: number
-    translationAbbreviation: string
-    bookCode: string
-    bookName: string
-    startChapter: number
-    startVerse: number
-    endChapter: number
-    endVerse: number
-  }
-  // Versete Tineri entries
-  verseteTineriEntries?: VerseteTineriEntryInput[]
-  // Scene fields
-  obsSceneName?: string
 }
 
 export function EditAsTextModal({
@@ -77,67 +48,78 @@ export function EditAsTextModal({
   onItemsUpdated,
 }: EditAsTextModalProps) {
   const { t } = useTranslation('schedules')
-  const { showToast } = useToast()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
 
   const [text, setText] = useState('')
-  const [modalState, setModalState] = useState<ModalState>('editing')
-  const [missingSongs, setMissingSongs] = useState<MissingSongItem[]>([])
-  const [parsedItems, setParsedItems] = useState<ParsedScheduleItem[]>([])
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>(
-    [],
-  )
   const [plainView, setPlainView] = useState(false)
 
-  // Generate plain text (no markers, no comments, no song IDs, stop at --- or schedule content delimiter)
-  const plainText = useMemo(() => {
-    const result: string[] = []
-    for (const line of text.split('\n')) {
-      const trimmed = line.trim()
-      if (trimmed === '---' || trimmed === '--- Schedule Content ---') break
-      if (!trimmed || trimmed.startsWith('#')) continue
-      result.push(
-        trimmed
-          .replace(/\s*\[(SC|S|C|A|VT|V)\]\s*$/i, '')
-          .replace(/\s*\{\s*\}$/, '')
-          .replace(/\s*\{([^{}]*)\}$/, ' ($1)')
-          .replace(/\s+#\d+(?= \(|$)/, ''),
-      )
-    }
-    return result.join('\n')
-  }, [text])
+  const codes = useMemo(
+    () => ({
+      song: t('editAsText.formatHelpLines.songSuffix'),
+      blank: t('editAsText.formatHelpLines.blankSuffix'),
+    }),
+    [t],
+  )
+  const known = useMemo(
+    () => knownLines(currentItems, codes),
+    [currentItems, codes],
+  )
+  const items = useMemo(() => parseScheduleText(text, known), [text, known])
+  const newBlanks = items.filter(
+    ({ type, itemId }) => type === 'blank' && itemId === undefined,
+  )
+  const lookalikes = useTextLookalikes(
+    newBlanks.flatMap(({ content, isCoded }) =>
+      content && !isCoded ? content : [],
+    ),
+    codes,
+  )
 
-  // Initialize text from current items when modal opens
+  const handleClose = () => {
+    setText('')
+    setProblems([])
+    setMissingSongs([])
+    onClose()
+  }
+
+  const {
+    isSaving,
+    problems,
+    setProblems,
+    missingSongs,
+    setMissingSongs,
+    save,
+    saveWithSongs,
+  } = useSaveScheduleText({
+    scheduleId,
+    currentItems,
+    onSaved: () => {
+      onItemsUpdated()
+      handleClose()
+    },
+  })
+  const isResolving = !isSaving && missingSongs.length > 0
+  const isEditing = !isSaving && !isResolving
+  // An older church computer would drop what it doesn't know of a saved text.
+  const isTooOld = !keepsNotes(currentItems)
+
+  // The entries as text when the window opens. What is typed since stays,
+  // whatever another device changes meanwhile.
   useEffectOnChange(() => {
-    if (isOpen) {
-      const formatHelpLines = [
-        t('editAsText.formatHelpLines.title'),
-        t('editAsText.formatHelpLines.song'),
-        t('editAsText.formatHelpLines.announcement'),
-        t('editAsText.formatHelpLines.bibleComment'),
-        t('editAsText.formatHelpLines.bible'),
-        t('editAsText.formatHelpLines.youthVersesComment'),
-        t('editAsText.formatHelpLines.youthVerses'),
-        t('editAsText.formatHelpLines.sceneComment'),
-        t('editAsText.formatHelpLines.scene'),
-      ]
-      const songSuffix = t('editAsText.formatHelpLines.songSuffix')
-      const generatedText = generateScheduleText(currentItems, {
-        formatHelpLines,
-        songSuffix,
-      })
-      setText(generatedText)
-      setModalState('editing')
-      setMissingSongs([])
-      setParsedItems([])
-      setValidationErrors([])
-      setPlainView(false)
-    }
-  }, [isOpen, currentItems, t])
+    if (!isOpen) return
+    setText(
+      generateScheduleText(currentItems, {
+        formatHelpLines: HELP_LINES.map((line) =>
+          t(`editAsText.formatHelpLines.${line}`),
+        ),
+        codes,
+      }),
+    )
+    setPlainView(false)
+  }, [isOpen])
 
-  // Handle dialog open/close
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
@@ -151,17 +133,26 @@ export function EditAsTextModal({
     }
   }, [isOpen])
 
-  // Parse text as user types
-  const parseResult = useMemo(() => {
-    return parseScheduleText(text)
-  }, [text])
+  /** Puts other lines in the place of these, by line number. */
+  const rewriteLines = (changed: ReadonlyMap<number, string[]>) =>
+    setText(
+      text
+        .split('\n')
+        .flatMap((line, index) => changed.get(index + 1) ?? line)
+        .join('\n'),
+    )
 
-  const handleClose = () => {
-    setText('')
-    setModalState('editing')
-    setMissingSongs([])
-    setValidationErrors([])
-    onClose()
+  const makeBlank = (lineNumber: number) => {
+    const line = items.find((item) => item.lineNumber === lineNumber)
+    if (!line) return
+    const blank = asBlankScreenLines(line.content, codes.blank)
+    rewriteLines(new Map([[lineNumber, blank]]))
+    // The lines after it moved: the others are found again at the next save.
+    setProblems(
+      blank.length > 1
+        ? []
+        : problems.filter((problem) => problem.lineNumber !== lineNumber),
+    )
   }
 
   const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDialogElement>) => {
@@ -177,347 +168,6 @@ export function EditAsTextModal({
     ) {
       handleClose()
     }
-  }
-
-  const handleApply = async () => {
-    if (!scheduleId || parseResult.errors.length > 0) return
-
-    setModalState('processing')
-    setParsedItems(parseResult.items)
-
-    try {
-      // Find missing songs - parallel search
-      const songItems = parseResult.items.filter((item) => item.type === 'song')
-
-      // Search all songs in parallel - use songId when available for exact match
-      const searchResults = await Promise.all(
-        songItems.map(async (item) => {
-          if (item.songId) {
-            // Song ID provided - use it directly
-            return {
-              item,
-              exactMatch: { id: item.songId, title: item.content },
-            }
-          }
-          const results = await searchSongs(item.content)
-          const exactMatch = results.find(
-            (r) => r.title.toLowerCase() === item.content.toLowerCase(),
-          )
-          return { item, exactMatch }
-        }),
-      )
-
-      // Build missing songs list and cache found songs
-      const missing: MissingSongItem[] = []
-      const songCache = new Map<string, number>()
-
-      for (const { item, exactMatch } of searchResults) {
-        if (exactMatch) {
-          songCache.set(item.content.toLowerCase(), exactMatch.id)
-        } else {
-          missing.push({
-            title: item.content,
-            lineNumber: item.lineNumber,
-          })
-        }
-      }
-
-      if (missing.length > 0) {
-        setMissingSongs(missing)
-        setModalState('resolving')
-      } else {
-        // No missing songs, proceed to apply with cached results
-        await applyChanges(parseResult.items, [], songCache)
-      }
-    } catch (_error) {
-      showToast(t('editAsText.messages.error'), 'error')
-      setModalState('editing')
-    }
-  }
-
-  const handleResolveMissingSongs = async (
-    resolvedSongs: MissingSongItem[],
-  ) => {
-    setModalState('processing')
-    // Build cache from resolved songs that selected existing songs
-    const songCache = new Map<string, number>()
-    for (const resolved of resolvedSongs) {
-      if (resolved.resolved?.type === 'existing') {
-        songCache.set(resolved.title.toLowerCase(), resolved.resolved.songId)
-      }
-    }
-    await applyChanges(parsedItems, resolvedSongs, songCache)
-  }
-
-  const applyChanges = async (
-    items: ParsedScheduleItem[],
-    resolvedSongs: MissingSongItem[],
-    songCache: Map<string, number> = new Map(),
-  ) => {
-    if (!scheduleId) return
-
-    try {
-      const processedItems: ProcessedItem[] = []
-      const errors: ValidationError[] = []
-
-      // Get Bible translation info for verse fetching
-      const translationIds = await getSelectedBibleTranslationIds()
-      const primaryTranslationId = translationIds[0]
-      let books: Awaited<ReturnType<typeof getBooks>> = []
-      let translationAbbr = 'VDCC'
-
-      if (primaryTranslationId) {
-        // Fetch books and translation in parallel
-        const [booksResult, translation] = await Promise.all([
-          getBooks(primaryTranslationId),
-          getTranslationById(primaryTranslationId),
-        ])
-        books = booksResult
-        translationAbbr = translation.abbreviation || 'VDCC'
-      }
-
-      // Collect songs that need to be created
-      const songsToCreate: { content: string; index: number }[] = []
-
-      for (let idx = 0; idx < items.length; idx++) {
-        const item = items[idx]
-        if (item.type === 'song') {
-          // Check cache first
-          const cachedId = songCache.get(item.content.toLowerCase())
-          if (cachedId) {
-            processedItems.push({ type: 'song', songId: cachedId })
-            continue
-          }
-
-          // Check if it was resolved
-          const resolved = resolvedSongs.find(
-            (r) => r.title === item.content && r.resolved,
-          )
-
-          if (resolved?.resolved) {
-            if (resolved.resolved.type === 'existing') {
-              processedItems.push({
-                type: 'song',
-                songId: resolved.resolved.songId,
-              })
-            } else if (resolved.resolved.type === 'create') {
-              // Mark for batch creation
-              songsToCreate.push({ content: item.content, index: idx })
-              processedItems.push({ type: 'song' }) // Placeholder
-            }
-          } else {
-            // Song should be in cache, skip if not found
-            processedItems.push({ type: 'song' }) // Placeholder for skipped
-          }
-        } else if (item.type === 'announcement') {
-          processedItems.push({
-            type: 'slide',
-            slideType: 'announcement',
-            slideContent: `<p>${escapeHtml(item.content)}</p>`,
-          })
-        } else if (item.type === 'bible_passage') {
-          // V: prefix - Bible passage (create proper bible_passage item)
-          if (!primaryTranslationId || books.length === 0) {
-            errors.push({
-              lineNumber: item.lineNumber,
-              type: 'bible_passage',
-              content: item.content,
-              message: t('editAsText.errors.noBibleTranslation'),
-            })
-            continue
-          }
-
-          const parsed = parsePassageRange({
-            input: item.content,
-            books,
-          })
-
-          if (parsed.status === 'valid') {
-            // Create proper bible_passage item
-            processedItems.push({
-              type: 'slide', // Will be converted to bible_passage on server
-              biblePassage: {
-                translationId: primaryTranslationId,
-                translationAbbreviation: translationAbbr,
-                ...passageRangeToReadingFields(parsed),
-              },
-            })
-          } else {
-            // Invalid reference - track error
-            errors.push({
-              lineNumber: item.lineNumber,
-              type: 'bible_passage',
-              content: item.content,
-              message: t('editAsText.errors.invalidBibleReference'),
-            })
-          }
-        } else if (item.type === 'versete_tineri') {
-          // VT: prefix - Versete Tineri (supports multiple entries: "Name1 - Ref1, Name2 - Ref2")
-          if (!primaryTranslationId || books.length === 0) {
-            errors.push({
-              lineNumber: item.lineNumber,
-              type: 'versete_tineri',
-              content: item.content,
-              message: t('editAsText.errors.noBibleTranslation'),
-            })
-            continue
-          }
-
-          // Split by comma to get multiple entries
-          const entries = splitReadingList(item.content)
-          const vtEntries: VerseteTineriEntryInput[] = []
-          const invalidEntries: string[] = []
-
-          for (const entryText of entries) {
-            // "PersonName - Reference", or a reference alone ("Ioan
-            // 3:16-18" has a dash of its own, so it is tried first).
-            const alone = parsePassageRange({ input: entryText, books })
-            const vtMatch =
-              alone.status === 'valid'
-                ? null
-                : entryText.match(/^(.+?)\s*[-–—]\s*(.+)$/)
-            if (alone.status !== 'valid' && !vtMatch) {
-              invalidEntries.push(entryText)
-              continue
-            }
-
-            const personName = vtMatch ? vtMatch[1].trim() : ''
-            const parsed = vtMatch
-              ? parsePassageRange({ input: vtMatch[2].trim(), books })
-              : alone
-
-            if (parsed.status === 'valid') {
-              vtEntries.push({
-                personName,
-                translationId: primaryTranslationId,
-                ...passageRangeToReadingFields(parsed),
-              })
-            } else {
-              invalidEntries.push(entryText)
-            }
-          }
-
-          if (invalidEntries.length > 0) {
-            errors.push({
-              lineNumber: item.lineNumber,
-              type: 'versete_tineri',
-              content: invalidEntries.join(', '),
-              message: t('editAsText.errors.invalidVtFormat'),
-            })
-          }
-
-          if (vtEntries.length > 0) {
-            // Create versete_tineri slide with valid structured entries
-            processedItems.push({
-              type: 'slide',
-              slideType: 'versete_tineri',
-              verseteTineriEntries: vtEntries,
-            })
-          }
-        } else if (item.type === 'scene') {
-          // SC: prefix - OBS Scene switch
-          // The content is the scene display name
-          processedItems.push({
-            type: 'slide',
-            slideType: 'scene',
-            obsSceneName: item.content,
-          })
-        }
-      }
-
-      // If there are validation errors, show them and return to editing
-      if (errors.length > 0) {
-        setValidationErrors(errors)
-        setModalState('editing')
-        return
-      }
-
-      // Create songs in parallel if needed
-      if (songsToCreate.length > 0) {
-        const createResults = await Promise.all(
-          songsToCreate.map(async ({ content, index }) => {
-            const result = await upsertSong({ title: content, slides: [] })
-            return { content, index, result }
-          }),
-        )
-
-        // Update placeholders with created song IDs
-        for (const { content, index, result } of createResults) {
-          if (result.success && result.data) {
-            processedItems[index] = { type: 'song', songId: result.data.id }
-            showToast(
-              t('editAsText.messages.songCreated', { title: content }),
-              'success',
-            )
-          }
-        }
-      }
-
-      // Filter out songs without IDs (skipped items) and track line number mapping
-      const validItems: ProcessedItem[] = []
-      const indexToLineNumber: Map<number, number> = new Map()
-
-      for (let i = 0; i < processedItems.length; i++) {
-        const item = processedItems[i]
-        if (item.type !== 'song' || item.songId !== undefined) {
-          indexToLineNumber.set(validItems.length, items[i].lineNumber)
-          validItems.push(item)
-        }
-      }
-
-      await saveSongKeyLines(
-        changedKeyLines(
-          items,
-          processedItems.map((item) => item.songId),
-          currentItems,
-        ),
-      )
-
-      // Replace schedule items
-      const result = await replaceScheduleItems(scheduleId, {
-        items: validItems,
-      })
-
-      if (result.success) {
-        // Check if any items were skipped due to missing verses
-        if (result.skippedItems && result.skippedItems.length > 0) {
-          const serverErrors: ValidationError[] = result.skippedItems.map(
-            (skipped) => ({
-              lineNumber: indexToLineNumber.get(skipped.index) ?? 0,
-              type:
-                skipped.type === 'bible_passage'
-                  ? 'bible_passage'
-                  : 'versete_tineri',
-              content: skipped.reference,
-              message: t('editAsText.errors.versesNotFound'),
-            }),
-          )
-          setValidationErrors(serverErrors)
-          showToast(
-            t('editAsText.messages.partialSuccess', {
-              count: result.skippedItems.length,
-            }),
-            'info',
-          )
-          setModalState('editing')
-        } else {
-          showToast(t('editAsText.messages.applied'), 'success')
-          onItemsUpdated()
-          handleClose()
-        }
-      } else {
-        showToast(result.error || t('editAsText.messages.error'), 'error')
-        setModalState('editing')
-      }
-    } catch (_error) {
-      showToast(t('editAsText.messages.error'), 'error')
-      setModalState('editing')
-    }
-  }
-
-  const handleCancelResolving = () => {
-    setModalState('editing')
-    setMissingSongs([])
   }
 
   return (
@@ -538,9 +188,9 @@ export function EditAsTextModal({
             </h2>
           </div>
           <button
-            aria-label={t('common:buttons.close')}
             type="button"
             onClick={handleClose}
+            aria-label={t('editAsText.cancel')}
             className="p-1 hover:bg-hover rounded transition-colors"
           >
             <X className="w-5 h-5 text-fg-hint" strokeWidth={1.5} />
@@ -549,16 +199,17 @@ export function EditAsTextModal({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {modalState === 'editing' && (
+          {isEditing && (
             <>
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-4">
                 <p className="text-sm text-fg-label">
                   {t('editAsText.description')}
                 </p>
                 <button
                   type="button"
                   onClick={() => setPlainView((v) => !v)}
-                  className="flex items-center gap-2 group"
+                  aria-pressed={plainView}
+                  className="flex shrink-0 items-center gap-2 group"
                 >
                   <span className="text-xs font-medium text-fg-hint group-hover:text-fg-body transition-colors">
                     {t('editAsText.plainView')}
@@ -577,92 +228,61 @@ export function EditAsTextModal({
                 </button>
               </div>
 
+              {isTooOld && (
+                <p role="alert" className="text-sm text-warning">
+                  {t('editAsText.updateComputer')}
+                </p>
+              )}
+
               {plainView ? (
                 <pre className="w-full px-3 py-2 bg-app border border-line rounded-lg text-fg font-mono text-sm whitespace-pre-wrap min-h-[22.5rem] select-text">
-                  {plainText}
+                  {plainScheduleText(text, items)}
                 </pre>
               ) : (
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(e) => {
-                    setText(e.target.value)
-                    // Clear validation errors when user edits
-                    if (validationErrors.length > 0) {
-                      setValidationErrors([])
+                <>
+                  <textarea
+                    ref={textareaRef}
+                    value={text}
+                    onChange={(e) => {
+                      setText(e.target.value)
+                      // The lines may have moved: found again at the next save
+                      if (problems.length > 0) setProblems([])
+                    }}
+                    aria-label={t('editAsText.title')}
+                    placeholder={t('editAsText.formatHelp')}
+                    rows={15}
+                    className="w-full px-3 py-2 bg-field border border-transparent rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus resize-none font-mono text-sm"
+                  />
+                  <TextProblems problems={problems} onMakeBlank={makeBlank} />
+                  <TextSummary
+                    items={items}
+                    newBlanks={newBlanks}
+                    lookalikes={lookalikes}
+                    onFix={(lines) =>
+                      rewriteLines(
+                        new Map(
+                          lines.map(({ lineNumber, line }) => [
+                            lineNumber,
+                            [line],
+                          ]),
+                        ),
+                      )
                     }
-                  }}
-                  placeholder={t('editAsText.formatHelp')}
-                  rows={15}
-                  className="w-full px-3 py-2 bg-field border border-transparent rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus resize-none font-mono text-sm"
-                />
-              )}
-
-              {!plainView && (
-                <div className="flex items-center justify-between text-sm">
-                  {parseResult.items.length > 0 && (
-                    <span className="text-fg">
-                      {t('editAsText.preview', {
-                        count: parseResult.items.length,
-                      })}
-                    </span>
-                  )}
-                  {parseResult.errors.length > 0 && (
-                    <span className="text-danger">
-                      {t('editAsText.errors', {
-                        count: parseResult.errors.length,
-                      })}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {!plainView && parseResult.errors.length > 0 && (
-                <div className="text-sm text-danger space-y-1">
-                  {parseResult.errors.map((error) => (
-                    <div key={error.line}>
-                      {t('editAsText.lineError', {
-                        line: error.line,
-                        message: error.message,
-                      })}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {!plainView && validationErrors.length > 0 && (
-                <div className="bg-warning-tint border border-warning/40 rounded-lg p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-warning font-medium">
-                    <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
-                    <span>{t('editAsText.validationErrors')}</span>
-                  </div>
-                  <div className="text-sm text-fg-body space-y-1">
-                    {validationErrors.map((error, idx) => (
-                      <div key={`${error.lineNumber}-${idx}`}>
-                        {t('editAsText.lineError', {
-                          line: error.lineNumber,
-                          message: error.message,
-                        })}{' '}
-                        <span className="font-mono text-fg">
-                          {t('editAsText.quotedLine', { text: error.content })}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                  />
+                </>
               )}
             </>
           )}
 
-          {modalState === 'resolving' && (
+          {isResolving && (
             <MissingSongResolver
               missingSongs={missingSongs}
-              onResolve={handleResolveMissingSongs}
-              onCancel={handleCancelResolving}
+              onResolve={(chosen) => saveWithSongs(items, chosen)}
+              onCancel={() => setMissingSongs([])}
             />
           )}
 
-          {modalState === 'processing' && (
+          {isSaving && (
             <div className="flex items-center justify-center py-8 gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-fg" />
               <span className="text-fg-label">
@@ -673,39 +293,21 @@ export function EditAsTextModal({
         </div>
 
         {/* Footer */}
-        {modalState === 'editing' && !plainView && (
+        {isEditing && !plainView && (
           <div className="flex justify-end gap-2 px-4 py-3 border-t border-line">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="h-9 px-3.5 text-sm font-medium text-fg-body hover:bg-hover rounded-lg transition-colors"
-            >
+            <Button variant="ghost" onClick={handleClose}>
               {t('editAsText.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={
-                parseResult.items.length === 0 ||
-                parseResult.errors.length > 0 ||
-                !scheduleId
-              }
-              className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            </Button>
+            <Button
+              onClick={() => save(items)}
+              disabled={items.length === 0 || !scheduleId || isTooOld}
+              data-testid="edit-as-text-save"
             >
               {t('editAsText.save')}
-            </button>
+            </Button>
           </div>
         )}
       </div>
     </dialog>
   )
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
 }

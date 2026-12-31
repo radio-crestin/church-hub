@@ -76,6 +76,8 @@ export interface ExportedScheduleItem {
   slideContent?: string
   biblePassage?: ExportedBiblePassage
   verseteTineriEntries?: ExportedVerseteTineriEntry[]
+  /** Its note, or a blank screen's text; absent from files made before. */
+  note?: string
 }
 
 /**

@@ -82,7 +82,7 @@ async function convertItem(
       }
     }
 
-    // Regular slide (announcement)
+    // Regular slide (announcement), or a blank screen
     return {
       type: 'slide',
       slideType: item.slideType,
@@ -120,7 +120,7 @@ export function useImportScheduleItems() {
         for (const item of sortedItems) {
           const converted = await convertItem(item, skippedSongs)
           if (converted) {
-            convertedItems.push(converted)
+            convertedItems.push({ ...converted, note: item.note })
           }
         }
 

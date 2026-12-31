@@ -67,7 +67,7 @@ export interface ReplaceItemInput {
    * its note when `note` is given. The other fields are ignored then.
    */
   keepItemId?: number | null
-  type: 'song' | 'slide'
+  type?: 'song' | 'slide'
   songId?: number
   slideType?: SlideTemplate
   slideContent?: string

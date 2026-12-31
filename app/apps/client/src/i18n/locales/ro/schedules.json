@@ -323,6 +323,7 @@
     "looksLikeSong": "„{{text}}” este o cântare din bibliotecă, dar va fi un ecran gol.",
     "makeVerse": "Fă-l verset",
     "makeSong": "Fă-l cântare",
+    "fixAll": "Pune codul la toate {{count}}",
     "makeBlank": "Fă-l ecran gol",
     "updateComputer": "Actualizează Church Hub pe calculatorul bisericii ca să poți edita prezentarea ca text.",
     "save": "Salvează",

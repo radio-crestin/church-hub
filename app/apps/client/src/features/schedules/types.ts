@@ -378,7 +378,7 @@ export interface ReplaceScheduleItemsInput {
      * other fields are ignored then.
      */
     keepItemId?: number
-    type: 'song' | 'slide'
+    type?: 'song' | 'slide'
     songId?: number
     slideType?: SlideTemplate
     slideContent?: string
