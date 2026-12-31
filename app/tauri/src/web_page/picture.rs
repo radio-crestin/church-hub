@@ -126,7 +126,10 @@ fn take_pictures(
                 publish(whole, picture, started);
             }
         }
-        std::thread::sleep(every.saturating_sub(started.elapsed()));
+        // A page enlarged for its section takes longer: this computer rests in between.
+        let took = started.elapsed();
+        let rest = section.lock().map_or(Duration::ZERO, |_| took / 2);
+        std::thread::sleep(every.saturating_sub(took).max(rest));
     }
 }
 

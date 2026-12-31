@@ -54,6 +54,24 @@ fn part_of(section: Section, window: &WebviewWindow) -> Result<(f64, f64), Strin
     ))
 }
 
+/// How long the preview's pictures take, which are no larger for a section.
+fn time_of_picture(page: &Webview) -> Result<String, String> {
+    const TIMES: u32 = 5;
+    let started = Instant::now();
+    let mut wide = 0;
+    for _ in 0..TIMES {
+        let (sender, taken) = mpsc::channel();
+        system::take_picture(page, SIZE.width as u32, false, move |picture| {
+            let _ = sender.send(picture);
+        })
+        .map_err(text)?;
+        let picture = taken.recv_timeout(Duration::from_secs(10)).map_err(text)?;
+        wide = picture.ok_or("no picture")?.width;
+    }
+    let each = started.elapsed() / TIMES;
+    Ok(format!("{} ms, {wide} pixels wide", each.as_millis()))
+}
+
 /// The picture sent to the other screens holds the section, and nothing beside it.
 fn pictures_only(page: &Webview, section: Section) -> Result<(), String> {
     let (sender, taken) = mpsc::channel();
@@ -113,6 +131,7 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
         changes: Arc::default(),
     };
     layers::cover(page)?;
+    println!("a picture for the preview: {}", time_of_picture(page)?);
     let laid_out = site.count("laid out");
     page.eval("scrollTo(0, 4400), say(`at ${Math.round(scrollY)}`)")
         .map_err(text)?;
@@ -124,6 +143,10 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
     println!("ok: the operator's picture stays the whole page's");
     pictures_only(page, SMALL)?;
     println!("ok: the other screens' picture is the section's alone");
+    println!(
+        "a picture of it for the preview: {}",
+        time_of_picture(page)?
+    );
     system::uncover(page).map_err(text)?;
     if on_window::can_look() {
         sees_only(window, SMALL)?;

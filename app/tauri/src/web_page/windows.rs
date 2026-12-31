@@ -10,6 +10,8 @@ use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
+use std::cell::Cell;
+use std::rc::Rc;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -22,14 +24,15 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use webview2_com::{
     take_pwstr, BasicAuthenticationRequestedEventHandler,
-    CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler,
-    NavigationStartingEventHandler, ProcessFailedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, DevToolsProtocolEventReceivedEventHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler, ProcessFailedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows::Win32::UI::WindowsAndMessaging::{
-    SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    GetClientRect, GetParent, SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER,
 };
 
 /// Runs `act` with the page's controller, on the main thread. A browser that
@@ -311,10 +314,14 @@ pub fn take_picture(
             controller.Bounds(&mut bounds)?;
             controller.CoreWebView2()?
         };
+        let wide = (bounds.right - bounds.left).max(1);
+        if width > 0 && is_enlarged(controller, wide)? && casts_answer() {
+            return take_scaled(&browser, width, take);
+        }
         let scale = if width == 0 {
             1.0
         } else {
-            (f64::from(width) / f64::from((bounds.right - bounds.left).max(1))).min(1.0)
+            (f64::from(width) / f64::from(wide)).min(1.0)
         };
         let how = json!({ "format": "jpeg", "quality": 80, "optimizeForSpeed": true });
         ask(&browser, "Page.captureScreenshot", &how, move |answer| {
@@ -322,6 +329,77 @@ pub fn take_picture(
             std::thread::spawn(move || take(answer.and_then(|said| to_picture(&said, scale))));
         })
     })
+}
+
+/// A page laid larger than its window, for its section.
+fn is_enlarged(controller: &ICoreWebView2Controller, width: i32) -> windows::core::Result<bool> {
+    let mut window = HWND::default();
+    let mut place = RECT::default();
+    // SAFETY: a live controller, on the thread that made it.
+    unsafe {
+        controller.ParentWindow(&mut window)?;
+        GetClientRect(GetParent(window)?, &mut place)?;
+    }
+    Ok(width > place.right - place.left)
+}
+
+thread_local! {
+    /// The scaled pictures asked for since the last one that came.
+    static CASTS_ASKED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// A browser that sent none of the last few sends none.
+fn casts_answer() -> bool {
+    CASTS_ASKED.get() < 5
+}
+
+/// The picture of an enlarged page, made smaller by the browser: a screencast of
+/// one frame. A screenshot of all of it would take several times as long.
+fn take_scaled(
+    page: &ICoreWebView2,
+    width: u32,
+    take: impl FnOnce(Option<Taken>) + Send + 'static,
+) -> windows::core::Result<()> {
+    CASTS_ASKED.set(CASTS_ASKED.get() + 1);
+    let take = Cell::new(Some(take));
+    // SAFETY: a live page, on the thread that made it, which its events come to.
+    unsafe {
+        let frames =
+            page.GetDevToolsProtocolEventReceiver(&HSTRING::from("Page.screencastFrame"))?;
+        let token = Rc::new(Cell::new(0));
+        let (browser, receiver, own) = (page.clone(), frames.clone(), token.clone());
+        let handler =
+            DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, frame| {
+                let Some(take) = take.take() else {
+                    return Ok(());
+                };
+                CASTS_ASKED.set(0);
+                receiver.remove_DevToolsProtocolEventReceived(own.get())?;
+                ask(&browser, "Page.stopScreencast", &json!({}), |_| {})?;
+                let mut said = PWSTR::null();
+                if let Some(frame) = frame {
+                    frame.ParameterObjectAsJson(&mut said)?;
+                }
+                let said = take_pwstr(said);
+                std::thread::spawn(move || {
+                    let frame = serde_json::from_str(&said).ok();
+                    take(frame.and_then(|frame| to_picture(&frame, 1.0)));
+                });
+                Ok(())
+            }));
+        let mut given = 0;
+        frames.add_DevToolsProtocolEventReceived(&handler, &mut given)?;
+        token.set(given);
+    }
+    let how = json!({
+        "format": "jpeg",
+        "quality": 80,
+        "maxWidth": width,
+        // Its width is what counts: a page is never this tall.
+        "maxHeight": width * 4,
+        "everyNthFrame": 1,
+    });
+    ask(page, "Page.startScreencast", &how, |_| {})
 }
 
 fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
