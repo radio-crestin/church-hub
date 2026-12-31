@@ -980,18 +980,25 @@ test('the section drawn on the preview is what the screens are to show, once it 
   })
   await expect(drawn).toBeVisible()
   await choose.click()
-  // A drag of a few pixels, at the page's edge: as small as a section can be,
-  // before the hand lets go too, and it says so.
-  let held = {}
+  // A drag of a few pixels, at the page's edge: as small as a section can be, and
+  // it says so before the hand lets go. What was drawn then is what is used.
+  const partOfPage = async () => {
+    const page = await boxOf(panel.getByTestId('web-page-stage'))
+    const { x, y, width, height } = await boxOf(drawn)
+    return [x - page.x, width, y - page.y, height].map(
+      (size, i) => size / (i < 2 ? page.width : page.height),
+    )
+  }
+  let held: number[] = []
   await drag(page, [0.97, 0.05], [0.99, 0.08], async () => {
     await expect(panel.getByText("can't be smaller")).toBeVisible()
-    held = await boxOf(drawn)
+    held = await partOfPage()
   })
-  expect(await boxOf(drawn)).toEqual(held)
   expect(app.commands).toEqual([])
   expect(await onScreens(request)).toBe('web_page')
   await use.click()
-  await expect.poll(() => askedSections().length).toBe(1)
+  await expect(use).toBeHidden()
+  expect(await partOfPage()).toEqual(held.map(near))
   const [smallest] = askedSections()
   expect(Math.max(smallest?.width ?? 0, smallest?.height ?? 0)).toBeCloseTo(0.2)
   expect((smallest?.x ?? 0) + (smallest?.width ?? 0)).toBeLessThanOrEqual(1.001)

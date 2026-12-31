@@ -429,7 +429,7 @@ fn can_go_back(page: &Webview) -> Result<bool, String> {
 fn draws(page: &Webview, times: u32) -> Result<(), String> {
     page.eval(format!(
         "(function draw(left) {{
-            document.body.style.background = left % 2 ? '#eee' : '#fff'
+            document.body.style.background = left % 2 ? '#f0b010' : '#e8a818'
             left ? requestAnimationFrame(() => draw(left - 1)) : say('drew anew')
         }})({times})"
     ))

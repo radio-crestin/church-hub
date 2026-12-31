@@ -11,10 +11,11 @@ use tauri::Url;
 
 const PAGE: &str = r#"<!doctype html><title>Check</title>
 <style>
-  body { margin: 0; height: 5000px }
+  /* Colours no window has where nothing is drawn yet. */
+  body { margin: 0; height: 5000px; background: #f0b010 }
   button, input { position: fixed; top: 0; width: 50vw; height: 50vh; border: 0; font-size: 30px }
   button { left: 0; background: #10c010 }
-  input { left: 50vw; background: #ddd }
+  input { left: 50vw; background: #f0b010 }
 </style>
 <button>Button</button><input>
 <script>

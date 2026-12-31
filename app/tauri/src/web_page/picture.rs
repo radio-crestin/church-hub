@@ -18,7 +18,9 @@ use tauri::Webview;
 const FPS: u32 = if cfg!(target_os = "linux") { 10 } else { 30 };
 const IDLE_WAIT: Duration = Duration::from_millis(100);
 /// A page that is busy answers late; one that is gone never does.
-const TAKEN_WITHIN: Duration = Duration::from_secs(2);
+const TAKEN_WITHIN: Duration = Duration::from_secs(5);
+/// Of a page enlarged for its section: a picture of all its pixels takes seconds.
+const WIDEST: u32 = 4800;
 
 /// One picture of a page.
 pub struct Taken {
@@ -107,6 +109,10 @@ fn take_pictures(
             // As wide as it is.
             (Some(0), _) | (_, Some(0)) => 0,
             (whole, part) => whole.max(part).unwrap_or(0),
+        };
+        let width = match *section.lock() {
+            Some(_) if width == 0 || width > WIDEST => WIDEST,
+            _ => width,
         };
         let started = Instant::now();
         let (sender, taken) = mpsc::channel();

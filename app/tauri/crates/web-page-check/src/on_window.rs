@@ -186,7 +186,7 @@ fn picture_of(window: &WebviewWindow) -> Result<Picture, String> {
 }
 
 /// How much of the window is the page's green button, and how much is of the
-/// page beside it (light): the rest is the app's own page.
+/// page beside it (yellow): the rest is the app's own page.
 #[derive(Debug)]
 pub struct Parts {
     pub green: f64,
@@ -209,13 +209,16 @@ pub fn parts_of(window: &WebviewWindow) -> Result<Parts, String> {
 /// Until the page is seen beside its button too.
 pub fn waits_for_beside(window: &WebviewWindow) -> Result<(), String> {
     let until = Instant::now() + Duration::from_secs(20);
-    while Instant::now() < until {
-        if parts_of(window)?.beside > 0.3 {
+    loop {
+        let looks = parts_of(window)?;
+        if looks.beside > 0.3 {
             return Ok(());
+        }
+        if Instant::now() > until {
+            return Err(format!("the whole page is not seen again: {looks:?}"));
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    Err("the whole page is not seen again".into())
 }
 
 /// The window's pixels from top to bottom, through the page's green button.
@@ -227,7 +230,7 @@ fn look_at(window: &WebviewWindow) -> Result<Vec<Colour>, String> {
 
 /// The page's field and its ground.
 const fn is_beside([red, green, blue]: Colour) -> bool {
-    red > 200 && green > 200 && blue > 200
+    red > 180 && green > 120 && blue < 110
 }
 pub const fn is_green([red, green, blue]: Colour) -> bool {
     green > 150 && red < 90 && blue < 90

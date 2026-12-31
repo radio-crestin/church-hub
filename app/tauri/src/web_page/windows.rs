@@ -316,7 +316,7 @@ pub fn take_picture(
         };
         let wide = (bounds.right - bounds.left).max(1);
         if width > 0 && is_enlarged(controller, wide)? && casts_answer() {
-            return take_scaled(&browser, width, take);
+            return take_scaled(&browser, width.min(wide as u32), take);
         }
         let scale = if width == 0 {
             1.0
@@ -344,7 +344,7 @@ fn is_enlarged(controller: &ICoreWebView2Controller, width: i32) -> windows::cor
 }
 
 thread_local! {
-    /// The scaled pictures asked for since the last one that came.
+    /// The screencasts asked for since the last one that came.
     static CASTS_ASKED: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -353,15 +353,16 @@ fn casts_answer() -> bool {
     CASTS_ASKED.get() < 5
 }
 
-/// The picture of an enlarged page, made smaller by the browser: a screencast of
-/// one frame. A screenshot of all of it would take several times as long.
-fn take_scaled(
+/// The page as it is drawn now, no wider than `width`: a screencast of one frame.
+/// A screenshot of an enlarged page would take several times as long. `tell`
+/// gets the frame, as the browser says it.
+fn cast(
     page: &ICoreWebView2,
     width: u32,
-    take: impl FnOnce(Option<Taken>) + Send + 'static,
+    tell: impl FnOnce(&str) + 'static,
 ) -> windows::core::Result<()> {
     CASTS_ASKED.set(CASTS_ASKED.get() + 1);
-    let take = Cell::new(Some(take));
+    let tell = Cell::new(Some(tell));
     // SAFETY: a live page, on the thread that made it, which its events come to.
     unsafe {
         let frames =
@@ -370,7 +371,7 @@ fn take_scaled(
         let (browser, receiver, own) = (page.clone(), frames.clone(), token.clone());
         let handler =
             DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, frame| {
-                let Some(take) = take.take() else {
+                let Some(tell) = tell.take() else {
                     return Ok(());
                 };
                 CASTS_ASKED.set(0);
@@ -380,11 +381,7 @@ fn take_scaled(
                 if let Some(frame) = frame {
                     frame.ParameterObjectAsJson(&mut said)?;
                 }
-                let said = take_pwstr(said);
-                std::thread::spawn(move || {
-                    let frame = serde_json::from_str(&said).ok();
-                    take(frame.and_then(|frame| to_picture(&frame, 1.0)));
-                });
+                tell(&take_pwstr(said));
                 Ok(())
             }));
         let mut given = 0;
@@ -402,11 +399,60 @@ fn take_scaled(
     ask(page, "Page.startScreencast", &how, |_| {})
 }
 
-fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
-    let jpeg = base64::engine::general_purpose::STANDARD
+/// The picture of an enlarged page, `width` wide, made smaller by the browser.
+fn take_scaled(
+    page: &ICoreWebView2,
+    width: u32,
+    take: impl FnOnce(Option<Taken>) + Send + 'static,
+) -> windows::core::Result<()> {
+    cast(page, width, move |said| {
+        let said = said.to_string();
+        std::thread::spawn(move || {
+            let frame = serde_json::from_str(&said).ok();
+            let picture = frame.and_then(|frame| to_picture(&frame, 1.0));
+            // One asked for by `drawn_width` at the same time is far smaller.
+            take(picture.filter(|picture| picture.width + 2 >= width));
+        });
+    })
+}
+
+/// How wide the page has drawn itself, in its window's own measure. Told at once,
+/// however large it is: a picture of all of it can take seconds.
+pub fn drawn_width(
+    page: &Webview,
+    tell: impl FnOnce(Option<f64>) + Send + 'static,
+) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    with_page(page, move |controller| {
+        // SAFETY: a live controller, on the thread that made it.
+        let browser = unsafe { controller.CoreWebView2()? };
+        if casts_answer() {
+            return cast(&browser, 64, move |said| {
+                let frame: Option<Value> = serde_json::from_str(said).ok();
+                tell(frame.and_then(|frame| frame["metadata"]["deviceWidth"].as_f64()));
+            });
+        }
+        let how = json!({ "format": "jpeg", "quality": 1, "optimizeForSpeed": true });
+        ask(&browser, "Page.captureScreenshot", &how, move |answer| {
+            let size = answer.and_then(|said| {
+                let jpeg = std::io::Cursor::new(jpeg_of(&said)?);
+                image::ImageReader::with_format(jpeg, image::ImageFormat::Jpeg)
+                    .into_dimensions()
+                    .ok()
+            });
+            tell(size.map(|(width, _)| f64::from(width) / scale));
+        })
+    })
+}
+
+fn jpeg_of(answer: &Value) -> Option<Vec<u8>> {
+    base64::engine::general_purpose::STANDARD
         .decode(answer.get("data")?.as_str()?)
-        .ok()?;
-    let picture = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+        .ok()
+}
+
+fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
+    let picture = image::load_from_memory_with_format(&jpeg_of(answer)?, image::ImageFormat::Jpeg)
         .ok()?
         .to_rgba8();
     let picture = if scale < 1.0 {

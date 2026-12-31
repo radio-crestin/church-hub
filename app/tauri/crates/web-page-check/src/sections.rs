@@ -75,7 +75,8 @@ fn time_of_picture(page: &Webview) -> Result<String, String> {
 /// The picture sent to the other screens holds the section, and nothing beside it.
 fn pictures_only(page: &Webview, section: Section) -> Result<(), String> {
     let (sender, taken) = mpsc::channel();
-    system::take_picture(page, 0, true, move |picture| {
+    // As wide as the app asks for at most (web_page/picture.rs).
+    system::take_picture(page, 4800, true, move |picture| {
         let _ = sender.send(picture);
     })
     .map_err(text)?;
@@ -98,8 +99,9 @@ fn pictures_only(page: &Webview, section: Section) -> Result<(), String> {
 }
 
 /// Waits until only `section` is seen; nothing of the page beside it may be, at
-/// any time.
-fn sees_only(window: &WebviewWindow, section: Section) -> Result<(), String> {
+/// any time. Says how long it took.
+fn sees_only(window: &WebviewWindow, section: Section) -> Result<String, String> {
+    let started = Instant::now();
     let (across, down) = part_of(section, window)?;
     let mut held = 0;
     let mut seen = String::from("nothing");
@@ -112,12 +114,32 @@ fn sees_only(window: &WebviewWindow, section: Section) -> Result<(), String> {
         let is_right = (looks.green - across * down).abs() < 0.02;
         held = if is_right { held + 1 } else { 0 };
         if held == 4 {
-            return Ok(());
+            return Ok(format!(" (after {} ms)", started.elapsed().as_millis()));
         }
         seen = format!("{looks:?}, not {across:.2} by {down:.2}");
         std::thread::sleep(Duration::from_millis(5));
     }
     Err(format!("the section is not alone in its window: {seen}"))
+}
+
+/// What went wrong, step by step: the ones after it say more of the cause.
+#[derive(Default)]
+struct Steps(Vec<String>);
+
+impl Steps {
+    fn note(&mut self, step: &str, went: Result<String, String>) {
+        match went {
+            Ok(more) => println!("ok: {step}{more}"),
+            Err(why) => {
+                println!("not ok: {step}: {why}");
+                self.0.push(format!("{step}: {why}"));
+            }
+        }
+    }
+}
+
+fn quietly((): ()) -> String {
+    String::new()
 }
 
 /// `window` holds the page, seen in it whole.
@@ -137,36 +159,47 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
         .map_err(text)?;
     site.hears("at 4400")?;
 
+    let mut steps = Steps::default();
     // Chosen while only the operator sees the page.
     shown.change(page, |view| view.section = Some(SMALL))?;
-    shows_green(page)?;
-    println!("ok: the operator's picture stays the whole page's");
-    pictures_only(page, SMALL)?;
-    println!("ok: the other screens' picture is the section's alone");
-    println!(
-        "a picture of it for the preview: {}",
-        time_of_picture(page)?
+    steps.note(
+        "the operator's picture stays the whole page's",
+        shows_green(page).map(quietly),
     );
+    steps.note(
+        "the other screens' picture is the section's alone",
+        pictures_only(page, SMALL).map(quietly),
+    );
+    match time_of_picture(page) {
+        Ok(time) => println!("a picture of it for the preview: {time}"),
+        Err(why) => println!("no picture of it for the preview: {why}"),
+    }
     system::uncover(page).map_err(text)?;
     if on_window::can_look() {
-        sees_only(window, SMALL)?;
-        println!("ok: the screens show the section alone");
+        steps.note(
+            "the screens show the section alone",
+            sees_only(window, SMALL),
+        );
     }
     let clicks = site.count("click true 1");
     click_at(page, 0.25, 0.25)?;
-    site.hears_again("click true 1", clicks + 1)?;
-    println!("ok: a click lands where it was made");
+    steps.note(
+        "a click lands where it was made",
+        site.hears_again("click true 1", clicks + 1).map(quietly),
+    );
 
     shown.change(page, |view| view.section = Some(WIDE))?;
     if on_window::can_look() {
-        sees_only(window, WIDE)?;
+        steps.note("it changes on the screens", sees_only(window, WIDE));
         // One change after the other, faster than the page draws.
         for _ in 0..3 {
             shown.change(page, |view| view.section = Some(SMALL))?;
             shown.change(page, |view| view.section = Some(WIDE))?;
         }
-        sees_only(window, WIDE)?;
-        println!("ok: it changes on the screens, and nothing beside it is seen");
+        steps.note(
+            "many changes at once, and nothing beside it is seen",
+            sees_only(window, WIDE),
+        );
     }
     // Never narrower, which many a site draws as for a phone. On Linux a smaller
     // enlargement may leave it wider for a moment, unseen (web_page/linux.rs).
@@ -180,26 +213,42 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
             width == SIZE.width || (cfg!(target_os = "linux") && width > SIZE.width)
         })
     };
-    if !sizes.iter().all(is_as_it_was) {
-        return Err(format!("the page laid itself out anew: {sizes:?}"));
-    }
-    stands_where_it_was(page, site, 2)?;
-    println!("ok: the page is laid out as it was");
+    let is_laid_out_anew = !sizes.iter().all(is_as_it_was);
+    steps.note(
+        "the page is laid out as it was",
+        if is_laid_out_anew {
+            Err(format!("{sizes:?}"))
+        } else {
+            stands_where_it_was(page, site).map(quietly)
+        },
+    );
 
     shown.change(page, |view| view.section = None)?;
     if on_window::can_look() {
-        on_window::waits_for_beside(window)?;
-        println!("ok: the whole page comes back");
+        steps.note(
+            "the whole page comes back",
+            on_window::waits_for_beside(window).map(quietly),
+        );
     }
-    shows_green(page)?;
-    stands_where_it_was(page, site, 3)?;
-    println!("ok: it is scrolled as far down as it was");
-    Ok(())
+    steps.note(
+        "its picture is the whole page's still",
+        shows_green(page).map(quietly),
+    );
+    steps.note(
+        "it is scrolled as far down as it was",
+        stands_where_it_was(page, site).map(quietly),
+    );
+    if steps.0.is_empty() {
+        Ok(())
+    } else {
+        Err(steps.0.join("; "))
+    }
 }
 
 /// Scrolled as far down as it was before its first section.
-fn stands_where_it_was(page: &Webview, site: &Site, times: usize) -> Result<(), String> {
+fn stands_where_it_was(page: &Webview, site: &Site) -> Result<(), String> {
+    let times = site.count("at 4400");
     page.eval("say(`at ${Math.round(scrollY / 2) * 2}`)")
         .map_err(text)?;
-    site.hears_again("at 4400", times)
+    site.hears_again("at 4400", times + 1)
 }

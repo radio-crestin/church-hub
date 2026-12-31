@@ -4,14 +4,18 @@
 
 use super::section::{Lies, View, NOTHING};
 use super::system;
+#[cfg(windows)]
+use super::system::drawn_width;
 use crate::page_area::LogicalRect;
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::webview::WebviewBuilder;
 use tauri::{Manager, Webview, Window};
 
 /// A page that is busy draws late.
 const DRAWN_WITHIN: Duration = Duration::from_secs(2);
+/// It is drawn by then, whether or not it told so: the screens never stay dark.
+const SHOWN_AFTER: Duration = Duration::from_secs(10);
 /// From a picture of a page to the same on its window.
 const A_FRAME: Duration = Duration::from_millis(50);
 
@@ -122,12 +126,20 @@ fn lay_unseen(
     system::show_part(page, Some(NOTHING))?;
     system::put_zoomed(page, lies.page, lies.zoom)?;
     let page = page.clone();
+    let started = Instant::now();
     std::thread::spawn(move || {
         while is_last() {
-            if !is_drawn(&page, lies.page) {
+            let is_late = started.elapsed() > SHOWN_AFTER;
+            if !is_late && !is_drawn(&page, lies.page) {
                 continue;
             }
             std::thread::sleep(A_FRAME);
+            println!(
+                "[web-page] {} is drawn anew after {} ms{}",
+                page.label(),
+                started.elapsed().as_millis(),
+                if is_late { ", as far as is known" } else { "" }
+            );
             let app = page.app_handle().clone();
             // Where the next change would come from: never over it.
             let _ = app.run_on_main_thread(move || {
@@ -144,21 +156,31 @@ fn lay_unseen(
     Ok(())
 }
 
-/// Whether a page has drawn itself at its new size. Waits for its picture.
+/// Whether a page has drawn itself at its new size. Waits for it to tell.
 fn is_drawn(page: &Webview, at: LogicalRect) -> bool {
-    let (sender, taken) = mpsc::channel();
-    let asked = system::take_picture(page, 0, true, move |picture| {
-        let _ = sender.send(picture);
+    let (sender, told) = mpsc::channel();
+    let asked = drawn_width(page, move |width| {
+        let _ = sender.send(width);
     });
-    let picture = match asked {
-        Ok(()) => taken.recv_timeout(DRAWN_WITHIN).ok().flatten(),
+    let width = match asked {
+        Ok(()) => told.recv_timeout(DRAWN_WITHIN).ok().flatten(),
         Err(_) => None,
     };
-    let scale = page.window().scale_factor().unwrap_or(1.0);
-    let is_new =
-        picture.is_some_and(|picture| (f64::from(picture.width) - at.width * scale).abs() < 2.0);
+    let is_new = width.is_some_and(|width| (width - at.width).abs() < 2.0);
     if !is_new {
         std::thread::sleep(A_FRAME);
     }
     is_new
+}
+
+/// How wide a page has drawn itself: as wide as its picture is.
+#[cfg(not(windows))]
+fn drawn_width(
+    page: &Webview,
+    tell: impl FnOnce(Option<f64>) + Send + 'static,
+) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    system::take_picture(page, 0, true, move |picture| {
+        tell(picture.map(|picture| f64::from(picture.width) / scale));
+    })
 }

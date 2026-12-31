@@ -61,6 +61,6 @@ test('the desktop app works a page in this system’s own web view', async () =>
   })
   expect(code, said).toBe(0)
   // In the run's log too: which steps this system's web view really went through.
-  process.stdout.write(`${said.match(/^ok: .*$/gm)?.join('\n')}\n`)
+  process.stdout.write(`${said.match(/^(ok: |a picture ).*$/gm)?.join('\n')}\n`)
   await test.info().attach('what worked', { body: said })
 })
