@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite'
 import { KNOWN_FIELDS } from '../../service/sync/unknown-fields/knownNames'
+import { withoutNamed } from '../../service/sync/unknown-fields/withoutNamed'
 import { tableExists } from '../tableExists'
 
 /**
@@ -46,6 +47,36 @@ const syncedBefore = (db: Database, table: string): boolean =>
     .get(table) !== null
 
 /**
+ * How a row was before an edit still to send (`sync_edit_bases`) can be the
+ * church's own, which v0.1.119 to v0.1.128 joined that edit with: it holds
+ * what they had no place for in the row. Left in, the empty field here would
+ * read as cleared on purpose, and be cleared for the whole church.
+ */
+function forgetUnknownInBases(db: Database): void {
+  if (!tableExists(db, 'sync_edit_bases')) return
+  const unknown = new Set(
+    KNOWN_FIELDS.filter(
+      ({ name, isLater }) => isLater && !KNEW_BY_V0_1_128.has(name),
+    ).map(({ name }) => name),
+  )
+  const bases = db
+    .query<{ entity_type: string; entity_uuid: string; data: string }, []>(
+      'SELECT entity_type, entity_uuid, data FROM sync_edit_bases',
+    )
+    .all()
+  for (const { entity_type, entity_uuid, data } of bases) {
+    db.query(
+      `UPDATE sync_edit_bases SET data = ?
+        WHERE entity_type = ? AND entity_uuid = ?`,
+    ).run(
+      JSON.stringify(withoutNamed(entity_type, JSON.parse(data), unknown)),
+      entity_type,
+      entity_uuid,
+    )
+  }
+}
+
+/**
  * Before v0.1.129 the app kept no list of what it had read of a church's
  * data (`sync_known_names`), and never read again what an older version had
  * skipped. So this data may lack whatever the first version that synced it
@@ -75,6 +106,7 @@ export function noteNamesKnownBefore(db: Database): void {
       names TEXT NOT NULL
     )`)
     if (!syncs) return
+    forgetUnknownInBases(db)
     const names = KNOWN_FIELDS.filter(
       ({ name, isLater }) =>
         !isLater || (KNEW_BY_V0_1_128.has(name) && isRead(name)),

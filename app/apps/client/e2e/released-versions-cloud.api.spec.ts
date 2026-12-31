@@ -12,7 +12,9 @@ import {
   TIMER_SET,
   timer,
 } from './helpers/church-computer'
+import { churchRow } from './helpers/church-row'
 import { FakeS3 } from './helpers/fake-s3'
+import { serviceRefusingChanges } from './helpers/service-refusing-changes'
 import { SyncService } from './helpers/sync-service'
 
 /**
@@ -24,6 +26,12 @@ import { SyncService } from './helpers/sync-service'
  * A version leaves the list once the service refuses its sync format.
  */
 const VERSIONS = ['0.1.118', '0.1.127']
+
+/**
+ * Those that join their own edit with the church's row, and don't know a
+ * note: v0.1.127 has no place for one, v0.1.130 keeps it beside the row.
+ */
+const JOINING_VERSIONS = ['0.1.127', '0.1.130']
 
 test.describe
   .serial('Released versions through the church’s cloud', () => {
@@ -214,6 +222,77 @@ test.describe
           await old.server.dispose()
           await service.dispose()
           await service.start(s3.endpoint)
+        }
+      })
+    }
+
+    for (const version of JOINING_VERSIONS) {
+      test(`an edit v${version} still had to send, joined there with what others changed, takes no notes away once updated`, async () => {
+        const old = new ChurchComputer(601, () => ({}))
+        const title = 'Program noted on a newer computer'
+        const program = await addProgram(now, title)
+        setTimer(now, program.id)
+        await addNotes(now, program.id)
+        await now.synced()
+        const inDatabase = (computer: ChurchComputer) =>
+          computer.all(
+            'SELECT title, description FROM schedules WHERE uuid = ?',
+            program.uuid,
+          )
+        const cut = await serviceRefusingChanges(service.url)
+        const reaches = (serviceUrl: string) =>
+          old.change((db) =>
+            db.prepare('UPDATE cloud_sync SET service_url = ?').run(serviceUrl),
+          )
+        try {
+          await join(old, version)
+          reaches(cut.url)
+          await old.save('/api/schedules', {
+            id: old.id('schedules', program.uuid),
+            title: 'Edited while it can’t send',
+          })
+          await now.save('/api/schedules', {
+            id: program.id,
+            title,
+            description: 'Changed here meanwhile',
+          })
+          await now.synced()
+          // It still reads the church: its edit now stands on the newer row,
+          // whose notes it doesn't know.
+          const joined = [
+            {
+              title: 'Edited while it can’t send',
+              description: 'Changed here meanwhile',
+            },
+          ]
+          await expect
+            .poll(async () => {
+              expect(await old.syncNow()).not.toBeNull()
+              return inDatabase(old)
+            })
+            .toEqual(joined)
+          expect(old.pending()).toBe(1)
+
+          await old.server.crash()
+          reaches(service.url)
+          await old.start()
+          await old.synced()
+          await now.synced()
+          for (const computer of [old, now]) {
+            expect(inDatabase(computer)).toEqual(joined)
+            expect(timer(computer, program.uuid)).toEqual(TIMER_SET)
+            expect(notes(computer, program.uuid)).toEqual(NOTES_ADDED)
+          }
+          const { data } = await churchRow<{
+            uuid: string
+            items: { note?: string | null }[]
+          }>(church.readUrl, program.uuid)
+          expect(data.items.map(({ note }) => note ?? null)).toEqual(
+            NOTES_ADDED.map(({ note }) => note),
+          )
+        } finally {
+          await old.server.dispose()
+          cut.close()
         }
       })
     }
