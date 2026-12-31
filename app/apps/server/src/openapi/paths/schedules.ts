@@ -342,6 +342,12 @@ export const schedulesPaths = {
                 songId: { type: 'integer', description: 'Song ID to add' },
                 slideType: { $ref: '#/components/schemas/SlideTemplate' },
                 slideContent: { type: 'string' },
+                note: {
+                  type: 'string',
+                  nullable: true,
+                  maxLength: 5000,
+                  description: "Its note, or a blank screen's text",
+                },
                 afterItemId: { type: 'integer' },
                 childScheduleId: {
                   type: 'integer',
@@ -507,6 +513,111 @@ export const schedulesPaths = {
         },
         '401': { $ref: '#/components/responses/Unauthorized' },
         '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  '/api/schedules/{id}/items/{itemId}/note': {
+    put: {
+      tags: ['Schedules'],
+      summary: 'Write a note on an item',
+      description:
+        'What only those who edit or run the presentation read: it is on no screen, and nobody else gets it. For a blank screen it is its text in the list. null or an empty text removes it. Needs programs.edit',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation ID',
+        },
+        {
+          name: 'itemId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation item ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['note'],
+              properties: {
+                note: { type: 'string', nullable: true, maxLength: 5000 },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'The item, its note saved',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/ScheduleItem' },
+                },
+              },
+            },
+          },
+        },
+        '400': { $ref: '#/components/responses/BadRequest' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  '/api/schedules/{id}/items/replace': {
+    put: {
+      tags: ['Schedules'],
+      summary: 'Replace the items of a presentation',
+      description:
+        "What 'Edit as text' and an import save: the presentation holds exactly these items, in this order. An item it holds already stays as it is when it is named (keepItemId); one named that isn't there any more is refused, and nothing changes. Needs programs.edit",
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/ReplaceScheduleItemsInput',
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description:
+            'Items replaced; skippedItems lists passages this Bible lacks',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/OperationResult' },
+                },
+              },
+            },
+          },
+        },
+        '400': { $ref: '#/components/responses/BadRequest' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
       },
     },
   },

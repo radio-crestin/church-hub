@@ -260,6 +260,12 @@ export const scheduleSchemas = {
       },
       slideType: { $ref: '#/components/schemas/SlideTemplate' },
       slideContent: { type: 'string', nullable: true },
+      note: {
+        type: 'string',
+        nullable: true,
+        description:
+          'Words for those who edit or run the presentation, shown on no screen; what a blank screen says in the list. null when there is none, and for whoever holds neither programs.edit nor control_room.control',
+      },
       sortOrder: { type: 'integer' },
       createdAt: { type: 'integer', description: 'Unix timestamp' },
       updatedAt: { type: 'integer', description: 'Unix timestamp' },
@@ -352,6 +358,12 @@ export const scheduleSchemas = {
         type: 'string',
         description: 'Content for standalone slide',
       },
+      note: {
+        type: 'string',
+        nullable: true,
+        maxLength: 5000,
+        description: "Its note, or a blank screen's text",
+      },
       afterItemId: {
         type: 'integer',
         description: 'Insert after this item ID',
@@ -370,6 +382,44 @@ export const scheduleSchemas = {
       id: { type: 'integer' },
       slideType: { $ref: '#/components/schemas/SlideTemplate' },
       slideContent: { type: 'string' },
+    },
+  },
+  ReplaceScheduleItemsInput: {
+    type: 'object',
+    required: ['items'],
+    properties: {
+      items: {
+        type: 'array',
+        items: { $ref: '#/components/schemas/ReplaceScheduleItem' },
+      },
+    },
+  },
+  ReplaceScheduleItem: {
+    type: 'object',
+    description:
+      'An item that stays (keepItemId), or a new one: a song, a slide, readings, a scene or a blank screen',
+    properties: {
+      keepItemId: {
+        type: 'integer',
+        description:
+          'An item already in this presentation that stays as it is, with its formatting, sung mark, timing and settings; only its place changes, and its note when given. The other fields are ignored then',
+      },
+      type: { type: 'string', enum: ['song', 'slide'] },
+      songId: { type: 'integer' },
+      slideType: { $ref: '#/components/schemas/SlideTemplate' },
+      slideContent: { type: 'string' },
+      obsSceneName: { type: 'string' },
+      biblePassage: { $ref: '#/components/schemas/BiblePassageInput' },
+      verseteTineriEntries: {
+        type: 'array',
+        items: { $ref: '#/components/schemas/BibleReadingInput' },
+      },
+      note: {
+        type: 'string',
+        nullable: true,
+        maxLength: 5000,
+        description: "Its note, or a blank screen's text",
+      },
     },
   },
   VerseSegment: {
