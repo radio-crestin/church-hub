@@ -25,6 +25,8 @@ export interface AddItemMatch extends ResultRow {
   /** What adds it; null for a web address that isn't found, or refused. */
   adds: AddToScheduleInput | null
   preview: ReactNode
+  /** A song's musical key. */
+  keyLine?: string | null
   /** A web address being looked up. */
   isTrying?: boolean
   /** What is wrong with a web address. */

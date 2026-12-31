@@ -16,12 +16,17 @@ export const songMatch = (song: {
   key: `song-${song.id}`,
   icon: Music,
   title: song.title,
-  detail: [song.categoryName, song.keyLine].filter(Boolean).join(' · '),
+  detail: song.categoryName ?? undefined,
+  keyLine: song.keyLine,
   adds: { songId: song.id },
   preview: <SongPreview songId={song.id} />,
 })
 
-/** The songs with what is typed in their title or words, best first. */
+/**
+ * The songs with what is typed in their title or words, in the order of the
+ * songs page's search. `typed` is as it was typed: a space at its end says the
+ * last word is whole, which finds other songs first.
+ */
 export function useSongMatches(typed: string) {
   const { debouncedValue: searched } = useDebouncedValue(typed, TYPED_FOR_MS)
   const { data, isPlaceholderData, isFetching } = useSearchSongs(

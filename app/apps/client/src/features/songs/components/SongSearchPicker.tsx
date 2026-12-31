@@ -72,7 +72,8 @@ export function SongSearchPicker({
   }, [autoFocus])
 
   useEffect(() => {
-    const handle = setTimeout(() => setDebouncedQuery(query.trim()), 250)
+    // A space typed at the end stays: it says the last word is whole.
+    const handle = setTimeout(() => setDebouncedQuery(query.trimStart()), 250)
     return () => clearTimeout(handle)
   }, [query])
 
