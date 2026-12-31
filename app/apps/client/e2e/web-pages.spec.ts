@@ -1143,7 +1143,7 @@ test.describe('on a phone', () => {
     await expect(figure).toHaveText('50%')
 
     // The tap that puts it away does nothing to the page, wherever it lands;
-    // on the sound button it silences the page all the same.
+    // on a button of the app's it is a press all the same.
     app.commands.length = 0
     const tapAt = async (target: Locator) => {
       const { x, y } = await centreOf(target)
@@ -1157,6 +1157,10 @@ test.describe('on a phone', () => {
     }
     await tapAt(phone.getByTestId('web-page-sound'))
     await expect.poll(() => app.isHeard(opened)).toBe(false)
+    await figure.tap()
+    await expect(slider).toBeVisible()
+    await tapAt(phone.getByTestId('web-page-hide'))
+    await expect.poll(() => onScreens(request)).toBeNull()
     expect(app.inputsOf(opened)).toEqual([])
   })
 

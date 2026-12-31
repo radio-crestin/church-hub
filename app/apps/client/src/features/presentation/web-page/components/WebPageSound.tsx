@@ -63,7 +63,6 @@ export function WebPageSound({
     buttonProps,
     panelProps,
   } = useAnchoredPopover({ hover: true, sharesEscape: true })
-  const pressRef = useRef<HTMLButtonElement | null>(null)
   const lastHeard = useRef(volume || QUIET)
   const { shown, move, release } = useHeldVolume(
     muted ? 0 : volume,
@@ -95,18 +94,15 @@ export function WebPageSound({
     settle(next)
   }
 
-  // The tap that puts the slider away is no click in the page the church sees;
-  // on the sound button it is a press all the same.
-  const putAway = ({ clientX, clientY }: MouseEvent) => {
+  // The tap that puts the slider away is no click in the page the church sees.
+  // On a button or link of the app's it is a press all the same: Hide, above all.
+  const putAway = ({ clientX, clientY, currentTarget }: MouseEvent) => {
     close()
-    const box = pressRef.current?.getBoundingClientRect()
-    if (!box) return
-    const isPress =
-      clientX >= box.left &&
-      clientX <= box.right &&
-      clientY >= box.top &&
-      clientY <= box.bottom
-    if (isPress) press()
+    const under = document
+      .elementsFromPoint(clientX, clientY)
+      .find((it) => it !== currentTarget)
+    const button = under?.closest<HTMLElement>('button, a')
+    if (button !== buttonRef.current) button?.click()
   }
 
   const Icon = isSilent ? VolumeX : shown <= QUIET ? Volume1 : Volume2
@@ -124,7 +120,7 @@ export function WebPageSound({
               'aria-haspopup': 'dialog' as const,
               'aria-expanded': anchor !== null,
             }
-          : { ref: pressRef })}
+          : {})}
         aria-label={isSilent ? t('webPage.unmute') : t('webPage.mute')}
         aria-pressed={isSilent}
         onClick={press}
