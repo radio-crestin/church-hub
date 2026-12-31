@@ -8,6 +8,7 @@ import {
   onWebPageSettled,
   openWebPage,
   setWebPageMuted,
+  setWebPageVolume,
   takeShellReport,
 } from './openWebPages'
 import { followShell, isShellLinked, toShell } from './shellLink'
@@ -128,6 +129,11 @@ function setSound(id: string) {
 
 export function muteWebPage(id: string, muted: boolean) {
   setWebPageMuted(id, muted)
+  setSound(id)
+}
+
+export function turnWebPageVolume(id: string, percent: number) {
+  setWebPageVolume(id, percent)
   setSound(id)
 }
 

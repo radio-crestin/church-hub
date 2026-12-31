@@ -44,7 +44,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
-use web_page::{harden::page_view, layers, page_proxy, system};
+use web_page::{harden::page_view, layers, page_proxy, page_volume::set_volume, system};
 
 const SIZE: LogicalRect = LogicalRect {
     x: 0.0,
@@ -279,6 +279,20 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears("third page")?;
     println!("ok: a new tab opens in the page's place");
 
+    page.navigate(site.address("/plays").parse().map_err(text)?)
+        .map_err(text)?;
+    for player in ["page", "frame"] {
+        site.hears(&format!("{player} plays at 0.8"))?;
+    }
+    set_volume(&page, 50.0).map_err(text)?;
+    for player in ["page", "frame"] {
+        site.hears(&format!("{player} turned down, still 0.8 to itself"))?;
+    }
+    println!("ok: its volume is set, in a frame from another site too");
+
+    page.navigate(site.address("/third").parse().map_err(text)?)
+        .map_err(text)?;
+    site.hears_again("third page", 2)?;
     page.navigate(nowhere()?).map_err(text)?;
     std::thread::sleep(Duration::from_secs(3));
     click_at(&page, 0.5, 0.5)?;

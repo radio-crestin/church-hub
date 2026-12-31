@@ -6,8 +6,6 @@ import {
   MousePointer2,
   Plus,
   RotateCw,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react'
 import { useCallback, useState } from 'react'
@@ -19,6 +17,7 @@ import { PageHeader } from '~/ui/page'
 import { HurriedPressGuard } from './HurriedPressGuard'
 import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPagePhoneBar } from './WebPagePhoneBar'
+import { WebPageSound } from './WebPageSound'
 import { WebPageStage } from './WebPageStage'
 import { WebPageStatus } from './WebPageStatus'
 import { IconButton } from './WebPageToolbar'
@@ -75,7 +74,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
     `${page.isOnScreens} ${page.isUndecided}`,
     DOUBLE_PRESS_MS,
   )
-  const { id, zoom, muted } = page
+  const { id, zoom } = page
   const address = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
   return (
@@ -201,19 +200,13 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             <Plus size={20} strokeWidth={1.5} />
           </button>
         </div>
-        <button
-          type="button"
-          aria-label={muted ? t('webPage.unmute') : t('webPage.mute')}
-          aria-pressed={muted}
-          onClick={() => act.mutate({ id, action: 'mute', muted: !muted })}
-          className={TOOL}
-        >
-          {muted ? (
-            <VolumeX size={20} strokeWidth={1.5} />
-          ) : (
-            <Volume2 size={20} strokeWidth={1.5} />
-          )}
-        </button>
+        <WebPageSound
+          key={id}
+          page={page}
+          iconSize={20}
+          className="flex h-12 items-center rounded-[10px] bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]"
+          buttonClassName="flex h-12 w-11 items-center justify-center rounded-[10px] text-fg-label focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        />
         <button
           type="button"
           aria-label={t('webPage.keyboard')}

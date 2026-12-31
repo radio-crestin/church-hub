@@ -2,6 +2,7 @@
 //! given no permission, and never opens a window over the projector, where only a
 //! click on that computer would close it (page_script.js).
 
+use super::page_volume::VOLUME_SCRIPT;
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::{PermissionResponse, WebviewBuilder};
 use tauri::{Url, WebviewUrl};
@@ -14,6 +15,7 @@ pub fn page_view(label: &str, url: Url) -> WebviewBuilder<tauri::Wry> {
         .devtools(false)
         .disable_drag_drop_handler()
         .initialization_script_for_all_frames(PAGE_SCRIPT)
+        .initialization_script_for_all_frames(VOLUME_SCRIPT)
         .on_download(|_, _| false)
         .on_permission_request(|_, _| PermissionResponse::Deny)
 }

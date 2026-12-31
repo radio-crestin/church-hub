@@ -27,8 +27,14 @@ const isMouse = (event: PointerEvent) => event.pointerType === 'mouse'
  * drag goes); keyboard focus opens it, Tab goes into it and back out to the
  * button, Escape closes it. A touch screen taps it open, and a tap outside
  * closes it. Spread `buttonProps` and `panelProps` on the two.
+ *
+ * With `sharesEscape`, Escape closes it only when the focus is in it: a mouse
+ * that merely rests there doesn't keep the key from the page.
  */
-export function useAnchoredPopover({ hover = false } = {}) {
+export function useAnchoredPopover({
+  hover = false,
+  sharesEscape = false,
+} = {}) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -91,8 +97,10 @@ export function useAnchoredPopover({ hover = false } = {}) {
     }
   }, [anchor, hover])
   // Focus goes back to the button only from inside: never taken from elsewhere.
-  useCloseOnEscape(!!anchor, () =>
-    isInside(document.activeElement) ? closeToButton() : close(),
+  useCloseOnEscape(
+    !!anchor,
+    () => (isInside(document.activeElement) ? closeToButton() : close()),
+    () => !sharesEscape || isInside(document.activeElement),
   )
 
   const leave = (event: PointerEvent) => {
