@@ -191,7 +191,7 @@ export function Workspace({
       : defaultColumnSizesOf &&
         defaultSizesOf(columns, defaultLayout, defaultColumnSizesOf)
 
-  useHideShutSections(id, columns, panelsById, stacked)
+  const isHidingShut = useHideShutSections(id, columns, panelsById, stacked)
 
   const columnKey = columns.map((column) => column.id).join('|')
   const columnIds = useMemo(
@@ -335,7 +335,7 @@ export function Workspace({
       groupRef={groupRef}
       orientation="horizontal"
       className="min-h-0 min-w-0 flex-1"
-      defaultLayout={columnSizes}
+      defaultLayout={isHidingShut ? undefined : columnSizes}
       onLayoutChanged={(sizes, meta) => {
         onLayoutChanged(sizes, meta)
         collapsedColumns.report(sizes)
