@@ -228,11 +228,12 @@ reports the version the hub offers.
 ### Who can meet a version before its tests passed
 
 - Whoever opens its page on GitHub, where it says "Pre-release".
-- **Linux visitors of the website**, while no stable version the hub keeps
-  whole has a Linux file: the page then links the newest pre-release's
-  (`app/apps/landing/src/release/pickDownloads.ts`), marked as a test version.
-  That ends with the first promoted version that has one. Macs and Windows
-  get Latest's.
+
+The website offers nobody such a version. Macs and Windows get Latest's. Linux,
+while no stable version the hub keeps whole has a file for it, gets the newest
+pre-release's only up to v0.1.129, published after its tests passed; else the
+page says there is none
+(`app/apps/landing/src/release/passedFullTests.ts`).
 
 ### Marked Latest on GitHub's page
 

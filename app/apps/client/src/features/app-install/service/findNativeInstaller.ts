@@ -27,7 +27,7 @@ export async function findNativeInstaller(): Promise<NativeInstaller> {
     detectSystem(),
     latestDownloads(),
   ])
-  const choice = chooseInstaller(system, downloads.byPlatform)
+  const choice = chooseInstaller(system, downloads)
   const platform = choice?.platform
   const installer = platform && downloads.byPlatform[platform]
   return {

@@ -8,9 +8,13 @@
 
 use gtk::gdk::ffi as gdk_ffi;
 use gtk::glib::translate::ToGlibPtr;
-use gtk::{cairo::ffi as cairo_ffi, gdk, glib, prelude::*};
+use gtk::{cairo, cairo::ffi as cairo_ffi, gdk, glib, prelude::*};
 
 use crate::page_area::LogicalRect;
+
+/// What a page's widget keeps of how it lies.
+const PLACE: &str = "church-hub-place";
+const SEEN: &str = "church-hub-seen";
 
 /// Puts the app's page in an overlay. Called while its window is still hidden:
 /// moving a page that is on screen makes it flash.
@@ -22,12 +26,9 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
             return eprintln!("[webview] the app's page is not in its window's box");
         };
         let overlay = gtk::Overlay::new();
-        // A placed page (lay_over) gets its own size, not the one it would like:
-        // moved from a larger window it would keep that one's. GTK adds its margins.
-        overlay.connect_get_child_position(|_, page| {
-            let (width, height) = page.size_request();
-            (width > 0 && height > 0).then(|| gtk::Rectangle::new(0, 0, width, height))
-        });
+        // A placed page (lay_over) gets its own place and size, not the ones it
+        // would like: moved from a larger window it would keep that one's.
+        overlay.connect_get_child_position(|_, page| place_of(page));
         overlay.connect_realize(|overlay| {
             if let Some(window) = overlay.window() {
                 draw_all_of(&window.toplevel());
@@ -178,11 +179,91 @@ fn lay_over(page: &gtk::Widget, rect: LogicalRect) {
     if !lies_on_overlay(page) {
         return eprintln!("[webview] no overlay to place the page on");
     }
-    page.set_halign(gtk::Align::Start);
-    page.set_valign(gtk::Align::Start);
-    page.set_margin_start(rect.x.round() as i32);
-    page.set_margin_top(rect.y.round() as i32);
-    page.set_size_request(rect.width.round() as i32, rect.height.round() as i32);
+    let place = gtk::Rectangle::new(
+        rect.x.round() as i32,
+        rect.y.round() as i32,
+        rect.width.round() as i32,
+        rect.height.round() as i32,
+    );
+    // SAFETY: read with the same type (place_of), and gone with the page.
+    unsafe { page.set_data(PLACE, place) };
+    page.queue_resize();
+}
+
+/// Places a page without waiting for GTK's next layout.
+pub fn place_now(page: &gtk::Widget, rect: LogicalRect) {
+    lay_over(page, rect);
+    if let Some(overlay) = page.parent() {
+        overlay.preferred_size();
+        overlay.size_allocate(&overlay.allocation());
+    }
+}
+
+/// Where a page was placed on its overlay: also partly outside it, as no margin
+/// of GTK's could say.
+fn place_of(page: &gtk::Widget) -> Option<gtk::Rectangle> {
+    // SAFETY: only lay_over writes it, with this type.
+    unsafe {
+        page.data::<gtk::Rectangle>(PLACE)
+            .map(|place| *place.as_ref())
+    }
+}
+
+/// Only `seen` of a page is seen, from its own corner; None: all of it.
+pub fn draw_part(page: &gtk::Widget, seen: Option<LogicalRect>) {
+    // SAFETY: written and read here alone, with one type.
+    unsafe {
+        if page.data::<Option<LogicalRect>>(SEEN).is_none() {
+            page.connect_draw(|page, picture| {
+                let seen = page.data::<Option<LogicalRect>>(SEEN);
+                match seen.and_then(|seen| *seen.as_ref()) {
+                    Some(seen) => draw_only(page, picture, seen),
+                    None => glib::Propagation::Proceed,
+                }
+            });
+        }
+        page.set_data(SEEN, seen);
+    }
+    page.queue_draw();
+}
+
+/// Draws `seen` of a page, and black over the rest. The page always draws all of
+/// itself, apart: WebKit goes on only once its last picture was drawn, and
+/// without a graphics card it draws a part of one counted from its bottom.
+fn draw_only(page: &gtk::Widget, picture: &cairo::Context, seen: LogicalRect) -> glib::Propagation {
+    let all = cairo::Rectangle::new(
+        0.0,
+        0.0,
+        f64::from(page.allocated_width()),
+        f64::from(page.allocated_height()),
+    );
+    let drawn = cairo::RecordingSurface::create(cairo::Content::ColorAlpha, Some(all))
+        .and_then(|surface| Ok((cairo::Context::new(&surface)?, surface)))
+        .and_then(|(whole, surface)| {
+            let widget: *mut gtk::ffi::GtkWidget = page.to_glib_none().0;
+            // SAFETY: what GTK itself calls to have a widget drawn.
+            unsafe {
+                let class = (*widget.cast::<glib::gobject_ffi::GTypeInstance>()).g_class;
+                if let Some(draw) = (*class.cast::<gtk::ffi::GtkWidgetClass>()).draw {
+                    draw(widget, whole.to_raw_none());
+                }
+            }
+            picture.set_source_rgb(0.0, 0.0, 0.0);
+            picture.paint()?;
+            // Inwards: not a line of what is beside it.
+            let (left, top) = (seen.x.ceil(), seen.y.ceil());
+            let (right, bottom) = (
+                (seen.x + seen.width).floor(),
+                (seen.y + seen.height).floor(),
+            );
+            picture.rectangle(left, top, right - left, bottom - top);
+            picture.set_source_surface(&surface, 0.0, 0.0)?;
+            picture.fill()
+        });
+    if let Err(e) = drawn {
+        eprintln!("[webview] a page's section is not drawn: {e}");
+    }
+    glib::Propagation::Stop
 }
 
 /// Moves a page Tauri has just packed into the window's box onto the overlay

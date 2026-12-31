@@ -13,6 +13,8 @@ interface WebPageViewProps {
   session: number | string
   /** A desktop projector window: the page itself may lie in it. */
   nativeWindow?: boolean
+  /** All of it, whatever section the screens show: for who works it. */
+  isWhole?: boolean
   /** Loading behind what the screen shows, until its first frame is drawn. */
   hidden?: boolean
   onFirstFrame?: () => void
@@ -26,6 +28,7 @@ export function WebPageView({
   pageId,
   session,
   nativeWindow = false,
+  isWhole = false,
   hidden,
   onFirstFrame,
 }: WebPageViewProps) {
@@ -33,8 +36,8 @@ export function WebPageView({
   const isHere = useWebPageSurface(boxRef, pageId, nativeWindow)
   const source = useShareStreamSource()
   const pageSource = useMemo(
-    () => source.ofWebPage?.(pageId) ?? source,
-    [source, pageId],
+    () => source.ofWebPage?.(pageId, isWhole) ?? source,
+    [source, pageId, isWhole],
   )
 
   useEffect(() => {

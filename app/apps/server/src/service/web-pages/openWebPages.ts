@@ -8,9 +8,15 @@ import {
   type PageNames,
   titleOf,
 } from './pageNames'
+import { LARGEST_ZOOM, sectionAtLeast } from './sectionAtLeast'
 import { toShell } from './shellLink'
 import type { ShellReport } from './shellMessages'
-import type { WebPage, WebPageConfig, WebPageError } from './types'
+import type {
+  WebPage,
+  WebPageConfig,
+  WebPageError,
+  WebPageSection,
+} from './types'
 import { createLogger } from '../../utils/logger'
 import { broadcastWebPagesChanged } from '../../websocket'
 import { getActiveScreens } from '../presentation/screens'
@@ -27,14 +33,19 @@ const LINKS_WITHIN_MS = 5_000
 export const MIN_ZOOM = 30
 export const MAX_ZOOM = 300
 
-/** A page the desktop app holds, with the stream of its picture. */
+/** A page the desktop app holds, with the streams of its pictures. */
 export interface OpenWebPage {
   page: WebPage
   /** The address it was opened with: its item's, whatever was followed since. */
   openedWith: string
-  /** What the desktop app sends its picture with. */
+  /** What the desktop app sends its pictures with. */
   token: string
-  stream: ReturnType<typeof createPageStream>
+  /** The whole page's. */
+  stream: PageStream
+  /** Its section's alone. */
+  sectionStream: PageStream
+  /** Its section as it was chosen (`fillingSection`). */
+  chosenSection: WebPageSection | null
   usedAt: number
   /** The desktop app was asked for it: there may be none yet, or none at all. */
   asked: boolean
@@ -46,9 +57,39 @@ export interface OpenWebPage {
   timer: ReturnType<typeof setTimeout>
 }
 
+type PageStream = ReturnType<typeof createPageStream>
+
 function createPageStream() {
   const mjpeg = createMjpegStream()
   return { ...mjpeg, ...createStreamRelay(mjpeg) }
+}
+
+/**
+ * What every screen but the preview gets: once a section is chosen, the
+ * desktop app's picture of that alone, so nothing beside it is ever sent there.
+ */
+export const streamForScreens = (entry: OpenWebPage) =>
+  entry.page.section ? entry.sectionStream : entry.stream
+
+function closeStreams({ stream, sectionStream }: OpenWebPage) {
+  for (const each of [stream, sectionStream]) {
+    each.closeRelay()
+    each.closeMjpegStreams()
+  }
+}
+
+/** The page is off the screens: only who works it goes on watching. */
+export function closeScreensOf({ stream, sectionStream }: OpenWebPage) {
+  for (const each of [stream, sectionStream]) {
+    each.closeGuests()
+    each.closeMjpegGuests()
+  }
+}
+
+/** Its last pictures may be of what only the operator was to see. */
+export function forgetPictures({ stream, sectionStream }: OpenWebPage) {
+  stream.forgetFrame()
+  sectionStream.forgetFrame()
 }
 
 const open = new Map<string, OpenWebPage>()
@@ -82,8 +123,7 @@ function fail(entry: OpenWebPage, error: WebPageError) {
   if (open.get(entry.page.id) !== entry) return
   logger.warning(`Web page ${entry.page.id} can't be shown: ${error}`)
   toShell({ type: 'close', page: entry.page.id })
-  entry.stream.closeRelay()
-  entry.stream.closeMjpegStreams()
+  closeStreams(entry)
   update(entry, { status: 'failed', error })
 }
 
@@ -180,12 +220,15 @@ export function openWebPage(
     zoom: 100,
     muted: false,
     volume: 100,
+    section: null,
   }
   const entry: OpenWebPage = {
     page,
     openedWith: config.url,
     token: crypto.randomUUID(),
     stream: createPageStream(),
+    sectionStream: createPageStream(),
+    chosenSection: null,
     usedAt: Date.now(),
     asked: false,
     siteAnswers: false,
@@ -219,8 +262,7 @@ export function closeWebPage(id: string) {
   open.delete(id)
   clearTimeout(entry.timer)
   toShell({ type: 'close', page: id })
-  entry.stream.closeRelay()
-  entry.stream.closeMjpegStreams()
+  closeStreams(entry)
   logger.info(`Web page ${id} closed`)
   broadcastWebPagesChanged()
 }
@@ -300,12 +342,39 @@ export function moveWebPage(
   toShell({ ...command, page: id })
 }
 
+/**
+ * What the screens show of a page for the section chosen of it: a page zoomed in
+ * is enlarged less for its section, which then takes in more, to fill them still.
+ */
+const fillingSection = (chosen: WebPageSection | null, zoom: number) =>
+  chosen && sectionAtLeast(chosen, zoom / LARGEST_ZOOM)
+
 export function setWebPageZoom(id: string, percent: number) {
   const entry = open.get(id)
   if (!entry) return
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(percent)))
+  const section = fillingSection(entry.chosenSection, zoom)
+  if (section?.width !== entry.page.section?.width) {
+    toShell({ type: 'section', page: id, section })
+  }
   toShell({ type: 'zoom', page: id, percent: zoom })
-  update(entry, { zoom })
+  update(entry, { zoom, section })
+}
+
+/** Chooses the part of a page the screens show, or (null) the whole of it. */
+export function setWebPageSection(id: string, chosen: WebPageSection | null) {
+  const entry = open.get(id)
+  if (!entry) return
+  const before = streamForScreens(entry)
+  const section = fillingSection(chosen, entry.page.zoom)
+  entry.chosenSection = chosen
+  toShell({ type: 'section', page: id, section })
+  forgetPictures(entry)
+  update(entry, { section })
+  const now = streamForScreens(entry)
+  if (now === before) return
+  before.closeScreens()
+  before.moveMjpegGuests(now)
 }
 
 export function setWebPageMuted(id: string, muted: boolean) {

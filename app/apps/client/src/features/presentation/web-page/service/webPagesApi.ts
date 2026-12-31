@@ -1,5 +1,10 @@
 import { fetcher, fetchJsonWithStatus } from '~/utils/fetcher'
-import type { OpenWebPage, WebPageError, WebPages } from '../types'
+import type {
+  OpenWebPage,
+  WebPageError,
+  WebPageSection,
+  WebPages,
+} from '../types'
 
 const PATH = '/api/web-pages'
 
@@ -50,6 +55,7 @@ export type WebPageAction =
   | { action: 'navigate'; address: string }
   | { action: 'zoom' | 'volume'; percent: number }
   | { action: 'mute'; muted: boolean }
+  | { action: 'section'; section: WebPageSection | null }
 
 export function actOnWebPage(
   pageId: string,

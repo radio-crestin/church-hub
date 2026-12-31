@@ -46,11 +46,28 @@ export const webPageSchemas = {
           'How loud it plays while its sound is on: percent of its own loudness',
         example: 100,
       },
+      section: {
+        allOf: [{ $ref: '#/components/schemas/WebPageSection' }],
+        nullable: true,
+        description: 'The only part of it the screens show; null: all of it',
+      },
       isWaiting: {
         type: 'boolean',
         description:
           'Asked for on the screens, which show it as soon as it is ready',
       },
+    },
+  },
+  WebPageSection: {
+    type: 'object',
+    description:
+      'A part of a page as it is on the preview: parts of its width and height, 0 to 1',
+    required: ['x', 'y', 'width', 'height'],
+    properties: {
+      x: { type: 'number', example: 0.1 },
+      y: { type: 'number', example: 0.2 },
+      width: { type: 'number', example: 0.5 },
+      height: { type: 'number', example: 0.4 },
     },
   },
   UsedWebPage: {

@@ -8,6 +8,7 @@ export type {
   WebPageError,
   WebPageInput,
   WebPageKey,
+  WebPageSection,
 } from '../../../../../server/src/service/web-pages/types'
 
 /** An open page, as GET /api/web-pages lists it. */
