@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 import {
+  addNotes,
   addProgram,
   ChurchComputer,
+  NOTES_ADDED,
+  notes,
   setTimer,
   slides,
   songRow,
@@ -84,9 +87,32 @@ test.describe
           const songUuid = now.uuid('songs', song.id)
           const program = await addProgram(now, `Program for v${version}`)
           setTimer(now, program.id)
+          await addNotes(now, program.id)
           await now.synced()
           await join(old, version)
           expect(songRow(old, songUuid)?.title).toBe(`Song for v${version}`)
+
+          // It doesn't know blank screens: it walks over them all the same,
+          // in step with this one, and shows nothing.
+          const shown = []
+          for (const step of [0, 1, 2]) {
+            const { temporaryContent } = (await old.save(
+              `/api/schedules/${old.id('schedules', program.uuid)}/steps/${step}/present`,
+              {},
+            )) as unknown as {
+              temporaryContent: {
+                data: { content: string; scheduleItemIndex: number }
+              }
+            }
+            const { content, scheduleItemIndex } = temporaryContent.data
+            shown.push([scheduleItemIndex, content])
+          }
+          expect(shown).toEqual([
+            [0, 'welcome'],
+            [1, ''],
+            [2, 'timer'],
+          ])
+          await old.save('/api/presentation/stop', {})
 
           // A setting and a kept version of the song, unknown to v0.1.118.
           await now.save('/api/settings/app_settings', {
@@ -138,6 +164,7 @@ test.describe
           )
           expect(kept(now)).toEqual([{ id: `kept-${version}` }])
           expect(timer(now, program.uuid)).toEqual(TIMER_SET)
+          expect(notes(now, program.uuid)).toEqual(NOTES_ADDED)
 
           // Too old for the service: told so, and its edit waits.
           await service.dispose()
@@ -176,6 +203,7 @@ test.describe
             expect(songRow(computer, songUuid)?.title).toBe('Song edited here')
             expect(kept(computer)).toEqual([{ id: `kept-${version}` }])
             expect(timer(computer, program.uuid)).toEqual(TIMER_SET)
+            expect(notes(computer, program.uuid)).toEqual(NOTES_ADDED)
             expect(
               computer.all(
                 "SELECT value FROM app_settings WHERE key = 'song_sources_off'",

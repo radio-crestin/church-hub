@@ -66,7 +66,7 @@ export interface ReplaceItemInput {
    * formatting, sung mark, timing and settings; only its place changes, and
    * its note when `note` is given. The other fields are ignored then.
    */
-  keepItemId?: number
+  keepItemId?: number | null
   type: 'song' | 'slide'
   songId?: number
   slideType?: SlideTemplate
@@ -94,6 +94,11 @@ export interface ReplaceItemInput {
 export interface ReplaceScheduleItemsInput {
   scheduleId: number
   items: ReplaceItemInput[]
+  /**
+   * Refused, with nothing changed, when a passage isn't in this Bible
+   * (`skippedItems` says which); without it the others are saved.
+   */
+  allOrNothing?: boolean
 }
 
 /**
@@ -142,13 +147,22 @@ function keptItemIds(input: ReplaceScheduleItemsInput): number[] {
 export function replaceScheduleItems(
   input: ReplaceScheduleItemsInput,
 ): ReplaceScheduleItemsResult {
+  let skippedItems: SkippedItem[] | undefined
   try {
-    return getRawDatabase().transaction(() => replaceItems(input))()
+    return getRawDatabase().transaction(() => {
+      const result = replaceItems(input)
+      skippedItems = result.skippedItems
+      if (input.allOrNothing && skippedItems) {
+        throw new Error('Some passages are not in this Bible')
+      }
+      return result
+    })()
   } catch (error) {
     log('error', `Failed to replace schedule items: ${error}`)
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
+      skippedItems,
     }
   }
 }
@@ -210,7 +224,7 @@ function replaceItems(
   // Insert new items with correct sort order
   for (const [i, item] of input.items.entries()) {
     const note = toNote(item.note)
-    if (item.keepItemId !== undefined) {
+    if (item.keepItemId != null) {
       db.update(scheduleItems)
         .set({
           sortOrder: i,

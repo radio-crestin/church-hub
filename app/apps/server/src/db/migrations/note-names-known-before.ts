@@ -3,6 +3,35 @@ import { KNOWN_FIELDS } from '../../service/sync/unknown-fields/knownNames'
 import { tableExists } from '../tableExists'
 
 /**
+ * The later fields v0.1.128 knew, the last version that kept no list. Never
+ * add one here: a field that came after them is one they all skipped.
+ */
+const KNEW_BY_V0_1_128: ReadonlySet<string> = new Set([
+  'song.alternateTitles',
+  'song.background',
+  'song.tagUuids',
+  'song.otherVersions',
+  'schedule.playback',
+  'schedule.playback.autoplaySeconds',
+  'schedule.playback.autoplayByText',
+  'schedule.playback.loop',
+  'schedule.playback.musicVolume',
+  'schedule.playback.startOnAppStart',
+  'schedule.playback.startTrigger',
+  'schedule.playback.stopTrigger',
+  'schedule.otherVersions',
+  'schedule.items.itemConfig',
+  'schedule.items.childScheduleUuid',
+  'schedule.items.advanceSeconds',
+  'schedule.items.isSung',
+  'schedule.items.sungAt',
+  'song_bookmark.songTitle',
+  'user.email',
+  'chord_version.songTitle',
+  'user_chord_choice.songTitle',
+])
+
+/**
  * Whether a version older than the one that brought `table` synced this data
  * first: each version makes its tables before the sync's own, so one that
  * stands after them came with a later update.
@@ -22,7 +51,7 @@ const syncedBefore = (db: Database, table: string): boolean =>
  * skipped. So this data may lack whatever the first version that synced it
  * didn't know: before v0.1.119 (`song_music_links`) the versions kept with a
  * row, before v0.1.109 (`seeded_defaults`) any later field, and in all of
- * them a setting. An account's email counts as read once the last version
+ * them a setting and every field that came after them. An account's email counts as read once the last version
  * knew accounts (cloud sync, v0.1.107): one removed there, and not sent yet,
  * must not come back. Once, before the sync's own steps make their tables; a
  * new install has nothing to note.
@@ -47,7 +76,8 @@ export function noteNamesKnownBefore(db: Database): void {
     )`)
     if (!syncs) return
     const names = KNOWN_FIELDS.filter(
-      ({ name, isLater }) => !isLater || isRead(name),
+      ({ name, isLater }) =>
+        !isLater || (KNEW_BY_V0_1_128.has(name) && isRead(name)),
     ).map(({ name }) => name)
     for (const transport of ['cloud', 'drive']) {
       db.query(

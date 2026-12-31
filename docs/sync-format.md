@@ -4,7 +4,7 @@ A church's computers and phones are never all on the same version of the app. Th
 ## The rule
 1. **Only add.** A new field, setting or kind of row is added next to the old ones. Never rename one, never reuse a name for something else, never change what a value means. What nobody needs any more is left empty, not taken out.
 2. **Always write every field the version knows**, also when it is empty (`null`, `[]`, `''`). A field that isn't there means "this version doesn't know it", and then it stays as it is.
-3. **Say that a field is new.** `types.ts` and `unknown-fields/shapes.ts` (`app/apps/server/src/service/sync/`) list every field; a new one is marked `later`. The compiler asks for it. One whose column starts with something other than empty or 0 goes in `COLUMN_DEFAULTS` too.
+3. **Say that a field is new.** `types.ts` and `unknown-fields/shapes.ts` (`app/apps/server/src/service/sync/`) list every field; a new one is marked `later`. The compiler asks for it. One whose column starts with something other than empty or 0 goes in `COLUMN_DEFAULTS` too. Its column is added before `add_sync` in `db/migrations/index.ts`: the sync's triggers read every column of a row, so on a new install or an old church's data the server can't start without it.
 4. **A field that holds JSON as text** (an item's `itemConfig`, a song's `background`, a setting's value) is one value: whoever edits it writes the whole of it, and an older version drops what it doesn't know inside. Put what must survive that in a field of its own.
 
 Most releases change nothing here, or only add. Then every version since v0.1.129 keeps working with every other, and nobody has to do anything.

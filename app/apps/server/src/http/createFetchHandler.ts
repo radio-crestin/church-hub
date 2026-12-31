@@ -3598,9 +3598,11 @@ export function createFetchHandler(): (
         const result = replaceScheduleItems({
           scheduleId,
           items: body.items,
+          allOrNothing: body.allOrNothing,
         })
 
-        if (!result.success) {
+        // Passages this Bible lacks: the answer says which.
+        if (!result.success && !result.skippedItems) {
           return handleCors(
             req,
             new Response(

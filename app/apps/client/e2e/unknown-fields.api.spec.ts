@@ -566,7 +566,12 @@ test.describe
     ] as const) {
       test(`an edit that waited ${title}, without a record of the row before it`, async () => {
         const song = await newSong('Edited while refused', ['one'])
+        const program = await newProgram('Noted while refused', ['timer'])
         await synced()
+        await elsewhere('schedule', program.uuid, (row) => ({
+          ...row,
+          items: row.items.map((item) => ({ ...item, note: 'Ana reads' })),
+        }))
         await elsewhere('song', song.uuid, (row) => ({
           ...row,
           alternateTitles: '["Other name"]',
@@ -588,6 +593,14 @@ test.describe
             `UPDATE songs SET title = 'Edited, then updated', alternate_titles = NULL,
                     updated_at = unixepoch() + 5 WHERE id = ?`,
           ).run(song.id)
+          // None of these versions knew a note.
+          db.prepare(
+            'UPDATE schedule_items SET note = NULL WHERE schedule_id = ?',
+          ).run(program.id)
+          db.prepare(
+            `UPDATE schedules SET title = 'Program edited, then updated',
+                    updated_at = unixepoch() + 5 WHERE id = ?`,
+          ).run(program.id)
           db.exec('DELETE FROM sync_other_versions')
           // With Google Drive none is kept.
           db.exec('DELETE FROM sync_edit_bases')
@@ -597,6 +610,10 @@ test.describe
         expect((await inChurch(song.uuid)).data).toMatchObject({
           title: 'Edited, then updated',
           ...after,
+        })
+        expect((await inChurch(program.uuid)).data).toMatchObject({
+          title: 'Program edited, then updated',
+          items: [{ note: 'Ana reads' }],
         })
       })
     }

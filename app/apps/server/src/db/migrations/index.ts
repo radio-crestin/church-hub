@@ -585,6 +585,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => addScheduleItemMidiRepeated(rawDb),
   )
 
+  // Notes on a presentation's items, and its blank screens' text (CH-488). Before
+  // the sync's triggers, which read every column of an item.
+  runStep('add_schedule_item_note', 'Adding notes to presentations', () =>
+    addScheduleItemNote(rawDb),
+  )
+
   // Presentations inside presentations, and the control room's queue.
   runStep(
     'add_schedule_nesting',
@@ -1034,11 +1040,6 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The history of the songs shown on the screens (CH-482).
   runStep('add_songs_shown', 'Adding the history of songs shown', () =>
     addSongsShown(rawDb),
-  )
-
-  // Notes on a presentation's items, and its blank screens' text (CH-488).
-  runStep('add_schedule_item_note', 'Adding notes to presentations', () =>
-    addScheduleItemNote(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

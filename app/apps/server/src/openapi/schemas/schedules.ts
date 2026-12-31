@@ -392,6 +392,11 @@ export const scheduleSchemas = {
         type: 'array',
         items: { $ref: '#/components/schemas/ReplaceScheduleItem' },
       },
+      allOrNothing: {
+        type: 'boolean',
+        description:
+          'Refused, with nothing changed, when a passage is not in this Bible; without it the others are saved. skippedItems says which either way',
+      },
     },
   },
   ReplaceScheduleItem: {
