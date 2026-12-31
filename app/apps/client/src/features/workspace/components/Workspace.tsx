@@ -40,6 +40,7 @@ import {
   useCollapsedColumns,
   type WorkspaceControl,
 } from '../hooks/useCollapsedColumns'
+import { useHideShutSections } from '../hooks/useHideShutSections'
 import {
   COLUMN_MIN_PERCENT,
   useLastColumnToggle,
@@ -189,6 +190,8 @@ export function Workspace({
       ? defaultColumnSizesOf(columns)
       : defaultColumnSizesOf &&
         defaultSizesOf(columns, defaultLayout, defaultColumnSizesOf)
+
+  useHideShutSections(id, columns, panelsById, stacked)
 
   const columnKey = columns.map((column) => column.id).join('|')
   const columnIds = useMemo(
