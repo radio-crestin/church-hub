@@ -33,6 +33,7 @@ declare global {
   interface Window {
     realVolume: (it: HTMLMediaElement) => number
     waysOut: AudioNode[]
+    playing: HTMLMediaElement[]
     __churchHubVolume: (share: number) => void
   }
 }
@@ -177,4 +178,44 @@ test('a player from another site follows, whenever its frame comes', async ({
   await turn(page, 0.4)
   await expect.poll(() => player(first)).toEqual({ page: 1, real: 0.4 })
   await expect.poll(() => player(later)).toEqual({ page: 1, real: 0.4 })
+})
+
+test('a sound that starts by itself is turned down wherever the page keeps it', async ({
+  page,
+}) => {
+  await open(page, '')
+  await turn(page, 0.3)
+  const real = () =>
+    page.evaluate(() =>
+      window.playing.map((it) => Number(window.realVolume(it).toFixed(3))),
+    )
+  await page.evaluate(async () => {
+    // Silence, a second of it: what counts is that it plays.
+    const wav = new Uint8Array(8044).fill(128)
+    const words = [
+      0x46464952, 8036, 0x45564157, 0x20746d66, 16, 0x10001, 8000, 8000,
+      0x80001, 0x61746164, 8000,
+    ]
+    wav.set(new Uint8Array(new Uint32Array(words).buffer))
+    const src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
+    const autoplaying = () =>
+      Object.assign(document.createElement('audio'), { loop: true, src })
+    // Within a component of the page's, and out of the page altogether.
+    const host = document.body.appendChild(document.createElement('div'))
+    const inComponent = autoplaying()
+    host.attachShadow({ mode: 'open' }).append(inComponent)
+    window.playing = [inComponent, autoplaying()]
+    await Promise.all(
+      window.playing.map(
+        (it) =>
+          new Promise((resolve) => {
+            it.addEventListener('playing', resolve, { once: true })
+            it.autoplay = true
+          }),
+      ),
+    )
+  })
+  expect(await real()).toEqual([0.3, 0.3])
+  await turn(page, 0.1)
+  expect(await real()).toEqual([0.1, 0.1])
 })
