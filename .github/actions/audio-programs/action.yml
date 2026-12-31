@@ -53,7 +53,9 @@ runs:
       if: steps.cache.outputs.cache-hit == 'true' || steps.wait.outputs.found == 'true'
       shell: bash
       run: |
-        # Read from stdin: Git Bash's tar takes the C: of a path for a host.
+        # Git Bash's tar takes the D: of a file's path for a host, so it reads
+        # from stdin, and the \a of Windows' D:\a\_temp for a bell.
+        RUNNER_TEMP=${RUNNER_TEMP//\\//}
         mkdir "$RUNNER_TEMP/audio-programs-unpacked"
         tar -xf - -C "$RUNNER_TEMP/audio-programs-unpacked" < "$RUNNER_TEMP/audio-programs/audio-programs.tar"
         bun app/apps/server/scripts/take-audio-programs.ts "$RUNNER_TEMP/audio-programs-unpacked" app/tauri/bin
