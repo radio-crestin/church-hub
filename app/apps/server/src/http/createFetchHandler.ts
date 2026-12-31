@@ -97,6 +97,7 @@ import { handleSongLibraryRoutes } from '../routes/song-library'
 import { handleSongLinkRoutes } from '../routes/song-links'
 import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
+import { handleSongsShownRoutes } from '../routes/songs-shown'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
 import { handleWebPageRoutes } from '../routes/web-pages'
 import { handleWebhookRoutes } from '../routes/webhooks'
@@ -7958,6 +7959,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (lastSongShownResponse) return lastSongShownResponse
+
+    // The history of the songs shown on the screens
+    const songsShownResponse = handleSongsShownRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (songsShownResponse) return songsShownResponse
 
     // Per-song edit history (list, entry detail, restore)
     const songHistoryResponse = await handleSongHistoryRoutes(

@@ -37,6 +37,7 @@ import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getChordChoice } from '../chord-versions/getChordChoice'
 import type { ShownCountdown } from '../countdown/types'
+import { recordSongShown } from '../songs-shown'
 
 const logger = createLogger('presentation-state')
 
@@ -198,15 +199,16 @@ let countedPresentations = 0
 let lastCountedAt = 0
 
 /**
- * Counts the song as presented once more, a moment later (writeSoon: the
- * slide never waits for it), then tells the pages. The songs keep the order
- * they were shown in: one shown in the same second as the one before it is a
- * second later, so the one shown last is known.
+ * Counts the song as presented once more and adds it to the history of songs
+ * shown, a moment later (writeSoon: the slide never waits for it), then tells
+ * the pages. The songs keep the order they were shown in: one shown in the
+ * same second as the one before it is a second later, so the one shown last
+ * is known.
  */
 function countSongPresentation(songId: number): void {
   countedPresentations++
   lastCountedAt = Math.max(Math.floor(Date.now() / 1000), lastCountedAt + 1)
-  const lastPresentedAt = new Date(lastCountedAt * 1000)
+  const shownAt = lastCountedAt
   writeSoon(
     `song-presented-${countedPresentations}`,
     () => {
@@ -214,10 +216,11 @@ function countSongPresentation(songId: number): void {
         .update(songs)
         .set({
           presentationCount: sql`${songs.presentationCount} + 1`,
-          lastPresentedAt,
+          lastPresentedAt: new Date(shownAt * 1000),
         })
         .where(eq(songs.id, songId))
         .run()
+      recordSongShown(songId, shownAt)
     },
     () => onSongPresentedCallback?.(songId),
   )
