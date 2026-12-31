@@ -52,7 +52,6 @@ import {
   ensureRCCVExists,
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
-import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
 import { startVideoPublisher } from './service/church-videos'
@@ -702,7 +701,6 @@ async function shutdown(reason: ShutdownReason) {
   ])
   try {
     if (reason === 'closed') leaveNothingInterrupted()
-    clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()
     saveWaitingWrites()

@@ -11,8 +11,7 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 }
 
 /**
- * Clears all items from the Bible history
- * Called on graceful application shutdown
+ * Clears all items from the Bible history: only when a user asks for it
  */
 export function clearHistory(): OperationResult {
   try {

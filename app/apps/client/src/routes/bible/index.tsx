@@ -1522,10 +1522,24 @@ function BiblePage() {
   ])
   usePageShortcutEvent('bible', 'showSlide', handleShowSelectedVerse)
 
+  // A verse kept in History or Bookmarks may be years old: a Bible installed
+  // again since then gave its books other ids, so its name finds the book.
+  const currentVerseTarget = useCallback(
+    (target: VerseTarget & { bookName: string }) => {
+      const book =
+        primaryBooks.find(
+          ({ id, bookName }) =>
+            id === target.bookId && bookName === target.bookName,
+        ) ?? primaryBooks.find(({ bookName }) => bookName === target.bookName)
+      return { ...target, bookId: book?.id ?? target.bookId }
+    },
+    [primaryBooks],
+  )
   // A verse picked in History or Bookmarks: select it without presenting
   // (navigated via the URL), on the navigation tab on a phone.
   const selectPanelVerse = useCallback(
-    (target: VerseTarget & { bookName: string }) => {
+    (kept: VerseTarget & { bookName: string }) => {
+      const target = currentVerseTarget(kept)
       isBrowsingRef.current = true
       setPhoneTab('navigation')
       openPassage({
@@ -1536,7 +1550,7 @@ function BiblePage() {
         select: true,
       })
     },
-    [navigate],
+    [openPassage, currentVerseTarget],
   )
   const presentWhenSelected = usePresentWhenSelected({
     navigationState: navigation.state,
@@ -1547,9 +1561,9 @@ function BiblePage() {
   const presentPanelVerse = useCallback(
     (target: VerseTarget & { bookName: string }) => {
       selectPanelVerse(target)
-      presentWhenSelected(target)
+      presentWhenSelected(currentVerseTarget(target))
     },
-    [selectPanelVerse, presentWhenSelected],
+    [selectPanelVerse, presentWhenSelected, currentVerseTarget],
   )
 
   // Settings → Bible: "Present a verse as soon as I pick it" turns every

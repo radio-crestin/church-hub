@@ -123,6 +123,8 @@
     "title": "Istoric",
     "empty": "Versetele vor apărea aici după ce le afișezi pe ecran.",
     "clear": "Șterge istoricul",
+    "clearTitle": "Ștergi istoricul?",
+    "clearMessage": "Toate versetele din el vor fi șterse. Ștergerea nu poate fi anulată.",
     "today": "Azi",
     "yesterday": "Ieri",
     "export": "Exportă ca prezentare",

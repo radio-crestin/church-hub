@@ -2,10 +2,13 @@ import { History, Search, SearchX, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { HideSectionButton } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
+import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
+import { useOpenAtTop } from '~/ui/scroll/useOpenAtTop'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import { saveTextFile } from '~/utils/saveTextFile'
@@ -35,7 +38,11 @@ interface GroupedHistory {
   items: BibleHistoryItemType[]
 }
 
-function formatDateLabel(date: Date, t: (key: string) => string): string {
+function formatDateLabel(
+  date: Date,
+  t: (key: string) => string,
+  language: string,
+): string {
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const yesterday = new Date(today)
@@ -48,7 +55,7 @@ function formatDateLabel(date: Date, t: (key: string) => string): string {
   if (itemDate.getTime() === yesterday.getTime()) {
     return t('history.yesterday')
   }
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(language, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -59,13 +66,11 @@ function formatDateLabel(date: Date, t: (key: string) => string): string {
 function groupHistoryByDay(
   items: BibleHistoryItemType[],
   t: (key: string) => string,
+  language: string,
 ): GroupedHistory[] {
   const groups = new Map<string, BibleHistoryItemType[]>()
 
-  // Sort by newest first
-  const sortedItems = [...items].sort((a, b) => b.createdAt - a.createdAt)
-
-  for (const item of sortedItems) {
+  for (const item of items) {
     const date = new Date(item.createdAt)
     const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 
@@ -77,7 +82,7 @@ function groupHistoryByDay(
 
   return Array.from(groups.entries()).map(([dateKey, groupItems]) => ({
     date: dateKey,
-    dateLabel: formatDateLabel(new Date(groupItems[0].createdAt), t),
+    dateLabel: formatDateLabel(new Date(groupItems[0].createdAt), t, language),
     items: groupItems,
   }))
 }
@@ -87,14 +92,17 @@ export function BibleHistoryPanel({
   onPresentVerse,
   onHide,
 }: BibleHistoryPanelProps) {
-  const { t } = useTranslation('bible')
+  const { t, i18n } = useTranslation('bible')
+  const panelRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const loadMoreRef = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE)
   const previousItemCountRef = useRef(0)
 
   const { data: historyItems = [], isLoading } = useBibleHistory()
+  const canClear = useCanPresent()
   const clearHistoryMutation = useClearHistory()
+  const [isClearAsked, setIsClearAsked] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -110,38 +118,21 @@ export function BibleHistoryPanel({
     )
   }, [historyItems, searchQuery])
 
-  // Group and sort items (newest first)
-  const groupedHistory = useMemo(
-    () => groupHistoryByDay(filteredItems, t),
-    [filteredItems, t],
+  // The newest of them, as far as the list is scrolled, by day
+  const visibleGroupedHistory = useMemo(
+    () =>
+      groupHistoryByDay(
+        filteredItems.slice(-visibleCount).reverse(),
+        t,
+        i18n.language,
+      ),
+    [filteredItems, visibleCount, t, i18n.language],
   )
-
-  // Get visible items based on infinite scroll
-  const visibleGroupedHistory = useMemo(() => {
-    const result: GroupedHistory[] = []
-    let count = 0
-
-    for (const group of groupedHistory) {
-      if (count >= visibleCount) break
-
-      const remainingSlots = visibleCount - count
-      if (group.items.length <= remainingSlots) {
-        result.push(group)
-        count += group.items.length
-      } else {
-        result.push({
-          ...group,
-          items: group.items.slice(0, remainingSlots),
-        })
-        count += remainingSlots
-      }
-    }
-
-    return result
-  }, [groupedHistory, visibleCount])
 
   const totalItems = filteredItems.length
   const hasMore = visibleCount < totalItems
+
+  useOpenAtTop(panelRef)
 
   // Scroll to top when new item is added
   useEffect(() => {
@@ -176,6 +167,7 @@ export function BibleHistoryPanel({
   }, [filteredItems.length])
 
   const handleClear = useCallback(() => {
+    setIsClearAsked(false)
     clearHistoryMutation.mutate()
   }, [clearHistoryMutation])
 
@@ -212,7 +204,10 @@ export function BibleHistoryPanel({
   )
 
   return (
-    <div className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full">
+    <div
+      ref={panelRef}
+      className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
+    >
       {/* Header */}
       <div className="flex items-center gap-1 px-3 py-1.5 border-b border-line flex-shrink-0">
         <div className="flex min-h-8 flex-1 items-center gap-2 min-w-0">
@@ -234,15 +229,17 @@ export function BibleHistoryPanel({
               totalCount={historyItems.length}
               onExport={handleExport}
             />
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={clearHistoryMutation.isPending}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-danger-tint hover:text-danger transition-colors disabled:opacity-50"
-              aria-label={t('history.clear')}
-            >
-              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-            </button>
+            {canClear && (
+              <button
+                type="button"
+                onClick={() => setIsClearAsked(true)}
+                disabled={clearHistoryMutation.isPending}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-danger-tint hover:text-danger transition-colors disabled:opacity-50"
+                aria-label={t('history.clear')}
+              >
+                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            )}
           </div>
         )}
         {onHide && (
@@ -329,6 +326,16 @@ export function BibleHistoryPanel({
           </div>
         )}
       </div>
+      <ConfirmModal
+        isOpen={isClearAsked}
+        title={t('history.clearTitle')}
+        message={t('history.clearMessage')}
+        confirmLabel={t('history.clear')}
+        onConfirm={handleClear}
+        onCancel={() => setIsClearAsked(false)}
+        variant="danger"
+        testId="bible-history-clear-confirm"
+      />
     </div>
   )
 }

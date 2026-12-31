@@ -7,7 +7,7 @@ import type { WebPageConfig } from '../types'
 /**
  * Opens a presentation's web page for the operator alone, in the control room,
  * as they left it if it is still open: the screens keep what they show until
- * its "Show on screens", or until the presentation reaches it.
+ * its "Show the web page", or until the presentation reaches it.
  */
 export function useOpenWebPageItem(scheduleId: number | null | undefined) {
   const navigate = useNavigate()

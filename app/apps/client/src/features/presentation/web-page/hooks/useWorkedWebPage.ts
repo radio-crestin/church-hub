@@ -6,6 +6,7 @@ import { usePresentationState } from '../../hooks/usePresentationState'
 import {
   followScreens,
   followWaiting,
+  useUndecidedWebPageId,
   useWorkedWebPageId,
 } from '../store/workedWebPage'
 import type { WorkedWebPage } from '../types'
@@ -21,6 +22,7 @@ export function useWorkedWebPage(): WorkedWebPage | null {
   const { data: state } = usePresentationState()
   const { data } = useWebPages()
   const workedId = useWorkedWebPageId()
+  const undecidedId = useUndecidedWebPageId()
   const content = state?.temporaryContent
   const presentedId = content?.type === 'web_page' ? content.data.pageId : null
   const shownId = state?.isHidden ? null : presentedId
@@ -30,7 +32,7 @@ export function useWorkedWebPage(): WorkedWebPage | null {
   // Also when a page is let go of: the preview goes back to the screens'.
   useEffect(
     () => followScreens({ presentedId, shownId, isOther }),
-    [presentedId, shownId, isOther, workedId],
+    [presentedId, shownId, isOther, workedId, undecidedId],
   )
   useEffect(() => {
     if (waitingId) followWaiting(waitingId)
@@ -39,5 +41,8 @@ export function useWorkedWebPage(): WorkedWebPage | null {
   const page = data?.pages.find(({ id }) => id === workedId)
   if (!canPresent || !page) return null
   // As the live state says, so it is never late.
-  return { ...page, isOnScreens: page.id === shownId }
+  const isOnScreens = page.id === shownId
+  const isUndecided =
+    page.id === undecidedId && !isOnScreens && page.status !== 'failed'
+  return { ...page, isOnScreens, isUndecided }
 }

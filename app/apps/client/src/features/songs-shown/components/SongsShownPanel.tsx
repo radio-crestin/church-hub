@@ -42,8 +42,15 @@ export function SongsShownPanel({
   const clear = useClearSongsShown()
 
   const total = useSongsShown().data?.pages[0]?.total ?? 0
-  const { data, isPending, isError, hasNextPage, isFetching, fetchNextPage } =
-    useSongsShown(search)
+  const {
+    data,
+    isPending,
+    isError,
+    failureCount,
+    hasNextPage,
+    isFetching,
+    fetchNextPage,
+  } = useSongsShown(search)
   const entries = data?.pages.flatMap(({ items }) => items) ?? []
   const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage])
 
@@ -123,7 +130,8 @@ export function SongsShownPanel({
           <Loader2
             size={14}
             className="m-3 animate-spin text-fg-hint"
-            data-app-pending
+            // The start screen waits for the first answer, not for the next tries.
+            data-app-pending={failureCount === 0 || undefined}
           />
         ) : isError && !data ? (
           <p className="px-3.5 py-3 text-sm text-danger" role="alert">
