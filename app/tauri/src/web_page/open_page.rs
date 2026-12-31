@@ -9,7 +9,6 @@ use super::picture::Picture;
 use super::section::View;
 use super::{input, label, place, system};
 use crate::domain::AppState;
-use crate::webview::CHROME_USER_AGENT;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
@@ -193,7 +192,6 @@ fn builder(
     let title_page = page.to_owned();
     let load_page = page.to_owned();
     let builder = page_view(&label(page), url)
-        .user_agent(CHROME_USER_AGENT)
         .on_navigation(move |url| {
             let allowed = !is_blocked(url, &own_hosts);
             if !allowed {

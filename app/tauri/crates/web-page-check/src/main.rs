@@ -126,6 +126,17 @@ fn check(app: &AppHandle) -> Result<(), String> {
         return Err("the page ran a command of the app".into());
     }
     println!("ok: it can run no command of the app");
+    let name = site.hears_after("is ")?;
+    let own: &[&str] = if cfg!(windows) {
+        &["Chrome/", "Edg/"]
+    } else {
+        &["Version/", "Safari/605"]
+    };
+    // Google takes a WebKit that says it is Chrome for a robot.
+    if !own.iter().all(|part| name.contains(part)) || name.contains("Chrome/") != cfg!(windows) {
+        return Err(format!("the page is told of another browser: {name}"));
+    }
+    println!("ok: it says which browser it is: {name}");
     shows_green(&page)?;
     println!("ok: its picture is taken while it is covered");
 

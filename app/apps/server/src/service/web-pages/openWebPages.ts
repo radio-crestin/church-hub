@@ -132,10 +132,14 @@ function readyWhenLoaded(entry: OpenWebPage) {
   if (entry.siteAnswers && entry.loaded) update(entry, { status: 'ready' })
 }
 
+/** The quick page goes last: nothing else has its address to open it again. */
 function makeRoom() {
   const spare = [...open.values()]
     .filter(({ page }) => page.id !== presentedPage())
-    .sort((a, b) => a.usedAt - b.usedAt)
+    .sort(
+      (a, b) =>
+        Number(a.page.isQuick) - Number(b.page.isQuick) || a.usedAt - b.usedAt,
+    )
   while (open.size >= MOST_OPEN && spare.length > 0) {
     closeWebPage((spare.shift() as OpenWebPage).page.id)
   }
@@ -185,6 +189,7 @@ export interface WebPageItem {
 export function openWebPage(
   config: WebPageConfig,
   item: WebPageItem | null = null,
+  isQuick = false,
 ): WebPage {
   const { itemId, scheduleId } = item ?? { itemId: null, scheduleId: null }
   const before = [...open.values()].find(
@@ -212,6 +217,7 @@ export function openWebPage(
     id: crypto.randomUUID(),
     itemId,
     scheduleId,
+    isQuick,
     url: config.url,
     title: config.title,
     status: 'loading',
@@ -253,6 +259,12 @@ export function openWebPage(
   })
   broadcastWebPagesChanged()
   return page
+}
+
+/** The control room's button opens another one from now on; this one stays as it is. */
+export function letGoOfQuickPage(id: string) {
+  const entry = open.get(id)
+  if (entry) update(entry, { isQuick: false })
 }
 
 /** Closes a page for good: its web view, its picture and its sound. */

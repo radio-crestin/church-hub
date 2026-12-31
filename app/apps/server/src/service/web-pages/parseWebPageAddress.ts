@@ -16,8 +16,9 @@ function toUrl(text: string): URL | null {
   try {
     const url = new URL(address)
     const isWeb = url.protocol === 'https:' || url.protocol === 'http:'
-    // "summer camp" or "camp" is a search, not an address.
-    const isHost = url.hostname.includes('.') || url.hostname.startsWith('[')
+    // "summer camp", "camp" or "camp." is a search, not an address.
+    const isHost =
+      /[^.]\.[^.]/.test(url.hostname) || url.hostname.startsWith('[')
     if (!isWeb || (!isHost && !isOwnHost(url.hostname))) return null
     return url
   } catch {

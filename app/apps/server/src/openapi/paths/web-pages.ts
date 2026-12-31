@@ -187,6 +187,22 @@ export const webPagePaths = {
       },
     },
   },
+  '/api/web-pages/quick': {
+    post: {
+      tags: ['Web Pages'],
+      summary: 'Open the control room’s own page',
+      description:
+        'For no presentation: the one left open goes on as it was; else, or while the screens show that one, a new page opens at Google. Nothing changes on the screens. It is never closed to make room for another page.',
+      security: SECURITY,
+      responses: {
+        '200': dataResponse('The page', {
+          $ref: '#/components/schemas/WebPage',
+        }),
+        ...DENIED,
+        '409': errorResponse('`no_app`: no desktop app to open it in'),
+      },
+    },
+  },
   '/api/web-pages/{id}/show': action(
     'Show the page on the screens',
     'A page still loading goes on them as soon as it is ready, unless something else is shown meanwhile.',
@@ -212,8 +228,8 @@ export const webPagePaths = {
   ),
   '/api/web-pages/{id}/navigate': (() => {
     const path = action(
-      'Go to another address',
-      'The page stays the same one: on the screens, they follow it. Where the address doesn’t answer (`unreachable`), it stays where it was; asked to go elsewhere meanwhile, it goes only there.',
+      'Go to another address, or search for words',
+      'As in a browser’s address bar: what is no address is searched on Google. The page stays the same one: on the screens, they follow it. Where the address doesn’t answer (`unreachable`), it stays where it was; asked to go elsewhere meanwhile, it goes only there.',
       { address: { type: 'string', example: 'example.org' } },
     )
     return {

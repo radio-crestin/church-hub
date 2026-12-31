@@ -740,6 +740,8 @@
   },
   "webPage": {
     "title": "Pagină web",
+    "openNew": "Pagină web nouă",
+    "backToPage": "Înapoi la pagina web „{{title}}”",
     "show": "Afișează pagina web",
     "hide": "Ascunde pagina web",
     "setUpFirst": "Pregătesc întâi ecranul",
@@ -756,6 +758,7 @@
     "volume": "Volumul paginii",
     "address": "Adresă",
     "addressPlaceholder": "Lipește sau scrie o adresă",
+    "searchPlaceholder": "Caută pe Google sau scrie o adresă",
     "name": "Nume",
     "usedBefore": "Folosite înainte",
     "showQueue": "Arată lista de redare",
