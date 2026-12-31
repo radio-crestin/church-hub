@@ -47,6 +47,10 @@ pub enum Command {
         page: String,
         on: bool,
     },
+    Volume {
+        page: String,
+        percent: f64,
+    },
     Input {
         page: String,
         input: Input,

@@ -36,6 +36,8 @@ export interface WebPage {
   zoom: number
   /** The operator turned its sound off (off the screens it is always silent). */
   muted: boolean
+  /** How loud it plays while its sound is on: percent of its own loudness. */
+  volume: number
   /** The only part of it the screens show; null: all of it. */
   section: WebPageSection | null
 }

@@ -151,6 +151,27 @@ for (const { workspace, main, path, sections } of PAGES) {
   })
 }
 
+test('each button says the whole name of its section, written top to bottom', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  for (const { path, sections } of PAGES) {
+    await page.goto(path())
+    for (const section of sections) {
+      const name = await button(page, section).getAttribute('aria-label')
+      const label = button(page, section).getByText(name!, { exact: true })
+      await expect(label).toBeInViewport({ ratio: 1 })
+      const { width, height, isCut } = await label.evaluate((element) => ({
+        width: element.clientWidth,
+        height: element.clientHeight,
+        isCut: element.scrollHeight > element.clientHeight,
+      }))
+      expect(height, `${name} reads downwards`).toBeGreaterThan(width)
+      expect(isCut, `${name} is cut`).toBe(false)
+    }
+  }
+})
+
 test.describe('on a small laptop', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 

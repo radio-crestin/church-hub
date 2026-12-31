@@ -24,6 +24,7 @@ import {
   showWebPage,
   startMove,
   takeOffAndClose,
+  turnWebPageVolume,
   type WebPage,
 } from '../service/web-pages'
 import {
@@ -142,6 +143,10 @@ async function actOnPage(
     }
     case 'mute':
       muteWebPage(page.id, body.muted === true)
+      break
+    case 'volume':
+      if (!Number.isFinite(body.percent)) return json({ error: 'percent' }, 400)
+      turnWebPageVolume(page.id, body.percent as number)
       break
     default:
       return null
@@ -264,7 +269,7 @@ export async function handleWebPageRoutes(
     return answer(await openPage(req))
   }
 
-  // POST /api/web-pages/:id/{show,close,back,reload,navigate,zoom,section,mute}
+  // POST /api/web-pages/:id/{show,close,back,reload,navigate,zoom,section,mute,volume}
   if (page && req.method === 'POST') {
     const [, id, action] = page as unknown as [string, string, string]
     const entry = findOpenWebPage(id)

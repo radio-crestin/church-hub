@@ -4,6 +4,7 @@ use super::blocked_address::is_blocked;
 use super::harden::page_view;
 use super::messages::{Command, Report, Trouble};
 use super::page_proxy::{self, PageProxy};
+use super::page_volume::set_volume;
 use super::picture::Picture;
 use super::section::View;
 use super::{input, label, place, system};
@@ -15,12 +16,13 @@ use std::sync::mpsc::Sender;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, Manager, Url, Webview};
 
-/// An open page: its picture's streams, how it is shown, and the windows it may
-/// lie in.
+/// An open page: its picture's streams, how it is shown, the windows it may lie
+/// in, and how loud it plays (percent).
 struct OpenPage {
     picture: Picture,
     view: View,
     windows: Vec<String>,
+    volume: f64,
 }
 
 #[derive(Default)]
@@ -54,6 +56,11 @@ impl WebPages {
         }
         let started = page_proxy::start(Vec::new()).map_err(text)?;
         Ok(proxy.insert(started).clone())
+    }
+
+    /// As the operator set it, for a page that goes elsewhere.
+    fn volume_of(&self, page: &str) -> Option<f64> {
+        self.open.lock().get(page).map(|page| page.volume)
     }
 
     /// How a page is to be shown.
@@ -106,6 +113,12 @@ pub fn run(app: &AppHandle, command: Command) -> Result<(), String> {
             place::change(&find(&page)?, &page, |view| view.section = section)
         }
         Command::Sound { page, on } => system::set_sound(&find(&page)?, on).map_err(text),
+        Command::Volume { page, percent } => {
+            if let Some(open) = app.state::<WebPages>().open.lock().get_mut(&page) {
+                open.volume = percent;
+            }
+            set_volume(&find(&page)?, percent).map_err(text)
+        }
         Command::Input { page, input } => input::send(&find(&page)?, input),
     }
 }
@@ -159,6 +172,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
                 section: None,
             },
             windows: windows.clone(),
+            volume: 100.0,
         },
     );
     place::join_projector(app, &windows);
@@ -204,6 +218,10 @@ fn builder(
         })
         .on_page_load(move |webview, load| {
             let loaded = load.event() == PageLoadEvent::Finished;
+            // Before it is heard, and again once all of it is there.
+            if let Some(volume) = webview.state::<WebPages>().volume_of(&load_page) {
+                let _ = set_volume(&webview, volume);
+            }
             report_place(&webview, &load_page, None, loaded);
         });
     let proxy = app.state::<WebPages>().proxy()?;

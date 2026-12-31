@@ -27,13 +27,20 @@ const isMouse = (event: PointerEvent) => event.pointerType === 'mouse'
  * drag goes); keyboard focus opens it, Tab goes into it and back out to the
  * button, Escape closes it. A touch screen taps it open, and a tap outside
  * closes it. Spread `buttonProps` and `panelProps` on the two.
+ *
+ * With `sharesEscape`, Escape closes it only when the focus is in it: a mouse
+ * that merely rests there doesn't keep the key from the page.
  */
-export function useAnchoredPopover({ hover = false } = {}) {
+export function useAnchoredPopover({
+  hover = false,
+  sharesEscape = false,
+} = {}) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const dragging = useRef(false)
+  const resting = useRef(false)
   const lastPointer = useRef('mouse')
   const refocusing = useRef(false)
 
@@ -91,15 +98,23 @@ export function useAnchoredPopover({ hover = false } = {}) {
     }
   }, [anchor, hover])
   // Focus goes back to the button only from inside: never taken from elsewhere.
-  useCloseOnEscape(!!anchor, () =>
-    isInside(document.activeElement) ? closeToButton() : close(),
+  useCloseOnEscape(
+    !!anchor,
+    () => (isInside(document.activeElement) ? closeToButton() : close()),
+    () => !sharesEscape || isInside(document.activeElement),
   )
 
-  const leave = (event: PointerEvent) => {
-    if (isMouse(event) && !dragging.current) closeSoon()
+  const rest = (event: PointerEvent) => {
+    if (isMouse(event)) resting.current = true
   }
+  const leave = (event: PointerEvent) => {
+    if (!isMouse(event)) return
+    resting.current = false
+    if (!dragging.current) closeSoon()
+  }
+  // A mouse still on it keeps it open, whatever the focus does.
   const leaveFocus = (event: FocusEvent) => {
-    if (!isInside(event.relatedTarget)) closeSoon()
+    if (!isInside(event.relatedTarget) && !resting.current) closeSoon()
   }
   const focusables = () => [
     ...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
@@ -107,7 +122,10 @@ export function useAnchoredPopover({ hover = false } = {}) {
 
   const buttonProps = hover
     ? {
-        onPointerEnter: (event: PointerEvent) => isMouse(event) && open(),
+        onPointerEnter: (event: PointerEvent) => {
+          rest(event)
+          if (isMouse(event)) open()
+        },
         onPointerLeave: leave,
         onPointerDown: (event: PointerEvent) => {
           lastPointer.current = event.pointerType
@@ -135,7 +153,10 @@ export function useAnchoredPopover({ hover = false } = {}) {
 
   const panelProps = hover
     ? {
-        onPointerEnter: () => clearTimeout(closeTimer.current),
+        onPointerEnter: (event: PointerEvent) => {
+          rest(event)
+          clearTimeout(closeTimer.current)
+        },
         onPointerLeave: leave,
         onPointerDown: () => {
           dragging.current = true

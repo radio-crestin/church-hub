@@ -123,6 +123,49 @@ test.describe
       await expect.poll(() => app.isHeard(page.id)).toBe(true)
     })
 
+    test('its volume is kept apart from its sound, which alone says whether it is heard', async () => {
+      const { id } = await open(CAMP)
+      await waitUntilReady(id)
+      const act = (action: string, data: object) =>
+        post<ClientPage>(`/api/web-pages/${id}/${action}`, data)
+      expect(await read(id)).toMatchObject({ volume: 100, muted: false })
+
+      // Set before it is shown: silent all the same, and right from the start.
+      expect(await act('volume', { percent: 40 })).toMatchObject({ volume: 40 })
+      await app.waitFor(id, { type: 'volume', percent: 40 })
+      expect(app.isHeard(id)).toBe(false)
+      await act('show', {})
+      await expect.poll(() => app.isHeard(id)).toBe(true)
+
+      // Off and on again, and off the screens and back, it is as loud as it was.
+      await act('mute', { muted: true })
+      await expect.poll(() => app.isHeard(id)).toBe(false)
+      expect(await act('mute', { muted: false })).toMatchObject({ volume: 40 })
+      await post('/api/presentation/clear-temporary')
+      await act('show', {})
+      await expect.poll(() => app.isHeard(id)).toBe(true)
+      expect(app.volumeOf(id)).toBe(40)
+      expect(await read(id)).toMatchObject({ volume: 40, muted: false })
+
+      // Whoever moves it while the sound is off wants to hear it.
+      await act('mute', { muted: true })
+      expect(await act('volume', { percent: 60 })).toMatchObject({
+        volume: 60,
+        muted: false,
+      })
+      await expect.poll(() => app.isHeard(id)).toBe(true)
+
+      expect(await act('volume', { percent: 250 })).toMatchObject({
+        volume: 100,
+      })
+      expect(await act('volume', { percent: -5 })).toMatchObject({ volume: 0 })
+      const wrong = await api.post(`/api/web-pages/${id}/volume`, {
+        data: { percent: 'loud' },
+      })
+      expect(wrong.status()).toBe(400)
+      expect(await read(id)).toMatchObject({ volume: 0 })
+    })
+
     test('hiding it, or showing something else, takes it off and silences it', async () => {
       const page = await open(CAMP)
       await waitUntilReady(page.id)

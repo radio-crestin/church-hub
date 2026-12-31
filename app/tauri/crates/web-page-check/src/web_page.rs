@@ -14,6 +14,8 @@ pub mod layers;
 pub mod messages;
 #[path = "../../../src/web_page/page_proxy.rs"]
 pub mod page_proxy;
+#[path = "../../../src/web_page/page_volume.rs"]
+pub mod page_volume;
 pub mod picture {
     /// The app's (src/web_page/picture.rs).
     pub struct Taken {

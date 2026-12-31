@@ -7,14 +7,13 @@ import {
   MousePointer2,
   Plus,
   RotateCw,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SegmentedTabs } from '~/ui/tabs'
+import { WebPageSound } from './WebPageSound'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { SectionButton } from '../section/components/SectionButton'
 import type { SectionDraft } from '../section/hooks/useSectionDraft'
@@ -37,7 +36,7 @@ export function WebPageToolbar({
 }: WebPageToolbarProps) {
   const { t } = useTranslation('presentation')
   const { act } = useWebPageActions()
-  const { id, zoom, muted, canGoBack } = page
+  const { id, zoom, canGoBack } = page
   return (
     <div
       data-testid="web-page-toolbar"
@@ -78,17 +77,13 @@ export function WebPageToolbar({
           <Plus size={16} strokeWidth={1.5} />
         </IconButton>
       </div>
-      <IconButton
-        label={muted ? t('webPage.unmute') : t('webPage.mute')}
-        pressed={muted}
-        onClick={() => act.mutate({ id, action: 'mute', muted: !muted })}
-      >
-        {muted ? (
-          <VolumeX size={18} strokeWidth={1.5} />
-        ) : (
-          <Volume2 size={18} strokeWidth={1.5} />
-        )}
-      </IconButton>
+      <WebPageSound
+        key={id}
+        page={page}
+        iconSize={18}
+        className="flex items-center rounded-lg touch:bg-field"
+        buttonClassName={`${ICON_BUTTON} aria-pressed:bg-selected aria-pressed:text-fg`}
+      />
       <SectionButton
         draft={draft}
         hasSection={page.section !== null}
@@ -121,7 +116,7 @@ function WebPageAddress({ page }: { page: OpenWebPage }) {
   const [address, setAddress] = useState(shown)
   return (
     <form
-      className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-[10px] bg-field px-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus"
+      className="flex h-9 min-w-40 touch:min-w-28 flex-1 items-center gap-2 rounded-[10px] bg-field px-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus"
       onSubmit={(event) => {
         event.preventDefault()
         if (address.trim() && address !== shown) {
@@ -162,11 +157,13 @@ function WebPageAddress({ page }: { page: OpenWebPage }) {
   )
 }
 
+const ICON_BUTTON =
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus'
+
 interface IconButtonProps {
   label: string
   onClick: () => void
   disabled?: boolean
-  pressed?: boolean
   children: ReactNode
 }
 
@@ -174,17 +171,15 @@ export function IconButton({
   label,
   onClick,
   disabled,
-  pressed,
   children,
 }: IconButtonProps) {
   return (
     <button
       type="button"
       aria-label={label}
-      aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${pressed ? 'bg-selected text-fg' : ''}`}
+      className={ICON_BUTTON}
     >
       {children}
     </button>

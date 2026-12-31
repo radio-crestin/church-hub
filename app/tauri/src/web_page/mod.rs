@@ -15,6 +15,7 @@ pub mod link;
 mod messages;
 mod open_page;
 mod page_proxy;
+mod page_volume;
 mod picture;
 mod place;
 mod projector_windows;

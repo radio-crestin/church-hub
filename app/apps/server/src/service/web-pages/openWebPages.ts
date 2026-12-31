@@ -219,6 +219,7 @@ export function openWebPage(
     canGoBack: false,
     zoom: 100,
     muted: false,
+    volume: 100,
     section: null,
   }
   const entry: OpenWebPage = {
@@ -380,4 +381,13 @@ export function setWebPageMuted(id: string, muted: boolean) {
   const entry = open.get(id)
   if (!entry) return
   update(entry, { muted })
+}
+
+/** Whoever moves the volume wants to hear it: its sound is on from then on. */
+export function setWebPageVolume(id: string, percent: number) {
+  const entry = open.get(id)
+  if (!entry) return
+  const volume = Math.max(0, Math.min(100, Math.round(percent)))
+  toShell({ type: 'volume', page: id, percent: volume })
+  update(entry, { volume, muted: false })
 }

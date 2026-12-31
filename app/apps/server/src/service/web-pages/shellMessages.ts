@@ -26,6 +26,7 @@ export type ShellCommand = { page: string } & (
   /** The part of it the screens show; null: all of it. */
   | { type: 'section'; section: WebPageSection | null }
   | { type: 'sound'; on: boolean }
+  | { type: 'volume'; percent: number }
   | { type: 'input'; input: WebPageInput }
 )
 
