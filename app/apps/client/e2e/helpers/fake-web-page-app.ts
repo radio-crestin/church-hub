@@ -24,8 +24,12 @@ export class FakeWebPageApp {
    * then; null meanwhile sends none.
    */
   picture: Buffer | null = null
+  /** The same of what a page's chosen section shows, sent on its own. */
+  sectionPicture: Buffer | null = null
   /** What to do with what is done in a page, for a page that answers it. */
   onInput?: (input: WebPageInput) => void
+  /** What to do with all the server asks, for a page that goes where it is sent. */
+  onCommand?: (command: ShellCommand) => void
   private socket: WebSocket | null = null
   private baseURL = ''
 
@@ -36,10 +40,14 @@ export class FakeWebPageApp {
     socket.onmessage = ({ data }) => {
       const command = JSON.parse(String(data)) as ShellCommand
       this.commands.push(command)
+      this.onCommand?.(command)
       if (command.type === 'input') this.onInput?.(command.input)
       if (command.type !== 'open') return
       if (this.loadsAtOnce) this.load(command.page)
-      if (this.picture) this.sendPicture(command.page, command.token)
+      if (this.picture) {
+        this.send(command, 'ingest', () => this.picture)
+        this.send(command, 'ingest-section', () => this.sectionPicture)
+      }
     }
     await new Promise((resolve, reject) => {
       socket.onopen = resolve
@@ -54,17 +62,20 @@ export class FakeWebPageApp {
   }
 
   /** As the app on Linux: JPEG pictures alone, five a second (stream/messages.rs). */
-  private sendPicture(page: string, token: string) {
+  private send(
+    { page, token }: { page: string; token: string },
+    what: 'ingest' | 'ingest-section',
+    picture: () => Buffer | null,
+  ) {
     const socket = this.connect(
-      `/api/web-pages/${encodeURIComponent(page)}/ingest?token=${token}&video=0`,
+      `/api/web-pages/${encodeURIComponent(page)}/${what}?token=${token}&video=0`,
     )
     const JPEG = 3
     let timer: ReturnType<typeof setInterval>
     socket.onopen = () => {
       timer = setInterval(() => {
-        if (this.picture) {
-          socket.send(new Uint8Array([JPEG, ...this.picture]))
-        }
+        const now = picture()
+        if (now) socket.send(new Uint8Array([JPEG, ...now]))
       }, 200)
     }
     socket.onclose = () => clearInterval(timer)

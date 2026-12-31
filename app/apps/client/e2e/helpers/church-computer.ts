@@ -147,6 +147,36 @@ export const timer = (computer: ChurchComputer, programUuid: string) =>
       WHERE slide_content = 'timer' AND schedule_id = ?`,
     computer.id('schedules', programUuid),
   )
+/** Puts a blank screen after a program's first entry, and a note on its last. */
+export async function addNotes(computer: ChurchComputer, programId: number) {
+  const [welcome, last] = computer.all(
+    'SELECT id FROM schedule_items WHERE schedule_id = ? ORDER BY sort_order',
+    programId,
+  )
+  await computer.save(`/api/schedules/${programId}/items`, {
+    slideType: 'blank',
+    note: 'Prayer',
+    afterItemId: welcome?.id,
+  })
+  const noted = await computer.api.put(
+    `/api/schedules/${programId}/items/${last?.id}/note`,
+    { data: { note: 'Ana reads' } },
+  )
+  expect(noted.ok(), await noted.text()).toBe(true)
+}
+
+export const notes = (computer: ChurchComputer, programUuid: string) =>
+  computer.all(
+    `SELECT slide_type AS type, note FROM schedule_items
+      WHERE schedule_id = ? ORDER BY sort_order`,
+    computer.id('schedules', programUuid),
+  )
+export const NOTES_ADDED = [
+  { type: 'announcement', note: null },
+  { type: 'blank', note: 'Prayer' },
+  { type: 'announcement', note: 'Ana reads' },
+]
+
 export const TIMER_SET = [{ config: '{"minutes":5}', seconds: 30 }]
 
 export const songRow = (computer: ChurchComputer, uuid: string) =>

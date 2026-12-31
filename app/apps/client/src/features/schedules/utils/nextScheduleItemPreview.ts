@@ -36,18 +36,20 @@ function toPlainPreview(html: string): string {
  * once they reach the last slide/verse of the current one.
  *
  * Returns `undefined` when there is nothing after it, or when the next item has
- * no previewable content (an empty song, an OBS scene).
+ * no previewable content (an empty song, an OBS scene). It looks past blank
+ * screens, which have nothing to show.
  */
 export function getNextScheduleItemPreview(
   items: ScheduleItem[],
   currentItem: ScheduleItem,
 ): NextItemPreview | undefined {
   const currentIndex = items.findIndex((i) => i.id === currentItem.id)
-  if (currentIndex === -1 || currentIndex >= items.length - 1) {
-    return undefined
-  }
+  if (currentIndex === -1) return undefined
 
-  const nextItem = items[currentIndex + 1]
+  const nextItem = items
+    .slice(currentIndex + 1)
+    .find((item) => item.slideType !== 'blank')
+  if (!nextItem) return undefined
 
   if (nextItem.itemType === 'song') {
     const firstSlide = expandSongSlidesWithChoruses(nextItem.slides)[0]

@@ -24,14 +24,18 @@ interface DrawerSwipeOptions {
   enabled: boolean
 }
 
-/** Whether the touch starts on something that scrolls sideways itself. */
-function startsOnSidewaysScroll(target: EventTarget | null): boolean {
+/**
+ * Whether the touch starts on something that goes sideways itself: a list that
+ * scrolls, or what every drag on it is for (a fader, a page's preview).
+ */
+function startsOnSidewaysDrag(target: EventTarget | null): boolean {
   for (
     let element = target instanceof Element ? target : null;
     element;
     element = element.parentElement
   ) {
-    const { overflowX } = getComputedStyle(element)
+    const { overflowX, touchAction } = getComputedStyle(element)
+    if (touchAction === 'none') return true
     if (
       (overflowX === 'auto' || overflowX === 'scroll') &&
       element.scrollWidth > element.clientWidth
@@ -103,7 +107,7 @@ export function useDrawerSwipe({
         drawer.contains(event.target as Node) ||
         overlayRef.current?.contains(event.target as Node)
       const fromEdge = touch.clientX <= EDGE_ZONE_PX
-      if (isOpen ? !onMenu : !fromEdge || startsOnSidewaysScroll(event.target))
+      if (isOpen ? !onMenu : !fromEdge || startsOnSidewaysDrag(event.target))
         return reset()
       start = { x: touch.clientX, y: touch.clientY, time: event.timeStamp }
       last = { x: touch.clientX, time: event.timeStamp }

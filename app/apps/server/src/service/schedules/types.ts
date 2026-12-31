@@ -28,7 +28,12 @@ export type ScheduleItemType =
 /**
  * Slide template types for standalone slides (same as queue)
  */
-export type SlideTemplate = 'announcement' | 'versete_tineri' | 'scene'
+export type SlideTemplate =
+  | 'announcement'
+  | 'versete_tineri'
+  | 'scene'
+  /** A blank screen: a step that shows nothing, its text in the item's note. */
+  | 'blank'
 
 /**
  * Bible passage verse (nested within bible_passage schedule items)
@@ -232,6 +237,11 @@ export interface ScheduleItem {
   verseteTineriEntries: ScheduleVerseteTineriEntry[]
   // Scene fields (present when itemType === 'slide' && slideType === 'scene')
   obsSceneName: string | null
+  /**
+   * Words for those who edit or run the presentation, shown on no screen; what
+   * a blank screen says in the list. Null for whoever only watches (notesFor).
+   */
+  note: string | null
   /** Seconds each slide of this item stays up when it runs by itself; null = the presentation's. */
   advanceSeconds: number | null
   /** This item's own slide template; null = the presentation's. */
@@ -327,6 +337,8 @@ export interface AddToScheduleInput {
   songId?: number
   slideType?: SlideTemplate
   slideContent?: string
+  /** Its note, or a blank screen's text. */
+  note?: string | null
   afterItemId?: number
   // Bible passage fields
   biblePassage?: {

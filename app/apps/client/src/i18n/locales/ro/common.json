@@ -29,6 +29,8 @@
     "biblePassageDescription": "Adaugă un pasaj biblic cu mai multe versete.",
     "announcement": "Anunț",
     "announcementDescription": "Adaugă un slide cu un anunț.",
+    "blank": "Ecran gol",
+    "blankDescription": "O pauză între elemente: pe ecrane nu apare nimic.",
     "verseteTineri": "Versete biblice",
     "verseteTineriDescription": "Adaugă versete biblice și, dacă vrei, cine le citește.",
     "scene": "Scenă OBS",

@@ -8,8 +8,9 @@ interface InstallerNoteLineProps {
 }
 
 /**
- * The landing page's note under its download button, when the browser
- * can't be sure: an Intel Mac (with its installer), Windows or Linux on ARM.
+ * The landing page's note under its download button, when the browser can't
+ * be sure (an Intel Mac, with its installer; Windows or Linux on ARM) or no
+ * tested version has an installer for Linux.
  */
 export function InstallerNoteLine({ installer, text }: InstallerNoteLineProps) {
   const { note, intel } = installer

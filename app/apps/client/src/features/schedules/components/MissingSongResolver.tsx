@@ -1,4 +1,4 @@
-import { Check, Plus, Search, X } from 'lucide-react'
+import { Check, MonitorOff, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,10 +31,10 @@ export function MissingSongResolver({
     setSearchingFor(null)
   }
 
-  const handleCreate = (title: string) => {
+  const handleChoose = (title: string, type: 'create' | 'blank') => {
     setSongs((prev) =>
       prev.map((song) =>
-        song.title === title ? { ...song, resolved: { type: 'create' } } : song,
+        song.title === title ? { ...song, resolved: { type } } : song,
       ),
     )
   }
@@ -64,7 +64,7 @@ export function MissingSongResolver({
         {songs.map((song) => (
           <div
             key={song.title}
-            className="flex items-center justify-between p-3 bg-app rounded-lg border border-line"
+            className="flex flex-wrap items-center justify-between gap-2 p-3 bg-app rounded-lg border border-line"
           >
             <div className="flex items-center gap-3">
               {song.resolved ? (
@@ -83,15 +83,17 @@ export function MissingSongResolver({
                 {song.resolved && (
                   <span className="ml-2 text-sm text-fg-hint">
                     {song.resolved.type === 'existing'
-                      ? '(linked)'
-                      : '(will create)'}
+                      ? t('editAsText.missingSongs.linked')
+                      : song.resolved.type === 'create'
+                        ? t('editAsText.missingSongs.willCreate')
+                        : t('editAsText.missingSongs.willBeBlank')}
                   </span>
                 )}
               </div>
             </div>
 
             {!song.resolved && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setSearchingFor(song.title)}
@@ -102,11 +104,19 @@ export function MissingSongResolver({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleCreate(song.title)}
+                  onClick={() => handleChoose(song.title, 'create')}
                   className="flex items-center gap-1 px-3 py-1.5 text-sm text-fg-label hover:bg-hover rounded-lg transition-colors"
                 >
                   <Plus size={14} strokeWidth={1.75} />
                   {t('editAsText.missingSongs.createNew')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleChoose(song.title, 'blank')}
+                  className="flex items-center gap-1 px-3 py-1.5 text-sm text-fg-label hover:bg-hover rounded-lg transition-colors"
+                >
+                  <MonitorOff size={14} strokeWidth={1.75} />
+                  {t('editAsText.missingSongs.blank')}
                 </button>
                 <button
                   type="button"

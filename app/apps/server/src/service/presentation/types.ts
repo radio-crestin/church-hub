@@ -297,6 +297,7 @@ export interface VerseLoopTimer {
  * Temporary scene content for instant display (shows empty slide)
  */
 export interface TemporarySceneContent {
+  /** Empty for a presentation's blank screen (isBlankScreen). */
   obsSceneName: string
   nextItemPreview?: NextItemPreview // Preview of next schedule item
   // Schedule context (for deep-linking back to schedule)

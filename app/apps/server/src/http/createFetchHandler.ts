@@ -289,6 +289,7 @@ import {
   getScheduleById,
   getSchedules,
   markScheduleItemSung,
+  notesFor,
   prepareScheduleMidi,
   type ReorderScheduleItemsInput,
   type ReplaceScheduleItemsInput,
@@ -3133,7 +3134,9 @@ export function createFetchHandler(): (
         req,
         new Response(
           JSON.stringify(
-            queue ? { data: queue } : { error: 'Failed to load the queue' },
+            queue
+              ? { data: notesFor(_context, queue) }
+              : { error: 'Failed to load the queue' },
           ),
           {
             status: queue ? 200 : 500,
@@ -3199,7 +3202,7 @@ export function createFetchHandler(): (
         new Response(
           JSON.stringify({
             data: {
-              ...schedule,
+              ...notesFor(_context, schedule),
               otherVersions: keptVersionsOf('schedule', id),
             },
           }),
@@ -3595,9 +3598,12 @@ export function createFetchHandler(): (
         const result = replaceScheduleItems({
           scheduleId,
           items: body.items,
+          allOrNothing: body.allOrNothing,
+          openedItemIds: body.openedItemIds,
         })
 
-        if (!result.success) {
+        // Passages this Bible lacks: the answer says which.
+        if (!result.success && !result.skippedItems) {
           return handleCors(
             req,
             new Response(
@@ -3605,7 +3611,7 @@ export function createFetchHandler(): (
                 error: result.error || 'Failed to replace items',
               }),
               {
-                status: 500,
+                status: 400,
                 headers: { 'Content-Type': 'application/json' },
               },
             ),

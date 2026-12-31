@@ -1,5 +1,10 @@
 import { fetcher, fetchJsonWithStatus } from '~/utils/fetcher'
-import type { OpenWebPage, WebPageError, WebPages } from '../types'
+import type {
+  OpenWebPage,
+  WebPageError,
+  WebPageSection,
+  WebPages,
+} from '../types'
 
 const PATH = '/api/web-pages'
 
@@ -44,12 +49,20 @@ export async function openWebPage(page: {
   return opened
 }
 
+/** The page of the control room's own button: the one left open, or a new one at Google. */
+export async function openQuickWebPage(): Promise<OpenWebPage> {
+  const opened = await post('quick', {})
+  if (!opened) throw new Error('The server opened no web page')
+  return opened
+}
+
 /** What is done to an open page, by its route (routes/web-pages.ts). */
 export type WebPageAction =
   | { action: 'show' | 'close' | 'back' | 'reload' }
   | { action: 'navigate'; address: string }
   | { action: 'zoom' | 'volume'; percent: number }
   | { action: 'mute'; muted: boolean }
+  | { action: 'section'; section: WebPageSection | null }
 
 export function actOnWebPage(
   pageId: string,

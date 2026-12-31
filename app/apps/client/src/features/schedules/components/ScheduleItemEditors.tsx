@@ -23,6 +23,11 @@ import {
   MediaItemEditors,
   type MediaItemEditorsHandle,
 } from '../media-items/MediaItemEditors'
+import {
+  ItemNoteDialog,
+  type ItemNoteDialogHandle,
+} from '../notes/components/ItemNoteDialog'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { AddToScheduleInput, ScheduleItem, SlideTemplate } from '../types'
 
 export interface ScheduleItemEditorsHandle {
@@ -30,6 +35,8 @@ export interface ScheduleItemEditorsHandle {
   addItem: () => void
   /** Opens the right editor for this item, by kind. */
   editItem: (item: ScheduleItem) => void
+  /** Opens this item's note. */
+  editNote: (item: ScheduleItem) => void
 }
 
 interface ScheduleItemEditorsProps {
@@ -83,6 +90,7 @@ export const ScheduleItemEditors = forwardRef<
   const [showProgramPicker, setShowProgramPicker] = useState(false)
   const [editingSongId, setEditingSongId] = useState<number | null>(null)
   const mediaEditorsRef = useRef<MediaItemEditorsHandle>(null)
+  const noteDialogRef = useRef<ItemNoteDialogHandle>(null)
   const addDeck = useAddDeckItem(scheduleId, onChanged)
   const { pptx, importPptx } = useImportPptxItem(scheduleId, onChanged)
   const openDeckEditor = useOpenDeckEditor()
@@ -92,6 +100,7 @@ export const ScheduleItemEditors = forwardRef<
     ref,
     () => ({
       addItem: () => setShowAddMenu(true),
+      editNote: (item: ScheduleItem) => noteDialogRef.current?.edit(item),
       editItem: (item: ScheduleItem) => {
         if (mediaEditorsRef.current?.edit(item)) return
         if (item.itemType === 'slides') {
@@ -110,6 +119,8 @@ export const ScheduleItemEditors = forwardRef<
           setEditingSongId(item.songId)
         } else if (item.itemType === 'bible_passage') {
           setEditingBiblePassageItem(item)
+        } else if (isBlankScreen(item)) {
+          noteDialogRef.current?.edit(item)
         } else if (item.itemType === 'slide') {
           setEditingSlideItem(item)
         }
@@ -129,6 +140,9 @@ export const ScheduleItemEditors = forwardRef<
           setSlideTemplate(template)
           setShowSlideModal(true)
         }}
+        onAddBlankScreen={() =>
+          noteDialogRef.current?.addBlankScreen(afterItemId)
+        }
         onAddScene={() => setShowScenePicker(true)}
         onAddMedia={(type) => mediaEditorsRef.current?.add(type, afterItemId)}
         onAddDeck={() => addDeck(afterItemId)}
@@ -149,6 +163,13 @@ export const ScheduleItemEditors = forwardRef<
           }}
         />
       )}
+
+      <ItemNoteDialog
+        ref={noteDialogRef}
+        scheduleId={scheduleId}
+        onChanged={onChanged}
+        onAddCancelled={() => setShowAddMenu(true)}
+      />
 
       <PptxImportDialog pptx={pptx} />
 

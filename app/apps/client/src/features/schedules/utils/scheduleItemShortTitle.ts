@@ -3,6 +3,7 @@ import type { WebPageConfig } from '~/features/presentation/web-page'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { deckFirstText } from '~/features/slides-deck/utils/deckFirstText'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
+import { blankScreenText } from '../notes/utils/blankScreenText'
 import type { ScheduleItem } from '../types'
 
 const MAX_LENGTH = 40
@@ -40,5 +41,8 @@ export function scheduleItemShortTitle(item: ScheduleItem): string {
     return shorten(item.verseteTineriEntries.map((e) => e.reference).join(', '))
   }
   if (item.slideType === 'scene') return shorten(item.obsSceneName ?? '')
+  if (item.slideType === 'blank') {
+    return shorten(blankScreenText(item.note).title)
+  }
   return shorten(stripHtmlTags(item.slideContent ?? ''))
 }

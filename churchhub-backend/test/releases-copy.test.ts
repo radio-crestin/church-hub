@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { copySongSources } from '../src/node/releases/copySongSources'
 import { copyVersions } from '../src/node/releases/copyVersions'
@@ -62,6 +62,8 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch
+  // The next file's own spies start from nothing.
+  mock.restore()
   // Whatever happened, only GitHub was asked.
   expect(elsewhere).toEqual([])
 })

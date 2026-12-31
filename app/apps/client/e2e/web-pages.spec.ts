@@ -29,6 +29,7 @@ test.beforeEach(async ({ page, request, baseURL }) => {
   await page.goto('/')
   app.commands.length = 0
   app.picture = await makeJpeg(page, '#10c010')
+  app.sectionPicture = await makeJpeg(page, '#c01010', { height: 640 })
   await app.link(baseURL as string)
 
   programId = await create(request, '/api/schedules', {
@@ -678,6 +679,128 @@ test('a page got ready keeps the preview, whatever page goes on the screens', as
   await expect(panel.getByRole('button', { name: 'Hide' })).toBeVisible()
 })
 
+test('a page opened beside Share is searched from the top, and waits until it is needed', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto('/present')
+  const button = page.getByTestId('control-room-web-page')
+  await expect(button).toHaveText('Web page')
+  await button.click()
+
+  // It leads nowhere yet: one types at once, whatever the page still does.
+  const panel = page.getByTestId('web-page-panel')
+  const address = panel.getByTestId('web-page-address')
+  await expect(address).toBeFocused()
+  await expect(address).toHaveValue('')
+  await expect(address).toHaveAttribute('placeholder', /Search Google/)
+  const opened = openedPage()
+  await page.keyboard.type('weather')
+  app.report({ page: opened, url: 'https://www.google.com/?hl=ro' })
+  app.report({ page: opened, title: 'Google', loaded: true })
+  await expect(panel.getByTestId('web-page-title')).toHaveText('Google')
+  await page.keyboard.type(' in Cluj')
+  await expect(address).toHaveValue('weather in Cluj')
+  await page.keyboard.press('Enter')
+  const url = 'https://www.google.com/search?q=weather+in+Cluj'
+  await app.waitFor(opened, { type: 'navigate', url })
+  // The keyboard is the app's again, not the address's.
+  await expect(address).not.toBeFocused()
+  await expect(address).toHaveValue('weather in Cluj')
+  app.report({ page: opened, url, title: 'Weather in Cluj', loaded: true })
+  await expect(address).toHaveValue(url.replace('https://', ''))
+  expect(await onScreens(request)).toBe('announcement')
+
+  // Pressed again while the page is there, the next thing is typed.
+  await button.click()
+  await expect(address).toBeFocused()
+  await page.keyboard.type('camp.test')
+  await page.keyboard.press('Enter')
+  await app.waitFor(opened, { type: 'navigate', url: 'https://camp.test/' })
+  // Until the page leaves, the address is the one it is at.
+  await expect(address).toHaveValue(url.replace('https://', ''))
+
+  // Left for what is on the screens, it waits under its own name.
+  await panel
+    .getByRole('button', { name: 'Back to what is on the screens' })
+    .click()
+  await expect(panel).toBeHidden()
+  await expect(button).toHaveText('Weather in Cluj')
+  await button.click()
+  await expect(panel.getByTestId('web-page-title')).toHaveText(
+    'Weather in Cluj',
+  )
+  expect(app.commands.filter(({ type }) => type === 'open')).toHaveLength(1)
+
+  await panel.getByRole('button', { name: 'Show the web page' }).click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+
+  // The next one is got ready while that one is on the screens.
+  await expect(button).toHaveText('Web page')
+  await button.click()
+  await expect(address).toHaveValue('')
+  await expect(panel.getByText('Only you see this page')).toBeVisible()
+  expect(openedPage()).not.toBe(opened)
+  expect(await onScreens(request)).toBe('web_page')
+})
+
+test('the address is always the one the page is at, whatever was typed', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto('/present')
+  await page.getByTestId('control-room-web-page').click()
+  const address = page.getByTestId('web-page-address')
+  await expect(address).toBeFocused()
+  const opened = openedPage()
+  const goTo = async (typed: string) => {
+    await address.fill(typed)
+    await address.press('Enter')
+    await expect(address).not.toBeFocused()
+  }
+  const isAt = async (url: string) => {
+    app.report({ page: opened, url, title: url, loaded: true })
+    await expect(page.getByTestId('web-page-title')).toHaveText(url)
+  }
+
+  // Back at a site, or never let go by it, what was typed there is gone.
+  await goTo('hostile.test')
+  await isAt('https://hostile.test/')
+  await goTo('bank.test')
+  await expect(address).toHaveValue('hostile.test')
+  await isAt('https://bank.test/')
+  await expect(address).toHaveValue('bank.test')
+  await isAt('https://hostile.test/')
+  await expect(address).toHaveValue('hostile.test')
+
+  // Only Google itself is as good as no address, not who takes its name.
+  await isAt('https://www.google.com/')
+  await expect(address).toHaveValue('')
+  await isAt('https://www.google.hostile.test/')
+  await expect(address).toHaveValue('www.google.hostile.test')
+})
+
+test('an address that can’t be used stays to be put right', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await setUpFirst(page)
+  const address = page.getByTestId('web-page-address')
+  const typed = 'dead.test/photos'
+  await address.fill(typed)
+  await address.press('Enter')
+  await expect(page.getByText(/This page doesn’t answer/)).toBeVisible()
+  await expect(address).toHaveValue(typed)
+  await expect(address).toBeFocused()
+  await address.blur()
+  await expect(address).toHaveValue('camp.test/2027')
+})
+
 test('after a button of the preview, one goes on typing in the page', async ({
   page,
   request,
@@ -980,9 +1103,162 @@ test('a screen in a browser shows the page’s live picture', async ({
         .catch(() => 0),
     )
     .toBe(640)
+
+  // A section of the page chosen: the screen shows that alone, then all of it again.
+  const height = () =>
+    view
+      .locator('img')
+      .evaluate((img: HTMLImageElement) => img.naturalHeight)
+      .catch(() => 0)
+  const choose = (section: object | null) =>
+    request.post(`/api/web-pages/${openedPage()}/section`, {
+      data: { section },
+    })
+  await choose({ x: 0, y: 0, width: 0.25, height: 0.5 })
+  await expect.poll(height).toBe(640)
+  await choose(null)
+  await expect.poll(height).toBe(360)
   await request.post('/api/presentation/clear')
   await expect(view).toBeHidden()
   await request.delete(`/api/screens/${screenId}`)
+})
+
+/** Drags over the page's picture, from one part of it to another. */
+async function drag(
+  page: Page,
+  [fromX, fromY]: [number, number],
+  [toX, toY]: [number, number],
+  beforeLettingGo?: () => Promise<void>,
+) {
+  const { x, y, width, height } = await boxOf(
+    page.getByTestId('web-page-stage'),
+  )
+  await page.mouse.move(x + fromX * width, y + fromY * height)
+  await page.mouse.down()
+  await page.mouse.move(x + toX * width, y + toY * height, { steps: 5 })
+  await beforeLettingGo?.()
+  await page.mouse.up()
+}
+
+/** What the desktop app was asked to show of the page, each time. */
+const askedSections = () =>
+  app.commands.flatMap((command) =>
+    command.type === 'section' ? [command.section] : [],
+  )
+
+const sectionOf = (x: number, y: number, width: number, height: number) => ({
+  x: near(x),
+  y: near(y),
+  width: near(width),
+  height: near(height),
+})
+
+test('the section drawn on the preview is what the screens are to show, once it is used', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await showWelcome(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  const panel = page.getByTestId('web-page-panel')
+  await expect(panel.getByTestId('web-page-view')).toBeVisible()
+  await setUpFirst(page)
+  const choose = panel.getByTestId('web-page-section-start')
+  const use = panel.getByTestId('web-page-section-use')
+  const drawn = panel.getByTestId('web-page-section')
+
+  await choose.click()
+  await expect(use).toBeDisabled()
+  // Text selected in the app is not what a drag takes along.
+  await page.keyboard.press('ControlOrMeta+a')
+  await drag(page, [0.1, 0.2], [0.6, 0.7])
+  // Moved by its middle, and pulled by a corner and a side.
+  await drag(page, [0.3, 0.4], [0.4, 0.4])
+  await drag(page, [0.7, 0.7], [0.8, 0.9])
+  await drag(page, [0.2, 0.5], [0.1, 0.6])
+  // The arrow keys move it, wherever was clicked last, and no key moves the slides.
+  await panel.getByText('Move it or pull its corners').click()
+  for (const key of ['ArrowRight', 'PageDown', 'Space']) {
+    await page.keyboard.press(key)
+  }
+  await expect(use).toBeEnabled()
+  expect(askedSections()).toEqual([])
+  await use.click()
+  await expect.poll(askedSections).toEqual([sectionOf(0.11, 0.2, 0.7, 0.7)])
+  await expect(use).toBeHidden()
+  await expect(drawn).toBeVisible()
+  // None of it was for the page, nor for the screens.
+  expect(app.inputsOf(openedPage())).toEqual([])
+  expect(await onScreens(request)).toBe('announcement')
+
+  // The page goes on being used, beside its section too.
+  await expect(async () => {
+    app.commands.length = 0
+    const { width, height } = await boxOf(panel.getByTestId('web-page-stage'))
+    const position = { x: width * 0.9, y: height * 0.1 }
+    await panel.getByTestId('web-page-stage').click({ position })
+    expect(app.inputsOf(openedOn(app))[0]).toMatchObject({
+      kind: 'down',
+      x: near(0.9),
+      y: near(0.1),
+    })
+  }).toPass()
+
+  // On the screens: they keep the section while another is drawn, and Escape
+  // leaves the tool, not the screens.
+  await panel.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  app.commands.length = 0
+  await choose.click()
+  await drag(page, [0.95, 0.95], [0.02, 0.05], async () => {
+    await page.keyboard.press('Escape')
+    await expect(use).toBeHidden()
+  })
+  await expect(drawn).toBeVisible()
+  await choose.click()
+  // A drag of a few pixels, at the page's edge: as small as a section can be, and
+  // it says so before the hand lets go. What was drawn then is what is used.
+  const partOfPage = async () => {
+    const page = await boxOf(panel.getByTestId('web-page-stage'))
+    const { x, y, width, height } = await boxOf(drawn)
+    return [x - page.x, width, y - page.y, height].map(
+      (size, i) => size / (i < 2 ? page.width : page.height),
+    )
+  }
+  let held: number[] = []
+  await drag(page, [0.97, 0.05], [0.99, 0.08], async () => {
+    await expect(panel.getByText("can't be smaller")).toBeVisible()
+    held = await partOfPage()
+  })
+  expect(app.commands).toEqual([])
+  expect(await onScreens(request)).toBe('web_page')
+  await use.click()
+  await expect(use).toBeHidden()
+  expect(await partOfPage()).toEqual(held.map(near))
+  const [smallest] = askedSections()
+  expect(Math.max(smallest?.width ?? 0, smallest?.height ?? 0)).toBeCloseTo(0.2)
+  expect((smallest?.x ?? 0) + (smallest?.width ?? 0)).toBeLessThanOrEqual(1.001)
+
+  await panel.getByTestId('web-page-section-clear').click()
+  await expect.poll(() => askedSections().at(-1)).toBeNull()
+  await expect(drawn).toBeHidden()
+  expect(await onScreens(request)).toBe('web_page')
+
+  // Shown while one is drawn, the page goes up with that one, never whole.
+  await panel.getByTestId('web-page-hide').click()
+  await expect.poll(() => onScreens(request)).toBeNull()
+  app.commands.length = 0
+  await choose.click()
+  await drag(page, [0.2, 0.2], [0.7, 0.7])
+  await panel.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  const order = app.commands.map(({ type }) => type)
+  expect(askedSections()).toEqual([sectionOf(0.2, 0.2, 0.5, 0.5)])
+  expect(order.indexOf('section')).toBeLessThan(order.indexOf('sound'))
+  // The tool gone, Escape is the way off the screens again.
+  await page.keyboard.press('Escape')
+  await expect.poll(() => onScreens(request)).toBeNull()
 })
 
 test('"View only" keeps clicks and keys from the page', async ({
@@ -1101,6 +1377,32 @@ test.describe('on a phone', () => {
       .poll(() => app.inputsOf(openedOn(app)).map(({ kind }) => kind))
       .toEqual(['down', 'up', 'text'])
 
+    // The section the screens show, drawn with a finger on the picture, from its
+    // left edge: the app's menu stays away.
+    app.commands.length = 0
+    await phone.getByTestId('web-page-section-start').click()
+    await expect(pad).toBeHidden()
+    const across = (part: number) => picture.x + picture.width * part
+    const downTo = (part: number) => picture.y + picture.height * part
+    for (const [type, at] of [
+      ['touchStart', [0.02, 0.2]],
+      ['touchMove', [0.5, 0.5]],
+      ['touchMove', [0.7, 0.8]],
+      ['touchEnd', null],
+    ] as const) {
+      const touchPoints = at ? [{ x: across(at[0]), y: downTo(at[1]) }] : []
+      await finger.send('Input.dispatchTouchEvent', { type, touchPoints })
+    }
+    expect(app.commands).toEqual([])
+    await phone.getByTestId('web-page-section-use').click()
+    await expect.poll(askedSections).toEqual([sectionOf(0.02, 0.2, 0.68, 0.6)])
+    await expect(page.getByTestId('main-sidebar')).not.toBeInViewport()
+    await expect(pad).toBeVisible()
+    expect(await onScreens(request)).toBe('announcement')
+    await phone.getByTestId('web-page-section-start').click()
+    await phone.getByRole('button', { name: 'Whole page' }).click()
+    await expect.poll(() => askedSections().at(-1)).toBeNull()
+
     // The bar's Stop is for what else is on the screens; the page has one of its own.
     const stopOther = page.getByTestId('web-page-stop-other')
     await expect(stopOther).toBeVisible()
@@ -1113,6 +1415,32 @@ test.describe('on a phone', () => {
     await pressTwice(page, hide)
     await expect(show).toBeEnabled()
     expect(await onScreens(request)).toBeNull()
+  })
+
+  test('a new page opens from the menu, and is there again after going back', async ({
+    page,
+    request,
+  }) => {
+    await showWelcome(request)
+    await page.goto('/present')
+    const menu = page.getByTestId('control-room-actions-menu')
+    const entry = page.getByTestId('control-room-web-page')
+    await menu.click()
+    await expect(entry).toHaveText('New web page')
+    await entry.click()
+    const phone = page.getByTestId('web-page-phone')
+    await expect(phone).toBeVisible()
+    await expect.poll(openedPage).not.toBe('')
+    const title = 'Psalms'
+    app.report({ page: openedPage(), url: 'https://songs.test/', title })
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Back to/ }).click()
+    await menu.click()
+    await expect(entry).toHaveText(title)
+    await entry.click()
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+    expect(app.commands.filter(({ type }) => type === 'open')).toHaveLength(1)
+    expect(await onScreens(request)).toBe('announcement')
   })
 
   test('one tap silences the page, and a tap on the volume opens its slider', async ({

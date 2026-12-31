@@ -38,7 +38,13 @@ import {
 } from '../hooks/useSlideHighlights'
 import { ScreenShareButton } from '../screen-share'
 import { hasScreenContent } from '../utils/hasScreenContent'
-import { useWorkedWebPage, WebPagePanel, WebPagePhone } from '../web-page'
+import {
+  QuickWebPageButton,
+  useQuickWebPage,
+  useWorkedWebPage,
+  WebPagePanel,
+  WebPagePhone,
+} from '../web-page'
 
 const ICON_BUTTON_CLASS =
   'flex items-center justify-center h-8 w-8 rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50 transition-colors'
@@ -79,6 +85,7 @@ export function ControlRoom({
   const { data: state } = usePresentationState()
   // The web page being got ready, or on the screens: it takes the preview.
   const workedPage = useWorkedWebPage()
+  const canOpenWebPage = useQuickWebPage() !== null
   const [isQueueShown, setIsQueueShown] = useState(false)
   const clearSlide = useClearSlide()
   const canShowCountdown = useCanShowCountdown()
@@ -148,13 +155,16 @@ export function ControlRoom({
           hasPhoneTopBar ? (
             <>
               <OpenScreenMenu />
-              {(hasPcTools() || canShowCountdown) && <ControlRoomPhoneMenu />}
+              {(hasPcTools() || canShowCountdown || canOpenWebPage) && (
+                <ControlRoomPhoneMenu />
+              )}
             </>
           ) : (
             <div className="flex items-center gap-2">
               <ShowCountdownButton />
               <OpenScreenMenu />
               {hasPcTools() && <ShareButton testId="control-room-share-live" />}
+              <QuickWebPageButton />
               {hasPcTools() && canPresent && <ScreenShareButton />}
             </div>
           )

@@ -45,6 +45,8 @@ export interface AddItemGroup {
 /** The windows the kinds open; one left out isn't offered. */
 export interface AddItemWindows {
   onAddSlide: (template: SlideTemplate) => void
+  /** A blank screen, and what it says in the list. */
+  onAddBlankScreen?: () => void
   onAddScene?: () => void
   /** A music, video, verses, countdown or web page item: its settings. */
   onAddMedia?: (type: MediaItemType) => void

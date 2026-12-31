@@ -1,6 +1,7 @@
 //! What the sidecar and this app tell each other about web pages, as JSON
 //! (the server's service/web-pages/shellLink.ts).
 
+use super::section::Section;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -36,6 +37,11 @@ pub enum Command {
     Zoom {
         page: String,
         percent: f64,
+    },
+    /// The part of it the screens show; none: all of it.
+    Section {
+        page: String,
+        section: Option<Section>,
     },
     Sound {
         page: String,

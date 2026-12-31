@@ -740,6 +740,8 @@
   },
   "webPage": {
     "title": "Pagină web",
+    "openNew": "Pagină web nouă",
+    "backToPage": "Înapoi la pagina web „{{title}}”",
     "show": "Afișează pagina web",
     "hide": "Ascunde pagina web",
     "setUpFirst": "Pregătesc întâi ecranul",
@@ -756,6 +758,7 @@
     "volume": "Volumul paginii",
     "address": "Adresă",
     "addressPlaceholder": "Lipește sau scrie o adresă",
+    "searchPlaceholder": "Caută pe Google sau scrie o adresă",
     "name": "Nume",
     "usedBefore": "Folosite înainte",
     "showQueue": "Arată lista de redare",
@@ -775,6 +778,17 @@
     "typingHint": "Apare în pagină pe măsură ce scrii",
     "touchpad": "Touchpad",
     "touchpadHint": "Glisează ca să miști cursorul, atinge ca să dai clic. Cu două degete derulezi.",
+    "section": {
+      "title": "Secțiune",
+      "draw": "Trage peste partea pe care vrei s-o arăți",
+      "adjust": "Mut-o sau trage de colțuri",
+      "smallest": "Secțiunea nu poate fi mai mică de atât",
+      "use": "Folosește secțiunea",
+      "cancel": "Renunță",
+      "clear": "Toată pagina",
+      "waits": "Pe ecrane nu se schimbă nimic până apeși „Folosește secțiunea”.",
+      "keys": "Partea din pagină care apare pe ecrane. Săgețile o mută, Shift și săgețile îi schimbă mărimea, Enter o folosește."
+    },
     "errors": {
       "address": "Aceasta nu e o adresă web.",
       "own": "Paginile Church Hub și cele de pe acest computer nu pot fi arătate ca pagină web.",

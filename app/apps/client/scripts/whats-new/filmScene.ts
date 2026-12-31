@@ -52,6 +52,7 @@ export async function filmScene(
   const context = page.context()
   await showCursor(context)
   let from: number | null = null
+  let to: number | null = null
   try {
     await scene.film({
       page,
@@ -63,6 +64,9 @@ export async function filmScene(
       start: () => {
         from = seconds()
       },
+      stop: () => {
+        to = seconds()
+      },
     })
   } catch (error) {
     const shot = file.replace(/\.webm$/, '-failed.png')
@@ -72,7 +76,7 @@ export async function filmScene(
     })
   }
   if (from === null) throw new Error(`scene ${scene.id} never called start()`)
-  const to = seconds()
+  to ??= seconds()
   // Nothing plays or shows on into the next scene.
   await stopMusic(page)
   await stopPresenting(api)

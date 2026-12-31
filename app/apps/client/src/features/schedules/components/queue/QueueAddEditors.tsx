@@ -12,6 +12,8 @@ export interface QueueAddEditorsHandle {
   open: () => void
   /** Opens an item's editor. */
   edit: ScheduleItemEditorsHandle['editItem']
+  /** Opens an item's note. */
+  editNote: ScheduleItemEditorsHandle['editNote']
 }
 
 interface QueueAddEditorsProps {
@@ -43,6 +45,7 @@ export const QueueAddEditors = forwardRef<
         editorsRef.current?.addItem()
       },
       edit: (item) => editorsRef.current?.editItem(item),
+      editNote: (item) => editorsRef.current?.editNote(item),
     }),
     [],
   )

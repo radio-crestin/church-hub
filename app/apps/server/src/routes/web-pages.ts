@@ -16,8 +16,12 @@ import {
   listWebPages,
   moveWebPage,
   muteWebPage,
+  openQuickPage,
   openWebPage,
+  parseTypedAddress,
   parseWebPageAddress,
+  parseWebPageSection,
+  setWebPageSection,
   setWebPageZoom,
   showWebPage,
   startMove,
@@ -41,7 +45,7 @@ const logger = createLogger('web-pages')
 type HandleCors = (req: Request, res: Response) => Response
 
 const PATH = '/api/web-pages'
-const PAGE_PATH = /^\/api\/web-pages\/([0-9a-f-]{36})\/([a-z.]+)$/
+const PAGE_PATH = /^\/api\/web-pages\/([0-9a-f-]{36})\/([a-z.-]+)$/
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -117,7 +121,7 @@ async function actOnPage(
       break
     case 'navigate': {
       const isLastMove = startMove(page.id)
-      const { url, error } = await parseWebPageAddress(String(body.address))
+      const { url, error } = await parseTypedAddress(String(body.address))
       if (error !== undefined) return json({ error }, 422)
       // The page stays where it is, on the screens too.
       const answers = await canReachSite(url)
@@ -131,6 +135,14 @@ async function actOnPage(
       if (!Number.isFinite(body.percent)) return json({ error: 'percent' }, 400)
       setWebPageZoom(page.id, body.percent as number)
       break
+    case 'section': {
+      const section = parseWebPageSection(body.section)
+      if (!section && body.section !== null) {
+        return json({ error: 'section' }, 400)
+      }
+      setWebPageSection(page.id, section)
+      break
+    }
     case 'mute':
       muteWebPage(page.id, body.muted === true)
       break
@@ -157,13 +169,14 @@ function watchPage(
   const entry = findOpenWebPage(id)
   if (!entry) return json({ error: 'Web page not open' }, 404)
 
-  if (what === 'ingest') {
+  if (what === 'ingest' || what === 'ingest-section') {
     if (url.searchParams.get('token') !== entry.token) {
       logger.warning('Picture refused: wrong token')
       return json({ error: 'Invalid token' }, 403)
     }
     const screenShareVideo = url.searchParams.get('video') !== '0'
-    const ingest = { role: 'ingest', page: id } as const
+    const isSection = what === 'ingest-section'
+    const ingest = { role: 'ingest', page: id, isSection } as const
     return upgrade(req, server, ingest, { screenShareVideo })
   }
 
@@ -175,22 +188,25 @@ function watchPage(
   }
   if (what !== 'stream' && what !== 'stream.mjpg') return null
 
-  // Off the screens a page is the operator's alone (they may be signing in).
-  const guest = notOperator !== null
+  // Off the screens a page is the operator's alone (they may be signing in),
+  // and so is what is beside the section they chose, on their own screens too.
+  const guest = notOperator !== null || url.searchParams.get('as') === 'screen'
   if (guest) {
-    const notViewer = checkPermission('displays.view')
+    const notViewer = notOperator && checkPermission('displays.view')
     if (notViewer) return notViewer
     if (!isWebPageOnScreens(id))
       return json({ error: 'Not on the screens' }, 403)
   }
+  const isSection = guest && entry.page.section !== null
+  const stream = isSection ? entry.sectionStream : entry.stream
   return what === 'stream'
     ? upgrade(
         req,
         server,
-        { role: 'viewer', page: id, guest },
+        { role: 'viewer', page: id, guest, isSection },
         { ...who, inBand: inBandViewer(url) },
       )
-    : entry.stream.openMjpegStream({
+    : stream.openMjpegStream({
         guest,
         watch: (end) => watchAccess(who, guest ? GUEST : OPERATOR, end),
       })
@@ -255,7 +271,13 @@ export async function handleWebPageRoutes(
     return answer(await openPage(req))
   }
 
-  // POST /api/web-pages/:id/{show,close,back,reload,navigate,zoom,mute,volume}
+  // POST /api/web-pages/quick - The page of the control room's own button
+  if (req.method === 'POST' && url.pathname === `${PATH}/quick`) {
+    if (!isShellLinked()) return answer(json({ error: 'no_app' }, 409))
+    return answer(json({ data: toClient(openQuickPage()) }))
+  }
+
+  // POST /api/web-pages/:id/{show,close,back,reload,navigate,zoom,section,mute,volume}
   if (page && req.method === 'POST') {
     const [, id, action] = page as unknown as [string, string, string]
     const entry = findOpenWebPage(id)

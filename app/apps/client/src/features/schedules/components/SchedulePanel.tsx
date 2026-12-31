@@ -77,6 +77,7 @@ import {
 } from '../hooks'
 import { useLoadProgramIntoBookmarks } from '../hooks/useLoadProgramIntoBookmarks'
 import { playMusicItem } from '../media-items/service/scheduleItemsApi'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import {
   keepSelectedProgram,
   writeSelectedScheduleId,
@@ -267,6 +268,7 @@ export function SchedulePanel({
     const q = normalizeForSearch(searchQuery.trim())
     if (!q) return orderedItems
     return orderedItems.filter((item) => {
+      if (normalizeForSearch(item.note ?? '').includes(q)) return true
       if (item.itemType === 'bible_passage') {
         return (
           normalizeForSearch(item.biblePassageReference ?? '').includes(q) ||
@@ -341,7 +343,11 @@ export function SchedulePanel({
       }
       if (item.slideType === 'scene') return presentScene(item)
       if (item.itemType === 'web_page') return openWebPageItem(item)
-      if (item.itemType === 'video' || item.itemType === 'countdown') {
+      if (
+        item.itemType === 'video' ||
+        item.itemType === 'countdown' ||
+        isBlankScreen(item)
+      ) {
         return presentSingleStep(item)
       }
       if (item.itemType === 'slides') return presentDeckStep(item, 0)
@@ -495,6 +501,11 @@ export function SchedulePanel({
   const isLoading =
     schedulesLoading || (!!selectedScheduleId && scheduleLoading)
 
+  const editNote = useCallback(
+    (item: ScheduleItem) => editorsRef.current?.editNote(item),
+    [],
+  )
+
   /** One compact program row, by kind. Clicking it puts the item on screen. */
   const renderItem = useCallback(
     (item: ScheduleItem, sortable: boolean) => {
@@ -521,6 +532,7 @@ export function SchedulePanel({
                 ? () => editorsRef.current?.editItem(item)
                 : undefined
             }
+            onEditNote={canEditProgram ? editNote : undefined}
             onSelect={() => onSelectPassage?.(item)}
             onRemove={canEditProgram ? () => handleRemove(item.id) : undefined}
             onToggleSung={() => handleToggleSung(item.id, item.isSung)}
@@ -544,6 +556,7 @@ export function SchedulePanel({
                 ? () => editorsRef.current?.editItem(item)
                 : undefined
             }
+            onEditNote={canEditProgram ? editNote : undefined}
             onEditKeyLine={() => editKeyLine(item)}
             onSelect={() => item.songId && onSelectSong?.(item.songId)}
             onRemove={canEditProgram ? () => handleRemove(item.id) : undefined}
@@ -561,6 +574,7 @@ export function SchedulePanel({
           isSortable={sortable}
           rowRef={rowRef}
           onPresent={() => presentItem(item)}
+          onEditNote={canEditProgram ? editNote : undefined}
           onToggleSung={() => handleToggleSung(item.id, item.isSung)}
           onEdit={
             canEditProgram
@@ -577,6 +591,7 @@ export function SchedulePanel({
       handleRemove,
       handleToggleSung,
       canEditProgram,
+      editNote,
       liveItemId,
       onSelectPassage,
       onSelectSong,

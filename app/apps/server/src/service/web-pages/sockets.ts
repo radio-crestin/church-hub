@@ -1,6 +1,6 @@
 import type { ServerWebSocket } from 'bun'
 
-import { findOpenWebPage } from './openWebPages'
+import { findOpenWebPage, streamForScreens } from './openWebPages'
 import { parseWebPageInput } from './parseWebPageInput'
 import {
   closeShellSocket,
@@ -23,20 +23,38 @@ export const GUEST: readonly Permission[] = ['displays.view', ...OPERATOR]
 export type WebPageSocket =
   /** The desktop app, which holds the pages. */
   | { role: 'shell' }
-  /** The desktop app sending one page's picture. */
-  | { role: 'ingest'; page: string }
-  /** Someone watching a page; a guest only while it is on the screens. */
-  | { role: 'viewer'; page: string; guest: boolean }
+  /** The desktop app sending one page's picture, or its section's. */
+  | { role: 'ingest'; page: string; isSection: boolean }
+  /**
+   * Someone watching a page, or its section; a guest (every screen is one) only
+   * while it is on the screens.
+   */
+  | { role: 'viewer'; page: string; guest: boolean; isSection: boolean }
   /** Someone using a page from the preview. */
   | { role: 'input'; page: string }
 
 const accessWatches = new WeakMap<Socket, () => void>()
 
+/** The picture a socket is about: the page's, or its section's. */
+function streamOf(socket: Exclude<WebPageSocket, { role: 'shell' }>) {
+  const page = findOpenWebPage(socket.page)
+  const isSection = 'isSection' in socket && socket.isSection
+  return isSection ? page?.sectionStream : page?.stream
+}
+
 export function openWebPageSocket(ws: Socket, socket: WebPageSocket) {
   if (socket.role === 'shell') return openShellSocket(ws)
-  const stream = findOpenWebPage(socket.page)?.stream
-  if (!stream) return ws.close(1000, 'page closed')
+  const page = findOpenWebPage(socket.page)
+  const stream = streamOf(socket)
+  if (!page || !stream) return ws.close(1000, 'page closed')
   if (socket.role === 'ingest') return stream.openIngest(ws)
+  if (
+    socket.role === 'viewer' &&
+    socket.guest &&
+    stream !== streamForScreens(page)
+  ) {
+    return ws.close(1000, 'another section')
+  }
   const needed = socket.role === 'viewer' && socket.guest ? GUEST : OPERATOR
   accessWatches.set(
     ws,
@@ -56,7 +74,7 @@ export function webPageSocketMessage(
   message: string | Buffer,
 ) {
   if (socket.role === 'shell') return shellMessage(ws, message)
-  const stream = findOpenWebPage(socket.page)?.stream
+  const stream = streamOf(socket)
   if (!stream) return ws.close(1000, 'page closed')
   if (typeof message !== 'string') {
     if (socket.role !== 'ingest') return
@@ -76,7 +94,7 @@ export function webPageSocketMessage(
 export function closeWebPageSocket(ws: Socket, socket: WebPageSocket) {
   if (socket.role === 'shell') return closeShellSocket(ws)
   accessWatches.get(ws)?.()
-  const stream = findOpenWebPage(socket.page)?.stream
+  const stream = streamOf(socket)
   if (socket.role === 'ingest') stream?.closeIngest(ws)
   if (socket.role === 'viewer') stream?.closeViewer(streamSinkOf(ws))
 }

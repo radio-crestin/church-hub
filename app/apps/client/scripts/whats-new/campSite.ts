@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import type { Language } from './types'
+import type { WebPageSection } from '../../../server/src/service/web-pages/types'
 import { FakeWebPageApp } from '../../e2e/helpers/fake-web-page-app'
 
 /** A made-up church camp's website, on an address that can't exist. */
@@ -53,18 +54,78 @@ button{padding:28px 56px;border:0;border-radius:16px;background:#c4552d;color:#f
 <section id="sign-up"><h2>${site.signUp}</h2><form><input placeholder="${site.name}"><button type="button">${site.send}</button></form></section>`
 }
 
+/** Google as far as a clip needs it: nothing of its own look, only what is searched. */
+function searchHtml(language: Language, words: string | null) {
+  const site = SITES[language]
+  const { host } = new URL(`https://${site.address}`)
+  const results = words
+    ? `<a onclick="goTo('https://${site.address}')"><small>${host}</small><b>${site.title}</b><span>${site.dates}</span></a>`
+    : ''
+  return `<!doctype html><html lang="${language}"><title>${words ?? 'Google'}</title><style>
+*{box-sizing:border-box;margin:0}
+body{padding:110px 160px;font:34px/1.4 Inter,system-ui,sans-serif;color:#202124;background:#fff}
+p{height:100px;padding:24px 44px;border:2px solid #c9ccd1;border-radius:50px}
+/* Its middle is where the hand clicks: on the page's own middle. */
+a{display:flex;flex-direction:column;gap:12px;margin-top:210px;cursor:pointer}
+small{font-size:28px;color:#5f6368}
+b{font-size:60px;font-weight:500;color:#1a4fb4}
+</style><p>${words ?? ''}</p>${results}`
+}
+
+/** The made-up internet: Google, and the camp's website at every other address. */
+function pageAt(address: string, language: Language) {
+  const { host, searchParams } = new URL(address)
+  return host === 'www.google.com'
+    ? searchHtml(language, searchParams.get('q'))
+    : html(language)
+}
+
 /**
- * The camp's website, held by a stand-in for the desktop app: it is a real
- * page of its own, which does what the operator does on the preview.
+ * The camp's website, and a Google that finds it, held by a stand-in for the
+ * desktop app: it is a real page of its own, which goes where it is sent, does
+ * what the operator does on the preview, and is pictured whole and by its section.
  */
 export async function openCampSite(filmed: Page, language: Language) {
   const site = await filmed.context().browser()!.newPage({ viewport: SIZE })
-  await site.setContent(html(language))
+  await site.route('**', (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: pageAt(route.request().url(), language),
+    }),
+  )
   const app = new FakeWebPageApp()
   app.title = SITES[language].title
-  const draw = async () => {
-    app.picture = await site.screenshot({ type: 'jpeg', quality: 80 })
+  app.loadsAtOnce = false
+  let section: WebPageSection | null = null
+  // A page pictured just as it goes elsewhere may never be: one, then the other.
+  let going: Promise<unknown> = Promise.resolve()
+  let drawing: Promise<unknown> = Promise.resolve()
+  const goTo = (url: string) => {
+    going = drawing.then(() => site.goto(url))
+    return going
   }
+  const picture = async () => {
+    app.picture = await site.screenshot({ type: 'jpeg', quality: 80 })
+    app.sectionPicture =
+      section &&
+      (await site.screenshot({
+        type: 'jpeg',
+        quality: 90,
+        clip: {
+          x: section.x * SIZE.width,
+          y: section.y * SIZE.height,
+          width: section.width * SIZE.width,
+          height: section.height * SIZE.height,
+        },
+      }))
+  }
+  const draw = async () => {
+    await going
+    drawing = picture()
+    await drawing
+  }
+  await site.exposeFunction('goTo', (url: string) => void goTo(url))
+  await goTo(`https://${SITES[language].address}`)
   await draw()
   // Pictured again and again, beside what is done in it: neither waits.
   let isOpen = true
@@ -87,6 +148,17 @@ export async function openCampSite(filmed: Page, language: Language) {
     if (input.kind === 'text')
       inTurn(() => site.keyboard.insertText(input.text))
   }
+  let page = ''
+  app.onCommand = (command) => {
+    if (command.type === 'open') page = command.page
+    if (command.type === 'open' || command.type === 'navigate')
+      inTurn(() => goTo(command.url))
+    if (command.type === 'section') section = command.section
+  }
+  site.on('load', async () => {
+    const title = await site.title()
+    app.report({ page, url: site.url(), title, loaded: true })
+  })
   await app.link(new URL(filmed.url()).origin)
   return {
     address: SITES[language].address,

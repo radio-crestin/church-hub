@@ -10,9 +10,9 @@ import type { OpenWebPage } from '../types'
  */
 export function WebPageStatus({ page }: { page: OpenWebPage }) {
   const { t } = useTranslation('presentation')
-  const { open } = useWebPageActions()
+  const { open, openQuick } = useWebPageActions()
   if (page.status === 'ready') return null
-  const { itemId, scheduleId, url, title } = page
+  const { itemId, scheduleId, url, title, isQuick } = page
   const again = { address: url, title, itemId, scheduleId }
   return (
     <div
@@ -31,8 +31,8 @@ export function WebPageStatus({ page }: { page: OpenWebPage }) {
           <p className="max-w-md">{t(`webPage.errors.${page.error}`)}</p>
           <button
             type="button"
-            disabled={open.isPending}
-            onClick={() => open.mutate(again)}
+            disabled={open.isPending || openQuick.isPending}
+            onClick={() => (isQuick ? openQuick.mutate() : open.mutate(again))}
             className="h-9 rounded-lg bg-raised px-4 font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover disabled:opacity-50"
           >
             {t('webPage.tryAgain')}

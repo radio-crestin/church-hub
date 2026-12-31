@@ -7,6 +7,7 @@
 
 mod blocked_address;
 pub mod commands;
+mod cut_out;
 mod harden;
 mod input;
 mod layers;
@@ -18,6 +19,7 @@ mod page_volume;
 mod picture;
 mod place;
 mod projector_windows;
+mod section;
 #[cfg(target_os = "linux")]
 #[path = "linux.rs"]
 mod system;
