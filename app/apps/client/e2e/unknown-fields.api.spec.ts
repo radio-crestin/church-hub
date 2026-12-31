@@ -66,6 +66,7 @@ async function elsewhere(
   uuid: string,
   edit: (row: Row) => Fields,
   version?: number,
+  updatedAt: unknown = Math.floor(Date.now() / 1000) + 2,
 ) {
   const now = version === 0 ? null : await inChurch(uuid)
   const response = await fetch(
@@ -87,7 +88,7 @@ async function elsewhere(
             data: {
               ...edit(now?.data ?? ({} as Row)),
               uuid,
-              updatedAt: Math.floor(Date.now() / 1000) + 2,
+              updatedAt,
             },
           },
         ],
@@ -181,19 +182,20 @@ const filesRead = () =>
   s3.reads.filter(({ path }) => path.endsWith('.json.gz')).length
 
 /**
- * As the first start after an update from that version leaves it: what the
- * version knew (note-names-known-before) and so read of the church, which is
- * all but the kept versions (v0.1.118), and never every setting.
+ * As the first start after an update from a version before v0.1.128 leaves
+ * it: what that one had read of the church (note-names-known-before), which
+ * is neither a row's kept versions nor every setting, nor `also`.
  */
-const updatedFrom = (version: '0.1.118' | '0.1.127') =>
+const updatedFromOlder = (also = '') =>
   inDatabase((db) =>
     db
       .prepare(
         `UPDATE sync_known_names SET names = (
            SELECT json_group_array(value) FROM json_each(names)
-            WHERE value NOT LIKE 'setting:%' AND value NOT LIKE ?)`,
+            WHERE value NOT LIKE 'setting:%' AND value NOT LIKE '%.otherVersions'
+              AND value != ?)`,
       )
-      .run(version === '0.1.118' ? '%.otherVersions' : ''),
+      .run(also),
   )
 
 async function startComputer() {
@@ -418,7 +420,7 @@ test.describe
       )
       await synced()
       await computer.stop()
-      updatedFrom('0.1.118')
+      updatedFromOlder()
       inDatabase((db) => {
         db.exec(`UPDATE sync_state SET applying = 1`)
         db.exec(`DELETE FROM app_settings WHERE key = 'song_sources_off'`)
@@ -470,6 +472,15 @@ test.describe
       const { id } = (await saved.json()).data as { id: number }
       const song = uuidOf('songs', id)
       const program = await newProgram('Cleared program', ['timer'])
+      const member = await api.post('/api/users', {
+        data: {
+          name: 'Signed in',
+          email: 'left@example.com',
+          permissions: ['songs.view'],
+        },
+      })
+      const { id: memberId } = (await member.json()).data.user
+      const account = uuidOf('users', memberId)
       inDatabase((db) => {
         db.prepare(
           'UPDATE schedules SET loop = 1, autoplay_seconds = 12 WHERE id = ?',
@@ -483,7 +494,7 @@ test.describe
 
       // v0.1.127 knows these fields: an edit there that empties them is one.
       await computer.stop()
-      updatedFrom('0.1.127')
+      updatedFromOlder()
       inDatabase((db) => {
         db.prepare(
           `UPDATE songs SET alternate_titles = NULL, updated_at = unixepoch() + 5
@@ -496,15 +507,47 @@ test.describe
         db.prepare(
           'UPDATE schedule_items SET advance_seconds = NULL WHERE schedule_id = ?',
         ).run(program.id)
+        db.prepare(
+          `UPDATE users SET email = NULL, name = 'Signed out', updated_at = unixepoch() + 5
+            WHERE id = ?`,
+        ).run(memberId)
       })
       await startComputer()
       await synced()
+
+      expect((await inChurch(account)).data).toMatchObject({
+        name: 'Signed out',
+        email: '',
+      })
 
       expect((await inChurch(song)).data.alternateTitles).toBeNull()
       expect((await inChurch(program.uuid)).data).toMatchObject({
         playback: { loop: 0, autoplaySeconds: null },
         items: [{ advanceSeconds: null }],
       })
+    })
+
+    test('an edit here doesn’t say that what an older version left out is empty: another computer may hold it', async () => {
+      const song = await newSong('Left out song', ['one'])
+      const program = await newProgram('Left out program', ['timer'])
+      await synced()
+      await elsewhere('song', song.uuid, ({ otherVersions: _, ...row }) => row)
+      await elsewhere('schedule', program.uuid, (row) => ({
+        ...row,
+        items: row.items.map(({ advanceSeconds: _, ...item }) => item),
+      }))
+      await synced()
+      await rename('/api/songs', song.id, 'Left out song, edited here')
+      await rename('/api/schedules', program.id, 'Left out program, edited')
+      await synced()
+
+      const { data: songNow } = await inChurch(song.uuid)
+      expect(songNow.title).toBe('Left out song, edited here')
+      expect(songNow).not.toHaveProperty('otherVersions')
+      const { data: programNow } = await inChurch(program.uuid)
+      expect(programNow.title).toBe('Left out program, edited')
+      expect(programNow.items[0]).toMatchObject({ slideContent: 'timer' })
+      expect(programNow.items[0]).not.toHaveProperty('advanceSeconds')
     })
 
     test('during a service it doesn’t read the church again and holds the edits that need it, saying so; an account switched off goes out at once', async () => {
@@ -519,8 +562,9 @@ test.describe
         data: { songId: song.id },
       })
       expect(shown.ok(), await shown.text()).toBe(true)
-      // Shown before it finds what it skipped: no sync can come between.
-      updatedFrom('0.1.118')
+      // Shown before it finds what it skipped: no sync can come between. An
+      // account waits for nothing, even with something of it still to read.
+      updatedFromOlder('user.email')
       await rename('/api/songs', song.id, 'Shown song, edited in the service')
       const before = filesRead()
       const off = await api.put(`/api/users/${memberId}`, {
@@ -640,7 +684,7 @@ test.describe
       })
     })
 
-    test('a row whose title is no text stops nothing', async () => {
+    test('a row whose title is no text, or whose date is none, stops nothing', async () => {
       const song = await newSong('Marked song', ['one'])
       await synced()
       await elsewhere(
@@ -655,6 +699,7 @@ test.describe
           createdAt: 1,
         }),
         0,
+        [{ toString: 1 }],
       )
       await rename('/api/songs', song.id, 'Marked song, edited')
       await synced()
