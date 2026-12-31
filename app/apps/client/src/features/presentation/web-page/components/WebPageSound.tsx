@@ -1,5 +1,5 @@
 import { Volume1, Volume2, VolumeX } from 'lucide-react'
-import { type PointerEvent, useRef } from 'react'
+import { type KeyboardEvent, type PointerEvent, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
@@ -10,10 +10,19 @@ import { Slider } from '~/ui/slider'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import type { OpenWebPage } from '../types'
 
-/** The slider's panel, and the room kept around it. */
+/** The slider's panel, at its tallest, and the room kept around it. */
 const WIDTH = 216
 const TOUCH_WIDTH = 300
+const HEIGHT = 64
 const GAP = 8
+
+const STEP = 5
+const ARROWS: Record<string, number> = {
+  ArrowLeft: -STEP,
+  ArrowDown: -STEP,
+  ArrowRight: STEP,
+  ArrowUp: STEP,
+}
 
 /** Where a page is heard again whose volume was found at 0. */
 const QUIET = 50
@@ -40,8 +49,8 @@ export function WebPageSound({
   const { act } = useWebPageActions()
   const { id, muted, volume } = page
   const canRest = useMediaQuery('(hover: hover) and (pointer: fine)')
-  const { anchor, buttonRef, panelRef, buttonProps, panelProps } =
-    useAnchoredPopover({ hover: canRest, sharesEscape: true })
+  const { anchor, toggle, buttonRef, panelRef, buttonProps, panelProps } =
+    useAnchoredPopover({ hover: true, sharesEscape: true })
   const lastHeard = useRef(volume || QUIET)
   const { shown, move, release } = useHeldVolume(
     muted ? 0 : volume,
@@ -61,11 +70,23 @@ export function WebPageSound({
     release(percent)
   }
 
+  // While it is open its arrows are the volume's from the button too, and no
+  // shortcut of the app's: Next, Previous.
+  const turn = (event: KeyboardEvent) => {
+    const by = ARROWS[event.key]
+    if (!anchor || !by) return
+    event.preventDefault()
+    event.stopPropagation()
+    const next = Math.max(0, Math.min(100, shown + by))
+    move(next)
+    settle(next)
+  }
+
   const Icon = isSilent ? VolumeX : shown <= QUIET ? Volume1 : Volume2
   const width = canRest ? WIDTH : TOUCH_WIDTH
   const percent = `${shown}%`
   return (
-    <div className={className}>
+    <div className={className} onKeyDown={turn}>
       <button
         type="button"
         {...(canRest ? { ...buttonProps, ref: buttonRef } : {})}
@@ -82,10 +103,15 @@ export function WebPageSound({
           type="button"
           ref={buttonRef}
           {...buttonProps}
+          // A key that finds it open leaves it open.
+          onClick={(event) => {
+            if (event.detail > 0) buttonProps.onClick?.()
+            else if (!anchor) toggle()
+          }}
           aria-label={`${t('webPage.volume')}: ${percent}`}
           aria-expanded={anchor !== null}
           data-testid="web-page-volume-open"
-          className="flex h-12 w-11 shrink-0 items-center justify-center rounded-[10px] text-sm font-medium tabular-nums text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-selected"
+          className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-[inherit] text-sm font-medium tabular-nums text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-selected"
         >
           {percent}
         </button>
@@ -109,10 +135,11 @@ export function WebPageSound({
                   window.innerWidth - width - GAP,
                 ),
               ),
-              top: anchor.bottom + GAP,
+              ...(anchor.bottom + GAP + HEIGHT <= window.innerHeight
+                ? { top: anchor.bottom + GAP }
+                : { bottom: window.innerHeight - anchor.top + GAP }),
             }}
           >
-            {/* Its arrows are no shortcut of the app's: Next, Previous. */}
             <div
               onKeyDown={(event) => {
                 if (event.key !== 'Tab') event.stopPropagation()
@@ -120,7 +147,7 @@ export function WebPageSound({
             >
               <Slider
                 value={[shown]}
-                step={5}
+                step={STEP}
                 onValueChange={([next]) => move(next)}
                 onValueCommit={([next]) => settle(next)}
                 formatValue={(value) => `${value}%`}

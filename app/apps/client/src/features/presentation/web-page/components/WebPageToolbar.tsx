@@ -107,7 +107,7 @@ function WebPageAddress({ page }: { page: OpenWebPage }) {
   const [address, setAddress] = useState(shown)
   return (
     <form
-      className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-[10px] bg-field px-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus"
+      className="flex h-9 min-w-40 touch:min-w-28 flex-1 items-center gap-2 rounded-[10px] bg-field px-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus"
       onSubmit={(event) => {
         event.preventDefault()
         if (address.trim() && address !== shown) {

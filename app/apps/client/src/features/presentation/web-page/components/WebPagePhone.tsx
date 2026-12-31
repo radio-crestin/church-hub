@@ -37,7 +37,7 @@ import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
-  'flex h-12 w-13 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'flex h-12 w-11 min-[390px]:w-13 shrink-0 items-center justify-center rounded-[10px] bg-raised text-fg-label shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 interface WebPagePhoneProps {
   page: WorkedWebPage
@@ -186,7 +186,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           >
             <Minus size={20} strokeWidth={1.5} />
           </button>
-          <span className="w-11 text-center text-sm font-medium tabular-nums text-fg">
+          <span className="hidden w-11 text-center text-sm font-medium tabular-nums text-fg min-[350px]:inline">
             {zoom}%
           </span>
           <button

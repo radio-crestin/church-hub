@@ -45,14 +45,35 @@
     know(this)
     return play.call(this)
   }
-  // One that plays by itself is known before it is heard.
-  for (const event of ['loadstart', 'play']) {
-    window.addEventListener(
-      event,
-      ({ target }) => target instanceof HTMLMediaElement && know(target),
-      true,
-    )
+  // One that plays by itself is known before it is heard: in the page, within a
+  // component of the page's, or made by a script and never put in it.
+  const listen = (root) => {
+    for (const event of ['loadstart', 'play']) {
+      root.addEventListener(
+        event,
+        ({ target }) => target instanceof HTMLMediaElement && know(target),
+        true,
+      )
+    }
   }
+  listen(window)
+  const { attachShadow } = Element.prototype
+  Element.prototype.attachShadow = function (how) {
+    const root = attachShadow.call(this, how)
+    listen(root)
+    return root
+  }
+  const made = (it) => {
+    if (it instanceof HTMLMediaElement) know(it)
+    return it
+  }
+  const { createElement } = Document.prototype
+  Document.prototype.createElement = function (...what) {
+    return made(createElement.apply(this, what))
+  }
+  window.Audio = new Proxy(Audio, {
+    construct: (...how) => made(Reflect.construct(...how)),
+  })
 
   // Web Audio: a gain of its own before each way out.
   const { connect, disconnect } = AudioNode.prototype
