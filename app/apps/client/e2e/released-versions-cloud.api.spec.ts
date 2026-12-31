@@ -227,7 +227,7 @@ test.describe
     }
 
     for (const version of JOINING_VERSIONS) {
-      test(`an edit v${version} still had to send, joined there with what others changed, takes no notes away once updated`, async () => {
+      test(`an edit v${version} still had to send, joined there with what others changed, takes no notes away once updated, and a note cleared then is gone`, async () => {
         const old = new ChurchComputer(601, () => ({}))
         const title = 'Program noted on a newer computer'
         const program = await addProgram(now, title)
@@ -289,6 +289,22 @@ test.describe
           }>(church.readUrl, program.uuid)
           expect(data.items.map(({ note }) => note ?? null)).toEqual(
             NOTES_ADDED.map(({ note }) => note),
+          )
+
+          // A note taken off on purpose there is gone everywhere.
+          const [, , last] = old.all(
+            'SELECT id FROM schedule_items WHERE schedule_id = ? ORDER BY sort_order',
+            old.id('schedules', program.uuid),
+          )
+          const cleared = await old.api.put(
+            `/api/schedules/${old.id('schedules', program.uuid)}/items/${last?.id}/note`,
+            { data: { note: null } },
+          )
+          expect(cleared.ok(), await cleared.text()).toBe(true)
+          await old.synced()
+          await now.synced()
+          expect(notes(now, program.uuid)).toEqual(
+            NOTES_ADDED.with(2, { type: 'announcement', note: null }),
           )
         } finally {
           await old.server.dispose()
