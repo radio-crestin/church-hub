@@ -341,6 +341,102 @@ test.describe
       })
     }
 
+    test('a section is chosen without putting the page on the screens', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const section = { x: 0.1, y: 0.2, width: 0.5, height: 0.25 }
+      const path = `/api/web-pages/${page.id}/section`
+      expect(await post<ClientPage>(path, { section })).toMatchObject({
+        section,
+      })
+      await app.waitFor(page.id, { type: 'section', section })
+      expect((await screens()).temporaryContent?.type).toBe('song')
+
+      // Nothing but a part of the page is one: what was chosen stays.
+      for (const wrong of [
+        undefined,
+        {},
+        { ...section, x: 0.6 },
+        { ...section, y: -0.1 },
+        { ...section, width: 0 },
+        { ...section, height: '0.25' },
+      ]) {
+        const answer = await api.post(path, { data: { section: wrong } })
+        expect(answer.status(), JSON.stringify(wrong)).toBe(400)
+      }
+      expect(await read(page.id)).toMatchObject({ section })
+
+      await post(`/api/web-pages/${page.id}/show`)
+      expect(await pageOnScreens()).toBe(page.id)
+      expect(await read(page.id)).toMatchObject({ section })
+      await post(path, { section: null })
+      await app.waitFor(page.id, { type: 'section', section: null })
+      expect(await read(page.id)).toMatchObject({ section: null })
+      expect(await pageOnScreens()).toBe(page.id)
+    })
+
+    test('no screen is ever sent what is beside the section, only who works the page', async ({
+      baseURL,
+    }) => {
+      app.picture = Buffer.from('all of the page')
+      app.sectionPicture = Buffer.from('its section')
+      const asViewer = await addUser(baseURL as string, ['displays.view'])
+      const asOperator = await addUser(baseURL as string, [
+        'control_room.control',
+      ])
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const picture = `${baseURL}/api/web-pages/${page.id}/stream.mjpg`
+      const sees = async (url: string, who: RequestInit) => {
+        const seen = watch(await fetch(url, who))
+        await expect.poll(() => seen.text).toMatch(/all of|section/)
+        return seen
+      }
+      await post(`/api/web-pages/${page.id}/show`)
+      const screen = await sees(picture, asViewer)
+      expect(screen.text).toContain('all of the page')
+
+      // Chosen while screens watch: from then on they get the section alone.
+      const video = new WebSocket(
+        `${picture.replace('http', 'ws').replace('.mjpg', '')}?as=screen`,
+        { headers: asOperator.headers } as never,
+      )
+      await new Promise((resolve) => {
+        video.onopen = resolve
+      })
+      const section = { x: 0, y: 0, width: 0.5, height: 0.5 }
+      await post(`/api/web-pages/${page.id}/section`, { section })
+      await expect.poll(() => video.readyState).toBe(WebSocket.CLOSED)
+      await expect.poll(() => screen.text).toContain('its section')
+      const ofSection = [
+        await sees(picture, asViewer),
+        // A screen on the operator's own computer is one too.
+        await sees(`${picture}?as=screen`, asOperator),
+      ]
+      const preview = await sees(picture, asOperator)
+      expect(preview.text).toContain('all of the page')
+      const frames = preview.text.length
+      await expect.poll(() => preview.text.length).toBeGreaterThan(2 * frames)
+      for (const { text } of ofSection) expect(text).not.toContain('all of')
+      expect(screen.text.split('its section').slice(1).join()).not.toContain(
+        'all of',
+      )
+
+      await post(`/api/web-pages/${page.id}/section`, { section: null })
+      for (const seen of [screen, ...ofSection]) {
+        await expect.poll(() => seen.text).toMatch(/section[^]*all of/)
+      }
+      // Taken off the screens, the page is the operator's alone again.
+      await showSong()
+      for (const seen of [screen, ...ofSection]) {
+        await expect.poll(() => seen.hasEnded).toBe(true)
+      }
+      expect(preview.hasEnded).toBe(false)
+      preview.stop()
+      app.picture = null
+      app.sectionPicture = null
+    })
+
     test('only who may present uses a page, and only as a person can', async ({
       baseURL,
     }) => {
@@ -673,6 +769,29 @@ test.describe
       return id
     }
   })
+
+/** Reads a stream of pictures as it comes, until it ends or is let go of. */
+function watch(answer: Response) {
+  const reader = (answer.body as ReadableStream<Uint8Array>).getReader()
+  const seen = {
+    text: '',
+    hasEnded: false,
+    stop: () => void reader.cancel(),
+  }
+  const read = async () => {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      seen.text += Buffer.from(value).toString('latin1')
+    }
+  }
+  void read()
+    .catch(() => {})
+    .finally(() => {
+      seen.hasEnded = true
+    })
+  return seen
+}
 
 test('a web view of the desktop app holds nothing of the computer or the app', () => {
   const read = (file: string) =>

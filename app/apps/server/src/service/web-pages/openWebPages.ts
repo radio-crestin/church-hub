@@ -353,9 +353,10 @@ export function setWebPageSection(id: string, section: WebPageSection | null) {
   toShell({ type: 'section', page: id, section })
   forgetPictures(entry)
   update(entry, { section })
-  if (streamForScreens(entry) === before) return
+  const now = streamForScreens(entry)
+  if (now === before) return
   before.closeScreens()
-  before.closeMjpegGuests()
+  before.moveMjpegGuests(now)
 }
 
 export function setWebPageMuted(id: string, muted: boolean) {
