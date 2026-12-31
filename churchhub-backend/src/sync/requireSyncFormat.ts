@@ -4,7 +4,7 @@ import type { Bindings } from '../types'
 /**
  * The lowest sync format a write may be in (docs/sync-format.md): 1 takes
  * every version of the app, 2 those that keep the fields they don't know
- * (v0.1.128). The one number that says which versions still sync; the user
+ * (v0.1.129). The one number that says which versions still sync; the user
  * decides when it goes up. SYNC_LOWEST_FORMAT sets another.
  */
 const LOWEST_FORMAT = 1

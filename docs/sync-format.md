@@ -7,15 +7,15 @@ A church's computers and phones are never all on the same version of the app. Th
 3. **Say that a field is new.** `types.ts` and `unknown-fields/shapes.ts` (`app/apps/server/src/service/sync/`) list every field; a new one is marked `later`. The compiler asks for it. One whose column starts with something other than empty or 0 goes in `COLUMN_DEFAULTS` too.
 4. **A field that holds JSON as text** (an item's `itemConfig`, a song's `background`, a setting's value) is one value: whoever edits it writes the whole of it, and an older version drops what it doesn't know inside. Put what must survive that in a field of its own.
 
-Most releases change nothing here, or only add. Then every version since v0.1.128 keeps working with every other, and nobody has to do anything.
+Most releases change nothing here, or only add. Then every version since v0.1.129 keeps working with every other, and nobody has to do anything.
 
-## What the app does about it (since v0.1.128)
+## What the app does about it (since v0.1.129)
 | When | What happens |
 |---|---|
 | It reads a field it doesn't know | It keeps it beside the row (`sync_unknown_fields`) and sends it back with the row's next edit. |
 | An older version's edit left a field out | What this device holds of it stays, and goes back to the church at once (`holdsMore`, `queueRestored`): the church PC and super admins' devices do this. |
 | A device never had anything in a field the church's row leaves out | It doesn't write "empty" there (`sync_left_out`), so it can't clear what another device still holds. |
-| It is updated and knows more than before | It reads the whole church once more (`sync_known_names`, `readAgain`), in a helper process and not during a service. What the versions before v0.1.128 had skipped is told from the data they left (`note-names-known-before.ts`), also after several updates. Until then the kinds of rows it skipped something of wait; accounts and permissions never do. |
+| It is updated and knows more than before | It reads the whole church once more (`sync_known_names`, `readAgain`), in a helper process and not during a service. What the versions before v0.1.129 had skipped is told from the data they left (`note-names-known-before.ts`), also after several updates. Until then the kinds of rows it skipped something of wait; accounts and permissions never do. |
 | Its row and the church's are the same edit (same time, nothing waiting here), and something is empty only here | Some older version skipped it once: it is taken from the church. |
 | After such an update, the Google Drive file is empty where this device had skipped something | An earlier version here may have emptied it there: the file no longer says anything about it, and a device that still holds it sends it back. |
 | The church's data is in a newer format than its own, or the hub takes no format this old | It stops, says "Update to sync", and keeps its edits. Everything else works on. |
@@ -27,8 +27,8 @@ There is one number, not a list of app versions: `SYNC_FORMAT` in `app/apps/serv
 
 | Format | Versions | What it means |
 |---|---|---|
-| 1 | up to v0.1.127 | They name no format, and drop what they don't know. |
-| 2 | since v0.1.128 | They keep what they don't know. |
+| 1 | up to v0.1.128 | They name no format, and drop what they don't know. |
+| 2 | since v0.1.129 | They keep what they don't know. |
 
 - **Google Drive**: the file carries the number. Once a computer with a newer format has synced, older ones stop with "update the app to sync" and keep their changes (v0.1.102 does this too).
 - **The church's cloud**: the app sends its number with each change. The hub keeps one number, the lowest it takes (`churchhub-backend/src/sync/requireSyncFormat.ts`). Below it, the hub answers 426 `update_required`. Never 401, 403 or 404 for this: those make an app leave its church, or undo its edits.

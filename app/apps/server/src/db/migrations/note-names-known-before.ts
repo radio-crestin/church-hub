@@ -17,7 +17,7 @@ const syncedBefore = (db: Database, table: string): boolean =>
     .get(table) !== null
 
 /**
- * Before v0.1.128 the app kept no list of what it had read of a church's
+ * Before v0.1.129 the app kept no list of what it had read of a church's
  * data (`sync_known_names`), and never read again what an older version had
  * skipped. So this data may lack whatever the first version that synced it
  * didn't know: before v0.1.119 (`song_music_links`) the versions kept with a

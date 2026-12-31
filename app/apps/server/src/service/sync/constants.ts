@@ -13,7 +13,7 @@ export const LIBRARY_MIME_TYPE = 'application/gzip'
  * The sync format this version writes and reads (docs/sync-format.md): one
  * number for the church's cloud and the Drive file, raised only for a change
  * older versions can't live with, when the user decides so. 2: keeps the
- * fields it doesn't know (v0.1.128); before it, no format was named: 1.
+ * fields it doesn't know (v0.1.129); before it, no format was named: 1.
  */
 export const SYNC_FORMAT = 2
 

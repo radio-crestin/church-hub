@@ -182,7 +182,7 @@ const filesRead = () =>
   s3.reads.filter(({ path }) => path.endsWith('.json.gz')).length
 
 /**
- * As the first start after an update from a version before v0.1.128 leaves
+ * As the first start after an update from a version before v0.1.129 leaves
  * it: what that one had read of the church (note-names-known-before), which
  * is neither a row's kept versions nor every setting, nor `also`.
  */

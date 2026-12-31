@@ -53,7 +53,7 @@ const DRIVE_CALL =
   /google\.drive\(\{\s*version: 'v3',\s*auth: client,?\s*(rootUrl: DRIVE_ROOT_URL,\s*)?\}\)/
 
 /**
- * The versions before v0.1.128 send their uploads, and v0.1.102 its requests
+ * The versions before v0.1.129 send their uploads, and v0.1.102 its requests
  * too, to Google whatever address they are given: all of it goes to the
  * stand-in Drive (the server's DRIVE_API_ORIGIN), or nowhere without one, so
  * none ever reaches Google.
