@@ -79,6 +79,7 @@ test.describe('who compiles the audio process', () => {
       env: {
         ...process.env,
         CHURCH_HUB_AUDIO_PREBUILT: '',
+        CHURCH_HUB_AUDIO_LATER: '',
         // Nothing is built there, so nothing is copied over this checkout's programs.
         CARGO_TARGET_DIR: folder,
         PATH: `${folder}${delimiter}${process.env.PATH}`,
