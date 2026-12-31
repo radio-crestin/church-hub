@@ -1,9 +1,9 @@
 {
   "menu": {
-    "label": "Open history",
+    "label": "Edit history",
     "description": "See who edited the song and when."
   },
-  "title": "Song history",
+  "title": "Edit history",
   "description": "Who edited “{{title}}” and when",
   "close": "Close",
   "empty": "Changes you save will appear here.",
