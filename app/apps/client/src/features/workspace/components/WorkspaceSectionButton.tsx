@@ -33,7 +33,7 @@ export function WorkspaceSectionButton({
       }`}
     >
       <Icon size={16} strokeWidth={1.5} className="flex-none" aria-hidden />
-      <span className="min-h-0 truncate text-xs font-medium [writing-mode:vertical-rl]">
+      <span className="min-h-0 truncate text-xs font-medium">
         {title}
       </span>
       {badge && (
