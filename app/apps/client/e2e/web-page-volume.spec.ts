@@ -44,6 +44,11 @@ const SITE = 'https://site.test/'
 const OTHER = 'https://other.test/'
 const PLAYER = '<video id="player"></video>'
 
+test.skip(
+  ({ browserName }) => browserName === 'webkit' && process.platform === 'win32',
+  'Playwright’s WebKit for Windows is built without Web Audio, which the script turns down. Church Hub never runs on it there: its web view is Chromium’s, and web-page-native.api.spec.ts checks the real one.',
+)
+
 async function open(page: Page, body = PLAYER) {
   await page.addInitScript(`{${SPY}};${SCRIPT}`)
   const html = (content: string) => ({
