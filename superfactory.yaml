@@ -9,7 +9,7 @@ description: >-
 tags: [typescript, bun, react, tauri, rust, playwright]
 links:
   repo: https://github.com/radio-crestin/church-hub
-# rust: the audio process (app/tauri/crates, built by `bun install` and the e2e setup) and the Tauri shell.
+# rust: the audio process (app/tauri/crates) and the Tauri shell.
 machines:
   - os: linux
     default: true
@@ -33,7 +33,37 @@ setup:
 # Per worktree, in bash from its root: the app's dependencies, the backend's (churchhub-backend has its own
 # bun.lock: its typecheck and tests need them), then every browser the Playwright projects use
 # (app/apps/client/playwright.config.ts: chromium, webkit), into the shared per-user cache (a no-op when present).
-install: cd app && bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
+# CHURCH_HUB_AUDIO_LATER: the audio process isn't compiled here, but when a task first needs it (`dev.audio`, or the
+# e2e setup by itself).
+install: cd app && CHURCH_HUB_AUDIO_LATER=true bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
+# Built ahead in the ready copy each new task starts from: the debug builds agents use while they work, the audio
+# process and the desktop app (without what only an installer packs). Linux only: most tasks run there.
+build: >-
+  [ "$(uname)" != Linux ] || (
+  (cd app/apps/server && bun run build:audio) &&
+  cd app/tauri && TAURI_CONFIG='{"build":{"frontendDist":null},"bundle":{"externalBin":null,"resources":null}}' cargo build)
+# How a change is tried on the running app.
+dev:
+  # The server is on $PORT and passes the pages through from Vite, on the next port: a page looks for its server at
+  # its own address.
+  web:
+    run: cd app && PORT=$PORT VITE_DEV_PORT=$((PORT+1)) bun run dev:apps
+    reload: hot
+    for: the pages (most reload by themselves to show a change); the server starts again by itself
+  audio:
+    run: cd app/apps/server && bun run build:audio
+    reload: rebuild
+    for: the audio process, also before a task's first use of sound; the running app takes the new one once it was silent for 30 s
+  desktop:
+    run: >-
+      cd app && scripts/linux/desk.sh run bunx tauri dev --config
+      "{\"identifier\":\"com.church-hub.worktree\",\"build\":{\"devUrl\":\"http://localhost:$PORT\",\"beforeDevCommand\":\"\",\"frontendDist\":null},\"bundle\":{\"externalBin\":null,\"resources\":null}}"
+    reload: restart
+    for: the desktop app's Rust, with `web` running, in a private desk (`app/scripts/linux/desk.sh start` first)
+  backend:
+    run: cd churchhub-backend && HOST=127.0.0.1 PORT=$PORT bun --watch src/node/server.ts
+    reload: restart
+    for: Church Hub's cloud service
 # How `sf test` runs the tests: a task's own (app/), and a release's full tests, every check
 # and test the project has in one command (app/scripts/full-tests.ts; root CLAUDE.md).
 tests:
