@@ -75,7 +75,11 @@ function readable(record: Fields): Fields {
       delete fields[name]
     }
   }
-  if (!Array.isArray(fields.otherVersions)) delete fields.otherVersions
+  if (Array.isArray(fields.otherVersions)) {
+    fields.otherVersions = fields.otherVersions.filter(
+      (held) => typeof held?.id === 'string',
+    )
+  } else delete fields.otherVersions
   return fields
 }
 
