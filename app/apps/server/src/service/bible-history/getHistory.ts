@@ -1,5 +1,6 @@
 import { asc } from 'drizzle-orm'
 
+import { toHistoryItem } from './toHistoryItem'
 import type { BibleHistoryItem } from './types'
 import { getDatabase } from '../../db'
 import { bibleHistory } from '../../db/schema'
@@ -28,19 +29,7 @@ export function getHistory(): BibleHistoryItem[] {
 
     log('debug', `Found ${records.length} history items`)
 
-    return records.map((record) => ({
-      id: record.id,
-      verseId: record.verseId,
-      reference: record.reference,
-      text: record.text,
-      translationAbbreviation: record.translationAbbreviation,
-      bookName: record.bookName,
-      translationId: record.translationId,
-      bookId: record.bookId,
-      chapter: record.chapter,
-      verse: record.verse,
-      createdAt: record.createdAt.getTime(),
-    }))
+    return records.map(toHistoryItem)
   } catch (error) {
     log('error', `Failed to get history: ${error}`)
     return []

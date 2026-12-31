@@ -185,6 +185,7 @@ import {
   type AddToHistoryInput,
   addToHistory,
   clearHistory,
+  countHistory,
   getHistory,
 } from '../service/bible-history'
 import {
@@ -6893,9 +6894,11 @@ export function createFetchHandler(): (
       )
     }
 
-    // POST /api/bible-history - Add verse to history
+    // POST /api/bible-history - Add a verse shown to the history, so only for
+    // who may show it. Answers how many it has too, so a page knows when its
+    // own list is no longer the same
     if (req.method === 'POST' && url.pathname === '/api/bible-history') {
-      const permError = checkPermission('bible.view')
+      const permError = checkPermission('control_room.control')
       if (permError) return permError
 
       try {
@@ -6914,10 +6917,13 @@ export function createFetchHandler(): (
 
         return handleCors(
           req,
-          new Response(JSON.stringify({ data: result.data }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          new Response(
+            JSON.stringify({ data: result.data, total: countHistory() }),
+            {
+              status: 201,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
         )
       } catch {
         return handleCors(
@@ -6930,9 +6936,10 @@ export function createFetchHandler(): (
       }
     }
 
-    // DELETE /api/bible-history - Clear all history
+    // DELETE /api/bible-history - Clear all history. It is kept for years, so
+    // only who puts verses on the screens may
     if (req.method === 'DELETE' && url.pathname === '/api/bible-history') {
-      const permError = checkPermission('bible.view')
+      const permError = checkPermission('control_room.control')
       if (permError) return permError
 
       const result = clearHistory()

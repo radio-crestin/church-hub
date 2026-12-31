@@ -131,7 +131,8 @@ export const presentationState = sqliteTable('presentation_state', {
   updatedAt: integer('updated_at').notNull().default(sql`(unixepoch() * 1000)`),
 })
 
-// Bible verse history - tracks all displayed verses, cleared on graceful app exit
+// Bible verse history: one row for a verse and translation, with the last time
+// it was shown. Kept until a user clears it
 export const bibleHistory = sqliteTable(
   'bible_history',
   {
