@@ -66,7 +66,7 @@ export function NativeAppChoice() {
                 download.installer,
                 language,
               )
-            : text.cta.metaDefault}
+            : installer?.note !== 'linuxNone' && text.cta.metaDefault}
         </span>
         <a
           href={allSystems}

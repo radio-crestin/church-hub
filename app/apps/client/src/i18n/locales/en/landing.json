@@ -91,7 +91,7 @@
       "macIntelLink": "Download for Intel",
       "windowsArm": "There’s no ARM version yet. Windows 11 on ARM can run this 64-bit version through emulation.",
       "linuxArm": "There’s no version for Linux on ARM yet.",
-      "linuxNone": "There’s no version for Linux yet. We offer one only after it passes all our tests.",
+      "linuxNone": "There’s no Linux version to download right now. We offer one only after it passes all our tests.",
       "phone": "Open this page on the church computer to download and install Church Hub."
     },
     "moreSystems": "Other systems",

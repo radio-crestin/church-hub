@@ -368,7 +368,7 @@ test.describe('Landing page', () => {
       await expect(inMenu).toHaveText([item, item])
       await expect(page.getByText('chmod +x')).toBeVisible()
       await expect(
-        page.getByText('Nu există încă o versiune pentru Linux'),
+        page.getByText('Momentan nu avem o versiune pentru Linux'),
       ).toBeHidden()
     }
 
@@ -378,6 +378,8 @@ test.describe('Landing page', () => {
         page.getByText(sentence).filter({ visible: true }),
       ).toHaveCount(3)
       await expect(row).toBeHidden()
+      // Nor do they call it free for Linux beside that.
+      await expect(meta).toHaveText(['', ''])
       for (const link of await button.all()) {
         await expect(link).toHaveAttribute('href', '#download')
       }
@@ -414,7 +416,7 @@ test.describe('Landing page', () => {
         }
         await page.reload()
         await expectNone(
-          'Nu există încă o versiune pentru Linux. O oferim abia după ce trece toate testele.',
+          'Momentan nu avem o versiune pentru Linux. O oferim abia după ce trece toate testele.',
         )
       })
     }
@@ -425,7 +427,7 @@ test.describe('Landing page', () => {
       )
       await page.goto(`${landing.url}/en/`)
       await expectNone(
-        'There’s no version for Linux yet. We offer one only after it passes all our tests.',
+        'There’s no Linux version to download right now. We offer one only after it passes all our tests.',
       )
       await context.addInitScript(() =>
         localStorage.setItem('church-hub-landing-locale', 'ro'),

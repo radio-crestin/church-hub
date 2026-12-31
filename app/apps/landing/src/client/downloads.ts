@@ -149,7 +149,9 @@ function showButtons(
       // Also takes back a version the page was built with and the hub no longer has.
       link.href = '#download'
       label.textContent = text.cta.download
-      meta.textContent = text.cta.metaDefault
+      // "Free for macOS, Windows and Linux" would deny the note that there is none.
+      meta.textContent =
+        choice?.note === 'linuxNone' ? '' : text.cta.metaDefault
       if (shortLabel) shortLabel.textContent = text.cta.download
       if (detail) detail.textContent = ''
     }
