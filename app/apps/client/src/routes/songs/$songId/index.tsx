@@ -1120,7 +1120,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     {
       id: 'versions',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
-      title: isLargeScreen ? t('versions.title') : t('layout.versionsTab'),
+      title: t('layout.versionsTab'),
       available: canViewSongVersions,
       section: {
         ...versionsSection,
