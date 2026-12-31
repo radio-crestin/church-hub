@@ -3,6 +3,8 @@
 #[path = "../../../src/web_page/blocked_address.rs"]
 #[allow(dead_code)]
 pub mod blocked_address;
+#[path = "../../../src/web_page/cut_out.rs"]
+pub mod cut_out;
 #[path = "../../../src/web_page/harden.rs"]
 pub mod harden;
 #[path = "../../../src/web_page/layers.rs"]

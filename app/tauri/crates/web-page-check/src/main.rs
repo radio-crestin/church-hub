@@ -16,6 +16,7 @@ mod commands {
 }
 mod screen_capture {
     pub mod frame {
+        #[derive(Clone, Copy)]
         pub enum PixelFormat {
             Bgra,
             Rgba,
@@ -44,6 +45,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
+use web_page::picture::Taken;
 use web_page::section::View;
 use web_page::{harden::page_view, layers, page_proxy, system};
 
@@ -448,6 +450,20 @@ fn draws_unseen(
     on_window::waits_for(window, false)
 }
 
+/// The colour of a picture's pixel, across and down.
+fn colour_at(picture: &Taken, (x, y): (usize, usize)) -> [u8; 3] {
+    let Pixels::Cpu {
+        data,
+        stride,
+        format,
+    } = &picture.pixels;
+    let at = y * stride + x * 4;
+    match format {
+        PixelFormat::Rgba => [data[at], data[at + 1], data[at + 2]],
+        PixelFormat::Bgra => [data[at + 2], data[at + 1], data[at]],
+    }
+}
+
 /// The page's picture has its green button in the top left quarter. The first
 /// pictures of a page just painted may still be empty.
 fn shows_green(page: &Webview) -> Result<(), String> {
@@ -459,18 +475,8 @@ fn shows_green(page: &Webview) -> Result<(), String> {
         })
         .map_err(text)?;
         if let Ok(Some(picture)) = taken.recv_timeout(Duration::from_secs(5)) {
-            let Pixels::Cpu {
-                data,
-                stride,
-                format,
-            } = picture.pixels;
-            let (x, y) = (picture.width as usize / 8, picture.height as usize / 8);
-            let at = y * stride + x * 4;
-            let (red, blue) = match format {
-                PixelFormat::Rgba => (data[at], data[at + 2]),
-                PixelFormat::Bgra => (data[at + 2], data[at]),
-            };
-            let green = data[at + 1];
+            let at = (picture.width as usize / 8, picture.height as usize / 8);
+            let [red, green, blue] = colour_at(&picture, at);
             let is_green = green > 150 && red < 90 && blue < 90;
             // As wide to its height as the place it was given.
             let shape = f64::from(picture.width) / f64::from(picture.height);

@@ -7,6 +7,7 @@
 
 mod blocked_address;
 pub mod commands;
+mod cut_out;
 mod harden;
 mod input;
 mod layers;

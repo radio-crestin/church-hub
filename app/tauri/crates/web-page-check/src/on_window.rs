@@ -1,14 +1,14 @@
-//! What a window shows, as a person would see it. Not on a Mac: the check's
-//! windows lie where no screen is, and reading a screen asks for leave.
+//! What a window shows, as a person would see it.
 
 use std::time::{Duration, Instant};
 use tauri::WebviewWindow;
 
 type Colour = [u8; 3];
 
-/// On Windows only where the check's windows are on the screen (main.rs).
+/// Elsewhere than on Linux only on a test machine: on Windows its windows must be
+/// on the screen (main.rs), and a Mac may ask its user for leave.
 pub fn can_look() -> bool {
-    cfg!(target_os = "linux") || (cfg!(windows) && crate::place_of_windows() >= 0.0)
+    cfg!(target_os = "linux") || std::env::var_os("CI").is_some()
 }
 
 /// Its rows of pixels.
@@ -109,9 +109,80 @@ fn picture_of(window: &WebviewWindow) -> Result<Picture, String> {
         .collect())
 }
 
+/// The window alone, wherever it lies.
 #[cfg(target_os = "macos")]
-fn picture_of(_: &WebviewWindow) -> Result<Picture, String> {
-    Err("nobody looks at a Mac's screen here".into())
+fn picture_of(window: &WebviewWindow) -> Result<Picture, String> {
+    use objc2::runtime::AnyObject;
+    use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
+    use objc2_core_graphics::{
+        CGBitmapContextCreate, CGColorSpace, CGContext, CGImage, CGImageAlphaInfo,
+        CGImageByteOrderInfo,
+    };
+    use std::ptr::NonNull;
+    /// CGWindowListCreateImage: a newer macOS may be without it.
+    type TakeImage = unsafe extern "C" fn(CGRect, u32, u32, u32) -> *mut CGImage;
+    const THIS_WINDOW: u32 = 1 << 3;
+    const ITS_FRAME_ONLY: u32 = 1;
+
+    let (sender, asked) = std::sync::mpsc::channel();
+    let looked_at = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let number = looked_at.ns_window().ok().map(|window| {
+                // SAFETY: Tauri's live NSWindow, on the main thread.
+                let number: isize =
+                    unsafe { objc2::msg_send![&*window.cast::<AnyObject>(), windowNumber] };
+                number as u32
+            });
+            let _ = sender.send(number);
+        })
+        .map_err(|e| e.to_string())?;
+    let number = asked
+        .recv_timeout(Duration::from_secs(10))
+        .map_err(|e| e.to_string())?
+        .ok_or("no window")?;
+    // SAFETY: the function as Core Graphics declares it; the picture is drawn
+    // into memory that outlives the context.
+    unsafe {
+        let take = libc::dlsym(libc::RTLD_DEFAULT, c"CGWindowListCreateImage".as_ptr());
+        if take.is_null() {
+            return Err("this macOS takes no picture of a window".into());
+        }
+        let take: TakeImage = std::mem::transmute(take);
+        let anywhere = CGRect::new(
+            CGPoint::new(f64::INFINITY, f64::INFINITY),
+            CGSize::new(0.0, 0.0),
+        );
+        let image = NonNull::new(take(anywhere, THIS_WINDOW, number, ITS_FRAME_ONLY))
+            .map(|image| CFRetained::from_raw(image))
+            .ok_or("the window could not be looked at")?;
+        let (width, height) = (CGImage::width(Some(&image)), CGImage::height(Some(&image)));
+        let mut data = vec![0u8; width * height * 4];
+        let space = CGColorSpace::new_device_rgb();
+        let info = CGImageAlphaInfo::PremultipliedLast.0 | CGImageByteOrderInfo::Order32Big.0;
+        let context = CGBitmapContextCreate(
+            data.as_mut_ptr().cast(),
+            width,
+            height,
+            8,
+            width * 4,
+            space.as_deref(),
+            info,
+        );
+        let all = CGRect::new(
+            CGPoint::new(0.0, 0.0),
+            CGSize::new(width as f64, height as f64),
+        );
+        CGContext::draw_image(context.as_deref(), all, Some(&image));
+        drop(context);
+        Ok(data
+            .chunks(width * 4)
+            .map(|row| {
+                let pixels = row.chunks_exact(4);
+                pixels.map(|pixel| [pixel[0], pixel[1], pixel[2]]).collect()
+            })
+            .collect())
+    }
 }
 
 /// How much of the window is the page's green button, and how much is of the
@@ -158,7 +229,7 @@ fn look_at(window: &WebviewWindow) -> Result<Vec<Colour>, String> {
 const fn is_beside([red, green, blue]: Colour) -> bool {
     red > 200 && green > 200 && blue > 200
 }
-const fn is_green([red, green, blue]: Colour) -> bool {
+pub const fn is_green([red, green, blue]: Colour) -> bool {
     green > 150 && red < 90 && blue < 90
 }
 #[cfg(target_os = "linux")]

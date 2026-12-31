@@ -2,11 +2,12 @@
 //! never a line of what is beside it, not while it changes either.
 
 use crate::site::Site;
+use crate::web_page::cut_out::cut_out;
 use crate::web_page::section::{Section, View};
 use crate::web_page::{layers, system};
-use crate::{click_at, on_window, shows_green, text, SIZE};
+use crate::{click_at, colour_at, on_window, shows_green, text, SIZE};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tauri::{Webview, WebviewWindow};
 
@@ -53,6 +54,31 @@ fn part_of(section: Section, window: &WebviewWindow) -> Result<(f64, f64), Strin
     ))
 }
 
+/// The picture sent to the other screens holds the section, and nothing beside it.
+fn pictures_only(page: &Webview, section: Section) -> Result<(), String> {
+    let (sender, taken) = mpsc::channel();
+    system::take_picture(page, 0, true, move |picture| {
+        let _ = sender.send(picture);
+    })
+    .map_err(text)?;
+    let whole = taken.recv_timeout(Duration::from_secs(10));
+    let whole = whole.map_err(text)?.ok_or("no picture of the page")?;
+    let part = cut_out(&whole, section).ok_or("no picture of the section")?;
+    let shape = f64::from(part.width) / f64::from(whole.width);
+    if (shape - section.width).abs() > 0.01 {
+        return Err(format!("{} of {} pixels wide", part.width, whole.width));
+    }
+    for y in 0..part.height as usize {
+        for x in 0..part.width as usize {
+            let seen = colour_at(&part, (x, y));
+            if !on_window::is_green(seen) {
+                return Err(format!("{seen:?} at {x},{y} of the section's picture"));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Waits until only `section` is seen; nothing of the page beside it may be, at
 /// any time.
 fn sees_only(window: &WebviewWindow, section: Section) -> Result<(), String> {
@@ -96,6 +122,8 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
     shown.change(page, |view| view.section = Some(SMALL))?;
     shows_green(page)?;
     println!("ok: the operator's picture stays the whole page's");
+    pictures_only(page, SMALL)?;
+    println!("ok: the other screens' picture is the section's alone");
     system::uncover(page).map_err(text)?;
     if on_window::can_look() {
         sees_only(window, SMALL)?;
