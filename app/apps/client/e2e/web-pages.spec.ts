@@ -783,6 +783,9 @@ test('the open volume keeps no key from the page or the screens', async ({
   await sound.hover()
   await slider.click()
   await expect.poll(() => app.volumeOf(opened)).toBe(50)
+  // Time is what is tested: it stays open for as long as the mouse is there.
+  await page.waitForTimeout(500)
+  await expect(slider).toBeVisible()
   await page.keyboard.type('b')
   await expect
     .poll(() => app.inputsOf(opened).at(-1))
@@ -1137,6 +1140,43 @@ test.describe('on a phone', () => {
     await expect(figure).toHaveText('50%')
     await figure.tap()
     await expect(slider).toHaveCount(0)
+  })
+
+  test('with a keyboard the volume opens and moves, and the page stays on the screens', async ({
+    page,
+    request,
+  }) => {
+    await addWebPage(request)
+    await page.goto(`/schedules/${programId}`)
+    await rowOf(page).click()
+    await page.getByTestId('web-page-show').tap()
+    await expect.poll(() => onScreens(request)).toBe('web_page')
+    const slider = page.getByTestId('web-page-volume-slider')
+
+    await page.getByRole('button', { name: /^Page volume/ }).focus()
+    await page.keyboard.press('Enter')
+    await expect(slider).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(slider).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => app.volumeOf(openedPage())).toBe(95)
+    expect(await onScreens(request)).toBe('web_page')
+  })
+
+  test('on its side, the volume opens where it can be seen', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: size.height, height: size.width })
+    await addWebPage(request)
+    await page.goto(`/schedules/${programId}`)
+    await rowOf(page).click()
+    await page.getByTestId('web-page-show').tap()
+    await expect.poll(() => onScreens(request)).toBe('web_page')
+    await page.getByRole('button', { name: /^Page volume/ }).tap()
+    const slider = page.getByTestId('web-page-volume-slider')
+    await expect(slider).toBeVisible()
+    await expect(slider).toBeInViewport({ ratio: 1 })
   })
 })
 

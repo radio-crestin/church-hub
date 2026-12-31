@@ -40,6 +40,7 @@ export function useAnchoredPopover({
   const panelRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const dragging = useRef(false)
+  const resting = useRef(false)
   const lastPointer = useRef('mouse')
   const refocusing = useRef(false)
 
@@ -103,11 +104,17 @@ export function useAnchoredPopover({
     () => !sharesEscape || isInside(document.activeElement),
   )
 
-  const leave = (event: PointerEvent) => {
-    if (isMouse(event) && !dragging.current) closeSoon()
+  const rest = (event: PointerEvent) => {
+    if (isMouse(event)) resting.current = true
   }
+  const leave = (event: PointerEvent) => {
+    if (!isMouse(event)) return
+    resting.current = false
+    if (!dragging.current) closeSoon()
+  }
+  // A mouse still on it keeps it open, whatever the focus does.
   const leaveFocus = (event: FocusEvent) => {
-    if (!isInside(event.relatedTarget)) closeSoon()
+    if (!isInside(event.relatedTarget) && !resting.current) closeSoon()
   }
   const focusables = () => [
     ...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
@@ -115,7 +122,10 @@ export function useAnchoredPopover({
 
   const buttonProps = hover
     ? {
-        onPointerEnter: (event: PointerEvent) => isMouse(event) && open(),
+        onPointerEnter: (event: PointerEvent) => {
+          rest(event)
+          if (isMouse(event)) open()
+        },
         onPointerLeave: leave,
         onPointerDown: (event: PointerEvent) => {
           lastPointer.current = event.pointerType
@@ -143,7 +153,10 @@ export function useAnchoredPopover({
 
   const panelProps = hover
     ? {
-        onPointerEnter: () => clearTimeout(closeTimer.current),
+        onPointerEnter: (event: PointerEvent) => {
+          rest(event)
+          clearTimeout(closeTimer.current)
+        },
         onPointerLeave: leave,
         onPointerDown: () => {
           dragging.current = true
