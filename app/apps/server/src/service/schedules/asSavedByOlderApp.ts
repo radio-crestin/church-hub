@@ -7,10 +7,9 @@ import type {
 import type { ScheduleItem } from './types'
 import { toPlainText } from '../../utils/toPlainText'
 
+/** A slide's words, spaces aside: an older app writes one for every tag. */
 const words = (html: string | null | undefined): string =>
-  toPlainText(html ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  toPlainText(html ?? '').replace(/\s+/g, '')
 
 const versesLine = (readings: { personName?: string; reference: string }[]) =>
   `verses ${readings.map((r) => `${r.personName ?? ''} ${r.reference}`).join(', ')}`

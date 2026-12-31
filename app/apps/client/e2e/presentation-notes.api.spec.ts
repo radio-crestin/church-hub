@@ -420,7 +420,7 @@ test('a phone on an older version, whose text shows neither notes nor blank scre
     { verseteTineriEntries: [reading('Ana')], note: 'Microphone 2' },
     {
       slideType: 'announcement',
-      slideContent: '<p>Bread &amp; <b>wine</b></p>',
+      slideContent: '<p>Bread &amp; <b>wine</b>!</p>',
       note: 'Wait',
     },
     { media: { itemType: 'video', itemConfig: { source: 'random' } } },
@@ -442,7 +442,8 @@ test('a phone on an older version, whose text shows neither notes nor blank scre
     {
       type: 'slide',
       slideType: 'announcement',
-      slideContent: '<p>Bread &amp; wine</p>',
+      // It writes a space for every tag.
+      slideContent: '<p>Bread &amp; wine !</p>',
     },
   ]
   const save = (readerName: string) =>
