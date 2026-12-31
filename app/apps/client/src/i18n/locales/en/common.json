@@ -142,7 +142,11 @@
     "hideColumn": "Hide side column",
     "showColumn": "Show side column",
     "hidePreview": "Hide preview",
-    "showPreview": "Show preview"
+    "showPreview": "Show preview",
+    "sections": "Sections",
+    "hideSection": "Hide {{title}}",
+    "hideSections": "Hide all sections",
+    "showSections": "Show the sections again"
   },
   "actionsMenu": {
     "trigger": "Show more actions"

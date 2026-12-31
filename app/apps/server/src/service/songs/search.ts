@@ -34,7 +34,7 @@ export function clearSearchCache(): void {
  * Normalizes text by removing diacritics (accents)
  * e.g., "în" -> "in", "ă" -> "a", "ș" -> "s"
  */
-function removeDiacritics(text: string): string {
+export function removeDiacritics(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 

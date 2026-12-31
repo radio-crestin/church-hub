@@ -1,9 +1,9 @@
 {
   "menu": {
-    "label": "Deschide istoricul",
+    "label": "Istoricul modificărilor",
     "description": "Vezi cine a editat cântarea și când."
   },
-  "title": "Istoricul cântării",
+  "title": "Istoricul modificărilor",
   "description": "Cine a editat „{{title}}” și când",
   "close": "Închide",
   "empty": "Modificările pe care le salvezi vor apărea aici.",

@@ -216,13 +216,13 @@ test('the Versiuni panel leads with the opened song, then suggestions by score',
     expect(percents[1]).toBeGreaterThanOrEqual(0)
   })
 
-  await test.step('collapsed, it stays collapsed on the next song with suggestions', async () => {
-    const toggle = page.getByTestId('versions-collapse-toggle')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await test.step('hidden, it stays hidden on the next song with suggestions, counted in the bar', async () => {
+    const toggle = page.getByTestId('workspace-section-versions')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await page.goto(`/songs/${high}`)
-    await page.waitForLoadState('networkidle')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByTestId('versions-bar-count')).toHaveText(/^\d+$/)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   })
 })

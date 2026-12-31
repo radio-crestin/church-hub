@@ -21,9 +21,7 @@
     "title": "Proposals",
     "empty": "No proposals yet.",
     "emptyHint": "Songs and verses the worship team proposes appear here.",
-    "mineEmptyHint": "Propose a song or a verse from its page.",
-    "expand": "Expand",
-    "collapse": "Collapse"
+    "mineEmptyHint": "Propose a song or a verse from its page."
   },
   "card": {
     "label": "Proposal"

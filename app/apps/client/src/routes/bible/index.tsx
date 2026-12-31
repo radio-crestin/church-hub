@@ -6,7 +6,16 @@ import {
   useRouter,
   useSearch,
 } from '@tanstack/react-router'
-import { Book, CalendarPlus, Loader2, Settings } from 'lucide-react'
+import {
+  Book,
+  Bookmark,
+  CalendarDays,
+  CalendarPlus,
+  History,
+  Loader2,
+  Settings,
+  Tags,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -103,12 +112,12 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   SIDE_PANEL_MAX_WIDTH,
   useEditLayoutAction,
+  useWorkspaceSection,
   Workspace,
 } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useOnPageReturn } from '~/hooks/useOnPageReturn'
-import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
@@ -292,23 +301,23 @@ function BiblePage() {
   const setSlideHighlightsRef = useRef(setSlideHighlights)
   setSlideHighlightsRef.current = setSlideHighlights
 
-  // Istoric, Marcaje, Teme and Programe (and Propuneri, in its own hook) are
-  // independently collapsible; each remembers its state per device. Where
-  // they sit is the workspace's job.
-  const [historyOpen, setHistoryOpen] = usePersistedBoolean(
+  // The bar beside the page shows and hides Istoric, Marcaje, Teme and
+  // Programe (and Propuneri, in its own hook); the device keeps which are
+  // shown. Where they sit is the workspace's job.
+  const historySection = useWorkspaceSection(
     'bible:history-open',
+    History,
     true,
   )
-  const [bookmarksOpen, setBookmarksOpen] = usePersistedBoolean(
+  const bookmarksSection = useWorkspaceSection(
     'bible:bookmarks-open',
+    Bookmark,
     false,
   )
-  const [topicsOpen, setTopicsOpen] = usePersistedBoolean(
-    'bible:topics-open',
-    false,
-  )
-  const [programsOpen, setProgramsOpen] = usePersistedBoolean(
+  const topicsSection = useWorkspaceSection('bible:topics-open', Tags, false)
+  const programsSection = useWorkspaceSection(
     'bible:programs-open',
+    CalendarDays,
     false,
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
@@ -1798,12 +1807,11 @@ function BiblePage() {
       id: 'history',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('history.title'),
-      collapsed: isLargeScreen && !historyOpen,
+      section: historySection,
       render: () => (
         <BibleHistoryPanel
-          isCollapsed={isLargeScreen && !historyOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setHistoryOpen(!historyOpen) : undefined
+          onHide={
+            isLargeScreen ? () => historySection.setShown(false) : undefined
           }
           onSelectVerse={pickPanelVerse}
           onPresentVerse={presentPanelVerse}
@@ -1814,12 +1822,11 @@ function BiblePage() {
       id: 'bookmarks',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
-      collapsed: isLargeScreen && !bookmarksOpen,
+      section: bookmarksSection,
       render: () => (
         <BibleBookmarksPanel
-          isCollapsed={isLargeScreen && !bookmarksOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setBookmarksOpen(!bookmarksOpen) : undefined
+          onHide={
+            isLargeScreen ? () => bookmarksSection.setShown(false) : undefined
           }
           activeVerseId={focusedVerse?.id}
           translationId={primaryTranslation?.id}
@@ -1833,14 +1840,13 @@ function BiblePage() {
       id: 'topics',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('topics.title'),
-      collapsed: isLargeScreen && !topicsOpen,
+      section: topicsSection,
       // Its header, a topic's bar and its slideshow bar, then a whole passage.
       openMinHeight: 320,
       render: () => (
         <BibleTopicsPanel
-          isCollapsed={isLargeScreen && !topicsOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setTopicsOpen(!topicsOpen) : undefined
+          onHide={
+            isLargeScreen ? () => topicsSection.setShown(false) : undefined
           }
           translationId={primaryTranslation?.id}
           activeVerseId={focusedVerse?.id}
@@ -1865,7 +1871,7 @@ function BiblePage() {
       id: 'programs',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
-      collapsed: isLargeScreen && !programsOpen,
+      section: programsSection,
       render: () => (
         <SchedulePanel
           activeReference={activePassageReference}
@@ -1877,9 +1883,8 @@ function BiblePage() {
               params: { scheduleId: String(scheduleId) },
             })
           }
-          isCollapsed={isLargeScreen && !programsOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setProgramsOpen(!programsOpen) : undefined
+          onHide={
+            isLargeScreen ? () => programsSection.setShown(false) : undefined
           }
         />
       ),

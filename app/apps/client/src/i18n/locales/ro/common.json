@@ -143,7 +143,11 @@
     "hideColumn": "Ascunde coloana laterală",
     "showColumn": "Afișează coloana laterală",
     "hidePreview": "Ascunde previzualizarea",
-    "showPreview": "Afișează previzualizarea"
+    "showPreview": "Afișează previzualizarea",
+    "sections": "Secțiuni",
+    "hideSection": "Ascunde „{{title}}”",
+    "hideSections": "Ascunde toate secțiunile",
+    "showSections": "Afișează din nou secțiunile"
   },
   "actionsMenu": {
     "trigger": "Arată alte acțiuni"
