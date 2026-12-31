@@ -1,4 +1,4 @@
-import type { WebPageInput } from './types'
+import type { WebPageInput, WebPageSection } from './types'
 
 /**
  * What this server and the desktop app tell each other over their link, as JSON
@@ -10,7 +10,7 @@ export type ShellCommand = { page: string } & (
   | {
       type: 'open'
       url: string
-      /** What its picture is sent with (GET /api/web-pages/:id/ingest). */
+      /** What its pictures are sent with (GET /api/web-pages/:id/ingest, /ingest-section). */
       token: string
       /** The projector windows it may lie in, the main screen's first. */
       windows: string[]
@@ -23,6 +23,8 @@ export type ShellCommand = { page: string } & (
   | { type: 'close' | 'back' | 'reload' }
   | { type: 'navigate'; url: string }
   | { type: 'zoom'; percent: number }
+  /** The part of it the screens show; null: all of it. */
+  | { type: 'section'; section: WebPageSection | null }
   | { type: 'sound'; on: boolean }
   | { type: 'input'; input: WebPageInput }
 )

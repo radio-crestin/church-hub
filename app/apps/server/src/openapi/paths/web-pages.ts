@@ -33,6 +33,13 @@ const PAGE_ID = {
   schema: { type: 'string', format: 'uuid' },
 }
 
+/** What a screen asks as; its operator's own preview says nothing. */
+const AS_SCREEN = {
+  name: 'as',
+  in: 'query',
+  schema: { type: 'string', enum: ['screen'] },
+}
+
 /** An action on an open page, which answers with the page as it then is. */
 const action = (summary: string, description: string, body?: object) => ({
   post: {
@@ -221,6 +228,27 @@ export const webPagePaths = {
     'As a browser’s zoom, on every screen.',
     { percent: { type: 'integer', example: 125 } },
   ),
+  '/api/web-pages/{id}/section': (() => {
+    const path = action(
+      'Choose the part of the page the screens show',
+      'They show only that, as large as it fits, black around it, and get no picture of what is beside it; the preview keeps the whole page. It stays in its place as the page scrolls or goes elsewhere, until the page is closed. `null` shows the whole page again. It puts nothing on the screens by itself.',
+      {
+        section: {
+          allOf: [{ $ref: '#/components/schemas/WebPageSection' }],
+          nullable: true,
+        },
+      },
+    )
+    return {
+      post: {
+        ...path.post,
+        responses: {
+          ...path.post.responses,
+          '400': errorResponse('Not a part of the page: `section`'),
+        },
+      },
+    }
+  })(),
   '/api/web-pages/{id}/mute': action(
     'Turn the page’s sound off or on',
     'Off the screens a page is always silent.',
@@ -233,8 +261,9 @@ export const webPagePaths = {
   ),
   '/api/web-pages/{id}/stream': socket(
     'Watch the page as H.264 (WebCodecs)',
-    'The page’s live picture, in the same messages as /api/screen-share/stream, `jpeg` and `h264` in its address too. Off the screens only the control room may watch it; a screen’s stream closes as the page leaves them.',
+    'The page’s live picture, in the same messages as /api/screen-share/stream, `jpeg` and `h264` in its address too. Off the screens only the control room may watch it; a screen’s stream closes as the page leaves them. Whoever may not work it, and every screen (`as=screen`), gets only the section chosen for the screens, where there is one; a screen’s stream closes as that is first chosen or cleared, to be opened again.',
     NOT_OPEN,
+    [PAGE_ID, AS_SCREEN],
   ),
   '/api/web-pages/{id}/stream.mjpg': {
     get: {
@@ -243,7 +272,7 @@ export const webPagePaths = {
       description:
         'For browsers without WebCodecs and for pages the desktop app sends as pictures (Linux). Who may watch: as /api/web-pages/{id}/stream.',
       security: SECURITY,
-      parameters: [PAGE_ID],
+      parameters: [PAGE_ID, AS_SCREEN],
       responses: {
         '200': {
           description: 'The live stream',

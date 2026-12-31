@@ -36,6 +36,16 @@ export interface WebPage {
   zoom: number
   /** The operator turned its sound off (off the screens it is always silent). */
   muted: boolean
+  /** The only part of it the screens show; null: all of it. */
+  section: WebPageSection | null
+}
+
+/** A part of a page as it is on the preview: parts of its width and height (0–1). */
+export interface WebPageSection {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 /** Where a page stands in a presentation, as every presented step says it. */
