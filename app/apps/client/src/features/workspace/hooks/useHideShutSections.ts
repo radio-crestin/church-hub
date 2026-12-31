@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { takeStoredColumnSizes } from '../service/takeStoredColumnSizes'
+import { readStoredColumnSizes } from '../service/readStoredColumnSizes'
+import { columnSizesKey } from '../service/workspaceStorage'
 import type { WorkspaceColumn, WorkspacePanel } from '../types'
 
 /**
@@ -14,23 +15,27 @@ export function useHideShutSections(
   panelsById: Map<string, WorkspacePanel>,
   isStacked: boolean,
 ) {
+  const [shut, setShut] = useState<{ columnIds: string[]; ids: string[] }>()
+  // Read while rendering, before the columns are there: once they are, they
+  // save their own widths at once.
+  if (!shut && !isStacked) {
+    const columnIds = columns.map(({ id }) => id)
+    const sizes = readStoredColumnSizes(workspaceId, columnIds)
+    const ids = columns
+      .filter(
+        ({ id, panelIds }) =>
+          sizes[id] === 0 &&
+          panelIds.every((panelId) => panelsById.get(panelId)?.section),
+      )
+      .flatMap(({ panelIds }) => panelIds)
+    setShut({ columnIds, ids })
+  }
   const isDone = useRef(false)
   useLayoutEffect(() => {
-    if (isDone.current || isStacked) return
+    if (isDone.current || !shut) return
     isDone.current = true
-    const isShut = (column: WorkspaceColumn, sizes: Record<string, number>) =>
-      sizes[column.id] === 0 &&
-      column.panelIds.every((id) => panelsById.get(id)?.section)
-    takeStoredColumnSizes(
-      workspaceId,
-      columns.map(({ id }) => id),
-      (sizes) => {
-        const shut = columns.filter((column) => isShut(column, sizes))
-        for (const id of shut.flatMap(({ panelIds }) => panelIds)) {
-          panelsById.get(id)?.section?.setShown(false)
-        }
-        return shut.length > 0
-      },
-    )
-  }, [workspaceId, columns, panelsById, isStacked])
+    if (shut.ids.length === 0) return
+    for (const id of shut.ids) panelsById.get(id)?.section?.setShown(false)
+    window.localStorage.removeItem(columnSizesKey(workspaceId, shut.columnIds))
+  }, [shut, workspaceId, panelsById])
 }

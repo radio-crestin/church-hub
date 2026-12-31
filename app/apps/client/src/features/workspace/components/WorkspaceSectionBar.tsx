@@ -1,9 +1,10 @@
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
 import { useHideAllSections } from '../hooks/useHideAllSections'
+import { useRevealSection } from '../hooks/useRevealSection'
 import type { WorkspacePanel } from '../types'
 
 interface WorkspaceSectionBarProps {
@@ -25,14 +26,15 @@ export function WorkspaceSectionBar({
   groups,
 }: WorkspaceSectionBarProps) {
   const { t } = useTranslation('common')
-  const { isAnyShown, toggleAll } = useHideAllSections(
-    workspaceId,
-    groups.flat(),
-  )
+  const allSections = groups.flat()
+  const { isAnyShown, toggleAll } = useHideAllSections(workspaceId, allSections)
+  const barRef = useRef<HTMLDivElement>(null)
+  const reveal = useRevealSection(barRef, allSections)
   const AllIcon = isAnyShown ? PanelRightClose : PanelRightOpen
 
   return (
     <div
+      ref={barRef}
       role="group"
       aria-label={t('workspace.sections')}
       data-testid="workspace-section-bar"
@@ -50,7 +52,10 @@ export function WorkspaceSectionBar({
                 key={id}
                 label={title}
                 pressed={isShown}
-                onClick={() => setShown(!isShown)}
+                onClick={() => {
+                  setShown(!isShown)
+                  if (!isShown) reveal(id)
+                }}
                 data-testid={`workspace-section-${id}`}
                 className={BUTTON}
               >

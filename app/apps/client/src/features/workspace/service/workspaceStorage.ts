@@ -17,6 +17,18 @@ export function sizesStorageKey(workspaceId: string, groupId: string): string {
   return `workspace.${workspaceId}.sizes.${groupId}`
 }
 
+/** localStorage key react-resizable-panels keeps these columns' widths under. */
+export function columnSizesKey(
+  workspaceId: string,
+  columnIds: string[],
+): string {
+  return [
+    'react-resizable-panels',
+    sizesStorageKey(workspaceId, 'columns'),
+    ...columnIds,
+  ].join(':')
+}
+
 /** localStorage key of the sections shown last, for the bar's button that brings them back. */
 export function shownSectionsStorageKey(workspaceId: string): string {
   return `workspace.${workspaceId}.shown-sections`

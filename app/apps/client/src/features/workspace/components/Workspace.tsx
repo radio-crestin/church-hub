@@ -6,7 +6,6 @@ import {
   type DragStartEvent,
   MeasuringStrategy,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -52,6 +51,7 @@ import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
 import { columnMaxWidth } from '../service/columnMaxWidth'
 import { defaultSizesOf } from '../service/defaultSizesOf'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
+import { pointerWithinNow } from '../service/pointerWithinNow'
 import { sectionsInBarOrder } from '../service/sectionsInBarOrder'
 import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
@@ -410,7 +410,7 @@ export function Workspace({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={pointerWithinNow}
       // The preview moves the panels as the pointer travels, so the drop zones
       // have to be re-measured while dragging or they would answer for where
       // the panels used to be.
