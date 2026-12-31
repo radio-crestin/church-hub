@@ -98,7 +98,10 @@ async function elsewhere(
 }
 
 const syncNow = async () =>
-  (await api.post('/api/sync/now')).json() as Promise<{ error?: string }>
+  (await api.post('/api/sync/now')).json() as Promise<{
+    error?: string
+    data?: { skipped?: string }
+  }>
 
 const pendingCount = async () =>
   (await (await api.get('/api/sync/status')).json()).data.pendingCount as number
@@ -177,9 +180,21 @@ const setting = (key: string) =>
 const filesRead = () =>
   s3.reads.filter(({ path }) => path.endsWith('.json.gz')).length
 
-/** The version before v0.1.128 kept no list of what it knew. */
-const asOlderVersion = () =>
-  inDatabase((db) => db.exec('DELETE FROM sync_known_names'))
+/**
+ * As the first start after an update from that version leaves it: what the
+ * version knew (note-names-known-before) and so read of the church, which is
+ * all but the kept versions (v0.1.118), and never every setting.
+ */
+const updatedFrom = (version: '0.1.118' | '0.1.127') =>
+  inDatabase((db) =>
+    db
+      .prepare(
+        `UPDATE sync_known_names SET names = (
+           SELECT json_group_array(value) FROM json_each(names)
+            WHERE value NOT LIKE 'setting:%' AND value NOT LIKE ?)`,
+      )
+      .run(version === '0.1.118' ? '%.otherVersions' : ''),
+  )
 
 async function startComputer() {
   await computer.start()
@@ -403,11 +418,10 @@ test.describe
       )
       await synced()
       await computer.stop()
-      asOlderVersion()
+      updatedFrom('0.1.118')
       inDatabase((db) => {
         db.exec(`UPDATE sync_state SET applying = 1`)
         db.exec(`DELETE FROM app_settings WHERE key = 'song_sources_off'`)
-        db.exec(`UPDATE songs SET alternate_titles = NULL`)
         db.exec('DELETE FROM sync_other_versions')
         db.exec(`UPDATE sync_state SET applying = 0`)
         db.prepare(
@@ -416,7 +430,7 @@ test.describe
         ).run(edited.id)
         // That version's own record of the row has no field it doesn't know.
         db.exec(
-          `UPDATE sync_edit_bases SET data = json_remove(data, '$.alternateTitles', '$.otherVersions')`,
+          `UPDATE sync_edit_bases SET data = json_remove(data, '$.otherVersions')`,
         )
       })
 
@@ -469,7 +483,7 @@ test.describe
 
       // v0.1.127 knows these fields: an edit there that empties them is one.
       await computer.stop()
-      asOlderVersion()
+      updatedFrom('0.1.127')
       inDatabase((db) => {
         db.prepare(
           `UPDATE songs SET alternate_titles = NULL, updated_at = unixepoch() + 5
@@ -493,26 +507,42 @@ test.describe
       })
     })
 
-    test('during a service it doesn’t read the church again and sends nothing; after it, both', async () => {
+    test('during a service it doesn’t read the church again and holds the edits that need it, saying so; an account switched off goes out at once', async () => {
       const song = await newSong('Shown song', ['one'])
+      const member = await api.post('/api/users', {
+        data: { name: 'Member', permissions: ['songs.view'] },
+      })
+      expect(member.ok(), await member.text()).toBe(true)
+      const { id: memberId } = (await member.json()).data.user
       await synced()
-      await computer.stop()
-      asOlderVersion()
-      await startComputer()
       const shown = await api.post('/api/presentation/temporary-song', {
         data: { songId: song.id },
       })
       expect(shown.ok(), await shown.text()).toBe(true)
+      // Shown before it finds what it skipped: no sync can come between.
+      updatedFrom('0.1.118')
       await rename('/api/songs', song.id, 'Shown song, edited in the service')
       const before = filesRead()
-      expect((await syncNow()).error).toBeUndefined()
+      const off = await api.put(`/api/users/${memberId}`, {
+        data: { isActive: false },
+      })
+      expect(off.ok(), await off.text()).toBe(true)
+      expect(await syncNow()).toMatchObject({
+        data: { success: true, skipped: 'after_service' },
+      })
       expect(filesRead()).toBe(before)
       expect(await pendingCount()).toBe(1)
       expect((await inChurch(song.uuid)).data.title).toBe('Shown song')
+      expect((await inChurch(uuidOf('users', memberId))).data.isActive).toBe(0)
+      const held = async () =>
+        (await (await api.get('/api/backend/status')).json()).data.sync
+          .waitsForService as boolean
+      expect(await held()).toBe(true)
 
       expect((await api.post('/api/presentation/stop')).ok()).toBe(true)
       await synced()
       expect(filesRead()).toBeGreaterThan(before)
+      expect(await held()).toBe(false)
       expect((await inChurch(song.uuid)).data.title).toBe(
         'Shown song, edited in the service',
       )
@@ -581,5 +611,53 @@ test.describe
       s3.objects.set(key as string, head as Buffer)
       await synced()
       expect((await inChurch(song.uuid)).data.title).toBe('Future song, edited')
+    })
+
+    test('an account’s email removed on another computer is gone here, and an edit here doesn’t bring it back', async () => {
+      const made = await api.post('/api/users', {
+        data: {
+          name: 'Signs in',
+          email: 'member@example.com',
+          permissions: ['songs.view'],
+        },
+      })
+      expect(made.ok(), await made.text()).toBe(true)
+      const { id } = (await made.json()).data.user as { id: number }
+      const uuid = uuidOf('users', id)
+      await synced()
+      expect((await inChurch(uuid)).data.email).toBe('member@example.com')
+
+      await elsewhere('user', uuid, (row) => ({ ...row, email: '' }))
+      await synced()
+      const renamed = await api.put(`/api/users/${id}`, {
+        data: { name: 'Signed in' },
+      })
+      expect(renamed.ok(), await renamed.text()).toBe(true)
+      await synced()
+      expect((await inChurch(uuid)).data).toMatchObject({
+        name: 'Signed in',
+        email: '',
+      })
+    })
+
+    test('a row whose title is no text stops nothing', async () => {
+      const song = await newSong('Marked song', ['one'])
+      await synced()
+      await elsewhere(
+        'song_bookmark',
+        'e2e-odd-bookmark',
+        () => ({
+          songUuid: song.uuid,
+          songTitle: [{ toString: 1 }],
+          sortOrder: 0,
+          isSung: 0,
+          sungAt: null,
+          createdAt: 1,
+        }),
+        0,
+      )
+      await rename('/api/songs', song.id, 'Marked song, edited')
+      await synced()
+      expect((await inChurch(song.uuid)).data.title).toBe('Marked song, edited')
     })
   })

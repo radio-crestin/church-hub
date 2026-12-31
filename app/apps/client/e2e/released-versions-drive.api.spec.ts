@@ -129,6 +129,27 @@ test.describe('Released versions through Google Drive', () => {
             ),
           ).toEqual([{ title: 'Program edited on the old one' }])
         }
+
+        // The first sync after an update waits for a service to end.
+        await now.save('/api/presentation/temporary-song', {
+          songId: now.id('songs', songUuid),
+        })
+        now.change((db) =>
+          db.exec(
+            "UPDATE sync_known_names SET names = '[]' WHERE transport = 'drive'",
+          ),
+        )
+        await now.save('/api/songs', {
+          id: now.id('songs', songUuid),
+          title: 'Edited in the service',
+        })
+        const before = drive.contentsOf(DRIVE_FILE)
+        expect(await now.syncNow()).toBeNull()
+        expect(now.pending()).toBe(1)
+        expect(drive.contentsOf(DRIVE_FILE)).toBe(before)
+        expect((await now.api.post('/api/presentation/stop')).ok()).toBe(true)
+        await now.synced()
+        expect(drive.contentsOf(DRIVE_FILE)).not.toBe(before)
       } finally {
         await old.server.dispose()
       }
