@@ -73,6 +73,18 @@ const openedPage = () =>
 const rowOf = (page: Page, { title } = CAMP) =>
   page.getByTestId('schedule-item').filter({ hasText: title })
 
+/** The operator's second choice: the page is theirs to work, Show waits in the corner. */
+async function setUpFirst(page: Page) {
+  await page.getByTestId('web-page-set-up').click()
+  await expect(page.getByTestId('web-page-when')).toBeHidden()
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('it is not on the page')
+  return box
+}
+
 async function centreOf(locator: Locator) {
   const box = await locator.boundingBox()
   if (!box) throw new Error('it is not on the page')
@@ -330,6 +342,7 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   expect(await onScreens(request)).toBe('announcement')
 
   // A click lands where it was made, and what is typed goes to the page.
+  await setUpFirst(page)
   const stage = panel.getByTestId('web-page-stage')
   await expect(stage.getByTestId('web-page-view')).toBeVisible()
 
@@ -390,6 +403,114 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   await expect(panel.getByText('Only you see this page')).toBeVisible()
 })
 
+test('a page opened to be shown asks over it: now, or set up first, with Show in the corner', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await showWelcome(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  const panel = page.getByTestId('web-page-panel')
+  const stage = panel.getByTestId('web-page-stage')
+  const show = panel.getByTestId('web-page-show')
+  await expect(stage.getByTestId('web-page-view')).toBeVisible()
+  await expect(show).toHaveText('Show the web page')
+  await expect(show).toHaveCount(1)
+  const setUp = panel.getByRole('button', {
+    name: 'Let me set up the screen first',
+  })
+  for (const choice of [show, setUp])
+    expect(await covers(stage, await centreOf(choice))).toBe(true)
+
+  // Until one is chosen, a click beside them does nothing, here or there.
+  const picture = await boxOf(stage)
+  const beside = { x: picture.x + 20, y: picture.y + 20 }
+  await page.mouse.click(beside.x, beside.y)
+  await page.mouse.wheel(0, 100)
+  await expect(setUp).toBeVisible()
+
+  // Left and come back to, it still asks; so it does opened once more.
+  await page.goBack()
+  await page.goForward()
+  await expect(setUp).toBeVisible()
+  await setUpFirst(page)
+  expect(app.inputsOf(openedPage())).toEqual([])
+  await page.goBack()
+  await rowOf(page).click()
+  await setUpFirst(page)
+
+  // In the corner it covers nothing of the page, which is free to use.
+  await expect(show).toHaveCount(1)
+  await expect
+    .poll(async () => {
+      const [frame, box] = [await boxOf(panel), await boxOf(show)]
+      const right = frame.x + frame.width - (box.x + box.width)
+      const bottom = frame.y + frame.height - (box.y + box.height)
+      return Math.max(right, bottom) < 32
+    })
+    .toBe(true)
+  const free = await boxOf(stage)
+  expect((await boxOf(show)).y).toBeGreaterThanOrEqual(free.y + free.height)
+  await expect(async () => {
+    await page.mouse.click(beside.x, beside.y)
+    expect(app.inputsOf(openedPage()).length).toBeGreaterThan(0)
+  }).toPass()
+  expect(await onScreens(request)).toBe('announcement')
+
+  await show.click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  await expect(show).toHaveCount(0)
+
+  // Taken off, it was set up already: Show is in the corner at once.
+  await panel.getByRole('button', { name: 'Hide' }).click()
+  await expect(show).toBeVisible()
+  await expect(setUp).toHaveCount(0)
+  expect(await covers(stage, await centreOf(show))).toBe(false)
+})
+
+test('the second press of a hurried Show never reaches the page the church sees', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  const panel = page.getByTestId('web-page-panel')
+  await expect(panel.getByTestId('web-page-view')).toBeVisible()
+  const show = panel.getByTestId('web-page-show')
+  const at = await centreOf(show)
+  // The moment the page is known to be on the screens, whatever that took.
+  const pressed = page.evaluate(
+    ({ x, y }) =>
+      new Promise<string | undefined>((resolve) => {
+        const watch = new MutationObserver(() => {
+          if (!document.querySelector('[data-testid="control-room-live"]'))
+            return
+          watch.disconnect()
+          const target = document.elementFromPoint(x, y)
+          const stage = target?.closest('[data-testid="web-page-stage"]')
+          resolve(stage ? 'the page' : 'nothing of it')
+        })
+        watch.observe(document.body, { subtree: true, childList: true })
+      }),
+    at,
+  )
+  await page.mouse.click(at.x, at.y)
+  expect(await pressed).toBe('nothing of it')
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  // And soon after, the page is worked as before.
+  await expect(async () => {
+    await page.mouse.click(at.x, at.y)
+    expect(app.inputsOf(openedPage()).length).toBeGreaterThan(0)
+  }).toPass()
+
+  // Shown and taken off, it asks no more: Show waits in the corner.
+  await panel.getByRole('button', { name: 'Hide' }).click()
+  await expect(show).toBeVisible()
+  await expect(panel.getByTestId('web-page-set-up')).toHaveCount(0)
+})
+
 test('a page got ready keeps the preview, whatever page goes on the screens', async ({
   page,
   request,
@@ -419,6 +540,7 @@ test('a page got ready keeps the preview, whatever page goes on the screens', as
   await expect(panel.getByTestId('web-page-title')).toHaveText(photos.title)
 
   // What is clicked and typed now is never the page's the church sees.
+  await setUpFirst(page)
   const stage = panel.getByTestId('web-page-stage')
   await expect(stage.getByTestId('web-page-view')).toBeVisible()
   await expect(async () => {
@@ -477,6 +599,7 @@ test('left for another page, the preview lets go of the page and takes no key', 
   await page.goto(`/schedules/${programId}`)
   // It opens in the control room.
   await rowOf(page).click()
+  await setUpFirst(page)
   const stage = page.getByTestId('web-page-stage')
   await expect(stage.getByTestId('web-page-view')).toBeVisible()
   await expect(async () => {
@@ -636,6 +759,7 @@ test('"View only" keeps clicks and keys from the page', async ({
   await rowOf(page).click()
   const panel = page.getByTestId('web-page-panel')
   await expect(panel.getByTestId('web-page-view')).toBeVisible()
+  await setUpFirst(page)
   await panel.getByRole('tab', { name: 'View only' }).click()
   await panel.getByTestId('web-page-stage').click()
   await page.keyboard.type('hello')
@@ -666,6 +790,18 @@ test.describe('on a phone', () => {
     const phone = page.getByTestId('web-page-phone')
     await expect(phone.getByTestId('web-page-view')).toBeVisible()
 
+    // Asked over the picture first, as on a computer.
+    const bar = page.getByTestId('web-page-controls')
+    const show = page.getByTestId('web-page-show')
+    const picture = await boxOf(phone.getByTestId('web-page-stage'))
+    expect(
+      await covers(phone.getByTestId('web-page-stage'), await centreOf(show)),
+    ).toBe(true)
+    await expect(bar.getByTestId('web-page-show')).toHaveCount(0)
+    await setUpFirst(page)
+    await expect(bar.getByTestId('web-page-show')).toBeVisible()
+    await expect(show).toHaveCount(1)
+
     // A slide moves the pointer to the right, a tap clicks where it is.
     const pad = phone.getByTestId('web-page-touchpad')
     const at = await centreOf(pad)
@@ -684,8 +820,6 @@ test.describe('on a phone', () => {
     // A finger on the picture takes the page along: a third of the way down
     // the picture is a third of the screens' height.
     app.commands.length = 0
-    const picture = await phone.getByTestId('web-page-stage').boundingBox()
-    if (!picture) throw new Error('the page is not on the phone')
     const finger = await page.context().newCDPSession(page)
     const x = picture.x + picture.width / 2
     const from = picture.y + picture.height * 0.8
@@ -735,7 +869,6 @@ test.describe('on a phone', () => {
       .poll(() => app.inputsOf(openedOn(app)).map(({ kind }) => kind))
       .toEqual(['down', 'up', 'text'])
 
-    const bar = page.getByTestId('web-page-controls')
     const showAt = await centreOf(bar.getByTestId('web-page-show'))
     await page.mouse.dblclick(showAt.x, showAt.y)
     await expect.poll(() => onScreens(request)).toBe('web_page')

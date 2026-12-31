@@ -740,7 +740,8 @@
   },
   "webPage": {
     "title": "Pagină web",
-    "show": "Arată pe ecrane",
+    "show": "Afișează pagina web",
+    "setUpFirst": "Pregătesc întâi ecranul",
     "onlyYou": "Doar tu vezi pagina",
     "control": "Control",
     "viewOnly": "Doar privești",

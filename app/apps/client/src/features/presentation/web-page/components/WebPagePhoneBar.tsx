@@ -2,7 +2,7 @@ import { Loader2, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PhoneBottomBar } from '~/ui/layout/phone-bottom-bar'
-import { ShowOnScreensButton } from './ShowOnScreensButton'
+import { CornerShowButton } from './CornerShowButton'
 import { ContentTypeButton } from '../../components/ContentTypeButton'
 import { LiveThumbnailButton } from '../../components/LiveThumbnailButton'
 import { usePresentationState } from '../../hooks/usePresentationState'
@@ -29,6 +29,8 @@ export function WebPagePhoneBar({
   const { data: state } = usePresentationState()
   const isLive = hasScreenContent(state) && !state?.isHidden
   const content = state?.temporaryContent
+  // Show is over the page still.
+  if (page.isUndecided && !isLive) return null
   return (
     <PhoneBottomBar keepsTabBar>
       <div
@@ -36,11 +38,14 @@ export function WebPagePhoneBar({
         className="flex items-center gap-2 border-t border-line bg-panel px-3 py-1"
       >
         {isLive && <LiveThumbnailButton testId="web-page" />}
-        {page.isOnScreens ? (
-          content && <ContentTypeButton temporaryContent={content} iconOnly />
-        ) : (
-          <ShowOnScreensButton page={page} className="h-14 flex-1 px-3" />
-        )}
+        {page.isOnScreens
+          ? content && <ContentTypeButton temporaryContent={content} iconOnly />
+          : !page.isUndecided && (
+              <CornerShowButton
+                page={page}
+                className="h-14 flex-1 rounded-lg px-2 text-sm"
+              />
+            )}
         {isLive ? (
           <button
             type="button"

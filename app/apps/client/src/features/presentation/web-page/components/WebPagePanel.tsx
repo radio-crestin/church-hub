@@ -3,10 +3,10 @@ import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type OnScreensControls, OnScreensStrip } from './OnScreensStrip'
-import { ShowOnScreensButton } from './ShowOnScreensButton'
 import { WebPageStage } from './WebPageStage'
 import { WebPageStatus } from './WebPageStatus'
 import { WebPageToolbar } from './WebPageToolbar'
+import { WhenToShow } from './WhenToShow'
 import { ControlRoomClock } from '../../components/ControlRoomClock'
 import { HideButton } from '../../components/HideButton'
 import { LiveLamp } from '../../components/LiveLamp'
@@ -27,8 +27,8 @@ interface WebPagePanelProps {
 /**
  * The control room's preview while the operator works on a web page: the page
  * large, a browser's row above it, and, until it is on the screens, what they
- * show under it. "Show on screens" stands at the left and Hide at the right:
- * where one was pressed the other never appears.
+ * show under it. Show lies over a page just opened, then at the bottom right,
+ * and Hide at the top right: where one was pressed the other never appears.
  */
 export function WebPagePanel({
   page,
@@ -74,7 +74,6 @@ export function WebPagePanel({
             {page.title}
           </span>
         </span>
-        {!isOnScreens && <ShowOnScreensButton page={page} />}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {!isOnScreens && (
             <span className="text-sm text-fg-label">
@@ -110,7 +109,8 @@ export function WebPagePanel({
             // Escape is the way off the screens, whatever has the keyboard.
             onEscape={isOnScreens ? onHide : () => blurField()}
           />
-          <WebPageStatus page={page} />
+          {!page.isUndecided && <WebPageStatus page={page} />}
+          <WhenToShow key={page.id} page={page} />
         </div>
       </div>
       {isOnScreens ? (
@@ -118,7 +118,7 @@ export function WebPagePanel({
           {canControl ? t('webPage.keysHint') : t('webPage.viewHint')}
         </p>
       ) : (
-        <OnScreensStrip {...controls} />
+        <OnScreensStrip page={page} {...controls} />
       )}
     </div>
   )

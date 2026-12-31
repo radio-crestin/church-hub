@@ -22,6 +22,7 @@ import { WebPageStatus } from './WebPageStatus'
 import { IconButton } from './WebPageToolbar'
 import { type PagePoint, WebPageTouchpad } from './WebPageTouchpad'
 import { WebPageTypingField } from './WebPageTypingField'
+import { WhenToShow } from './WhenToShow'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
@@ -52,7 +53,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const [canControl, setCanControl] = useState(true)
   const [isTyping, setIsTyping] = useState(false)
   const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
-  const controls = canControl && page.status === 'ready'
+  const isReady = page.status === 'ready' && !page.isUndecided
+  const controls = canControl && isReady
   const sendToPage = useWebPageInput(page.id, controls)
   const [clicks, setClicks] = useState(0)
   const send = useCallback(
@@ -131,7 +133,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             style={{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%` }}
           />
         )}
-        <WebPageStatus page={page} />
+        {!page.isUndecided && <WebPageStatus page={page} />}
+        <WhenToShow key={page.id} page={page} />
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2">
         <button
@@ -200,7 +203,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           small={isTyping}
         />
       ) : (
-        page.status === 'ready' && (
+        isReady && (
           <p className="text-center text-sm text-fg-hint">
             {t('webPage.viewHint')}
           </p>

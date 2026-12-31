@@ -8,11 +8,32 @@ import { useSyncExternalStore } from 'react'
 let worked: string | null = null
 /** The page last on the screens, until other content takes its place. */
 let presented: string | null = null
+/** The page opened to be shown, until the operator shows it or sets it up first. */
+let undecided: string | null = null
 const listeners = new Set<() => void>()
 
 export function workOnWebPage(id: string | null) {
   if (id === worked) return
   worked = id
+  notify()
+}
+
+/** The operator opened a page to show it: the preview asks when. */
+export function askWhenToShow(id: string) {
+  workOnWebPage(id)
+  setUndecided(id)
+}
+
+/** The page is shown, or set up first. */
+export const decideWhenToShow = () => setUndecided(null)
+
+function setUndecided(id: string | null) {
+  if (id === undecided) return
+  undecided = id
+  notify()
+}
+
+function notify() {
   for (const listener of listeners) listener()
 }
 
@@ -34,6 +55,7 @@ export function followScreens({ presentedId, shownId, isOther }: OnScreens) {
     else if (isOther) workOnWebPage(null)
   }
   if (presentedId || isOther) presented = presentedId
+  if (shownId && shownId === undecided) decideWhenToShow()
 }
 
 /** A page is on its way to the screens. */
@@ -48,3 +70,6 @@ const subscribe = (listener: () => void) => {
 
 export const useWorkedWebPageId = () =>
   useSyncExternalStore(subscribe, () => worked)
+
+export const useUndecidedWebPageId = () =>
+  useSyncExternalStore(subscribe, () => undecided)
