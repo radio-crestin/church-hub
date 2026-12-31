@@ -16,7 +16,7 @@ export interface JoinableRow {
 }
 
 /** The song or program an item plays; a slide is only what it says. */
-function playedBy(item: object): string | null {
+export function playedBy(item: object): string | null {
   const { itemType, songUuid, childScheduleUuid } = item as LibraryScheduleItem
   const played = songUuid ?? childScheduleUuid
   return played ? `${itemType}:${played}` : null

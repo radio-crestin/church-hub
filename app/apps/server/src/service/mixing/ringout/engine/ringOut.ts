@@ -241,6 +241,7 @@ export async function ringOut(
         // Notch what ran away, if it was heard and fell with the gain, then climb again from the start.
         // Not raised again to check: that level just tripped the safety stop.
         const [worst] = await loopOnly(rings.slice(0, 1))
+        if (worst) firstRingDb ??= atDb
         if (worst && !(await addNotch(worst, atDb))) {
           stoppedBecause = 'max-notches'
           break

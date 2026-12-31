@@ -8,6 +8,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SyncNeedsUpdate, useBackendStatus } from '~/features/backend-status'
 import {
   parseReleaseBody,
   useReleaseNotes,
@@ -37,6 +38,8 @@ export function UpdatePanel() {
 
   const version = updateInfo?.latestVersion ?? null
   const hasUpdate = !!updateInfo?.hasUpdate
+  const { data: backend } = useBackendStatus()
+  const syncNeedsUpdate = backend?.sync.updateRequired === true
   const movesToAppleSilicon = !!updateInfo?.movesToAppleSilicon
 
   const {
@@ -113,9 +116,10 @@ export function UpdatePanel() {
                 ? t('sections.updates.status.intelVersion')
                 : hasUpdate
                   ? t('sections.updates.status.available', { version })
-                  : t('sections.updates.status.upToDate', {
-                      version: updateInfo?.currentVersion ?? '',
-                    })}
+                  : t(
+                      `sections.updates.status.${syncNeedsUpdate ? 'noNewer' : 'upToDate'}`,
+                      { version: updateInfo?.currentVersion ?? '' },
+                    )}
             </p>
           </div>
 
@@ -137,6 +141,7 @@ export function UpdatePanel() {
               : t('sections.updates.status.check')}
           </button>
         </div>
+        {syncNeedsUpdate && <SyncNeedsUpdate hasUpdate={hasUpdate} />}
       </div>
 
       {/* What's new — the same card the release-notes history uses */}

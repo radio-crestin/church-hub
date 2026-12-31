@@ -75,6 +75,7 @@ import { addSongSlideStyleOverrides } from './add-song-slide-style-overrides'
 import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
+import { addUnknownFields } from './add-unknown-fields'
 import { addUserAuthFields } from './add-user-auth-fields'
 import { addVirtualConfigMixer } from './add-virtual-config-mixer'
 import { addWebhooks } from './add-webhooks'
@@ -104,6 +105,7 @@ import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
 import { moveMixLayersIntoAutomations } from './move-mix-layers-into-automations'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
+import { noteNamesKnownBefore } from './note-names-known-before'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
@@ -414,9 +416,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('seed_songs', 'Seeding songs', () => seedSongs(rawDb))
 
   // Seed bible translations metadata
-  runStep('seed_bible_translations', 'Seeding bible translations', () =>
-    seedBibleTranslations(rawDb),
-  )
+  let seededBibles = false
+  runStep('seed_bible_translations', 'Seeding bible translations', () => {
+    seededBibles = seedBibleTranslations(rawDb)
+  })
+  // A first start has just parsed the songs' and the Bibles' files (~66 MB):
+  // left to itself, the collector still held them while the search index was
+  // built, 130 to 220 MB more at the start's peak.
+  if (seededBibles) Bun.gc(true)
 
   // Romanian's ș ț in the Bibles seeded with the cedilla ş ţ (not synced).
   runStep(
@@ -803,12 +810,18 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Google Drive library sync: uuid identity columns, sync engine tables and
   // change-tracking triggers. Must run LAST so seeded rows get their uuid
   // backfilled without being marked as dirty local edits.
+  runStep('note_names_known_before', 'Noting what this data last synced', () =>
+    noteNamesKnownBefore(rawDb),
+  )
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
   )
   runStep('add_joined_edits', 'Running add joined edits migration', () =>
     addJoinedEdits(rawDb),
+  )
+  runStep('add_unknown_fields', 'Running add unknown fields migration', () =>
+    addUnknownFields(rawDb),
   )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync

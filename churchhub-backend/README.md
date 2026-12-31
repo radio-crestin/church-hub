@@ -164,6 +164,7 @@ so the rest of the Worker deploys without them.
 | `S3_PUBLIC_URL` | The bucket's public read URL (anonymous `GetObject` on `churches/*`, no listing) |
 | `S3_STATE_BUCKET` | Optional: a private bucket (same endpoint and keys) for `sync-state/` |
 | `SYNC_COMPACT_AFTER` | Segments between snapshots (default 40) |
+| `SYNC_LOWEST_FORMAT` | The lowest sync format taken (default 1: every app version); a write in an older one is answered 426 `update_required` (`docs/sync-format.md`) |
 | `LOG_LEVEL` | Optional: `debug` logs each step's time of the web sign-in's slow calls (the church list, opening a church) as `[timing]` lines (`src/utils/debugTimer.ts`) |
 | `SYNC_RATE_LIMITER` | Rate-limit binding on registration and on founding a church from the web app (bound in `wrangler.toml`: 3/min per IP; optional when self-hosted) |
 | `BETTER_AUTH_SECRET` | Optional, Node only: better-auth's secret, which encrypts its session, state and account cookies (secret; 32+ random bytes, `openssl rand -hex 32`). Unset = one derived from `SYNC_SECRET` for better-auth alone; setting it later signs everyone out once |
