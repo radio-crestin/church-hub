@@ -3,6 +3,7 @@ export { getBackendBaseUrl } from './getBackendBaseUrl'
 export { isServiceUnreachable } from './isServiceUnreachable'
 export { getLegacyBackendUrl } from './legacyBackendUrl'
 export {
+  announceBackendStatus,
   type BackendService,
   markReachable,
   markUnreachable,

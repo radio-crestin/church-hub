@@ -2,6 +2,36 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.129 — 2026-12-31
+
+### What's new
+
+**New**
+
+- The computers of one church can be on different versions of Church Hub: a song or program edited on an older one no longer loses details it doesn't know.
+- When a version is too old to sync, the menu says “Update to sync”. Everything else keeps working, and your changes sync after the update.
+- If you sync through Google Drive, update every computer: once one of them has this version and has synced, the older ones stop syncing until they are updated. They keep their changes.
+
+**Fixed**
+
+- After an update, the app reads your church's data once more, so what an older version had skipped comes back. It waits until no service is running.
+- When a ring-out in the Mixer rings so loudly that the safety stop acts, the result now says at which level it first rang, not that nothing rang.
+
+### Ce e nou
+
+**Noutăți**
+
+- Calculatoarele bisericii pot avea versiuni diferite de Church Hub. Când modifici o cântare sau un program într-o versiune mai veche, se păstrează și detaliile pe care aceasta nu le recunoaște.
+- Dacă versiunea e prea veche pentru sincronizare, în meniu apare „Actualizează pentru sincronizare”. Restul funcționează ca înainte, iar modificările tale se sincronizează după actualizare.
+- Dacă folosești Google Drive pentru sincronizare, actualizează toate calculatoarele. După prima sincronizare a unui calculator cu noua versiune, cele cu versiuni mai vechi nu se mai sincronizează până le actualizezi. Modificările rămân salvate.
+
+**Corectări**
+
+- După actualizare, aplicația citește din nou datele bisericii tale ca să recupereze ce a omis o versiune mai veche. Dacă e un program în desfășurare, așteaptă să se termine.
+- Dacă microfonia declanșează „Oprire de siguranță” când folosești „Elimină microfonia” din Mixer, vezi acum la ce nivel a apărut prima dată, în loc de mesajul că nu a apărut deloc.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Different versions, nothing lost","text":"Computers of one church sync safely, even when some aren't updated yet."},{"title":"Update to sync","text":"A version too old to sync says so, and keeps your changes until you update."}],"features":["The computers of one church can be on different versions of Church Hub: a song or program edited on an older one no longer loses details it doesn't know.","When a version is too old to sync, the menu says “Update to sync”. Everything else keeps working, and your changes sync after the update.","If you sync through Google Drive, update every computer: once one of them has this version and has synced, the older ones stop syncing until they are updated. They keep their changes."],"bugFixes":["After an update, the app reads your church's data once more, so what an older version had skipped comes back. It waits until no service is running.","When a ring-out in the Mixer rings so loudly that the safety stop acts, the result now says at which level it first rang, not that nothing rang."],"videoSeconds":24},"ro":{"highlights":[{"title":"Versiuni diferite, nimic pierdut","text":"Calculatoarele bisericii se sincronizează în siguranță, chiar dacă unele încă nu sunt actualizate."},{"title":"Actualizează pentru sincronizare","text":"Dacă versiunea e prea veche pentru sincronizare, vezi un mesaj. Modificările rămân salvate până actualizezi."}],"features":["Calculatoarele bisericii pot avea versiuni diferite de Church Hub. Când modifici o cântare sau un program într-o versiune mai veche, se păstrează și detaliile pe care aceasta nu le recunoaște.","Dacă versiunea e prea veche pentru sincronizare, în meniu apare „Actualizează pentru sincronizare”. Restul funcționează ca înainte, iar modificările tale se sincronizează după actualizare.","Dacă folosești Google Drive pentru sincronizare, actualizează toate calculatoarele. După prima sincronizare a unui calculator cu noua versiune, cele cu versiuni mai vechi nu se mai sincronizează până le actualizezi. Modificările rămân salvate."],"bugFixes":["După actualizare, aplicația citește din nou datele bisericii tale ca să recupereze ce a omis o versiune mai veche. Dacă e un program în desfășurare, așteaptă să se termine.","Dacă microfonia declanșează „Oprire de siguranță” când folosești „Elimină microfonia” din Mixer, vezi acum la ce nivel a apărut prima dată, în loc de mesajul că nu a apărut deloc."],"videoSeconds":27}} -->
+
 ## v0.1.127 — 2026-12-31
 
 ### What's new

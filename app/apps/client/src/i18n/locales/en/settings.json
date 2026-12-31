@@ -1517,6 +1517,8 @@
         "syncDisabled": "Sync is off",
         "syncNotConnected": "Connect Google Drive to sync.",
         "syncFailed": "Couldn’t sync ({{error}}). Try again.",
+        "syncAfterService": "Your changes sync after the service",
+        "updateRequired": "Update Church Hub to sync. Your changes stay on this computer until then.",
         "configFailed": "Couldn’t save sync settings. Try again."
       },
       "changes": {
@@ -1985,6 +1987,7 @@
         "check": "Check now",
         "checking": "Checking…",
         "upToDate": "You are on the latest version (v{{version}})",
+        "noNewer": "No newer version is offered yet (you have v{{version}})",
         "available": "Version {{version}} is available",
         "intelVersion": "This copy is made for Intel Macs"
       },

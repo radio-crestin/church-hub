@@ -107,6 +107,8 @@ export interface Bindings {
   S3_STATE_BUCKET?: string
   /** Log segments after which the service writes a snapshot (default 40). */
   SYNC_COMPACT_AFTER?: string
+  /** The lowest sync format taken (requireSyncFormat). */
+  SYNC_LOWEST_FORMAT?: string
   /** The bucket's address in presigned upload URLs, if not S3_ENDPOINT. */
   S3_PRESIGN_ENDPOINT?: string
   /** The most media a church keeps in the bucket, in bytes (default 2 GiB). */

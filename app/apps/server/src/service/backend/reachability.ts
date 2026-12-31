@@ -22,7 +22,7 @@ interface Outage {
 const outages = new Map<BackendService, Outage>()
 const listeners = new Set<() => void>()
 
-/** Calls `listener` whenever the sync service or the relay goes down or comes back. */
+/** Calls `listener` whenever what pages show of the sync service or the relay changes. */
 export function onReachabilityChange(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
@@ -72,6 +72,10 @@ function minutesSince(time: number): number {
 
 /** Only the sync service and our own relay change what pages show. */
 function notify(service: BackendService) {
-  if (service !== 'sync' && service !== 'relay') return
+  if (service === 'sync' || service === 'relay') announceBackendStatus()
+}
+
+/** What pages show of the backend changed: every listener reads it again. */
+export function announceBackendStatus(): void {
   for (const listener of listeners) listener()
 }

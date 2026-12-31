@@ -51,7 +51,7 @@ function parseChange(raw: unknown, where: string): ChangeInput {
   return invalid(`${where}.op must be upsert or delete`)
 }
 
-/** Validates `POST changes`' body: `{ changes: ChangeInput[] }`. */
+/** Validates the changes of `POST changes`' body: `{ format, changes: ChangeInput[] }`. */
 export function parseChanges(body: unknown): ChangeInput[] {
   if (!body || typeof body !== 'object') invalid('Body must be a JSON object')
   const { changes } = body as Record<string, unknown>

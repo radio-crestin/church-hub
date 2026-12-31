@@ -3,7 +3,9 @@ import { ROUND_LIMITS } from './roundLimits'
 import { syncRound } from './syncRound'
 import type { RoundRequest, RoundResult, RoundTask } from './types'
 import { createLogger } from '../../../../utils/logger'
+import { noteWaiting, readAgain } from '../../readAgain'
 import { runSyncJob } from '../../runSyncJob'
+import { typesNotReadYet } from '../../unknown-fields/knownNames'
 import { type CloudIdentity, getCloudIdentity } from '../cloudIdentityStore'
 import {
   announceChangesCommitted,
@@ -17,6 +19,7 @@ const logger = createLogger('sync')
 /**
  * One round (syncRound): a few edits are taken care of here, at once; a
  * library's worth of them in a helper, so slides and pages never wait for it.
+ * The first after an update may read the whole church again (readAgain).
  * `onSongs` hears the songs it wrote or removed, also when it fails after.
  */
 export async function runRound(
@@ -25,7 +28,16 @@ export async function runRound(
   signal: AbortSignal,
   onSongs: (songIds: number[]) => void,
 ): Promise<RoundResult> {
-  const task: RoundTask = { heldBack: typesHeldBack(identity.serviceUrl) }
+  // A church not read here yet is read whole anyway.
+  const again = identity.seq === 0 ? 'no' : readAgain('cloud')
+  noteWaiting(again === 'later')
+  const task: RoundTask = {
+    heldBack:
+      again === 'later'
+        ? [...typesHeldBack(identity.serviceUrl), ...typesNotReadYet('cloud')]
+        : typesHeldBack(identity.serviceUrl),
+    readsAgain: again === 'now',
+  }
   try {
     return await syncRound(identity, {
       ...task,

@@ -5,16 +5,21 @@ interface DriveFile {
   id: string
   name: string
   contents: Buffer
+  /** Goes up with each upload of the same file, as Drive's does. */
+  version: number
 }
 
-/** The database inside a multipart upload (its metadata part, then the file). */
-function uploadedFile(body: Buffer): Omit<DriveFile, 'id'> {
+const HEADERS_END = '\r\n\r\n'
+
+/** The file inside a multipart upload (its metadata part, then the file). */
+function uploadedFile(body: Buffer): Pick<DriveFile, 'name' | 'contents'> {
   const boundary = body.subarray(0, body.indexOf('\r\n'))
   const name = /"name":"([^"]+)"/.exec(body.toString('latin1', 0, 4096))?.[1]
+  const filePart = body.indexOf(boundary, boundary.length)
   return {
     name: name ?? '',
     contents: body.subarray(
-      body.indexOf('SQLite format 3'),
+      body.indexOf(HEADERS_END, filePart) + HEADERS_END.length,
       body.lastIndexOf(boundary) - 2,
     ),
   }
@@ -52,12 +57,30 @@ export class FakeDrive {
     return release
   }
 
+  /** What the file of this name holds now; null when there is none. */
+  contentsOf(name: string): Buffer | null {
+    return this.files.find((file) => file.name === name)?.contents ?? null
+  }
+
+  /** Puts a file there, or other contents in it, as another computer would. */
+  put(name: string, contents: Buffer): void {
+    const file = this.files.find((held) => held.name === name)
+    if (file) {
+      file.contents = contents
+      file.version++
+      return
+    }
+    const id = `drive-file-put-${this.files.length + 1}`
+    this.files.push({ id, name, contents, version: 1 })
+  }
+
   async start(): Promise<void> {
     this.server = createServer((req, res) => {
       const chunks: Buffer[] = []
       req.on('data', (chunk: Buffer) => chunks.push(chunk))
       req.on('end', async () => {
-        const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+        const path = url.pathname
         const json = (body: unknown) => {
           res.writeHead(200, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify(body))
@@ -67,9 +90,22 @@ export class FakeDrive {
           this.uploads.push(body)
           await this.held
           const id = `drive-file-${this.uploads.length}`
-          const file = { id, ...uploadedFile(body) }
+          const file = { id, ...uploadedFile(body), version: 1 }
           this.files.push(file)
-          return json({ id, name: file.name })
+          return json({ id, name: file.name, version: '1' })
+        }
+        if (path.startsWith('/upload/drive/v3/files/')) {
+          const body = Buffer.concat(chunks)
+          this.uploads.push(body)
+          await this.held
+          const file = this.files.find(({ id }) => path.endsWith(`/${id}`))
+          if (!file) {
+            res.writeHead(404)
+            return res.end()
+          }
+          file.contents = uploadedFile(body).contents
+          file.version++
+          return json({ id: file.id, version: String(file.version) })
         }
         if (path === '/drive/v3/about') {
           return json({ storageQuota: { limit: String(1e12), usage: '0' } })
@@ -85,12 +121,17 @@ export class FakeDrive {
           await this.held
           return res.end(contents.subarray(half))
         }
+        const query = url.searchParams.get('q') ?? ''
+        const named = /^name = '([^']+)'$/.exec(query)?.[1]
         json({
-          files: this.files.map(({ id, name, contents }) => ({
-            id,
-            name,
-            size: String(contents.length),
-          })),
+          files: this.files
+            .filter(({ name }) => named === undefined || name === named)
+            .map(({ id, name, contents, version }) => ({
+              id,
+              name,
+              size: String(contents.length),
+              version: String(version),
+            })),
         })
       })
     })

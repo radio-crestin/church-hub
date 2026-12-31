@@ -77,9 +77,13 @@ export function upsertUser(user: LibraryUser): number | null {
     user.isActive,
     user.isSuperAdmin,
     roleId,
-    user.email || null,
+    user.email ?? null,
     user.createdAt,
     user.updatedAt,
+  )
+  // A new account's '' is no email.
+  db.query("UPDATE users SET email = NULL WHERE uuid = ? AND email = ''").run(
+    user.uuid,
   )
   const userId = idByUuid('users', user.uuid)
   if (userId !== null) {

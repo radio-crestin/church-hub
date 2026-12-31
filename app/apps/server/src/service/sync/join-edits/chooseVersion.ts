@@ -8,6 +8,7 @@ import { upsertLibrarySong } from '../records/upsertLibrarySong'
 import { serializeLibrary } from '../serializeLibrary'
 import { getSyncState } from '../syncStateStore'
 import type { LibrarySchedule, LibrarySong } from '../types'
+import { keepUnknownFields } from '../unknown-fields/unknownFieldsStore'
 
 /** The kinds of row that keep other versions, and their tables. */
 const TABLES = { song: 'songs', schedule: 'schedules' } as const
@@ -83,6 +84,7 @@ export async function showOtherVersion(
   getRawDatabase().transaction(() => {
     if (type === 'song') upsertLibrarySong(next as LibrarySong)
     else upsertLibrarySchedule(next as LibrarySchedule)
+    keepUnknownFields(type, next as LibrarySong | LibrarySchedule)
     touch(type, uuid)
   })()
   return true

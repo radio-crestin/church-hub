@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { createServer, type ViteDevServer } from 'vite'
@@ -45,7 +45,9 @@ const changeWord = (file: 'looped.ts' | 'alone.ts') =>
   )
 
 test.beforeEach(async ({ page }) => {
-  folder = makeTempDir('church-hub-import-loop-')
+  // Its real path, as Vite names its files: the temp folder is a link on a Mac
+  // (/var) and a short name on GitHub's Windows (RUNNER~1), which Vite refuses.
+  folder = realpathSync.native(makeTempDir('church-hub-import-loop-'))
   for (const [file, text] of Object.entries(FILES)) {
     writeFileSync(join(folder, file), text)
   }

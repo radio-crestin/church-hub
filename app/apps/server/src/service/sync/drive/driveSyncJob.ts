@@ -19,6 +19,8 @@ import { mergeLibraries } from '../mergeLibraries'
 import type { SyncNews } from '../runSyncJob'
 import { serializeLibrary } from '../serializeLibrary'
 import { getSyncState, updateRemoteFileRef } from '../syncStateStore'
+import { rememberKnownNames, unreadNames } from '../unknown-fields/knownNames'
+import { takeUpKnownFields } from '../unknown-fields/takeUpKnownFields'
 
 const logger = createLogger('sync')
 
@@ -47,6 +49,9 @@ async function syncWithDrive(
   if (!drive) throw new Error('not_connected')
   const startedAtSeconds = Math.floor(Date.now() / 1000)
   const state = getSyncState()
+  // What the version that last merged the file didn't know: the file's stands.
+  const unread = unreadNames('drive')
+  if (unread.size > 0) await takeUpKnownFields(unread)
   const remoteRef = await findLibraryFile(drive)
   const remote = remoteRef
     ? await downloadLibrary(drive, remoteRef.fileId)
@@ -67,6 +72,7 @@ async function syncWithDrive(
     remote,
     dirtyKeys,
     startedAtSeconds,
+    { unread },
   )
   const uploadNeeded = libraryChanged(merged, remote)
 
@@ -89,6 +95,7 @@ async function syncWithDrive(
   await saveInBackground(() => {
     const db = getRawDatabase()
     updateRemoteFileRef(newRef?.fileId ?? null, newRef?.version ?? null)
+    rememberKnownNames('drive')
     db.query('DELETE FROM sync_pending WHERE seq <= ?').run(sentUpTo)
     db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
       startedAtSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,

@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite'
+import { tableExists } from '../tableExists'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -6,16 +7,6 @@ function log(level: 'debug' | 'info', message: string) {
   if (level === 'debug' && !DEBUG) return
   // biome-ignore lint/suspicious/noConsole: migration logging
   console.log(`[add-cloud-sync:${level}] ${message}`)
-}
-
-function tableExists(db: Database, name: string): boolean {
-  return (
-    db
-      .query<{ name: string }, [string]>(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-      )
-      .get(name) !== null
-  )
 }
 
 function columnExists(db: Database, table: string, column: string): boolean {
