@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { BackButton } from '~/ui/button'
 import { ActionMenu } from '~/ui/menu'
 import { PageHeader } from '~/ui/page'
+import { HurriedPressGuard } from './HurriedPressGuard'
 import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPagePhoneBar } from './WebPagePhoneBar'
 import { WebPageStage } from './WebPageStage'
@@ -27,11 +28,13 @@ import { WhenToShow } from './WhenToShow'
 import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
+import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import { workOnWebPage } from '../store/workedWebPage'
 import type { WebPageInput, WorkedWebPage } from '../types'
+import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
@@ -68,11 +71,19 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   )
   const { previewScreen } = usePreviewScreen()
   const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
+  const isHeld = useJustChanged(
+    `${page.isOnScreens} ${page.isUndecided}`,
+    DOUBLE_PRESS_MS,
+  )
   const { id, zoom, muted } = page
   const address = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
   return (
-    <div className="flex h-full flex-col gap-3" data-testid="web-page-phone">
+    <div
+      className="relative flex h-full flex-col gap-3"
+      data-testid="web-page-phone"
+    >
+      {isHeld && <HurriedPressGuard />}
       <PageHeader
         title={page.title}
         back={
@@ -128,12 +139,13 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             page={page}
             onHide={onHide}
             isHiding={isHiding}
+            isHeld={isHeld}
             className="h-11 px-4"
           />
         )}
       </div>
       <div
-        className="relative w-full shrink-0"
+        className={`relative w-full shrink-0 ${page.isUndecided ? 'min-h-44' : ''}`}
         style={{ aspectRatio: size.width / size.height }}
       >
         <WebPageStage

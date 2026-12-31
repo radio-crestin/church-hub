@@ -89,13 +89,18 @@ async function pressTwice(
   const second = button.evaluate(
     (first, { x, y }) =>
       new Promise<void>((resolve) => {
+        const said = first.textContent
         const watch = new MutationObserver(() => {
-          if (first.isConnected) return
+          if (first.isConnected && first.textContent === said) return
           watch.disconnect()
           ;(document.elementFromPoint(x, y) as HTMLElement).click()
           resolve()
         })
-        watch.observe(document.body, { subtree: true, childList: true })
+        watch.observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        })
       }),
     at,
   )

@@ -2,6 +2,7 @@ import { Globe, List } from 'lucide-react'
 import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { HurriedPressGuard } from './HurriedPressGuard'
 import { type OnScreensControls, OnScreensStrip } from './OnScreensStrip'
 import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPageStage } from './WebPageStage'
@@ -12,9 +13,11 @@ import { ControlRoomClock } from '../../components/ControlRoomClock'
 import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
+import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import type { WorkedWebPage } from '../types'
+import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 
 interface WebPagePanelProps {
   page: WorkedWebPage
@@ -45,14 +48,19 @@ export function WebPagePanel({
   const ratio = size.width / size.height
   const { isOnScreens } = page
   const { onHide, isHiding } = controls
+  const isHeld = useJustChanged(
+    `${page.isOnScreens} ${page.isUndecided}`,
+    DOUBLE_PRESS_MS,
+  )
 
   return (
     <div
       data-testid="web-page-panel"
       onMouseDown={keepKeyboard}
-      className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
+      className="@container relative bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
     >
-      <div className="mb-3 flex min-h-9 shrink-0 flex-wrap items-center gap-3">
+      {isHeld && <HurriedPressGuard />}
+      <div className="mb-3 flex min-h-9 shrink-0 flex-wrap items-center gap-3 @xl:flex-nowrap">
         <button
           type="button"
           aria-label={
@@ -74,7 +82,7 @@ export function WebPagePanel({
             {page.title}
           </span>
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2 @xl:flex-nowrap">
           {!isOnScreens && (
             <span className="text-sm text-fg-label">
               {t('webPage.onlyYou')}
@@ -88,6 +96,7 @@ export function WebPagePanel({
               page={page}
               onHide={onHide}
               isHiding={isHiding}
+              isHeld={isHeld}
               className="h-9 px-4"
             />
           )}
@@ -100,7 +109,7 @@ export function WebPagePanel({
       />
       <div className="grid min-h-40 place-items-center lg:flex-1 lg:min-h-0 lg:[container-type:size]">
         <div
-          className="relative w-full lg:w-[min(100cqw,calc(100cqh*var(--ratio)))]"
+          className={`relative w-full lg:w-[min(100cqw,calc(100cqh*var(--ratio)))] ${page.isUndecided ? 'min-h-44' : ''}`}
           style={
             { aspectRatio: ratio, '--ratio': ratio } as React.CSSProperties
           }

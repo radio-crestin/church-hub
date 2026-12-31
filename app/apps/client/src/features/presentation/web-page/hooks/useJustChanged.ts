@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 
 /** Whether `value` changed less than `ms` ago; not when this mounts. */
-export function useJustChanged(value: boolean, ms: number): boolean {
+export function useJustChanged<T extends string | boolean>(
+  value: T,
+  ms: number,
+): boolean {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
     if (settled === value) return

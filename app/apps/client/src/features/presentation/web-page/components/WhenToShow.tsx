@@ -6,16 +6,15 @@ import { ShowOnScreensButton } from './ShowOnScreensButton'
 import { useJustChanged } from '../hooks/useJustChanged'
 import { decideWhenToShow } from '../store/workedWebPage'
 import type { WorkedWebPage } from '../types'
-import { DOUBLE_PRESS_MS } from '../utils/doublePress'
+import { DOUBLE_PRESS_MS, pressOnce } from '../utils/doublePress'
 import { glideFrom } from '../utils/glide'
 
 const SIZE = 'h-14 px-6 @2xl:h-16'
 
 /**
  * Over a page just opened to be shown, where it can't be missed: show it, or
- * set it up first, which moves Show to the top right. Gone from
- * sight, it still takes a second press for a moment: that one is not for the
- * page, which the church may see by then.
+ * set it up first, which moves Show to the top right. It fades
+ * out under the preview's HurriedPressGuard.
  */
 export function WhenToShow({ page }: { page: WorkedWebPage }) {
   const { t } = useTranslation('presentation')
@@ -41,26 +40,32 @@ export function WhenToShow({ page }: { page: WorkedWebPage }) {
           type="button"
           data-testid="web-page-set-up"
           disabled={page.isWaiting}
-          onClick={() => {
-            glideFrom(showRef.current)
+          onKeyDown={pressOnce}
+          onClick={({ currentTarget }) => {
+            if (showRef.current) {
+              const hasFocus = document.activeElement === currentTarget
+              glideFrom(showRef.current, hasFocus)
+            }
             decideWhenToShow()
           }}
-          className={`${SIZE} shrink-0 rounded-xl bg-raised text-base font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors hover:bg-hover disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
+          className={`${SIZE} shrink-0 rounded-xl bg-raised text-base font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors hover:bg-hover disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${page.isWaiting ? 'invisible @2xl:visible' : ''}`}
         >
           {t('webPage.setUpFirst')}
         </button>
         {isLoading && (
           <p
             role="status"
-            className="absolute inset-x-0 top-full flex items-center justify-center gap-2 pt-3 text-center text-sm text-fg-body"
+            className={`absolute inset-x-0 grid place-content-center text-balance text-center text-sm text-fg-body @2xl:top-full @2xl:bottom-auto @2xl:h-auto @2xl:pt-3 ${page.isWaiting ? 'bottom-0 h-14' : 'top-full pt-1.5'}`}
           >
-            <Loader2
-              size={16}
-              strokeWidth={1.5}
-              className="shrink-0 animate-spin"
-              aria-hidden
-            />
-            {page.isWaiting ? t('webPage.waiting') : t('webPage.loading')}
+            <span>
+              <Loader2
+                size={16}
+                strokeWidth={1.5}
+                className="mr-2 inline animate-spin align-text-bottom"
+                aria-hidden
+              />
+              {page.isWaiting ? t('webPage.waiting') : t('webPage.loading')}
+            </span>
           </p>
         )}
       </div>

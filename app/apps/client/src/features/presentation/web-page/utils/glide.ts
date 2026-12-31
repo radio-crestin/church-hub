@@ -1,21 +1,25 @@
 const GLIDE_MS = 350
 const RING_MS = 1600
 
-let start: DOMRect | null = null
+let start: { from: DOMRect; hasFocus: boolean } | null = null
 
-/** The button in the middle goes: the one that takes its place starts from there. */
-export function glideFrom(button: Element | null) {
-  start = button?.getBoundingClientRect() ?? null
+/**
+ * The button in the middle goes: the one that takes its place starts from
+ * there, with the keyboard if the choice was made with it.
+ */
+export function glideFrom(button: HTMLElement, hasFocus: boolean) {
+  start = { from: button.getBoundingClientRect(), hasFocus }
 }
 
 /**
  * Brings `button` to its place from where the one before it stood, once, with a
  * ring around it for a moment, which alone says where it is when motion is reduced.
  */
-export function glideHere(button: Element) {
-  const from = start
+export function glideHere(button: HTMLElement) {
+  if (!start) return
+  const { from, hasFocus } = start
   start = null
-  if (!from) return
+  if (hasFocus) button.focus()
   button.animate(
     [
       { outline: '3px solid var(--color-focus)', outlineOffset: '3px' },
