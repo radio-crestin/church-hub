@@ -130,7 +130,8 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   `church-hub-plugin-host-<triple>[.exe]`. The fx module looks for the plug-in host beside its own executable, named
   as it is (`church-hub-audio-<triple>` → `church-hub-plugin-host-<triple>`, the bundle's `church-hub-audio` →
   `church-hub-plugin-host`). `bun install` runs it with `--if-cargo` (a machine without Rust, or whose build
-  fails, gets a warning), and the e2e global setup runs it before every suite.
+  fails, gets a warning), and the e2e global setup runs it before every suite. A Superfactory task's install skips
+  it (`CHURCH_HUB_AUDIO_LATER=true` in `superfactory.yaml`): run it yourself before the task's first use of sound.
 - `compile.ts` builds it with `--release` for the target it compiles the sidecar for; `tauri.conf.json` ships it as
   `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle; `church-hub-plugin-host` ships
   beside it the same way.

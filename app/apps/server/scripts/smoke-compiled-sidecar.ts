@@ -101,7 +101,7 @@ const FETCHED_FFMPEG = resolve(
   '../../../tauri/bin',
   ffmpegBinFile(hostTargetTriple()),
 )
-/** Where `bun install` built this OS's audio process (scripts/build-audio.ts). */
+/** Where scripts/build-audio.ts built this OS's audio process. */
 const BUILT_AUDIO = resolve(
   import.meta.dir,
   '../../../tauri/bin',
