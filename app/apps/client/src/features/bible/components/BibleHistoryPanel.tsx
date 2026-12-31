@@ -1,11 +1,19 @@
 import { ChevronDown, History, Search, SearchX, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
+import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
@@ -41,7 +49,11 @@ interface GroupedHistory {
   items: BibleHistoryItemType[]
 }
 
-function formatDateLabel(date: Date, t: (key: string) => string): string {
+function formatDateLabel(
+  date: Date,
+  t: (key: string) => string,
+  language: string,
+): string {
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const yesterday = new Date(today)
@@ -54,7 +66,7 @@ function formatDateLabel(date: Date, t: (key: string) => string): string {
   if (itemDate.getTime() === yesterday.getTime()) {
     return t('history.yesterday')
   }
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(language, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -65,6 +77,7 @@ function formatDateLabel(date: Date, t: (key: string) => string): string {
 function groupHistoryByDay(
   items: BibleHistoryItemType[],
   t: (key: string) => string,
+  language: string,
 ): GroupedHistory[] {
   const groups = new Map<string, BibleHistoryItemType[]>()
 
@@ -80,7 +93,7 @@ function groupHistoryByDay(
 
   return Array.from(groups.entries()).map(([dateKey, groupItems]) => ({
     date: dateKey,
-    dateLabel: formatDateLabel(new Date(groupItems[0].createdAt), t),
+    dateLabel: formatDateLabel(new Date(groupItems[0].createdAt), t, language),
     items: groupItems,
   }))
 }
@@ -91,7 +104,8 @@ export function BibleHistoryPanel({
   isCollapsed = false,
   onToggleCollapse,
 }: BibleHistoryPanelProps) {
-  const { t } = useTranslation('bible')
+  const { t, i18n } = useTranslation('bible')
+  const panelRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const loadMoreRef = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE)
@@ -118,12 +132,27 @@ export function BibleHistoryPanel({
 
   // The newest of them, as far as the list is scrolled, by day
   const visibleGroupedHistory = useMemo(
-    () => groupHistoryByDay(filteredItems.slice(-visibleCount).reverse(), t),
-    [filteredItems, visibleCount, t],
+    () =>
+      groupHistoryByDay(
+        filteredItems.slice(-visibleCount).reverse(),
+        t,
+        i18n.language,
+      ),
+    [filteredItems, visibleCount, t, i18n.language],
   )
 
   const totalItems = filteredItems.length
   const hasMore = visibleCount < totalItems
+
+  // On a phone the page itself scrolls, and its tabs share it: opened from the
+  // middle of a chapter, the list would start weeks back. Once, not again when
+  // the kept page comes back to the screen.
+  const isOpenedRef = useRef(false)
+  useLayoutEffect(() => {
+    if (isOpenedRef.current || !panelRef.current) return
+    isOpenedRef.current = true
+    getScrollContainer(panelRef.current).scrollTop = 0
+  }, [])
 
   // Scroll to top when new item is added
   useEffect(() => {
@@ -195,7 +224,10 @@ export function BibleHistoryPanel({
   )
 
   return (
-    <div className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full">
+    <div
+      ref={panelRef}
+      className="bg-panel rounded-xl border border-line flex flex-col overflow-hidden h-full"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-line flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">

@@ -180,6 +180,31 @@ test.describe('Bible history export', () => {
       const saved = await (await page.request.get('/api/bible-history')).json()
       expect(await items.count()).toBe(saved.data.length)
     })
+    await test.step('what another device showed or cleared comes with the next verse shown', async () => {
+      const other = { ...VERSES[0], reference: 'Ioan 3:18 - VDCC', verse: 18 }
+      await page.request.post('/api/bible-history', { data: other })
+      await items.last().dblclick()
+      await expect(items.filter({ hasText: 'Ioan 3:18' })).toBeVisible()
+
+      await page.request.delete('/api/bible-history')
+      await items.last().dblclick()
+      await expect(items).toHaveCount(1)
+    })
+    await test.step('a verse kept from before its Bible was installed again still shows', async () => {
+      await page.request.post('/api/presentation/clear-temporary')
+      await page.request.post('/api/bible-history', {
+        data: { ...VERSES[0], bookId: 987_654, translationId: 98 },
+      })
+      await page.reload()
+      await items.filter({ hasText: 'Ioan 3:16' }).first().dblclick()
+      await expect
+        .poll(async () => {
+          const state = await page.request.get('/api/presentation/state')
+          const content = (await state.json()).data.temporaryContent?.data
+          return content && `${content.bookName} ${content.chapter}`
+        })
+        .toBe('Ioan 3')
+    })
     await test.step('Clear asks first, and leaves everything on Cancel', async () => {
       const count = await items.count()
       const clear = page.getByRole('button', { name: 'Șterge istoricul' })
@@ -196,5 +221,33 @@ test.describe('Bible history export', () => {
       const saved = await (await page.request.get('/api/bible-history')).json()
       expect(saved.data).toEqual([])
     })
+  })
+
+  test('on a phone the history opens at its top from the middle of a chapter, its days in the language of the app', async ({
+    page,
+  }) => {
+    for (let verse = 1; verse <= 40; verse++) {
+      await page.request.post('/api/bible-history', {
+        data: { ...VERSES[0], reference: `Ioan 1:${verse}`, chapter: 1, verse },
+      })
+    }
+    const inDays = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+    await page.clock.setSystemTime(inDays)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/bible?book=43&bookName=Ioan&chapter=3')
+    const last = page
+      .getByTestId('bible-verses-scroll')
+      .getByText('mânia lui Dumnezeu')
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport()
+
+    await page.getByTestId('workspace-tab-history').click()
+    await expect(
+      page.getByRole('button', { name: 'Șterge istoricul' }).first(),
+    ).toBeInViewport()
+    const day = new Date().toLocaleDateString('ro', { month: 'long' })
+    await expect(
+      page.getByTestId('workspace-panel-history').getByText(day).first(),
+    ).toBeVisible()
   })
 })

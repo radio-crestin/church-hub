@@ -1,104 +1,72 @@
 import { and, eq, sql } from 'drizzle-orm'
 
+import { toHistoryItem } from './toHistoryItem'
 import type { AddToHistoryInput, BibleHistoryItem } from './types'
 import { getDatabase } from '../../db'
 import { bibleHistory } from '../../db/schema'
+import { createLogger } from '../../utils/logger'
 
-const DEBUG = process.env.DEBUG === 'true'
-
-function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
-  if (level === 'debug' && !DEBUG) return
-  // biome-ignore lint/suspicious/noConsole: logging utility
-  console.log(`[${level.toUpperCase()}] [bible-history] ${message}`)
-}
+const logger = createLogger('bible-history')
 
 /**
- * Adds a verse to the Bible history, or updates timestamp if already exists
+ * Adds a verse shown to the Bible history. One already there gets today's
+ * date instead, with the words and ids it has now: rows are kept for years,
+ * and a Bible installed again gives its verses other ids. So a verse is known
+ * by its translation and place, never by them.
  */
 export function addToHistory(
   input: AddToHistoryInput,
 ): { data: BibleHistoryItem } | { error: string } {
   try {
-    log('debug', `Adding verse to history: ${input.reference}`)
+    logger.debug(`Adding verse to history: ${input.reference}`)
 
-    const db = getDatabase()
-
-    // Check if verse already exists in history (same verse and translation)
-    const existing = db
-      .select()
-      .from(bibleHistory)
-      .where(
-        and(
-          eq(bibleHistory.verseId, input.verseId),
-          eq(bibleHistory.translationId, input.translationId),
-        ),
-      )
-      .get()
-
-    if (existing) {
-      // Update timestamp to move it to the end of the list
-      const updated = db
-        .update(bibleHistory)
-        .set({ createdAt: sql`(unixepoch())` })
-        .where(eq(bibleHistory.id, existing.id))
-        .returning()
-        .get()
-
-      log('info', `Verse timestamp updated in history: ${updated.id}`)
-
-      return {
-        data: {
-          id: updated.id,
-          verseId: updated.verseId,
-          reference: updated.reference,
-          text: updated.text,
-          translationAbbreviation: updated.translationAbbreviation,
-          bookName: updated.bookName,
-          translationId: updated.translationId,
-          bookId: updated.bookId,
-          chapter: updated.chapter,
-          verse: updated.verse,
-          createdAt: updated.createdAt.getTime(),
-        },
-      }
+    const shown = {
+      verseId: input.verseId,
+      reference: input.reference,
+      text: input.text,
+      translationAbbreviation: input.translationAbbreviation,
+      bookName: input.bookName,
+      translationId: input.translationId,
+      bookId: input.bookId,
+      chapter: input.chapter,
+      verse: input.verse,
     }
-
-    // Insert new entry
-    const inserted = db
-      .insert(bibleHistory)
-      .values({
-        verseId: input.verseId,
-        reference: input.reference,
-        text: input.text,
-        translationAbbreviation: input.translationAbbreviation,
-        bookName: input.bookName,
-        translationId: input.translationId,
-        bookId: input.bookId,
-        chapter: input.chapter,
-        verse: input.verse,
-      })
-      .returning()
-      .get()
-
-    log('info', `Verse added to history: ${inserted.id}`)
-
-    return {
-      data: {
-        id: inserted.id,
-        verseId: inserted.verseId,
-        reference: inserted.reference,
-        text: inserted.text,
-        translationAbbreviation: inserted.translationAbbreviation,
-        bookName: inserted.bookName,
-        translationId: inserted.translationId,
-        bookId: inserted.bookId,
-        chapter: inserted.chapter,
-        verse: inserted.verse,
-        createdAt: inserted.createdAt.getTime(),
+    // Takes its turn to write first: old verses may be coming in right now
+    // (scripts/restore-bible-history.ts), this one among them.
+    const saved = getDatabase().transaction(
+      (tx) => {
+        const known = tx
+          .select({ id: bibleHistory.id })
+          .from(bibleHistory)
+          .where(
+            and(
+              eq(bibleHistory.chapter, input.chapter),
+              eq(bibleHistory.verse, input.verse),
+              eq(bibleHistory.bookName, input.bookName),
+              eq(
+                bibleHistory.translationAbbreviation,
+                input.translationAbbreviation,
+              ),
+            ),
+          )
+          .get()
+        if (!known) {
+          return tx.insert(bibleHistory).values(shown).returning().get()
+        }
+        return tx
+          .update(bibleHistory)
+          .set({ ...shown, createdAt: sql`(unixepoch())` })
+          .where(eq(bibleHistory.id, known.id))
+          .returning()
+          .get()
       },
-    }
+      { behavior: 'immediate' },
+    )
+
+    logger.debug(`Verse saved in history: ${saved.id}`)
+    return { data: toHistoryItem(saved) }
   } catch (error) {
-    log('error', `Failed to add to history: ${error}`)
+    logger.error(`Failed to add to history: ${error}`)
     return { error: String(error) }
   }
 }

@@ -12,8 +12,8 @@ export const BIBLE_HISTORY_QUERY_KEY = ['bible-history']
 
 /**
  * The page asks for it again with every chapter opened, and it holds years of
- * verses: one shown here is added as it is shown (useAddToHistory), one shown
- * from another device comes within this long.
+ * verses: it is read again only when it is older than this, or when the server
+ * counts another number of verses than the page has (useAddToHistory).
  */
 const HISTORY_FRESH_MS = 60_000
 
@@ -37,15 +37,22 @@ export function useAddToHistory() {
       const history = queryClient.getQueryState<BibleHistoryItem[]>(
         BIBLE_HISTORY_QUERY_KEY,
       )
-      if (!shown || !history?.data || history.fetchStatus !== 'idle') {
+      const items = shown && [
+        ...(history?.data ?? []).filter(({ id }) => id !== shown.item.id),
+        shown.item,
+      ]
+      // Another number of verses: another device showed some, or cleared it.
+      if (history?.fetchStatus !== 'idle' || items?.length !== shown?.total) {
         queryClient.invalidateQueries({ queryKey: BIBLE_HISTORY_QUERY_KEY })
         return
       }
-      // Years of verses are megabytes: never read again for one shown.
-      queryClient.setQueryData<BibleHistoryItem[]>(BIBLE_HISTORY_QUERY_KEY, [
-        ...history.data.filter(({ id }) => id !== shown.id),
-        shown,
-      ])
+      // Years of verses are megabytes: not read again for one shown here. It
+      // stays as old as it was read, so the rest still comes in time.
+      queryClient.setQueryData<BibleHistoryItem[]>(
+        BIBLE_HISTORY_QUERY_KEY,
+        items ?? undefined,
+        { updatedAt: history.dataUpdatedAt },
+      )
     },
   })
 }

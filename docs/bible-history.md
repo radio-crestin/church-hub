@@ -6,7 +6,7 @@ Open it before you change `bible_history`, or when a church's old verses are mis
 - One row for a verse and translation in `bible_history`, with the last time it was shown: showing it again only moves its date (`addToHistory.ts`). It stays on this computer, it isn't synced.
 - Nothing removes rows but Clear, which asks first and needs `control_room.control`. Up to v0.1.128 each close of the app emptied it.
 - Every verse is kept, with no limit: a Bible has 31,102 verses, so a translation shown whole is 7 MB on disk. A church's year is about 3,000 rows (0.6 MB).
-- Reading it all takes 4 ms at 3,000 rows and 47 ms at 20,000, on the server's one thread. So the client reads it at most once a minute, and puts a verse shown here in its cache (`useBibleHistory.ts`).
+- Reading it all takes 4 ms at 3,000 rows and 47 ms at 20,000, on the server's one thread. So the client puts a verse shown here in its cache, and reads it all again only a minute after the last time, or when the server's `total` says another device showed or cleared some (`useBibleHistory.ts`).
 
 ## Put old verses back
 `app/scripts/restore-bible-history.ts` adds the verses of older databases, each once with its last date. It changes nothing that is newer, never writes to the old files, and a second run does nothing. It can run while the app is open: it holds the database for some milliseconds.

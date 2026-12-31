@@ -44,6 +44,7 @@ interface FoundRow extends Row {
   in_whole_copy: number
 }
 interface Shown {
+  id: number
   verseId: number
   translationId: number
   bookId: number
@@ -176,16 +177,29 @@ test('the history outlives a close, an update and a crash; only Clear empties it
     await reopen(() => server.crash())
     expect(await history()).toEqual(shown)
   })
-  await test.step('who only follows the screens may not clear it', async () => {
+  await test.step('who only follows the screens may not clear it, nor write in it', async () => {
     const viewer = await signedInUser(api, server.baseURL, ['bible.view'])
-    const asViewer = (method: string) =>
-      rawRequest(server.baseURL, '/api/bible-history', {
-        method,
-        headers: { Cookie: `user_auth=${viewer}` },
-      })
-    expect((await asViewer('GET')).status).toBe(200)
-    expect((await asViewer('DELETE')).status).toBe(403)
+    const asViewer = async (method: string, body?: string) => {
+      const headers = { Cookie: `user_auth=${viewer}` }
+      const options = { method, headers, body }
+      return (await rawRequest(server.baseURL, '/api/bible-history', options))
+        .status
+    }
+    expect(await asViewer('GET')).toBe(200)
+    expect(await asViewer('DELETE')).toBe(403)
+    expect(await asViewer('POST', JSON.stringify(shown[0]))).toBe(403)
     expect(await history()).toEqual(shown)
+  })
+  await test.step('a verse shown after its Bible was installed again stays one, with its words of now', async () => {
+    const [verse] = versesOfTheApp(1)
+    const again = { ...verse, verse_id: 999_001, translation_id: 91 }
+    await showVerse({ ...again, text: 'Cuvintele de acum' })
+    const now = await history()
+    expect(now).toHaveLength(shown.length)
+    const known = now.filter(({ reference }) => reference === verse.reference)
+    expect(known).toMatchObject([
+      { id: shown[0].id, verseId: 999_001, text: 'Cuvintele de acum' },
+    ])
   })
   await test.step('the user clears it', async () => {
     await answerOk(api.delete('/api/bible-history'))

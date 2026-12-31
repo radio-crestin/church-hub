@@ -106,8 +106,14 @@ const comparable = (text: string) =>
     .replace(/ţ/g, 'ț')
     .replace(/Ţ/g, 'Ț')
 
-/** The app's one row for a verse and translation. */
-const keyOf = (row: HistoryRow) => `${row.verse_id}/${row.translation_id}`
+/** The app's one row for a verse and translation, whatever ids it had then. */
+const keyOf = (row: HistoryRow) =>
+  JSON.stringify([
+    row.translation_abbreviation,
+    row.book_name,
+    row.chapter,
+    row.verse,
+  ])
 
 const wordsOf = (text: string) =>
   new Set(
