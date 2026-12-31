@@ -88,6 +88,17 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // Older and newer versions of the app in one church.
+  {
+    files:
+      /^(app\/apps\/server\/src\/(service\/sync\/|db\/(migrations\/(add-unknown-fields|note-names-known-before)|schema\/sync))|churchhub-backend\/src\/sync\/(requireSyncFormat|parseChanges))/,
+    specs: /^(unknown-fields|released-versions-(cloud|drive)|update-to-sync)\./,
+    addsToNames: true,
+  },
+  {
+    files: /^app\/apps\/client\/src\/features\/backend-status\//,
+    specs: /^(backend-down|update-to-sync)\./,
+  },
   // The themes, their photos and videos, and the seasons' moving backgrounds.
   {
     files:

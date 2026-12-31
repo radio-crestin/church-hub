@@ -59,8 +59,11 @@ for (const theme of ['light', 'dark'] as const) {
       await test.step('a trash icon turns danger on hover', async () => {
         const row = page.getByTestId(`category-card-${categoryId}`)
         const trash = row.getByRole('button', { name: 'Delete', exact: true })
-        await trash.hover()
-        await expect.poll(() => style(trash, 'color')).toBe(danger)
+        // Pointed at again: what is above the list may come late and push the row down.
+        await expect(async () => {
+          await trash.hover()
+          await expect(trash).toHaveCSS('color', danger, { timeout: 1000 })
+        }).toPass()
         expect(contrastRatio(danger, hover)).toBeGreaterThanOrEqual(3)
       })
 

@@ -80,6 +80,8 @@
   },
   "backendStatus": {
     "notSynced": "Modificări nesincronizate",
+    "updateToSync": "Actualizează pentru sincronizare",
+    "afterService": "Se sincronizează după program",
     "remoteOffline": "Acces la distanță indisponibil",
     "sync": {
       "title": "Serviciul de sincronizare nu răspunde",
@@ -93,6 +95,23 @@
     "relay": {
       "title": "Telefoanele din afara rețelei bisericii nu se pot conecta",
       "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Telefoanele care folosesc date mobile se vor reconecta când serviciul va fi din nou disponibil."
+    },
+    "update": {
+      "title": "Actualizează Church Hub pentru sincronizare",
+      "description": {
+        "app": "Această versiune este prea veche pentru sincronizare. Restul aplicației funcționează ca de obicei. Modificările tale rămân pe acest calculator și se sincronizează după actualizare.",
+        "web": "Această versiune este prea veche pentru sincronizare. Restul aplicației funcționează ca de obicei. Modificările tale rămân pe acest dispozitiv și se sincronizează după ce reîncarci pagina."
+      },
+      "action": {
+        "app": "Actualizează",
+        "web": "Reîncarcă"
+      },
+      "install": "Instalează versiunea nouă ca sincronizarea să meargă din nou. Până atunci, modificările rămân pe acest calculator.",
+      "notOffered": "Sincronizarea are nevoie de o versiune mai nouă de Church Hub. Modificările rămân pe acest calculator și se sincronizează după actualizare. Church Hub caută o versiune nouă în fiecare oră."
+    },
+    "wait": {
+      "title": "Modificările se sincronizează după program",
+      "description": "Church Hub tocmai a fost actualizat și citește încă o dată datele bisericii. Așteaptă până când nu mai este nimic pe ecrane, ca să nu încetinească programul. Până atunci, modificările rămân pe acest dispozitiv."
     }
   },
   "churchMenu": {

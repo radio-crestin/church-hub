@@ -323,6 +323,16 @@ export interface ApplyOp {
    * (join-edits): it is written here and stays queued, to be sent on it.
    */
   joinedOn?: LibraryAggregate
+  /**
+   * `data` is this device's own row, still to send if it was edited here,
+   * with what only the church's copy had of it (unknown-fields).
+   */
+  isLocalRow?: boolean
+  /**
+   * The church's row, when `data` brings back what an older version's edit
+   * left out of it: it is written here and, in the cloud, queued to be sent.
+   */
+  restoredOn?: LibraryAggregate
 }
 
 export interface MergeResult {
@@ -334,7 +344,13 @@ export interface MergeResult {
 
 export interface SyncCycleResult {
   success: boolean
-  skipped?: 'disabled' | 'not_connected' | 'no_changes' | 'stopped'
+  /** `after_service`: changes wait here until the service ends (readAgain). */
+  skipped?:
+    | 'disabled'
+    | 'not_connected'
+    | 'no_changes'
+    | 'stopped'
+    | 'after_service'
   applied?: number
   pushed?: boolean
   error?: string

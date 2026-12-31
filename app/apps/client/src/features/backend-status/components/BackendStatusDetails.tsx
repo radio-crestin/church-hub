@@ -4,34 +4,38 @@ import { useTranslation } from 'react-i18next'
 
 import { useSyncNow } from '~/features/sync/hooks/useSyncNow'
 import { Button } from '~/ui/button'
+import { SyncAfterService } from './SyncAfterService'
+import { SyncFacts } from './SyncFacts'
+import { UpdateToSync } from './UpdateToSync'
 import { backendStatusQueryKey } from '../hooks/useBackendStatus'
 import type { BackendStatus } from '../service/backendStatus'
 
-const timeOf = (ms: number, locale: string) =>
-  new Date(ms).toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
-const dateTimeOf = (ms: number, locale: string) =>
-  new Date(ms).toLocaleString(locale, {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
 /** What the "not synced" indicator explains when opened. */
-export function BackendStatusDetails({ status }: { status: BackendStatus }) {
-  const { t, i18n } = useTranslation('sidebar')
+export function BackendStatusDetails({
+  status,
+  onLeave,
+}: {
+  status: BackendStatus
+  /** Hears that a button in it opens another page. */
+  onLeave: () => void
+}) {
+  const { t } = useTranslation('sidebar')
   const syncNow = useSyncNow()
   const queryClient = useQueryClient()
   const { sync, relay } = status
-  const syncDown = sync.enabled && sync.unreachableSince !== null
+  const syncDown =
+    sync.enabled &&
+    sync.unreachableSince !== null &&
+    !sync.updateRequired &&
+    !sync.waitsForService
   const relayDown = relay.enabled && relay.unreachableSince !== null
 
   return (
     <div className="space-y-3 text-sm" data-testid="backend-status-details">
+      {sync.updateRequired && <UpdateToSync sync={sync} onLeave={onLeave} />}
+      {!sync.updateRequired && sync.waitsForService && (
+        <SyncAfterService sync={sync} />
+      )}
       {syncDown && (
         <section className="space-y-1">
           <h3 className="font-medium text-fg">
@@ -40,25 +44,7 @@ export function BackendStatusDetails({ status }: { status: BackendStatus }) {
           <p className="text-xs text-fg-hint">
             {t('backendStatus.sync.description')}
           </p>
-          <dl className="space-y-0.5 pt-1 text-xs text-fg-label tabular-nums">
-            <div data-testid="backend-status-last-sync">
-              {t('backendStatus.sync.lastSync', {
-                time: sync.lastSyncAt
-                  ? dateTimeOf(sync.lastSyncAt, i18n.language)
-                  : t('backendStatus.sync.never'),
-              })}
-            </div>
-            <div data-testid="backend-status-pending">
-              {t('backendStatus.sync.pending', { count: sync.pendingCount })}
-            </div>
-            {sync.nextRetryAt !== null && (
-              <div>
-                {t('backendStatus.sync.nextTry', {
-                  time: timeOf(sync.nextRetryAt, i18n.language),
-                })}
-              </div>
-            )}
-          </dl>
+          <SyncFacts sync={sync} nextRetryAt={sync.nextRetryAt} />
           <Button
             size="sm"
             variant="secondary"
@@ -88,7 +74,7 @@ export function BackendStatusDetails({ status }: { status: BackendStatus }) {
       )}
       {relayDown && (
         <section
-          className={`space-y-1 ${syncDown ? 'border-t border-line pt-3' : ''}`}
+          className={`space-y-1 ${syncDown || sync.updateRequired || sync.waitsForService ? 'border-t border-line pt-3' : ''}`}
         >
           <h3 className="font-medium text-fg">
             {t('backendStatus.relay.title')}

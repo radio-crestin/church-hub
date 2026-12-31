@@ -178,12 +178,13 @@ function translationsToSeed(db: Database): BibleTranslationFixture[] {
  * To update fixtures:
  * 1. Import bibles in the UI
  * 2. Run: bun run fixtures
+ * @returns whether it seeded them: false when they were already in
  * @throws Error if seeding fails
  */
-export function seedBibleTranslations(db: Database): void {
+export function seedBibleTranslations(db: Database): boolean {
   try {
     const translations = translationsToSeed(db)
-    if (translations.length === 0) return
+    if (translations.length === 0) return false
 
     log(
       'info',
@@ -224,6 +225,7 @@ export function seedBibleTranslations(db: Database): void {
     }
 
     log('info', `Seeded ${seededCount} bible translation(s) from fixtures`)
+    return true
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Unknown error during seeding'

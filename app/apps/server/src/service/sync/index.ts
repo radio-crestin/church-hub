@@ -39,7 +39,6 @@ export {
 export {
   APP_DATA_FOLDER,
   LIBRARY_FILE_NAME,
-  LIBRARY_SCHEMA_VERSION,
 } from './constants'
 export {
   countPendingChanges,
@@ -57,6 +56,7 @@ export {
   PENDING_PREVIEW_MAX,
   pendingPreviewLimit,
 } from './pendingPreviewLimit'
+export { waitsForService } from './readAgain'
 export { runSyncCycle } from './runSyncCycle'
 export {
   nextSyncRetryAt,
@@ -70,6 +70,7 @@ export {
   type SyncConfig,
   upsertSyncConfig,
 } from './syncConfigStore'
+export { UPDATE_REQUIRED } from './syncFormat'
 export { getSyncState } from './syncStateStore'
 export type { LibraryFile, SyncCycleResult } from './types'
 export {

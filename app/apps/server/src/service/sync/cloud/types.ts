@@ -9,7 +9,8 @@ import type { LibraryAggregate, LibraryFile } from '../types'
 
 /** `head.json`: polled every cycle (a 304 when unchanged). */
 export interface Head {
-  schemaVersion: 1
+  /** The church's sync format (syncFormat.ts): 1 so far. */
+  schemaVersion: number
   seq: number
   snapshot: ObjectRef | null
   segments: ObjectRef[]
