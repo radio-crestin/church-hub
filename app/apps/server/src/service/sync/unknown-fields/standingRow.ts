@@ -1,7 +1,7 @@
 import { fillIn } from './fillIn'
 import { KNOWN_FIELDS } from './knownNames'
+import { leftOutNames } from './leftOutNames'
 import { type Fields, SHAPES } from './shapes'
-import { withoutUnsaid } from './unsaid'
 import { withoutUnknown } from './withoutUnknown'
 import { saysSomethingAt, withoutUnread } from './withoutUnread'
 import type { SyncEntityType } from '../../../db/schema/sync'
@@ -18,8 +18,9 @@ export const knownPart = (
 ): LibraryAggregate => asRow(withoutUnknown(SHAPES[type], asFields(row)))
 
 /**
- * The row without the empty fields its writer didn't know (`unread`): one
- * that held something before the edit (`base`) was emptied on purpose.
+ * The row without its empty fields named in `unread`, which its writer or
+ * the church's row doesn't know: one that held something before the edit
+ * (`base`) was emptied on purpose, and stays.
  */
 export function writtenPart(
   type: SyncEntityType,
@@ -103,4 +104,4 @@ export const asShared = (
   row: LibraryAggregate,
   remote: LibraryAggregate,
 ): LibraryAggregate =>
-  withoutUnsaid(type, row, (name) => asFields(remote)[name] === undefined)
+  writtenPart(type, row, new Set(leftOutNames(type, remote)))

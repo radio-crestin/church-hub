@@ -1,29 +1,24 @@
-import { SHAPES } from './shapes'
+import { leftOutNames } from './leftOutNames'
 import { getRawDatabase } from '../../../db'
 import type { SyncEntityType } from '../../../db/schema/sync'
 import { JOINABLE_ROWS } from '../join-edits/joinableRows'
 import { dirtyKey } from '../mergeLibraries'
 import type { LibraryAggregate } from '../types'
 
-const laterFieldsOf = (type: SyncEntityType) =>
-  Object.keys(SHAPES[type]).filter((name) => SHAPES[type][name] === 'later')
-
 /**
  * Keeps, for each of the church's songs or programs just read or sent,
- * which later fields its row leaves out (withoutUnsaid): an older version
- * wrote it.
+ * which later fields its row leaves out (leftOutNames). An edit here never
+ * says those are empty (buildPushChanges): a device that holds something in
+ * them would clear it, instead of sending it back (holdsMore).
  */
 export function noteLeftOut(
   type: SyncEntityType,
   rows: LibraryAggregate[],
 ): void {
   if (!JOINABLE_ROWS[type] || rows.length === 0) return
-  const later = laterFieldsOf(type)
   const noted = rows.map((row) => ({
     uuid: row.uuid,
-    names: later.filter(
-      (name) => (row as unknown as Record<string, unknown>)[name] === undefined,
-    ),
+    names: leftOutNames(type, row),
   }))
   const db = getRawDatabase()
   db.query(

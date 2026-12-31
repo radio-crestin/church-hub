@@ -3,7 +3,6 @@ import { LIBRARY_COLLECTIONS } from '../libraryCollections'
 import { type BothSides, dirtyKey } from '../mergeLibraries'
 import type { ApplyOp, LibraryAggregate, LibraryFile } from '../types'
 import { writtenPart } from '../unknown-fields/standingRow'
-import { withoutUnsaid } from '../unknown-fields/unsaid'
 
 /**
  * The local changes to publish after a merge: every edited row that is still
@@ -48,10 +47,11 @@ export function buildPushChanges(
         op: 'upsert',
         baseVersion: baseVersion(key),
         author: authors.get(key) ?? null,
-        data: withoutUnsaid(
+        data: writtenPart(
           type,
-          writtenPart(type, item, unread, bases.get(key)),
-          (name) => leftOut.get(key)?.has(name) === true,
+          item,
+          new Set([...unread, ...(leftOut.get(key) ?? [])]),
+          bases.get(key),
         ),
       })
     }
