@@ -266,6 +266,105 @@ test.describe
       expect(moves().at(-1)).toMatchObject({ url: `https://${SLOW}/` })
     })
 
+    test('what is typed above a page goes there when it is an address, else to Google', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const goTo = async (address: string) => {
+        app.commands.length = 0
+        const answer = await api.post(`/api/web-pages/${page.id}/navigate`, {
+          data: { address },
+        })
+        const { error } = (await answer.json()) as { error?: string }
+        if (error) return error
+        const move = () =>
+          app.of(page.id).find((command) => command.type === 'navigate')
+        await expect.poll(move, address).toBeTruthy()
+        return (move() as { url: string }).url
+      }
+      const words = [
+        'Cât de mare ești',
+        'camp',
+        'camp.',
+        'Ioan 3:16',
+        '3:16',
+        '3.16',
+        '127.1',
+        'Q&A #1 50%+',
+        'what is 5/3?',
+      ]
+      for (const text of words) {
+        const url = new URL(await goTo(`  ${text} `))
+        expect(`${url.origin}${url.pathname}`, text).toBe(
+          'https://www.google.com/search',
+        )
+        expect([...url.searchParams], text).toEqual([['q', text]])
+      }
+      for (const [address, url] of [
+        ['songs.test', 'https://songs.test/'],
+        ['http://songs.test/a b?q=1', 'http://songs.test/a%20b?q=1'],
+        ['192.0.2.7:8080/camera', 'https://192.0.2.7:8080/camera'],
+      ] as const) {
+        expect(await goTo(address), address).toBe(url)
+      }
+      // This computer's pages and files stay out, and are nothing to search for.
+      for (const own of [
+        'localhost:3000',
+        '127.0.0.1:3000/api/songs',
+        'http://127.1/',
+        'http://app.localhost/',
+        'here.test',
+      ]) {
+        expect(await goTo(own), own).toBe('own')
+      }
+      for (const none of ['', ' ', 'file:///etc/hosts', 'http://camp']) {
+        expect(await goTo(none), none).toBe('address')
+      }
+    })
+
+    test('the page of the control room’s button waits as it was left, however many others open', async () => {
+      const quick = () => post<ClientPage>('/api/web-pages/quick')
+      const page = await quick()
+      expect(page).toMatchObject({
+        isQuick: true,
+        url: 'https://www.google.com/',
+      })
+      expect(await pageOnScreens()).toBeNull()
+      await waitUntilReady(page.id)
+      const url = 'https://songs.test/psalms'
+      app.report({ page: page.id, url, title: 'Psalms', loaded: true })
+      await expect.poll(() => read(page.id)).toMatchObject({ url })
+
+      // Only three stay open: any other goes before it.
+      const others: string[] = []
+      for (const address of ['one.test', 'two.test', 'three.test']) {
+        others.push((await open(address)).id)
+      }
+      expect((await openPages()).map(({ id }) => id)).toEqual([
+        page.id,
+        ...others.slice(1),
+      ])
+      expect(await quick()).toMatchObject({ id: page.id, url })
+
+      // Shown, it stays on the screens while the next one is got ready.
+      await post(`/api/web-pages/${page.id}/show`)
+      const next = await quick()
+      expect(next.id).not.toBe(page.id)
+      expect(next.url).toBe('https://www.google.com/')
+      expect(await pageOnScreens()).toBe(page.id)
+      expect(await quick()).toMatchObject({ id: next.id })
+
+      // One that stopped opens again where it was.
+      app.report({ page: next.id, url, loaded: true })
+      await expect.poll(() => read(next.id)).toMatchObject({ url })
+      app.report({ page: next.id, gone: true })
+      await expect
+        .poll(async () => (await read(next.id))?.status)
+        .toBe('failed')
+      const again = await quick()
+      expect(again).toMatchObject({ url, isQuick: true, status: 'loading' })
+      expect(await read(next.id)).toBeUndefined()
+    })
+
     test('a page used before is offered by its own name, and by the address it had', async () => {
       const usedLast = async () => {
         await post(`/api/web-pages/${page.id}/show`)

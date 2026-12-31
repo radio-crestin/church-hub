@@ -10,6 +10,8 @@ let worked: string | null = null
 let presented: string | null = null
 /** The page opened to be shown, until the operator shows it or sets it up first. */
 let undecided: string | null = null
+/** The page whose address the operator is to type now. */
+let toAddress: string | null = null
 const listeners = new Set<() => void>()
 
 export function workOnWebPage(id: string | null) {
@@ -22,6 +24,21 @@ export function workOnWebPage(id: string | null) {
 export function askWhenToShow(id: string) {
   workOnWebPage(id)
   setUndecided(id)
+}
+
+/** The operator opened a page that leads nowhere yet: the keyboard goes to its address. */
+export function typeAddressOf(id: string) {
+  workOnWebPage(id)
+  setToAddress(id)
+}
+
+/** The keyboard is there. */
+export const addressHasKeyboard = () => setToAddress(null)
+
+function setToAddress(id: string | null) {
+  if (id === toAddress) return
+  toAddress = id
+  notify()
 }
 
 /** The page is shown, or set up first. */
@@ -73,3 +90,6 @@ export const useWorkedWebPageId = () =>
 
 export const useUndecidedWebPageId = () =>
   useSyncExternalStore(subscribe, () => undecided)
+
+export const useWebPageIdToAddress = () =>
+  useSyncExternalStore(subscribe, () => toAddress)

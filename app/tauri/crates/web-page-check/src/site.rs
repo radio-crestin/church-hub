@@ -36,6 +36,7 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
     await Promise.resolve(shell?.invoke('plugin:app|version'))
       .then((version) => say(version ? 'reached the app' : 'no app there'))
       .catch(() => say('refused by the app'))
+    say(`is ${navigator.userAgent}`)
     say(`loaded ${innerWidth}x${innerHeight}`)
   }
 </script>"#;

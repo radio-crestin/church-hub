@@ -49,6 +49,13 @@ export async function openWebPage(page: {
   return opened
 }
 
+/** The page of the control room's own button: the one left open, or a new one at Google. */
+export async function openQuickWebPage(): Promise<OpenWebPage> {
+  const opened = await post('quick', {})
+  if (!opened) throw new Error('The server opened no web page')
+  return opened
+}
+
 /** What is done to an open page, by its route (routes/web-pages.ts). */
 export type WebPageAction =
   | { action: 'show' | 'close' | 'back' | 'reload' }

@@ -5,12 +5,17 @@ import { useToast } from '~/ui/toast'
 import { WEB_PAGES_QUERY_KEY } from './useWebPages'
 import {
   actOnWebPage,
+  openQuickWebPage,
   openWebPage,
   type WebPageAction,
   WebPageRefusedError,
 } from '../service/webPagesApi'
-import { askWhenToShow, workOnWebPage } from '../store/workedWebPage'
-import type { WebPages } from '../types'
+import {
+  askWhenToShow,
+  typeAddressOf,
+  workOnWebPage,
+} from '../store/workedWebPage'
+import type { OpenWebPage, WebPages } from '../types'
 
 /** Opens pages and acts on them; what goes wrong is said in a toast. */
 export function useWebPageActions() {
@@ -27,16 +32,28 @@ export function useWebPageActions() {
       'error',
     )
 
+  // Known at once: until the list comes, the preview would show the screens.
+  const addNow = (page: OpenWebPage) =>
+    client.setQueryData<WebPages>(WEB_PAGES_QUERY_KEY, (now) =>
+      now?.pages.some(({ id }) => id === page.id)
+        ? now
+        : now && { ...now, pages: [...now.pages, page] },
+    )
+
   const open = useMutation({
     mutationFn: openWebPage,
     onSuccess: (page) => {
-      // Known at once: until the list comes, the preview would show the screens.
-      client.setQueryData<WebPages>(WEB_PAGES_QUERY_KEY, (now) =>
-        now?.pages.some(({ id }) => id === page.id)
-          ? now
-          : now && { ...now, pages: [...now.pages, page] },
-      )
+      addNow(page)
       askWhenToShow(page.id)
+      return refresh()
+    },
+    onError,
+  })
+  const openQuick = useMutation({
+    mutationFn: openQuickWebPage,
+    onSuccess: (page) => {
+      addNow(page)
+      typeAddressOf(page.id)
       return refresh()
     },
     onError,
@@ -50,5 +67,5 @@ export function useWebPageActions() {
     },
     onError,
   })
-  return { open, act }
+  return { open, openQuick, act }
 }

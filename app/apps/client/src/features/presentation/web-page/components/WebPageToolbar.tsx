@@ -1,18 +1,17 @@
 import {
   ArrowLeft,
   Eye,
-  Loader2,
-  Lock,
   Minus,
   MousePointer2,
   Plus,
   RotateCw,
   X,
 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SegmentedTabs } from '~/ui/tabs'
+import { WebPageAddress } from './WebPageAddress'
 import { WebPageSound } from './WebPageSound'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { SectionButton } from '../section/components/SectionButton'
@@ -55,7 +54,7 @@ export function WebPageToolbar({
       >
         <RotateCw size={18} strokeWidth={1.5} />
       </IconButton>
-      <WebPageAddress key={page.url} page={page} />
+      <WebPageAddress key={`address-${id}`} page={page} />
       <div className="flex h-9 items-center rounded-lg bg-field">
         <IconButton
           label={t('webPage.smaller')}
@@ -105,55 +104,6 @@ export function WebPageToolbar({
         <X size={18} strokeWidth={1.5} />
       </IconButton>
     </div>
-  )
-}
-
-/** Where the page is; another address typed here goes there. */
-function WebPageAddress({ page }: { page: OpenWebPage }) {
-  const { t } = useTranslation('presentation')
-  const { act } = useWebPageActions()
-  const shown = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
-  const [address, setAddress] = useState(shown)
-  return (
-    <form
-      className="flex h-9 min-w-40 touch:min-w-28 flex-1 items-center gap-2 rounded-[10px] bg-field px-3 focus-within:ring-1 focus-within:ring-inset focus-within:ring-focus"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (address.trim() && address !== shown) {
-          act.mutate({ id: page.id, action: 'navigate', address })
-        }
-      }}
-    >
-      {act.isPending ? (
-        <Loader2
-          size={14}
-          strokeWidth={1.75}
-          className="shrink-0 animate-spin text-fg-label"
-          aria-hidden
-        />
-      ) : (
-        page.url.startsWith('https:') && (
-          <Lock
-            size={14}
-            strokeWidth={1.75}
-            className="shrink-0 text-fg-label"
-            aria-hidden
-          />
-        )
-      )}
-      <input
-        type="text"
-        inputMode="url"
-        value={address}
-        aria-label={t('webPage.address')}
-        data-testid="web-page-address"
-        onChange={(event) => setAddress(event.target.value)}
-        onFocus={(event) => event.target.select()}
-        onBlur={() => setAddress(shown)}
-        spellCheck={false}
-        className="w-full min-w-0 bg-transparent text-sm text-fg-body outline-none"
-      />
-    </form>
   )
 }
 

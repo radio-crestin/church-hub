@@ -1,4 +1,5 @@
 export { canReachSite } from './canReachSite'
+export { openQuickPage } from './openQuickPage'
 export {
   closeWebPage,
   findOpenWebPage,
@@ -10,6 +11,7 @@ export {
   startMove,
   streamForScreens,
 } from './openWebPages'
+export { parseTypedAddress } from './parseTypedAddress'
 export { parseWebPageAddress } from './parseWebPageAddress'
 export { parseWebPageSection } from './parseWebPageSection'
 export { isShellLinked, isShellToken } from './shellLink'
