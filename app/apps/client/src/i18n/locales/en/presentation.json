@@ -736,7 +736,9 @@
   },
   "webPage": {
     "title": "Web page",
-    "show": "Show on screens",
+    "show": "Show the web page",
+    "hide": "Hide the web page",
+    "setUpFirst": "Let me set up the screen first",
     "onlyYou": "Only you see this page",
     "control": "Control",
     "viewOnly": "View only",

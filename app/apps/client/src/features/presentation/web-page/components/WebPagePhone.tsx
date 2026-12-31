@@ -16,19 +16,25 @@ import { useTranslation } from 'react-i18next'
 import { BackButton } from '~/ui/button'
 import { ActionMenu } from '~/ui/menu'
 import { PageHeader } from '~/ui/page'
+import { HurriedPressGuard } from './HurriedPressGuard'
+import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPagePhoneBar } from './WebPagePhoneBar'
 import { WebPageStage } from './WebPageStage'
 import { WebPageStatus } from './WebPageStatus'
 import { IconButton } from './WebPageToolbar'
 import { type PagePoint, WebPageTouchpad } from './WebPageTouchpad'
 import { WebPageTypingField } from './WebPageTypingField'
+import { WhenToShow } from './WhenToShow'
+import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
+import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
 import { workOnWebPage } from '../store/workedWebPage'
 import type { WebPageInput, WorkedWebPage } from '../types'
+import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { nextZoom, previousZoom } from '../utils/zoomSteps'
 
 const TOOL =
@@ -41,9 +47,9 @@ interface WebPagePhoneProps {
 }
 
 /**
- * A web page worked from a phone: its picture on top, a touchpad below it (a
- * finger on the picture works too), the phone's keyboard when asked for, and
- * the live row at the bottom.
+ * A web page worked from a phone: its Show and Hide, its picture, a touchpad
+ * below it (a finger on the picture works too), the phone's keyboard when asked
+ * for, and the live row at the bottom.
  */
 export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const { t } = useTranslation('presentation')
@@ -52,7 +58,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const [canControl, setCanControl] = useState(true)
   const [isTyping, setIsTyping] = useState(false)
   const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
-  const controls = canControl && page.status === 'ready'
+  const isReady = page.status === 'ready' && !page.isUndecided
+  const controls = canControl && isReady
   const sendToPage = useWebPageInput(page.id, controls)
   const [clicks, setClicks] = useState(0)
   const send = useCallback(
@@ -64,11 +71,19 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   )
   const { previewScreen } = usePreviewScreen()
   const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
+  const isHeld = useJustChanged(
+    `${page.isOnScreens} ${page.isUndecided}`,
+    DOUBLE_PRESS_MS,
+  )
   const { id, zoom, muted } = page
   const address = page.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
   return (
-    <div className="flex h-full flex-col gap-3" data-testid="web-page-phone">
+    <div
+      className="relative flex h-full flex-col gap-3"
+      data-testid="web-page-phone"
+    >
+      {isHeld && <HurriedPressGuard />}
       <PageHeader
         title={page.title}
         back={
@@ -77,7 +92,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             onClick={() => workOnWebPage(null)}
           />
         }
-        meta={page.isOnScreens ? address : t('webPage.onlyYou')}
+        meta={address}
         actions={
           <>
             <IconButton
@@ -112,8 +127,25 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           </>
         }
       />
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2">
+        {page.isOnScreens ? (
+          <LiveLamp isLive />
+        ) : (
+          <span className="text-sm text-fg-label">{t('webPage.onlyYou')}</span>
+        )}
+        {!page.isUndecided && (
+          <PageOnScreensButton
+            key={page.id}
+            page={page}
+            onHide={onHide}
+            isHiding={isHiding}
+            isHeld={isHeld}
+            className="h-11 px-4"
+          />
+        )}
+      </div>
       <div
-        className="relative w-full shrink-0"
+        className={`relative w-full shrink-0 ${page.isUndecided ? 'min-h-44' : ''}`}
         style={{ aspectRatio: size.width / size.height }}
       >
         <WebPageStage
@@ -131,7 +163,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             style={{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%` }}
           />
         )}
-        <WebPageStatus page={page} />
+        {!page.isUndecided && <WebPageStatus page={page} />}
+        <WhenToShow key={page.id} page={page} />
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2">
         <button
@@ -200,7 +233,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           small={isTyping}
         />
       ) : (
-        page.status === 'ready' && (
+        isReady && (
           <p className="text-center text-sm text-fg-hint">
             {t('webPage.viewHint')}
           </p>
