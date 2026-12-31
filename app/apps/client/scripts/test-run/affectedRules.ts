@@ -357,8 +357,27 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // The presentation page's specs are named after programs, not schedules.
   {
     files:
-      /^app\/apps\/client\/src\/(features\/schedules\/|hooks\/use(CenterPresentedOnPage|FollowPresentedScroll))/,
+      /^app\/apps\/client\/src\/hooks\/use(CenterPresentedOnPage|FollowPresentedScroll)/,
     specs: /^(mobile-)?programs?-|^mobile-programs/,
+  },
+  // And those of its panel beside the songs and the Bible, after either.
+  {
+    files: /^app\/apps\/client\/src\/features\/schedules\//,
+    specs: /^(mobile-)?programs?-|^mobile-programs|-to-program\./,
+    using: /schedule-songs-panel/,
+    addsToNames: true,
+  },
+  // The sections beside a page's main one, opened by specs of any name.
+  {
+    files: /^app\/apps\/client\/src\/features\/workspace\//,
+    using: /workspace-(panel|section)-/,
+    addsToNames: true,
+  },
+  {
+    files:
+      /^app\/apps\/client\/src\/features\/(bible|songs)\/components\/\w*BookmarksPanel/,
+    using: /bookmarks-(list|panel|add-all)/,
+    addsToNames: true,
   },
   {
     files:
@@ -409,7 +428,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // The one Bun the app is tested and built with, wherever it is named.
   {
     files:
-      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
+      /^(app\/)?package\.json$|\/deploy\/Dockerfile|^app\/scripts\/(requireProjectBun|full-tests|release-tests|release\/buildMacosSigned)|^app\/apps\/server\/scripts\/compile/,
     specs: /^bun-version/,
     addsToNames: true,
   },

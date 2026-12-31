@@ -5,6 +5,7 @@
   "packageManager": "bun@1.4.3",
   "scripts": {
     "test:affected": "cd app && bun run test:affected",
+    "test:release": "bun app/scripts/release-tests.ts",
     "test:full": "bun app/scripts/full-tests.ts"
   }
 }

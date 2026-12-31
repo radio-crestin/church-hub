@@ -92,6 +92,8 @@ test.describe('Marcaje to a program', () => {
         await page.goto('/songs')
         await page.waitForLoadState('networkidle')
 
+        // The Programe section starts hidden: the bar beside the page shows it.
+        await page.getByTestId('workspace-section-schedules').click()
         const addAll = page.getByTestId('schedule-add-all-bookmarks')
         await expect(addAll).toBeVisible()
         await addAll.click()
