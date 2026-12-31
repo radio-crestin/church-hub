@@ -718,6 +718,8 @@ test('a page opened beside Share is searched from the top, and waits until it is
   await page.keyboard.type('camp.test')
   await page.keyboard.press('Enter')
   await app.waitFor(opened, { type: 'navigate', url: 'https://camp.test/' })
+  // Until the page leaves, the address is the one it is at.
+  await expect(address).toHaveValue(url.replace('https://', ''))
 
   // Left for what is on the screens, it waits under its own name.
   await panel
@@ -741,6 +743,43 @@ test('a page opened beside Share is searched from the top, and waits until it is
   await expect(panel.getByText('Only you see this page')).toBeVisible()
   expect(openedPage()).not.toBe(opened)
   expect(await onScreens(request)).toBe('web_page')
+})
+
+test('the address is always the one the page is at, whatever was typed', async ({
+  page,
+  request,
+}) => {
+  await showWelcome(request)
+  await page.goto('/present')
+  await page.getByTestId('control-room-web-page').click()
+  const address = page.getByTestId('web-page-address')
+  await expect(address).toBeFocused()
+  const opened = openedPage()
+  const goTo = async (typed: string) => {
+    await address.fill(typed)
+    await address.press('Enter')
+    await expect(address).not.toBeFocused()
+  }
+  const isAt = async (url: string) => {
+    app.report({ page: opened, url, title: url, loaded: true })
+    await expect(page.getByTestId('web-page-title')).toHaveText(url)
+  }
+
+  // Back at a site, or never let go by it, what was typed there is gone.
+  await goTo('hostile.test')
+  await isAt('https://hostile.test/')
+  await goTo('bank.test')
+  await expect(address).toHaveValue('hostile.test')
+  await isAt('https://bank.test/')
+  await expect(address).toHaveValue('bank.test')
+  await isAt('https://hostile.test/')
+  await expect(address).toHaveValue('hostile.test')
+
+  // Only Google itself is as good as no address, not who takes its name.
+  await isAt('https://www.google.com/')
+  await expect(address).toHaveValue('')
+  await isAt('https://www.google.hostile.test/')
+  await expect(address).toHaveValue('www.google.hostile.test')
 })
 
 test('an address that can’t be used stays to be put right', async ({

@@ -11,22 +11,21 @@ import type { OpenWebPage } from '../types'
 import { shownAddress } from '../utils/shownAddress'
 
 /**
- * Where the page is. As in a browser, an address typed here goes there, and
- * words are searched on Google; what is typed stays while the page moves on by
- * itself.
+ * Where the page is, and never another site: who types a password goes by it.
+ * As in a browser, an address typed here goes there, and words are searched on
+ * Google; what one is typing stays while the page moves on by itself.
  */
 export function WebPageAddress({ page }: { page: OpenWebPage }) {
   const { t } = useTranslation('presentation')
   const { act } = useWebPageActions()
   const fieldRef = useRef<HTMLInputElement>(null)
   const shown = shownAddress(page.url)
-  // Sent from an address, it stands until the page has left that one for
-  // another there is something to show of.
-  const [typed, setTyped] = useState<{ text: string; from?: string } | null>(
-    null,
-  )
-  const isThere = !!typed?.from && typed.from !== page.url && shown !== ''
-  const text = typed && !isThere ? typed.text : shown
+  const [typed, setTyped] = useState<string | null>(null)
+  // Sent from Google's first page, which has no address to show: it stands
+  // until the page is somewhere that has.
+  const [sent, setSent] = useState('')
+  if (sent && shown) setSent('')
+  const text = typed ?? (shown || sent)
 
   const isAsked = useWebPageIdToAddress() === page.id
   useEffect(() => {
@@ -45,7 +44,7 @@ export function WebPageAddress({ page }: { page: OpenWebPage }) {
           { id: page.id, action: 'navigate', address: text },
           {
             onSuccess: () => {
-              setTyped({ text, from: page.url })
+              setSent(text)
               fieldRef.current?.blur()
             },
           },
@@ -78,9 +77,9 @@ export function WebPageAddress({ page }: { page: OpenWebPage }) {
         aria-label={t('webPage.address')}
         placeholder={t('webPage.searchPlaceholder')}
         data-testid="web-page-address"
-        onChange={(event) => setTyped({ text: event.target.value })}
+        onChange={(event) => setTyped(event.target.value)}
         onFocus={(event) => event.target.select()}
-        onBlur={() => setTyped((now) => (now?.from ? now : null))}
+        onBlur={() => setTyped(null)}
         spellCheck={false}
         className="w-full min-w-0 bg-transparent text-sm text-fg-body outline-none placeholder:text-fg-hint"
       />

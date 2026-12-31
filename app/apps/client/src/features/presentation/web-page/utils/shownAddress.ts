@@ -1,9 +1,12 @@
-/** Google's first page: nothing was looked for yet. */
-const IS_GOOGLE = /^www\.google\.[a-z.]+$/
+/** Google's own, to the letter: a site named www.google.<anything> isn't. */
+const GOOGLE = 'https://www.google.com'
 
-/** A page's address as a browser's bar has it: none where one is still to be typed. */
+/**
+ * A page's address as a browser's bar has it. None at Google's first page:
+ * nothing was looked for yet.
+ */
 export function shownAddress(url: string): string {
-  const { hostname, pathname } = new URL(url)
-  if (IS_GOOGLE.test(hostname) && pathname === '/') return ''
+  const { origin, pathname } = new URL(url)
+  if (origin === GOOGLE && pathname === '/') return ''
   return url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 }
