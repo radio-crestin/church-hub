@@ -1,5 +1,105 @@
 [
   {
+    "version": "0.1.131",
+    "date": "2027-01-01T00:09:30+02:00",
+    "features": [],
+    "bugFixes": [],
+    "changes": [
+      {
+        "scope": "release",
+        "message": "what's new in v0.1.131, its videos' scenes"
+      },
+      {
+        "scope": null,
+        "message": "T-488 Presentations: notes on entries that no screen shows, and blank screens between songs"
+      },
+      {
+        "scope": null,
+        "message": "T-485 Web page: choose the section of it that is shown on the screens"
+      },
+      {
+        "scope": null,
+        "message": "T-489 The website offers Linux visitors only versions whose full tests passed"
+      },
+      {
+        "scope": null,
+        "message": "T-485 Web page: choose the section of it that is shown on the screens"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "Show part of a web page",
+            "text": "Draw a frame over the page: the screens show only that part."
+          },
+          {
+            "title": "A web page, one click away",
+            "text": "Open it beside “Share” and search Google. Only you see it until you show it."
+          },
+          {
+            "title": "Notes only you see",
+            "text": "Add a note to any item of a presentation. It never shows on a screen."
+          },
+          {
+            "title": "Blank screens between items",
+            "text": "Add a pause, for a prayer: the screens show nothing."
+          }
+        ],
+        "features": [
+          "On an open web page, press “Section” and draw a frame over the part you want. When you press “Use the section”, the screens show only that part, as large as it fits. “Whole page” brings everything back.",
+          "The new “Web page” button beside “Share” opens a page only you see. On a phone it is in the ⋯ menu, as “New web page”. The page waits as you left it, and the screens change only when you press “Show the web page”.",
+          "Type words in the bar above an open web page and press Enter: Google searches for them. An address still takes you straight to that page.",
+          "Any item of a presentation can have a note. Press “Add note” in its menu, and the note stays under it in the list. Only those who run or edit presentations see it.",
+          "When you add an item, you can choose “Blank screen”, with or without a text for yourself. The presentation stops there like at any other item, and the screens show nothing, or only the clock where they have one.",
+          "In “Edit as text”, a line without a code becomes a blank screen, and one that starts with // is a note for the item above it. If a line looks like a song or a verse without its code, the app tells you and adds the code with one click."
+        ],
+        "bugFixes": [
+          "“Edit as text” no longer removes the music, videos and slides from a presentation, and announcements keep their bold and coloured words. Update every computer in the church: on one with an older version, “Edit as text” still removes them, along with notes and blank screens.",
+          "When you save a presentation as text, what others changed in it meanwhile stays.",
+          "On Mac and Linux, Google no longer takes the app for a robot when you search.",
+          "The bar above a web page always shows the address of the page you see, also after you go back."
+        ],
+        "videoSeconds": 59
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Afișează o secțiune din pagina web",
+            "text": "Încadrează partea dorită din pagină și pe ecrane se va vedea doar ea."
+          },
+          {
+            "title": "O pagină web la un clic",
+            "text": "Deschide-o de lângă „Invită” și caută pe Google. Până o afișezi, doar tu o vezi."
+          },
+          {
+            "title": "Notițe pe care le vezi doar tu",
+            "text": "Adaugă o notiță la orice element din prezentare. Nu apare niciodată pe ecrane."
+          },
+          {
+            "title": "Ecrane goale între elemente",
+            "text": "Adaugă o pauză pentru rugăciune. Pe ecrane nu se vede nimic."
+          }
+        ],
+        "features": [
+          "Cu pagina web deschisă, apasă „Secțiune” și trasează un chenar în jurul părții dorite. Când apeși „Folosește secțiunea”, pe ecrane apare doar acea parte, mărită cât încape. Cu „Toată pagina” revii la pagina întreagă.",
+          "Noul buton „Pagină web”, de lângă „Invită”, deschide o pagină pe care o vezi doar tu. Pe telefon îl găsești în meniul ⋯, sub numele „Pagină web nouă”. Pagina rămâne așa cum ai lăsat-o, iar pe ecrane nu se schimbă nimic până nu apeși „Afișează pagina web”.",
+          "Scrie ce cauți în bara de deasupra paginii web și apasă Enter. Google caută acele cuvinte. Dacă scrii o adresă, ajungi ca și până acum direct la pagina respectivă.",
+          "Poți adăuga o notiță la orice element dintr-o prezentare. Apasă „Adaugă notiță” în meniul elementului, iar notița rămâne sub el în listă. O văd doar cei care conduc sau editează prezentări.",
+          "Când adaugi un element, poți alege „Ecran gol”, cu sau fără un text pentru tine. Prezentarea se oprește acolo ca la orice alt element. Pe ecrane nu apare nimic, în afară de ceas, acolo unde e activat.",
+          "În „Editează ca text”, un rând fără cod devine un ecran gol, iar un rând care începe cu // devine o notiță pentru elementul de deasupra. Dacă un rând pare să fie o cântare sau un verset căruia îi lipsește codul, aplicația te anunță și poți adăuga codul cu un clic."
+        ],
+        "bugFixes": [
+          "„Editează ca text” nu mai șterge muzica, videoclipurile și slide-urile din prezentare, iar anunțurile își păstrează cuvintele scrise cu litere îngroșate sau colorate. Actualizează aplicația pe toate calculatoarele din biserică. În versiunile mai vechi, „Editează ca text” încă le șterge, împreună cu notițele și ecranele goale.",
+          "Când salvezi o prezentare ca text, se păstrează și modificările făcute între timp de ceilalți.",
+          "Pe Mac și Linux, Google nu mai confundă aplicația cu un robot când cauți ceva.",
+          "Bara de deasupra paginii web arată mereu adresa paginii pe care o vezi, chiar și după ce te întorci la pagina anterioară."
+        ],
+        "videoSeconds": 61
+      }
+    }
+  },
+  {
     "version": "0.1.130",
     "date": "2026-12-31T17:35:28+02:00",
     "features": [],

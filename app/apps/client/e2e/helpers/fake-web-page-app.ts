@@ -28,6 +28,8 @@ export class FakeWebPageApp {
   sectionPicture: Buffer | null = null
   /** What to do with what is done in a page, for a page that answers it. */
   onInput?: (input: WebPageInput) => void
+  /** What to do with all the server asks, for a page that goes where it is sent. */
+  onCommand?: (command: ShellCommand) => void
   private socket: WebSocket | null = null
   private baseURL = ''
 
@@ -38,6 +40,7 @@ export class FakeWebPageApp {
     socket.onmessage = ({ data }) => {
       const command = JSON.parse(String(data)) as ShellCommand
       this.commands.push(command)
+      this.onCommand?.(command)
       if (command.type === 'input') this.onInput?.(command.input)
       if (command.type !== 'open') return
       if (this.loadsAtOnce) this.load(command.page)
