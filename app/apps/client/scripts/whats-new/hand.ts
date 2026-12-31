@@ -4,12 +4,20 @@ import type { BrowserContext, Locator, Page } from '@playwright/test'
 export interface Hand {
   move: (target: Locator) => Promise<void>
   click: (target: Locator) => Promise<void>
+  /** Pulls from one point of the target to another, each a part of its width and height. */
+  drag: (target: Locator, from: Point, to: Point) => Promise<void>
   type: (text: string) => Promise<void>
   /** Stays on what is shown, long enough to read it. */
   rest: (ms: number) => Promise<void>
 }
 
+export interface Point {
+  x: number
+  y: number
+}
+
 const MOVE_STEPS = 28
+const MIDDLE: Point = { x: 0.5, y: 0.5 }
 
 /** Draws the cursor in every page of the context: a recording has none. */
 export async function showCursor(context: BrowserContext) {
@@ -47,14 +55,17 @@ export async function showCursor(context: BrowserContext) {
 
 export function handOn(page: Page, start = { x: 760, y: 420 }): Hand {
   let at = start
-  const move = async (target: Locator) => {
+  const move = async (target: Locator, part = MIDDLE) => {
     await target.scrollIntoViewIfNeeded()
     const box = await target.boundingBox()
     if (!box) throw new Error(`nothing to point at: ${target}`)
-    const to = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const to = {
+      x: box.x + box.width * part.x,
+      y: box.y + box.height * part.y,
+    }
     for (let step = 1; step <= MOVE_STEPS; step++) {
-      const part = step / MOVE_STEPS
-      const eased = part * part * (3 - 2 * part)
+      const done = step / MOVE_STEPS
+      const eased = done * done * (3 - 2 * done)
       await page.mouse.move(
         at.x + (to.x - at.x) * eased,
         at.y + (to.y - at.y) * eased,
@@ -64,11 +75,19 @@ export function handOn(page: Page, start = { x: 760, y: 420 }): Hand {
     at = to
   }
   return {
-    move,
+    move: (target) => move(target),
     click: async (target) => {
       await move(target)
       await page.waitForTimeout(180)
       await page.mouse.down()
+      await page.mouse.up()
+    },
+    drag: async (target, from, to) => {
+      await move(target, from)
+      await page.waitForTimeout(180)
+      await page.mouse.down()
+      await move(target, to)
+      await page.waitForTimeout(300)
       await page.mouse.up()
     },
     type: (text) => page.keyboard.type(text, { delay: 95 }),

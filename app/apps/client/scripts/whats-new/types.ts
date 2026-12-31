@@ -21,6 +21,8 @@ export interface Stage {
   hand: Hand
   /** The clip starts here: call it once the page shows what it should. */
   start: () => void
+  /** And ends here, where the scene still has something to put away. */
+  stop: () => void
 }
 
 /** One change, shown in the running app while the voice explains it. */
