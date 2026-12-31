@@ -722,6 +722,9 @@ test('resting on the sound button opens the volume, and a press turns the sound 
   await expect(volume).toHaveCount(0)
   await sound.hover()
   await expect(slider).toHaveValue('100')
+  // Time is what is tested: the button's tooltip would come over it by then.
+  await page.waitForTimeout(700)
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
   const track = await boxOf(slider)
   const y = track.y + track.height / 2
   const dragTo = async (part: number) => {
@@ -1138,8 +1141,23 @@ test.describe('on a phone', () => {
     await slider.tap()
     await expect.poll(() => app.volumeOf(opened)).toBe(50)
     await expect(figure).toHaveText('50%')
-    await figure.tap()
-    await expect(slider).toHaveCount(0)
+
+    // The tap that puts it away does nothing to the page, wherever it lands;
+    // on the sound button it silences the page all the same.
+    app.commands.length = 0
+    const tapAt = async (target: Locator) => {
+      const { x, y } = await centreOf(target)
+      await page.touchscreen.tap(x, y)
+      await expect(slider).toHaveCount(0)
+    }
+    for (const place of ['web-page-stage', 'web-page-touchpad']) {
+      await tapAt(phone.getByTestId(place))
+      await figure.tap()
+      await expect(slider).toBeVisible()
+    }
+    await tapAt(phone.getByTestId('web-page-sound'))
+    await expect.poll(() => app.isHeard(opened)).toBe(false)
+    expect(app.inputsOf(opened)).toEqual([])
   })
 
   test('with a keyboard the volume opens and moves, and the page stays on the screens', async ({

@@ -1,5 +1,10 @@
 import { Volume1, Volume2, VolumeX } from 'lucide-react'
-import { type KeyboardEvent, type PointerEvent, useRef } from 'react'
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useRef,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
@@ -49,8 +54,16 @@ export function WebPageSound({
   const { act } = useWebPageActions()
   const { id, muted, volume } = page
   const canRest = useMediaQuery('(hover: hover) and (pointer: fine)')
-  const { anchor, toggle, buttonRef, panelRef, buttonProps, panelProps } =
-    useAnchoredPopover({ hover: true, sharesEscape: true })
+  const {
+    anchor,
+    toggle,
+    close,
+    buttonRef,
+    panelRef,
+    buttonProps,
+    panelProps,
+  } = useAnchoredPopover({ hover: true, sharesEscape: true })
+  const pressRef = useRef<HTMLButtonElement | null>(null)
   const lastHeard = useRef(volume || QUIET)
   const { shown, move, release } = useHeldVolume(
     muted ? 0 : volume,
@@ -82,6 +95,20 @@ export function WebPageSound({
     settle(next)
   }
 
+  // The tap that puts the slider away is no click in the page the church sees;
+  // on the sound button it is a press all the same.
+  const putAway = ({ clientX, clientY }: MouseEvent) => {
+    close()
+    const box = pressRef.current?.getBoundingClientRect()
+    if (!box) return
+    const isPress =
+      clientX >= box.left &&
+      clientX <= box.right &&
+      clientY >= box.top &&
+      clientY <= box.bottom
+    if (isPress) press()
+  }
+
   const Icon = isSilent ? VolumeX : shown <= QUIET ? Volume1 : Volume2
   const width = canRest ? WIDTH : TOUCH_WIDTH
   const percent = `${shown}%`
@@ -89,7 +116,15 @@ export function WebPageSound({
     <div className={className} onKeyDown={turn}>
       <button
         type="button"
-        {...(canRest ? { ...buttonProps, ref: buttonRef } : {})}
+        {...(canRest
+          ? {
+              ...buttonProps,
+              ref: buttonRef,
+              // Open, it takes the place of the button's tooltip.
+              'aria-haspopup': 'dialog' as const,
+              'aria-expanded': anchor !== null,
+            }
+          : { ref: pressRef })}
         aria-label={isSilent ? t('webPage.unmute') : t('webPage.mute')}
         aria-pressed={isSilent}
         onClick={press}
@@ -109,6 +144,7 @@ export function WebPageSound({
             else if (!anchor) toggle()
           }}
           aria-label={`${t('webPage.volume')}: ${percent}`}
+          aria-haspopup="dialog"
           aria-expanded={anchor !== null}
           data-testid="web-page-volume-open"
           className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-[inherit] text-sm font-medium tabular-nums text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-selected"
@@ -118,46 +154,58 @@ export function WebPageSound({
       )}
       {anchor &&
         createPagePortal(
-          <div
-            ref={panelRef}
-            {...panelProps}
-            onPointerDownCapture={leaveKeyboard}
-            role="dialog"
-            aria-label={t('webPage.volume')}
-            data-testid="web-page-volume"
-            className="fixed z-50 rounded-[10px] border border-line bg-panel px-3 py-2 shadow-popover"
-            style={{
-              width: Math.min(width, window.innerWidth - GAP * 2),
-              left: Math.max(
-                GAP,
-                Math.min(
-                  anchor.left + anchor.width / 2 - width / 2,
-                  window.innerWidth - width - GAP,
-                ),
-              ),
-              ...(anchor.bottom + GAP + HEIGHT <= window.innerHeight
-                ? { top: anchor.bottom + GAP }
-                : { bottom: window.innerHeight - anchor.top + GAP }),
-            }}
-          >
+          <>
+            {!canRest && (
+              <div
+                className="fixed inset-0 z-50 touch-none"
+                data-testid="web-page-volume-outside"
+                aria-hidden
+                // Kept from the popover, which would close it under the finger.
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={putAway}
+              />
+            )}
             <div
-              onKeyDown={(event) => {
-                if (event.key !== 'Tab') event.stopPropagation()
+              ref={panelRef}
+              {...panelProps}
+              onPointerDownCapture={leaveKeyboard}
+              role="dialog"
+              aria-label={t('webPage.volume')}
+              data-testid="web-page-volume"
+              className="fixed z-50 rounded-[10px] border border-line bg-panel px-3 py-2 shadow-popover"
+              style={{
+                width: Math.min(width, window.innerWidth - GAP * 2),
+                left: Math.max(
+                  GAP,
+                  Math.min(
+                    anchor.left + anchor.width / 2 - width / 2,
+                    window.innerWidth - width - GAP,
+                  ),
+                ),
+                ...(anchor.bottom + GAP + HEIGHT <= window.innerHeight
+                  ? { top: anchor.bottom + GAP }
+                  : { bottom: window.innerHeight - anchor.top + GAP }),
               }}
             >
-              <Slider
-                value={[shown]}
-                step={STEP}
-                onValueChange={([next]) => move(next)}
-                onValueCommit={([next]) => settle(next)}
-                formatValue={(value) => `${value}%`}
-                ariaValueText={percent}
-                label={t('webPage.volume')}
-                testId="web-page-volume-slider"
-                size={canRest ? 'default' : 'touch'}
-              />
+              <div
+                onKeyDown={(event) => {
+                  if (event.key !== 'Tab') event.stopPropagation()
+                }}
+              >
+                <Slider
+                  value={[shown]}
+                  step={STEP}
+                  onValueChange={([next]) => move(next)}
+                  onValueCommit={([next]) => settle(next)}
+                  formatValue={(value) => `${value}%`}
+                  ariaValueText={percent}
+                  label={t('webPage.volume')}
+                  testId="web-page-volume-slider"
+                  size={canRest ? 'default' : 'touch'}
+                />
+              </div>
             </div>
-          </div>,
+          </>,
           document.body,
         )}
     </div>
