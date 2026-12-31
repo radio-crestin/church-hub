@@ -80,8 +80,12 @@ async function setUpFirst(page: Page) {
 }
 
 /** As a hurried hand: the second press comes the moment the first one worked. */
-async function pressTwice(page: Page, button: Locator) {
-  const at = await centreOf(button)
+async function pressTwice(
+  page: Page,
+  button: Locator,
+  where?: { x: number; y: number },
+) {
+  const at = where ?? (await centreOf(button))
   const second = button.evaluate(
     (first, { x, y }) =>
       new Promise<void>((resolve) => {
@@ -547,6 +551,71 @@ test('the second press of a hurried Show never reaches the page the church sees'
   await panel.getByRole('button', { name: 'Hide the web page' }).click()
   await expect(show).toBeVisible()
   await expect(panel.getByTestId('web-page-set-up')).toHaveCount(0)
+})
+
+test('a hurried double Show closes no page, however the row at the top breaks', async ({
+  page,
+  request,
+}) => {
+  const long = {
+    url: 'https://conference.test/',
+    title: 'National conference of Christian youth, Iasi 2027: registration',
+  }
+  await addWebPage(request, long)
+  const panel = page.getByTestId('web-page-panel')
+  const show = panel.getByTestId('web-page-show')
+  const hide = panel.getByTestId('web-page-hide')
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page, long).click()
+  await setUpFirst(page)
+  // With this title the row goes from two lines to one at some of these.
+  for (let width = 1100; width <= 1400; width += 50) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(show).toBeEnabled()
+    const { x, y, width: wide, height } = await boxOf(show)
+    // Its right end, over what closes the page a line below.
+    await pressTwice(page, show, { x: x + wide - 12, y: y + height / 2 })
+    await expect(hide, `${width} px wide`).toBeEnabled()
+    expect(await onScreens(request)).toBe('web_page')
+    await expect(panel.getByRole('tab', { name: 'Control' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await hide.click()
+  }
+})
+
+test('Enter pressed twice in a hurry puts nothing on the screens', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  const panel = page.getByTestId('web-page-panel')
+  const show = panel.getByTestId('web-page-show')
+  const hide = panel.getByTestId('web-page-hide')
+  const enterTwice = async (button: Locator) => {
+    // The keyboard brings it the focus, as Tab does.
+    await button.focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(button).toBeHidden()
+    await page.keyboard.press('Enter')
+    // Time is what is tested: nothing goes up in the moment after.
+    await page.waitForTimeout(500)
+    expect(await onScreens(request)).toBeNull()
+  }
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await show.click()
+  await expect(hide).toBeEnabled()
+  await enterTwice(hide)
+
+  // Opened again, off the screens but the last thing on them.
+  await page.goBack()
+  await rowOf(page).click()
+  await enterTwice(panel.getByTestId('web-page-set-up'))
 })
 
 test('a page got ready keeps the preview, whatever page goes on the screens', async ({
