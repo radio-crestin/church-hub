@@ -226,6 +226,11 @@ export const webPagePaths = {
     'Off the screens a page is always silent.',
     { muted: { type: 'boolean' } },
   ),
+  '/api/web-pages/{id}/volume': action(
+    'Make the page’s sound louder or quieter',
+    'From 0 to 100 percent of its own loudness, kept wherever the page goes. It turns the sound on, were it off; off the screens a page is silent all the same.',
+    { percent: { type: 'integer', example: 60 } },
+  ),
   '/api/web-pages/{id}/input': socket(
     'Click, scroll and type in the page',
     'WebSocket the preview sends what a person does on, one JSON message each; x and y are parts of the page (0 to 1): {"kind":"move","x","y"}, {"kind":"down"|"up","x","y","clicks"}, {"kind":"wheel","x","y","dx","dy"}, {"kind":"text","text"}, {"kind":"key","key","shift","command"}. Anything else is dropped.',

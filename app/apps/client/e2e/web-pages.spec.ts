@@ -704,6 +704,121 @@ test('after a button of the preview, one goes on typing in the page', async ({
   expect(await onScreens(request)).toBe('web_page')
 })
 
+test('resting on the sound button opens the volume, and a press turns the sound off and on', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await setUpFirst(page)
+  const panel = page.getByTestId('web-page-panel')
+  const sound = panel.getByTestId('web-page-sound')
+  const volume = page.getByTestId('web-page-volume')
+  const slider = volume.getByRole('slider', { name: 'Page volume' })
+  const opened = openedOn(app)
+
+  // Before it is shown.
+  await expect(volume).toHaveCount(0)
+  await sound.hover()
+  await expect(slider).toHaveValue('100')
+  // Time is what is tested: the button's tooltip would come over it by then.
+  await page.waitForTimeout(700)
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  const track = await boxOf(slider)
+  const y = track.y + track.height / 2
+  const dragTo = async (part: number) => {
+    await page.mouse.move(track.x + track.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(track.x + track.width * part, y, { steps: 8 })
+    await page.mouse.up()
+  }
+  await dragTo(0.25)
+  const quiet = Number(await slider.inputValue())
+  expect(quiet).toBeGreaterThan(10)
+  expect(quiet).toBeLessThan(40)
+  await expect.poll(() => app.volumeOf(opened)).toBe(quiet)
+  expect(app.isHeard(opened)).toBe(false)
+
+  // On the screens: the button's press keeps the volume it comes back to.
+  await panel.getByTestId('web-page-show').click()
+  await expect.poll(() => app.isHeard(opened)).toBe(true)
+  await sound.click()
+  await expect.poll(() => app.isHeard(opened)).toBe(false)
+  await expect(sound).toHaveAccessibleName('Turn its sound on')
+  await expect(slider).toHaveValue('0')
+  await sound.click()
+  await expect.poll(() => app.isHeard(opened)).toBe(true)
+  await expect(slider).toHaveValue(String(quiet))
+  expect(app.volumeOf(opened)).toBe(quiet)
+
+  // Drawn down to nothing, the button brings back what was heard before.
+  await dragTo(0)
+  await expect.poll(() => app.volumeOf(opened)).toBe(0)
+  await expect(sound).toHaveAccessibleName('Turn its sound on')
+  await sound.click()
+  await expect.poll(() => app.volumeOf(opened)).toBe(quiet)
+  await expect(slider).toHaveValue(String(quiet))
+
+  await page.mouse.move(5, 5)
+  await expect(volume).toHaveCount(0)
+})
+
+test('the open volume keeps no key from the page or the screens', async ({
+  page,
+  request,
+}) => {
+  await addWebPage(request)
+  await page.goto(`/schedules/${programId}`)
+  await rowOf(page).click()
+  await page.getByTestId('web-page-show').click()
+  await expect.poll(() => onScreens(request)).toBe('web_page')
+  const panel = page.getByTestId('web-page-panel')
+  const sound = panel.getByTestId('web-page-sound')
+  const slider = page.getByTestId('web-page-volume-slider')
+  const opened = openedOn(app)
+  await expect(async () => {
+    await panel.getByTestId('web-page-stage').click()
+    expect(app.inputsOf(opened).length).toBeGreaterThan(0)
+  }).toPass()
+
+  // Moved with the mouse, one goes on typing in the page.
+  await sound.hover()
+  await slider.click()
+  await expect.poll(() => app.volumeOf(opened)).toBe(50)
+  // Time is what is tested: it stays open for as long as the mouse is there.
+  await page.waitForTimeout(500)
+  await expect(slider).toBeVisible()
+  await page.keyboard.type('b')
+  await expect
+    .poll(() => app.inputsOf(opened).at(-1))
+    .toEqual({ kind: 'text', text: 'b' })
+  expect(await onScreens(request)).toBe('web_page')
+
+  // With the keyboard: Tab goes in, the arrows move it and nothing else.
+  await sound.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(sound).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(slider).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => app.volumeOf(opened)).toBe(55)
+  expect(await onScreens(request)).toBe('web_page')
+  await page.keyboard.press('Escape')
+  await expect(sound).toBeFocused()
+  expect(await onScreens(request)).toBe('web_page')
+
+  // A mouse that merely rests there leaves Escape what it always is.
+  await page.mouse.move(5, 5)
+  await expect(slider).toHaveCount(0)
+  await sound.evaluate((it) => it.blur())
+  await sound.hover()
+  await expect(slider).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect.poll(() => onScreens(request)).toBeNull()
+})
+
 test('left for another page, the preview lets go of the page and takes no key', async ({
   page,
   request,
@@ -998,6 +1113,92 @@ test.describe('on a phone', () => {
     await pressTwice(page, hide)
     await expect(show).toBeEnabled()
     expect(await onScreens(request)).toBeNull()
+  })
+
+  test('one tap silences the page, and a tap on the volume opens its slider', async ({
+    page,
+    request,
+  }) => {
+    await addWebPage(request)
+    await page.goto(`/schedules/${programId}`)
+    await rowOf(page).click()
+    await page.getByTestId('web-page-show').tap()
+    const opened = openedPage()
+    await expect.poll(() => app.isHeard(opened)).toBe(true)
+    const phone = page.getByTestId('web-page-phone')
+    const figure = phone.getByRole('button', { name: /^Page volume/ })
+    const slider = page.getByTestId('web-page-volume-slider')
+
+    await phone.getByRole('button', { name: 'Turn its sound off' }).tap()
+    await expect.poll(() => app.isHeard(opened)).toBe(false)
+    await expect(figure).toHaveText('0%')
+    await expect(slider).toHaveCount(0)
+    await phone.getByRole('button', { name: 'Turn its sound on' }).tap()
+    await expect.poll(() => app.isHeard(opened)).toBe(true)
+    await expect(figure).toHaveText('100%')
+
+    await figure.tap()
+    await slider.tap()
+    await expect.poll(() => app.volumeOf(opened)).toBe(50)
+    await expect(figure).toHaveText('50%')
+
+    // The tap that puts it away does nothing to the page, wherever it lands;
+    // on a button of the app's it is a press all the same.
+    app.commands.length = 0
+    const tapAt = async (target: Locator) => {
+      const { x, y } = await centreOf(target)
+      await page.touchscreen.tap(x, y)
+      await expect(slider).toHaveCount(0)
+    }
+    for (const place of ['web-page-stage', 'web-page-touchpad']) {
+      await tapAt(phone.getByTestId(place))
+      await figure.tap()
+      await expect(slider).toBeVisible()
+    }
+    await tapAt(phone.getByTestId('web-page-sound'))
+    await expect.poll(() => app.isHeard(opened)).toBe(false)
+    await figure.tap()
+    await expect(slider).toBeVisible()
+    await tapAt(phone.getByTestId('web-page-hide'))
+    await expect.poll(() => onScreens(request)).toBeNull()
+    expect(app.inputsOf(opened)).toEqual([])
+  })
+
+  test('with a keyboard the volume opens and moves, and the page stays on the screens', async ({
+    page,
+    request,
+  }) => {
+    await addWebPage(request)
+    await page.goto(`/schedules/${programId}`)
+    await rowOf(page).click()
+    await page.getByTestId('web-page-show').tap()
+    await expect.poll(() => onScreens(request)).toBe('web_page')
+    const slider = page.getByTestId('web-page-volume-slider')
+
+    await page.getByRole('button', { name: /^Page volume/ }).focus()
+    await page.keyboard.press('Enter')
+    await expect(slider).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(slider).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => app.volumeOf(openedPage())).toBe(95)
+    expect(await onScreens(request)).toBe('web_page')
+  })
+
+  test('on its side, the volume opens where it can be seen', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: size.height, height: size.width })
+    await addWebPage(request)
+    await page.goto(`/schedules/${programId}`)
+    await rowOf(page).click()
+    await page.getByTestId('web-page-show').tap()
+    await expect.poll(() => onScreens(request)).toBe('web_page')
+    await page.getByRole('button', { name: /^Page volume/ }).tap()
+    const slider = page.getByTestId('web-page-volume-slider')
+    await expect(slider).toBeVisible()
+    await expect(slider).toBeInViewport({ ratio: 1 })
   })
 })
 

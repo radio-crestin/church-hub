@@ -36,6 +36,8 @@ export interface WebPage {
   zoom: number
   /** The operator turned its sound off (off the screens it is always silent). */
   muted: boolean
+  /** How loud it plays while its sound is on: percent of its own loudness. */
+  volume: number
 }
 
 /** Where a page stands in a presentation, as every presented step says it. */
