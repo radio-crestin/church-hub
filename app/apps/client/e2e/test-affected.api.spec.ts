@@ -112,6 +112,34 @@ test.describe('test:affected', () => {
     }
   })
 
+  test('a changed side panel runs the specs that open it, whatever they are named after', () => {
+    const FEATURES = 'app/apps/client/src/features/'
+    for (const [file, specs] of [
+      [
+        'schedules/components/SchedulePanel.tsx',
+        [
+          'bookmarks-to-schedule',
+          'bookmark-drag-to-program',
+          'dialog-escape',
+          'schedule-panel-presenting',
+          'schedule-sung-marks-setting',
+          'program-gama',
+        ],
+      ],
+      [
+        'bible/components/BibleBookmarksPanel.tsx',
+        ['mixing-sections-fill-space', 'bible-bookmarks'],
+      ],
+      [
+        'workspace/components/Workspace.tsx',
+        ['stacked-layout', 'mixing-mixer-groups', 'workspace-section-bar'],
+      ],
+    ] as const)
+      expect(affectedSpecs([`${FEATURES}${file}`]), file).toEqual(
+        expect.arrayContaining(specs.map((name) => `${E2E}${name}.spec.ts`)),
+      )
+  })
+
   test('a changed spec runs itself', () => {
     expect(affectedSpecs([`${E2E}chat.spec.ts`])).toEqual([
       `${E2E}chat.spec.ts`,
