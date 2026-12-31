@@ -1,4 +1,5 @@
 export { addToHistory } from './addToHistory'
 export { clearHistory } from './clearHistory'
+export { countHistory } from './countHistory'
 export { getHistory } from './getHistory'
 export * from './types'

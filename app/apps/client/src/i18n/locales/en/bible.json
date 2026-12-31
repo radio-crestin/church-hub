@@ -122,6 +122,8 @@
     "title": "History",
     "empty": "Verses will appear here after you show them on screen.",
     "clear": "Clear history",
+    "clearTitle": "Clear the history?",
+    "clearMessage": "All its verses will be deleted. This can't be undone.",
     "today": "Today",
     "yesterday": "Yesterday",
     "export": "Export as presentation",
