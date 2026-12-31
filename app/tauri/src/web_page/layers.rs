@@ -126,6 +126,7 @@ fn lay_unseen(
     is_last: impl Fn() -> bool + Send + 'static,
 ) -> tauri::Result<()> {
     system::show_part(page, Some(NOTHING))?;
+    page.eval(KEEP_SCROLLED)?;
     system::put_zoomed(page, lies.page, lies.zoom)?;
     let page = page.clone();
     let started = Instant::now();
@@ -166,6 +167,21 @@ fn lay_unseen(
     });
     Ok(())
 }
+
+/// A page that is still busy with one change can get the next one's zoom before its
+/// size. Less zoom in a large view leaves it too short to stay scrolled as far down
+/// as it was: it goes back there, by the first of several changes in a row.
+const KEEP_SCROLLED: &str = "(() => {
+    const key = Symbol.for('church-hub-scrolled')
+    const at = { left: scrollX, top: scrollY, behavior: 'instant' }
+    const kept = (window[key] ??= { goBack: () => scrollTo(at) })
+    addEventListener('resize', kept.goBack)
+    clearTimeout(kept.timer)
+    kept.timer = setTimeout(() => {
+        removeEventListener('resize', kept.goBack)
+        delete window[key]
+    }, 1000)
+})()";
 
 /// How a page was laid out when it drew itself: its width in its own pixels, and
 /// how many of the screen's each of them is.

@@ -42,6 +42,13 @@ const GETS_STUCK: &str = "addEventListener('resize', () => {
   say('was stuck')
 }, { once: true }), say('gets stuck')";
 
+/// From here on the page is busy with each change of its size for a while: a quick
+/// change after it always comes in the middle of it.
+const IS_SLOW: &str = "addEventListener('resize', () => {
+  const since = performance.now()
+  while (performance.now() - since < 300);
+}), say('is slow')";
+
 /// How the page is shown, as the app keeps it (src/web_page/open_page.rs).
 struct Shown {
     view: View,
@@ -226,31 +233,24 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
     shown.change(page, |view| view.section = Some(WIDE))?;
     if on_window::can_look() {
         steps.note("it changes on the screens", sees_only(window, WIDE));
-        // One change after the other, faster than the page draws.
-        for _ in 0..3 {
-            shown.change(page, |view| view.section = Some(SMALL))?;
-            shown.change(page, |view| view.section = Some(WIDE))?;
-        }
-        steps.note(
-            "many changes at once, and nothing beside it is seen",
-            sees_only(window, WIDE),
-        );
         shown.change(page, |view| view.section = Some(CORNER))?;
         steps.note("it is the part that was chosen", sees_corner(window));
     }
     // Never narrower, which many a site draws as for a phone, nor lower. On Linux
     // a smaller enlargement may leave it larger for a moment, unseen (linux.rs).
-    let sizes = site.said_after("laid out").split_off(laid_out);
-    let is_as_it_was = |size: &String| {
+    let is_as_it_was = |size: &String, may_be_larger: bool| {
         let mut sides = size.split([' ', 'x']).filter_map(|side| side.parse().ok());
         let mut is_kept = |was: f64| {
-            sides.next().is_some_and(|is: f64| {
-                (is - was).abs() <= 1.0 || (cfg!(target_os = "linux") && is > was)
-            })
+            sides
+                .next()
+                .is_some_and(|is: f64| (is - was).abs() <= 1.0 || (may_be_larger && is > was))
         };
         is_kept(SIZE.width) && is_kept(SIZE.height)
     };
-    let is_laid_out_anew = !sizes.iter().all(is_as_it_was);
+    let sizes = site.said_after("laid out").split_off(laid_out);
+    let is_laid_out_anew = !sizes
+        .iter()
+        .all(|size| is_as_it_was(size, cfg!(target_os = "linux")));
     steps.note(
         "the page is laid out as it was",
         if is_laid_out_anew {
@@ -259,6 +259,35 @@ pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), 
             stands_where_it_was(page, site).map(quietly)
         },
     );
+
+    if on_window::can_look() {
+        // One change after the other, faster than the page draws; then so that each
+        // comes while the page is busy with the one before, its size held back.
+        for is_slow in [false, true] {
+            if is_slow {
+                page.eval(IS_SLOW).map_err(text)?;
+                site.hears("is slow")?;
+            }
+            for _ in 0..3 {
+                shown.change(page, |view| view.section = Some(SMALL))?;
+                shown.change(page, |view| view.section = Some(WIDE))?;
+            }
+            let how = if is_slow { ", on a slow page" } else { "" };
+            steps.note(
+                &format!("many changes at once{how}, and nothing beside it is seen"),
+                sees_only(window, WIDE),
+            );
+            let last = site.said_after("laid out").pop().unwrap_or_default();
+            steps.note(
+                &format!("many changes at once{how}, and the page is as it was after them"),
+                if is_as_it_was(&last, false) {
+                    stands_where_it_was(page, site).map(quietly)
+                } else {
+                    Err(last)
+                },
+            );
+        }
+    }
 
     shown.change(page, |view| view.section = None)?;
     if on_window::can_look() {
