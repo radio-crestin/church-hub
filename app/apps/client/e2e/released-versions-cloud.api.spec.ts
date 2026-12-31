@@ -143,6 +143,7 @@ test.describe
           await service.dispose()
           await service.start(s3.endpoint, { SYNC_LOWEST_FORMAT: '2' })
           const songsThere = old.all('SELECT uuid FROM songs').length
+          await old.aSecondAfter('schedules', program.uuid)
           await old.save('/api/schedules', {
             id: old.id('schedules', program.uuid),
             title: 'Edited while refused',
