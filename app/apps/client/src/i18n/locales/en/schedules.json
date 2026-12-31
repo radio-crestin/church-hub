@@ -307,7 +307,7 @@
     "looksLikeSong": "“{{text}}” is a song in your library, but will be a blank screen.",
     "makeVerse": "Make it a verse",
     "makeSong": "Make it a song",
-    "fixAll": "Add the codes to all {{count}}",
+    "fixAll": "Add the missing codes",
     "makeBlank": "Make it a blank screen",
     "updateComputer": "Update Church Hub on the church’s computer to edit this presentation as text.",
     "save": "Save",
@@ -336,7 +336,7 @@
     },
     "lineError": "Line {{line}}: {{message}}",
     "quotedLine": "“{{text}}”",
-    "validationErrors": "Fix the lines below."
+    "validationErrors": "Not saved yet. Correct these lines, or make them blank screens."
   },
   "today": {
     "button": "Today",

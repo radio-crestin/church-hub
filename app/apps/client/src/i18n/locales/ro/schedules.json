@@ -323,7 +323,7 @@
     "looksLikeSong": "„{{text}}” este o cântare din bibliotecă, dar va fi un ecran gol.",
     "makeVerse": "Fă-l verset",
     "makeSong": "Fă-l cântare",
-    "fixAll": "Pune codul la toate {{count}}",
+    "fixAll": "Adaugă codurile lipsă",
     "makeBlank": "Fă-l ecran gol",
     "updateComputer": "Actualizează Church Hub pe calculatorul bisericii ca să poți edita prezentarea ca text.",
     "save": "Salvează",
@@ -352,7 +352,7 @@
     },
     "lineError": "Rândul {{line}}: {{message}}",
     "quotedLine": "„{{text}}”",
-    "validationErrors": "Corectează rândurile de mai jos."
+    "validationErrors": "Încă nu s-a salvat. Corectează rândurile sau fă-le ecrane goale."
   },
   "today": {
     "button": "Azi",

@@ -742,7 +742,11 @@ function SortableItemWrapper({
         </div>
       </div>
 
-      <ScheduleItemNote item={item} onEdit={onEditNote} className="px-3 pb-3" />
+      <ScheduleItemNote
+        item={item}
+        onEdit={onEditNote}
+        className="px-3 pb-3 sm:pl-16"
+      />
 
       {/* Expanded Content — the item's presentable steps */}
       {isExpanded && !isWebPage && (

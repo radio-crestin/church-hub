@@ -56,7 +56,7 @@ export function TextSummary({
             onClick={() => onFix(fixes)}
             data-testid="edit-as-text-fix-all"
           >
-            {t('editAsText.fixAll', { count: fixes.length })}
+            {t('editAsText.fixAll')}
           </Button>
         )}
       </div>
