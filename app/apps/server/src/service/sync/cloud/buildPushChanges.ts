@@ -21,7 +21,7 @@ export function buildPushChanges(
 ): ChangeInput[] {
   const remoteWon = new Set(
     applyOps
-      .filter((op) => !op.joinedOn)
+      .filter((op) => !op.joinedOn && !op.isLocalRow)
       .map((op) => dirtyKey(op.entityType, op.uuid)),
   )
   const baseVersion = (key: string) => versions.get(key)?.version ?? 0

@@ -7,7 +7,9 @@ import { setSyncVersions } from './syncVersionsStore'
 import type { ChangeInput, EntityVersion, RejectedChange } from './types'
 import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
+import { SYNC_FORMAT } from '../constants'
 import { dirtyKey } from '../mergeLibraries'
+import { UPDATE_REQUIRED } from '../syncFormat'
 
 const logger = createLogger('sync')
 
@@ -32,9 +34,10 @@ export type PushOutcome =
  * records each accepted row's new version. 'conflict' when the service
  * answered 409 (a row changed elsewhere first: pull, merge, push again);
  * 'rejected' when it answered 403, with the changes whose author may not
- * make them (nothing of that chunk was published). Any other refusal
- * throws with the service's reason; an aborted `signal` throws before the
- * next chunk.
+ * make them (nothing of that chunk was published). A service that takes no
+ * format this old any more answers 426: UPDATE_REQUIRED is thrown and the
+ * changes stay queued. Any other refusal throws with the service's reason; an
+ * aborted `signal` throws before the next chunk.
  */
 export async function pushChanges(
   identity: CloudIdentity,
@@ -48,7 +51,7 @@ export async function pushChanges(
       { serviceUrl: identity.serviceUrl, identity },
       'POST',
       '/changes',
-      { changes: chunk },
+      { format: SYNC_FORMAT, changes: chunk },
     )
     if (response.status === 409) {
       const { conflicts } = response.body as unknown as {
@@ -65,6 +68,7 @@ export async function pushChanges(
       }
       if (rejected?.length) return { outcome: 'rejected', rejected }
     }
+    if (response.status === 426) throw new Error(UPDATE_REQUIRED)
     if (response.status !== 200) throw serviceError(response)
 
     const { seq, versions, readUrl, prevSeq, segment } = response.body

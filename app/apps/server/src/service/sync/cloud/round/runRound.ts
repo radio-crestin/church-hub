@@ -1,9 +1,11 @@
 import { RoundTooLarge } from './RoundTooLarge'
+import { readAgain } from './readAgain'
 import { ROUND_LIMITS } from './roundLimits'
 import { syncRound } from './syncRound'
 import type { RoundRequest, RoundResult, RoundTask } from './types'
 import { createLogger } from '../../../../utils/logger'
 import { runSyncJob } from '../../runSyncJob'
+import { SYNCED_TABLES } from '../../syncedTables'
 import { type CloudIdentity, getCloudIdentity } from '../cloudIdentityStore'
 import {
   announceChangesCommitted,
@@ -17,6 +19,7 @@ const logger = createLogger('sync')
 /**
  * One round (syncRound): a few edits are taken care of here, at once; a
  * library's worth of them in a helper, so slides and pages never wait for it.
+ * The first after an update may read the whole church again (readAgain).
  * `onSongs` hears the songs it wrote or removed, also when it fails after.
  */
 export async function runRound(
@@ -25,7 +28,14 @@ export async function runRound(
   signal: AbortSignal,
   onSongs: (songIds: number[]) => void,
 ): Promise<RoundResult> {
-  const task: RoundTask = { heldBack: typesHeldBack(identity.serviceUrl) }
+  const again = readAgain(identity)
+  const task: RoundTask = {
+    heldBack:
+      again === 'later'
+        ? SYNCED_TABLES.map(({ entityType }) => entityType)
+        : typesHeldBack(identity.serviceUrl),
+    readsAgain: again === 'now',
+  }
   try {
     return await syncRound(identity, {
       ...task,

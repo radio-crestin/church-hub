@@ -312,6 +312,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                             description:
                               'Epoch ms since the sync service stopped answering; null while it answers.',
                           },
+                          updateRequired: {
+                            type: 'boolean',
+                            description:
+                              'This version of the app is too old to sync: its changes wait until it is updated.',
+                          },
                           lastSyncAt: { type: ['integer', 'null'] },
                           pendingCount: {
                             type: 'integer',

@@ -255,3 +255,29 @@ export const syncOtherVersions = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
 )
+
+/**
+ * What this version doesn't know of a row the church has (a newer version's
+ * fields), as JSON: sent back with the row's next edit, so an older version
+ * never removes them (service/sync/unknown-fields). Gone with the row
+ * (triggers: add-unknown-fields).
+ */
+export const syncUnknownFields = sqliteTable(
+  'sync_unknown_fields',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    fields: text('fields').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)
+
+/**
+ * What the version that last read the whole church knew of it, by where it
+ * read it (`cloud`, `drive`), as a JSON list of names (knownNames). One that
+ * knows more reads the church again.
+ */
+export const syncKnownNames = sqliteTable('sync_known_names', {
+  transport: text('transport', { enum: ['cloud', 'drive'] }).primaryKey(),
+  names: text('names').notNull(),
+})

@@ -1,6 +1,6 @@
 import { unreachableSince } from '../backend'
 import { getRemoteAccessSettings } from '../remote-access'
-import { getSyncStatus, nextSyncRetryAt } from '../sync'
+import { getSyncStatus, nextSyncRetryAt, UPDATE_REQUIRED } from '../sync'
 
 /**
  * Whether Church Hub's backend answers this computer, for the quiet "not
@@ -11,6 +11,8 @@ export interface BackendStatus {
     enabled: boolean
     /** Since when the sync service hasn't answered; null while it does. */
     unreachableSince: number | null
+    /** This version is too old to sync: edits wait until it is updated. */
+    updateRequired: boolean
     lastSyncAt: number | null
     /** Local changes waiting to go out. */
     pendingCount: number
@@ -31,6 +33,7 @@ export async function getBackendStatus(): Promise<BackendStatus> {
     sync: {
       enabled: sync.enabled && sync.connected,
       unreachableSince: sync.enabled ? unreachableSince('sync') : null,
+      updateRequired: sync.enabled && sync.lastError === UPDATE_REQUIRED,
       lastSyncAt: sync.lastSyncAt,
       pendingCount: sync.pendingCount,
       nextRetryAt: nextSyncRetryAt(),

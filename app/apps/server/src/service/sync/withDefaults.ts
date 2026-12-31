@@ -30,7 +30,6 @@ const DEFAULTS: Record<SyncEntityType, Fields> = {
 
 const ITEM_DEFAULTS: Fields = {
   sortOrder: 0,
-  isSung: 0,
   bibleVerses: [],
   verseteTineri: [],
 }

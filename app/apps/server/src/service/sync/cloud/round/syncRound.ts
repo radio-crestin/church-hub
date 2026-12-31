@@ -21,6 +21,12 @@ import {
 import { dirtyKey, mergeLibraries } from '../../mergeLibraries'
 import { serializeLibrary } from '../../serializeLibrary'
 import { getSyncState } from '../../syncStateStore'
+import {
+  neverRead,
+  rememberKnownNames,
+  unreadNames,
+} from '../../unknown-fields/knownNames'
+import { takeUpKnownFields } from '../../unknown-fields/takeUpKnownFields'
 import { buildPushChanges } from '../buildPushChanges'
 import { type CloudIdentity, saveReadCursor } from '../cloudIdentityStore'
 import type { ChangeNotice } from '../committedChanges'
@@ -52,6 +58,11 @@ export function setFirstReadApply(where: ApplyWhere): void {
 export interface RoundOptions {
   /** Kinds of rows the service doesn't take yet: they stay queued. */
   heldBack: SyncEntityType[]
+  /**
+   * Reads the whole church again (readAgain): an older version of the app
+   * read it here, and skipped what it didn't know.
+   */
+  readsAgain?: boolean
   /** A write another device announced, read directly when it can be. */
   notice?: ChangeNotice | null
   signal?: AbortSignal
@@ -68,15 +79,37 @@ export interface RoundOptions {
  */
 export async function syncRound(
   identity: CloudIdentity,
-  { heldBack, notice = null, signal, limits = null, onSongs }: RoundOptions,
+  {
+    heldBack,
+    readsAgain = false,
+    notice = null,
+    signal,
+    limits = null,
+    onSongs,
+  }: RoundOptions,
 ): Promise<RoundResult> {
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
   const keepSmall = (rows: number) => {
     if (limits && rows > limits.rows) throw new RoundTooLarge(`${rows} rows`)
   }
   keepSmall(countPendingChanges().total)
+  if (limits && readsAgain) throw new RoundTooLarge('the whole church, again')
 
-  const remote = await fetchRemoteChanges(identity, { notice, limits })
+  // What the version that wrote the rows here didn't know: the church's
+  // stands, before any of them is sent without it.
+  const unread =
+    identity.seq === 0
+      ? neverRead()
+      : readsAgain
+        ? unreadNames('cloud')
+        : new Set<string>()
+  if (unread.size > 0) await takeUpKnownFields(unread)
+
+  const remote = await fetchRemoteChanges(identity, {
+    again: readsAgain,
+    notice,
+    limits,
+  })
   // A first read (the church's whole library, from its snapshot or every
   // segment) is the device's own state of the church from now on; so is all
   // its user may read once their rights changed.
@@ -103,7 +136,7 @@ export async function syncRound(
             AND v.entity_uuid = t.entity_uuid AND v.deleted = 1)`,
     )
     .get()?.n
-  if (!remote && dirtyKeys.size === 0 && !hasTombstonesToPush) {
+  if (!remote && !readsAgain && dirtyKeys.size === 0 && !hasTombstonesToPush) {
     return { outcome: 'unchanged', applied: 0, pushed: false, reported: 0 }
   }
 
@@ -116,7 +149,7 @@ export async function syncRound(
   // is merged, so only what changed is news. Read for the first time, a
   // row not edited here is taken as the church has it (keysToMerge).
   const keys =
-    remote?.fromSnapshot && !firstRead
+    (remote?.fromSnapshot || readsAgain) && !firstRead
       ? undefined
       : keysToMerge(dirtyKeys, remote?.library ?? null, { firstRead })
   const local = await serializeLibrary(
@@ -133,6 +166,7 @@ export async function syncRound(
     {
       bases: getEditBases(),
       editedRemotely: editedSinceDeletedHere(remote?.versions),
+      unread,
     },
   )
   // A first read of the church: the rows new here are no news (no "added
@@ -154,6 +188,7 @@ export async function syncRound(
       since: sentUpTo,
       deleted: local.tombstones,
       commit: () => {
+        if (firstRead || readsAgain) rememberKnownNames('cloud')
         if (!remote) return
         setSyncVersions(remote.versions)
         forgetSyncVersions(withdrawnKeys)

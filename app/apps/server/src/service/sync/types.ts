@@ -323,6 +323,11 @@ export interface ApplyOp {
    * (join-edits): it is written here and stays queued, to be sent on it.
    */
   joinedOn?: LibraryAggregate
+  /**
+   * `data` is this device's own row, still to send if it was edited here,
+   * with what only the church's copy had of it (unknown-fields).
+   */
+  isLocalRow?: boolean
 }
 
 export interface MergeResult {

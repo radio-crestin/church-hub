@@ -17,6 +17,7 @@ import {
 } from '../libraryCollections'
 import { dirtyKey } from '../mergeLibraries'
 import { normalizeLibrary } from '../normalizeLibrary'
+import { requireKnownFormat } from '../syncFormat'
 import type { LibraryAggregate, LibraryFile, LibraryTombstone } from '../types'
 
 const logger = createLogger('sync')
@@ -84,22 +85,28 @@ async function readHead(
  * another device announced (catchUpChanges); when it directly follows this
  * server's seq, its segment alone is read, without head.json. The library
  * is read whole again too when this device's user got other rights
- * (`viewChanged`): the segments never sent what those open.
+ * (`viewChanged`): the segments never sent what those open. `again`: a read
+ * like any other, but of the whole church (an updated app reads what its
+ * older version skipped). Throws UPDATE_REQUIRED for a church in a newer
+ * format than this version reads.
  */
 export async function fetchRemoteChanges(
   identity: CloudIdentity,
   {
     whole = false,
+    again = false,
     notice = null,
     limits = null,
   }: {
     whole?: boolean
+    again?: boolean
     notice?: ChangeNotice | null
     /** Throws RoundTooLarge past them, before it reads what is. */
     limits?: RoundLimits | null
   } = {},
 ): Promise<RemoteChanges | null> {
-  const noticed = whole
+  const isWhole = whole || again
+  const noticed = isWhole
     ? null
     : await readNoticedSegment(identity, notice, limits?.bytes)
   const { head, etag } = noticed
@@ -113,8 +120,9 @@ export async function fetchRemoteChanges(
         } as Head,
         etag: identity.headEtag,
       }
-    : await readHead(identity, whole ? null : identity.headEtag)
+    : await readHead(identity, isWhole ? null : identity.headEtag)
   if (!head) return null
+  requireKnownFormat(head.schemaVersion)
   const view = head.view ?? null
   // A device whose copy is from before views were named read everything.
   const viewChanged =
@@ -122,7 +130,7 @@ export async function fetchRemoteChanges(
     identity.seq > 0 &&
     view !== null &&
     view !== (identity.readView ?? 'all')
-  const since = whole || viewChanged ? 0 : identity.seq
+  const since = isWhole || viewChanged ? 0 : identity.seq
   const read = { seq: head.seq, headEtag: etag, view, viewChanged }
   if (head.seq <= since) {
     // Our own write moved it: nothing new, but poll from this version on.

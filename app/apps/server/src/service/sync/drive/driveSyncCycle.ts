@@ -11,10 +11,12 @@ import { recordSyncSuccess } from '../recordSyncSuccess'
 import { runSyncJob } from '../runSyncJob'
 import { getSyncState } from '../syncStateStore'
 import type { SyncCycleResult } from '../types'
+import { unreadNames } from '../unknown-fields/knownNames'
 
 /**
  * One cycle with the library file on Drive. Nothing changed here since the
- * file's version last merged: done at once; else a helper merges the two.
+ * file's version last merged, by this version of the app: done at once; else
+ * a helper merges the two.
  */
 export async function driveSyncCycle(
   drive: drive_v3.Drive,
@@ -25,6 +27,7 @@ export async function driveSyncCycle(
     const remoteRef = await findLibraryFile(drive)
     if (
       getPendingKeys().size === 0 &&
+      unreadNames('drive').size === 0 &&
       remoteRef !== null &&
       remoteRef.fileId === state.remoteFileId &&
       remoteRef.version === state.remoteFileVersion

@@ -75,6 +75,7 @@ import { addSongSlideStyleOverrides } from './add-song-slide-style-overrides'
 import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
+import { addUnknownFields } from './add-unknown-fields'
 import { addUserAuthFields } from './add-user-auth-fields'
 import { addVirtualConfigMixer } from './add-virtual-config-mixer'
 import { addWebhooks } from './add-webhooks'
@@ -809,6 +810,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   )
   runStep('add_joined_edits', 'Running add joined edits migration', () =>
     addJoinedEdits(rawDb),
+  )
+  runStep('add_unknown_fields', 'Running add unknown fields migration', () =>
+    addUnknownFields(rawDb),
   )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
