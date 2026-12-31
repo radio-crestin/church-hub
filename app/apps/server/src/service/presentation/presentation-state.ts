@@ -37,7 +37,7 @@ import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getChordChoice } from '../chord-versions/getChordChoice'
 import type { ShownCountdown } from '../countdown/types'
-import { recordSongShown } from '../songs-shown'
+import { isAnotherShowing, recordSongShown } from '../songs-shown'
 
 const logger = createLogger('presentation-state')
 
@@ -203,15 +203,19 @@ let lastCountedAt = 0
  * shown, a moment later (writeSoon: the slide never waits for it), then tells
  * the pages. The songs keep the order they were shown in: one shown in the
  * same second as the one before it is a second later, so the one shown last
- * is known.
+ * is known. A song only back on the screens (`isBack`) counts once more when
+ * hours went by: another service, though nothing else was shown in between.
  */
-function countSongPresentation(songId: number): void {
+function countSongPresentation(songId: number, isBack: boolean): void {
   countedPresentations++
   lastCountedAt = Math.max(Math.floor(Date.now() / 1000), lastCountedAt + 1)
   const shownAt = lastCountedAt
+  let isCounted = false
   writeSoon(
     `song-presented-${countedPresentations}`,
     () => {
+      isCounted = !isBack || isAnotherShowing(songId, shownAt)
+      if (!isCounted) return
       getDatabase()
         .update(songs)
         .set({
@@ -222,36 +226,28 @@ function countSongPresentation(songId: number): void {
         .run()
       recordSongShown(songId, shownAt)
     },
-    () => onSongPresentedCallback?.(songId),
+    () => {
+      if (isCounted) onSongPresentedCallback?.(songId)
+    },
   )
 }
 
-/**
- * Increments the presentation count for a song
- * Only increments if it's a different song than the last counted one,
- * or if coming out of hidden state (resuming presentation)
- */
-function incrementSongPresentationCount(
-  songId: number,
-  isResumingFromHidden: boolean,
-): void {
-  try {
-    // Skip if this song was already counted and we're not resuming from hidden
-    if (songId === lastCountedSongId && !isResumingFromHidden) {
-      logger.debug(
-        `Skipping presentation count increment - same song ${songId}, not resuming`,
-      )
-      return
-    }
-
-    lastCountedSongId = songId
-    countSongPresentation(songId)
-    logger.debug(
-      `Incremented presentation count for song ${songId} (resuming: ${isResumingFromHidden})`,
-    )
-  } catch (error) {
-    logger.error(`Failed to increment presentation count: ${error}`)
+/** The song on the screens, if one is. */
+function songOnScreen({
+  isHidden,
+  temporaryContent,
+  currentSongSlideId,
+}: Pick<
+  PresentationState,
+  'isHidden' | 'temporaryContent' | 'currentSongSlideId'
+>): number | null {
+  if (isHidden) return null
+  if (temporaryContent) {
+    return temporaryContent.type === 'song'
+      ? temporaryContent.data.songId
+      : null
   }
+  return currentSongSlideId ? getSongIdFromSlide(currentSongSlideId) : null
 }
 
 /**
@@ -380,18 +376,18 @@ export function updatePresentationState(
       onScheduleStepPresentedCallback?.(step.scheduleId, step.scheduleItemIndex)
     }
 
-    // Track presentation count for song slides
-    // Only count when:
-    // 1. A slide is being displayed (not hidden)
-    // 2. It's a different song than the last counted one, OR
-    // 3. We're resuming from hidden state (showing again after hide)
-    if (input.currentSongSlideId && !isHidden) {
-      const songId = getSongIdFromSlide(input.currentSongSlideId)
-      if (songId) {
-        // Check if we're resuming from hidden (was hidden, now showing)
-        const isResumingFromHidden = current.isHidden && !isHidden
-        incrementSongPresentationCount(songId, isResumingFromHidden)
-      }
+    // A song came on the screens. Its own slides don't count it again, nor does
+    // something else shown in between; a slide of it picked while hidden does.
+    const songId = songOnScreen({
+      isHidden,
+      temporaryContent,
+      currentSongSlideId,
+    })
+    if (songId !== null && songId !== songOnScreen(current)) {
+      const isPickedWhileHidden = !!input.currentSongSlideId && current.isHidden
+      const isBack = songId === lastCountedSongId && !isPickedWhileHidden
+      lastCountedSongId = songId
+      countSongPresentation(songId, isBack)
     }
 
     logger.info('Presentation state updated')
@@ -564,15 +560,6 @@ export function presentTemporarySong(
         presenterUserId: input.presenterUserId,
         chordVersionId,
       },
-    }
-
-    // Track presentation count for the song (only if different song or not yet counted)
-    if (input.songId !== lastCountedSongId) {
-      lastCountedSongId = input.songId
-      countSongPresentation(input.songId)
-      logger.debug(
-        `Incremented presentation count for temporary song ${input.songId}`,
-      )
     }
 
     return updatePresentationState({
