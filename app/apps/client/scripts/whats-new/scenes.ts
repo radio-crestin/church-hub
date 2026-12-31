@@ -1,103 +1,170 @@
-import type { Page } from '@playwright/test'
-
+import { openCampSite } from './campSite'
 import type { VideoScript } from './types'
+import { json } from '../screenshot-demo'
+
+/** Verses shown at the last services, the newest last. */
+const VERSES = [
+  {
+    book: 'Psalmi',
+    chapter: 23,
+    verse: 1,
+    text: 'Domnul este Păstorul meu: nu voi duce lipsă de nimic.',
+  },
+  {
+    book: 'Romani',
+    chapter: 8,
+    verse: 28,
+    text: 'De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu.',
+  },
+  {
+    book: 'Ioan',
+    chapter: 3,
+    verse: 16,
+    text: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu.',
+  },
+]
 
 /**
- * The menu of a computer whose version is too old to sync, with a change
- * waiting: the one that films it is this version, which isn't.
- */
-async function showTooOldToSync(page: Page) {
-  const lastSyncAt = Date.now() - 26 * 60 * 60 * 1000
-  await page.route('**/api/backend/status', (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          sync: {
-            enabled: true,
-            unreachableSince: null,
-            updateRequired: true,
-            waitsForService: false,
-            lastSyncAt,
-            pendingCount: 1,
-            nextRetryAt: null,
-          },
-          relay: { enabled: false, unreachableSince: null },
-        },
-      },
-    }),
-  )
-}
-
-/**
- * v0.1.129's video.
- *
- * Each scene is filmed in both languages: what it presses is found by its test
- * id, never by its words.
+ * v0.1.130's video. Each scene is filmed in both languages: what it presses is
+ * found by its test id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.129',
+  version: '0.1.130',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'mixed-versions',
+      id: 'section-bar',
       highlight: 0,
+      isPoster: true,
       say: {
-        en: 'The computers in your church no longer have to be updated on the same day. Edit a song on an older one, and nothing gets lost on the others.',
-        ro: 'Nu mai trebuie să actualizezi toate calculatoarele bisericii în aceeași zi. Poți modifica o cântare pe un calculator cu o versiune mai veche fără să se piardă nimic pe celelalte.',
+        en: 'A slim bar at the right shows or hides each section with one click. Hidden sections take no space, and the last button hides them all, then brings them back.',
+        ro: 'Din bara îngustă din dreapta, arăți sau ascunzi fiecare secțiune cu un clic. Secțiunile ascunse nu ocupă loc, iar cu ultimul buton le ascunzi pe toate, apoi le arăți din nou.',
       },
-      film: async ({ page, api, demo, hand, start }) => {
-        const songId = demo.songIds[3]
-        const { title: before } = (
-          await (await api.get(`/api/songs/${songId}`)).json()
-        ).data as { title: string }
-        await page.goto(`/songs/${songId}/edit`)
-        const save = page.getByTestId('song-editor-save')
-        const title = page
-          .getByTestId('song-editor-details')
-          .getByRole('textbox')
-          .first()
-        await title.waitFor()
-        await hand.rest(1000)
-        start()
+      film: async ({ page, hand, start }) => {
+        await page.goto('/songs')
+        const section = (id: string) =>
+          page.getByTestId(`workspace-section-${id}`)
+        const all = page.getByTestId('workspace-sections-toggle')
+        await section('bookmarks').waitFor()
         await hand.rest(1500)
-        await hand.click(title)
-        await page.keyboard.press('End')
-        await hand.type(' nostru')
-        await hand.rest(800)
-        await hand.click(save)
-        await save.waitFor({ state: 'hidden' })
-        await hand.rest(4000)
-        // As it was, for the other language's film.
-        const restored = await api.post('/api/songs', {
-          data: { id: songId, title: before },
-        })
-        if (!restored.ok()) throw new Error(await restored.text())
+        start()
+        await hand.click(section('bookmarks'))
+        await hand.rest(1200)
+        await hand.click(section('bookmarks'))
+        await hand.rest(1200)
+        await hand.click(all)
+        await hand.rest(2200)
+        await hand.click(all)
+        await hand.rest(3000)
       },
     },
     {
-      id: 'update-to-sync',
+      id: 'songs-history',
       highlight: 1,
-      isPoster: true,
       say: {
-        en: 'And if a version is too old to sync, Church Hub tells you. Everything else keeps working, and your changes wait on this computer until you update.',
-        ro: 'Iar dacă versiunea e prea veche pentru sincronizare, Church Hub te anunță. Restul funcționează ca înainte, iar modificările tale rămân pe acest calculator până faci actualizarea.',
+        en: 'Songs now have a history. You see every song shown on the screens, with its day and time. Search it, open a song, or show it again.',
+        ro: 'Acum ai un istoric și pentru cântări. Vezi fiecare cântare afișată pe ecrane, cu ziua și ora afișării. Poți căuta în istoric, deschide o cântare sau o poți afișa din nou.',
       },
       film: async ({ page, hand, start }) => {
-        await showTooOldToSync(page)
         await page.goto('/songs')
-        const row = page.getByTestId('backend-status-indicator')
-        await row.waitFor()
+        const button = page.getByTestId('workspace-section-history')
+        const panel = page.getByTestId('songs-shown-panel')
+        await button.waitFor()
+        if (!(await panel.isVisible())) await button.click()
+        const rows = panel.getByTestId('song-shown')
+        await rows.first().waitFor()
         await hand.rest(1200)
         start()
-        await hand.move(row)
+        await hand.move(rows.first())
+        await hand.rest(2200)
+        await hand.move(rows.nth(1))
         await hand.rest(1500)
-        await hand.click(row)
-        await page.getByTestId('update-to-sync').waitFor()
-        await hand.rest(2500)
-        await hand.move(page.getByTestId('update-to-sync-button'))
+        await hand.move(rows.nth(1).getByTestId('song-shown-present'))
+        await hand.rest(3500)
+      },
+    },
+    {
+      id: 'web-page',
+      highlight: 2,
+      say: {
+        en: 'When you open a web page, a large button over it puts it on the screens. Or set up the screen first: the button moves to the top right. And when you rest the mouse on the sound button, you choose how loud the page plays.',
+        ro: 'Când deschizi o pagină web, peste ea apare un buton mare cu care o afișezi pe ecrane. Poți și să pregătești mai întâi ecranul. Atunci butonul se mută în dreapta sus. Iar dacă ții cursorul pe butonul de sunet, poți regla volumul paginii.',
+      },
+      film: async ({ page, demo, language, hand, start }) => {
+        await page.goto(`/schedules/${demo.scheduleId}`)
+        const add = page.getByTestId('schedule-add-item').first()
+        await add.waitFor()
+        const site = await openCampSite(page, language)
+        try {
+          await hand.click(add)
+          await hand.type(site.address)
+          // The first match is the one Enter takes: it is there once it is chosen.
+          await page.getByRole('option', { selected: true }).waitFor()
+          await page.keyboard.press('Enter')
+          const row = page
+            .getByTestId('schedule-item')
+            .filter({ hasText: site.title })
+          await row.waitFor()
+          await hand.rest(1000)
+          start()
+          await hand.click(row)
+          await page.getByTestId('web-page-view').waitFor()
+          await hand.move(page.getByTestId('web-page-show'))
+          await hand.rest(1800)
+          await hand.click(page.getByTestId('web-page-set-up'))
+          await hand.rest(1800)
+          await hand.move(page.getByTestId('web-page-sound'))
+          const volume = page.getByTestId('web-page-volume').getByRole('slider')
+          await volume.waitFor()
+          await hand.rest(800)
+          await hand.click(volume)
+          await hand.rest(1500)
+          await hand.click(page.getByTestId('web-page-show'))
+          await hand.rest(3000)
+        } finally {
+          await site.close()
+        }
+      },
+    },
+    {
+      id: 'bible-history',
+      highlight: 3,
+      say: {
+        en: 'And the Bible history stays. Closing Church Hub, or updating it, no longer empties the verses you have shown.',
+        ro: 'Și istoricul versetelor se păstrează. Când închizi sau actualizezi Church Hub, versetele pe care le-ai afișat nu se mai șterg din istoric.',
+      },
+      film: async ({ page, api, hand, start }) => {
+        for (const [i, { book, chapter, verse, text }] of VERSES.entries())
+          await json(
+            await api.post('/api/bible-history', {
+              data: {
+                verseId: 900_001 + i,
+                reference: `${book} ${chapter}:${verse} - VDCC`,
+                text,
+                translationAbbreviation: 'VDCC',
+                bookName: book,
+                translationId: 1,
+                bookId: 1 + i,
+                chapter,
+                verse,
+              },
+            }),
+          )
+        await page.goto('/bible')
+        const button = page.getByTestId('workspace-section-history')
+        const panel = page.getByTestId('workspace-panel-history')
+        await button.waitFor()
+        if (!(await panel.isVisible())) await button.click()
+        const verse = panel.getByText(VERSES[0].text)
+        await verse.waitFor()
+        await hand.rest(1200)
+        start()
+        await hand.move(panel.getByText(VERSES[2].text))
+        await hand.rest(2000)
+        await hand.move(verse)
         await hand.rest(5000)
       },
     },

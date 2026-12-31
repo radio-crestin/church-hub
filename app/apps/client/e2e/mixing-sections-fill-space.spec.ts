@@ -162,13 +162,9 @@ test.describe('panes and lists', () => {
         await request.delete(`${notes}/${id}`)
       await page.goto(path)
       const list = page.getByTestId(panel)
-      // The Bible starts with its bookmarks folded.
+      // The Bible starts with its bookmarks hidden.
       if (path === '/bible')
-        await page
-          .getByTestId('bible-bookmarks-panel')
-          .locator('button[aria-expanded="false"]')
-          .first()
-          .click()
+        await page.getByTestId('workspace-section-bookmarks').click()
       await expectFills(list.locator('[data-fills-page]'), list)
     })
   }

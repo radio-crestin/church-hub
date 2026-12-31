@@ -2,18 +2,19 @@ name: CI alert
 run-name: "CI alert: ${{ github.event.workflow_run.name }} failed on ${{ github.event.workflow_run.head_branch }}"
 
 # One open issue, "CI is failing on main or a release", for the failures
-# that matter: a release (its pre-release gate or its build) or the weekly
-# CodeQL scan. Opened
-# assigned to whoever pushed, then one comment per later failure, so the
-# assignee is emailed as a participant while GitHub's own "failed
-# workflow" emails (which also fire for every PR build) can be turned off.
+# that matter: a release (its CodeQL or its build), a version marked Latest
+# that was put back for want of its full tests (guard-latest.yml), or the
+# weekly CodeQL scan. Opened assigned to whoever pushed or marked it, then one
+# comment per later failure, so the assignee is emailed as a participant while
+# GitHub's own "failed workflow" emails (which also fire for every PR build)
+# can be turned off.
 # Close the issue once fixed; the next failure opens a new one.
 #
 # workflow_run runs the copy of this file on main, never a PR's.
 
 on:
   workflow_run:
-    workflows: [Build and Release, CodeQL]
+    workflows: [Build and Release, CodeQL, Only tested versions are Latest]
     types: [completed]
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
   alert:
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&
-      contains(fromJSON('["push", "schedule"]'), github.event.workflow_run.event)
+      contains(fromJSON('["push", "schedule", "release"]'), github.event.workflow_run.event)
     runs-on: ubuntu-latest
     permissions:
       issues: write
