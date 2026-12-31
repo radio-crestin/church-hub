@@ -192,8 +192,6 @@
     "exportAsMarkdown": "Exportă în Markdown",
     "exportCopied": "Marcaje copiate",
     "exportEmpty": "Nimic de exportat",
-    "expand": "Extinde",
-    "collapse": "Restrânge",
     "markSung": "Marchează drept cântată",
     "markNotSung": "Marchează ca necântată",
     "dragToProgram": "Trage peste o prezentare ca s-o adaugi",
@@ -214,6 +212,19 @@
         "song_not_found": "nu există nicio cântare cu acest titlu sau ID"
       }
     }
+  },
+  "shown": {
+    "title": "Istoric",
+    "empty": "Cântările vor apărea aici după ce le afișezi pe ecran.",
+    "today": "Azi",
+    "yesterday": "Ieri",
+    "searchPlaceholder": "Caută în istoric",
+    "noResults": "Nicio cântare găsită",
+    "loadError": "Istoricul nu s-a încărcat. Încearcă din nou.",
+    "clear": "Șterge istoricul",
+    "clearTitle": "Ștergi istoricul?",
+    "clearMessage": "Lista cu toate cântările afișate va fi ștearsă. Cântările rămân. Ștergerea nu poate fi anulată.",
+    "clearError": "Istoricul nu a putut fi șters. Încearcă din nou."
   },
   "libraryLoading": {
     "stuck": "Se așteaptă internetul…",
@@ -397,8 +408,6 @@
     "linkCancel": "Anulează",
     "linkSuccess": "„{{title}}” a fost adăugată ca versiune",
     "linkError": "Nu s-au putut lega cântările. {{error}}",
-    "expand": "Extinde",
-    "collapse": "Restrânge",
     "unlinkSuccess": "Cântare scoasă din versiuni",
     "unlinkError": "Nu s-a putut scoate cântarea din grupul de versiuni. {{error}}",
     "setPrimarySuccess": "Versiune principală aleasă",

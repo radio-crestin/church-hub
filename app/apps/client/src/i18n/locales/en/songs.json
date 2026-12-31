@@ -191,8 +191,6 @@
     "exportAsMarkdown": "Export as Markdown",
     "exportCopied": "Bookmarks copied",
     "exportEmpty": "Nothing to export",
-    "expand": "Expand",
-    "collapse": "Collapse",
     "markSung": "Mark as sung",
     "markNotSung": "Mark as not sung",
     "dragToProgram": "Drag to a presentation to add it",
@@ -213,6 +211,19 @@
         "song_not_found": "no song with this title or ID"
       }
     }
+  },
+  "shown": {
+    "title": "History",
+    "empty": "Songs will appear here after you show them on screen.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "searchPlaceholder": "Search history",
+    "noResults": "No songs found",
+    "loadError": "Couldn't load the history. Try again.",
+    "clear": "Clear history",
+    "clearTitle": "Clear the history?",
+    "clearMessage": "The list of all the songs shown will be deleted. The songs stay. This can't be undone.",
+    "clearError": "Couldn't clear the history. Try again."
   },
   "libraryLoading": {
     "stuck": "Waiting for the internet…",
@@ -395,8 +406,6 @@
     "linkCancel": "Cancel",
     "linkSuccess": "Added “{{title}}” as a version",
     "linkError": "Couldn't link the songs. {{error}}",
-    "expand": "Expand",
-    "collapse": "Collapse",
     "unlinkSuccess": "Removed from versions",
     "unlinkError": "Couldn't remove the version. {{error}}",
     "setPrimarySuccess": "Primary version set",

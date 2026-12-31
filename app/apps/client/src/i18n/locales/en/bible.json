@@ -132,8 +132,6 @@
     "exportTitleSession": "Verse history (last session)",
     "exportTitle": "Verse history",
     "exportHelp": "Put [V] after each Bible reference.",
-    "expand": "Expand",
-    "collapse": "Collapse",
     "searchPlaceholder": "Search history",
     "noResults": "No matching verses"
   },
@@ -152,8 +150,6 @@
     "deleteNote": "Delete heading",
     "exportAsMarkdown": "Export as Markdown",
     "importFromText": "Import from text",
-    "expand": "Expand",
-    "collapse": "Collapse",
     "import": {
       "title": "Import bookmarks",
       "description": "Paste Markdown bookmarks or one reference per line, such as “John 3:16” or “John 3:16-18”. Add “ - KJV” to specify a translation. To keep **bold**, <u>underline</u>, and <mark>highlighting</mark>, put “## John 3:16” above the verse. Start notes with “>”.",
@@ -198,8 +194,6 @@
     "next": "Show next passage",
     "present": "Show on screen",
     "openInBible": "Open in the Bible",
-    "expand": "Expand topics",
-    "collapse": "Collapse topics",
     "passageTemplate": {
       "none": "Topic template"
     },

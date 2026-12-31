@@ -54,8 +54,6 @@
   },
   "panel": {
     "title": "Prezentări",
-    "expand": "Extinde",
-    "collapse": "Restrânge",
     "selectSchedule": "Alege o prezentare",
     "searchPlaceholder": "Caută în prezentare",
     "songCount_one": "{{count}} cântare",

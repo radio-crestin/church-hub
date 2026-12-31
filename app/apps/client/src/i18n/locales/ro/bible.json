@@ -134,8 +134,6 @@
     "exportTitleSession": "Istoricul versetelor (ultima sesiune)",
     "exportTitle": "Istoricul versetelor",
     "exportHelp": "Pune [V] după fiecare referință biblică.",
-    "expand": "Extinde",
-    "collapse": "Restrânge",
     "searchPlaceholder": "Caută în istoric",
     "noResults": "Niciun verset găsit"
   },
@@ -154,8 +152,6 @@
     "deleteNote": "Șterge titlul",
     "exportAsMarkdown": "Exportă în Markdown",
     "importFromText": "Importă din text",
-    "expand": "Extinde",
-    "collapse": "Restrânge",
     "import": {
       "title": "Importă marcaje",
       "description": "Lipește marcajele în Markdown sau scrie câte o referință pe rând, de exemplu „Ioan 3:16” sau „Ioan 3:16-18”. Adaugă „ - RCCV” pentru a alege traducerea. Ca să păstrezi textul **îngroșat**, <u>subliniat</u> și <mark>evidențiat</mark>, scrie „## Ioan 3:16” deasupra versetului. Începe fiecare notă cu „>”.",
@@ -201,8 +197,6 @@
     "next": "Afișează pasajul următor",
     "present": "Afișează pe ecran",
     "openInBible": "Deschide în Biblie",
-    "expand": "Extinde temele",
-    "collapse": "Restrânge temele",
     "passageTemplate": {
       "none": "Șablonul temei"
     },

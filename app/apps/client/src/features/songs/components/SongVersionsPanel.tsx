@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-  ChevronDown,
   Compass,
   Crown,
   Layers,
@@ -16,6 +15,7 @@ import {
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { HideSectionButton } from '~/features/workspace'
 import { useToast } from '~/ui/toast'
 import { LinkVersionsModal } from './LinkVersionsModal'
 import { SongVersionsSheetHeader } from './SongVersionsSheetHeader'
@@ -329,15 +329,8 @@ interface SongVersionsPanelProps {
    * edit.
    */
   canDelete: boolean
-  /**
-   * When provided, renders a chevron toggle inline with the title so the
-   * panel can act as its own accordion section (no wrapping
-   * `CollapsibleSection`, which used to introduce a redundant header bar).
-   * The body collapses when `isCollapsed` is true; the header keeps the
-   * count + "+ Link versions" CTA visible.
-   */
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  /** Hides the section, where a bar beside the page can bring it back. */
+  onHide?: () => void
   /**
    * Optional badge rendered next to the count (e.g. `+2` for unread
    * suggestions). The route owns this so it can pull from
@@ -360,7 +353,6 @@ interface SongVersionsPanelProps {
  *
  * Always renders its own chrome + header so it visually mirrors
  * `SongBookmarksPanel` when both sit stacked in the right-column accordion.
- * The optional chevron prop makes the header act as a collapse toggle.
  */
 export function SongVersionsPanel({
   songId,
@@ -369,8 +361,7 @@ export function SongVersionsPanel({
   canAdd,
   canEdit,
   canDelete,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
   attentionBadge,
   onShowSameTheme,
   onClose,
@@ -397,8 +388,7 @@ export function SongVersionsPanel({
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel">
       {/* Header — on a computer or tablet it mirrors SongBookmarksPanel:
-          chevron (optional) + icon + title + count + attention badge + CTA
-          on the right. A phone's sheet (onClose) has room for neither in one
+          icon + title + count + attention badge + CTA on the right. A phone's sheet (onClose) has room for neither in one
           row, so it gets its own. */}
       {onClose ? (
         <SongVersionsSheetHeader
@@ -411,30 +401,8 @@ export function SongVersionsPanel({
           onClose={onClose}
         />
       ) : (
-        <div
-          data-panel-header
-          className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2"
-        >
+        <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            {onToggleCollapse ? (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                aria-expanded={!isCollapsed}
-                aria-label={
-                  isCollapsed
-                    ? t('versions.expand', 'Expand')
-                    : t('versions.collapse', 'Collapse')
-                }
-                data-testid="versions-collapse-toggle"
-                className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-              >
-                <ChevronDown
-                  size={14}
-                  className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                />
-              </button>
-            ) : null}
             <Layers
               className="h-4 w-4 shrink-0 text-fg-label"
               strokeWidth={1.5}
@@ -476,136 +444,141 @@ export function SongVersionsPanel({
                 {t('versions.addButton')}
               </button>
             ) : null}
+            {onHide && (
+              <HideSectionButton
+                title={t('versions.title')}
+                onHide={onHide}
+                testId="versions-hide"
+              />
+            )}
           </div>
         </div>
       )}
 
-      {/* Body — gated by isCollapsed. The three states (loading / no group /
-          grouped) share the same chrome so transitions don't flicker. */}
-      {isCollapsed ? null : (
-        <div className="flex-1 min-h-0 overflow-y-auto p-3">
-          {isLoading ? (
+      {/* The three states (loading / no group / grouped) share the same
+          chrome so transitions don't flicker. */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-3">
+        {isLoading ? (
+          <div
+            className="flex items-center gap-2 text-sm text-fg-hint"
+            data-app-pending
+          >
+            <Loader2 size={14} className="animate-spin" />
+          </div>
+        ) : !group ? (
+          // Standalone song: the opened song leads (highlighted, "you are
+          // here"), then the suggestions. View-only operators still get
+          // the suggestions list (read-only) so they can discover that
+          // "this song might have a sibling" without being able to
+          // mutate. Editors get the same list plus the accept/dismiss
+          // buttons that `SuggestionsSection` renders internally.
+          <>
             <div
-              className="flex items-center gap-2 text-sm text-fg-hint"
-              data-app-pending
+              data-testid="version-current-row"
+              className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 ${currentRowClasses}`}
             >
-              <Loader2 size={14} className="animate-spin" />
-            </div>
-          ) : !group ? (
-            // Standalone song: the opened song leads (highlighted, "you are
-            // here"), then the suggestions. View-only operators still get
-            // the suggestions list (read-only) so they can discover that
-            // "this song might have a sibling" without being able to
-            // mutate. Editors get the same list plus the accept/dismiss
-            // buttons that `SuggestionsSection` renders internally.
-            <>
-              <div
-                data-testid="version-current-row"
-                className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 ${currentRowClasses}`}
-              >
-                <div className="min-w-0 flex-1">
-                  <VersionRowInfo
-                    title={songTitle}
-                    hymnNumber={currentSong?.hymnNumber ?? null}
-                    author={currentSong?.author ?? null}
-                    keyLine={currentSong?.keyLine ?? null}
-                    categoryName={currentSong?.categoryName ?? null}
-                    isCurrent
-                  />
-                </div>
+              <div className="min-w-0 flex-1">
+                <VersionRowInfo
+                  title={songTitle}
+                  hymnNumber={currentSong?.hymnNumber ?? null}
+                  author={currentSong?.author ?? null}
+                  keyLine={currentSong?.keyLine ?? null}
+                  categoryName={currentSong?.categoryName ?? null}
+                  isCurrent
+                />
               </div>
-              <SuggestionsSection
-                songId={songId}
-                canAdd={canAdd}
-                showEmptyState
-              />
-            </>
-          ) : (
-            <>
-              <ul className="space-y-0.5">
-                {sortedMembers.map((member) => {
-                  const isCurrent = member.songId === songId
-                  return (
-                    <li
-                      key={member.songId}
-                      data-testid={
-                        isCurrent ? 'version-current-row' : 'version-member-row'
-                      }
-                      className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors ${
-                        isCurrent
-                          ? currentRowClasses
-                          : 'group cursor-pointer hover:bg-hover'
-                      }`}
-                    >
-                      {/* Whole-box click target (non-current). Sits beneath the
-                          action buttons (relative z-10) so they stay clickable;
-                          everything else in the row opens the song. */}
-                      {!isCurrent ? (
-                        <Link
-                          to="/songs/$songId"
-                          params={{ songId: String(member.songId) }}
-                          data-tooltip={t('versions.open')}
-                          aria-label={member.title}
-                          className="absolute inset-0 rounded-lg"
-                        />
-                      ) : null}
-                      {/* Title + badges + author/hymn line. For other members
-                          the stretched Link above makes the whole row a click
-                          target. */}
-                      <div className="min-w-0 flex-1">
-                        <VersionRowInfo
-                          title={member.title}
-                          hymnNumber={member.hymnNumber}
-                          author={member.author}
-                          keyLine={member.keyLine}
-                          categoryName={member.categoryName}
-                          isPrimary={member.isPrimary}
-                          isCurrent={isCurrent}
-                        />
-                      </div>
+            </div>
+            <SuggestionsSection
+              songId={songId}
+              canAdd={canAdd}
+              showEmptyState
+            />
+          </>
+        ) : (
+          <>
+            <ul className="space-y-0.5">
+              {sortedMembers.map((member) => {
+                const isCurrent = member.songId === songId
+                return (
+                  <li
+                    key={member.songId}
+                    data-testid={
+                      isCurrent ? 'version-current-row' : 'version-member-row'
+                    }
+                    className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors ${
+                      isCurrent
+                        ? currentRowClasses
+                        : 'group cursor-pointer hover:bg-hover'
+                    }`}
+                  >
+                    {/* Whole-box click target (non-current). Sits beneath the
+                        action buttons (relative z-10) so they stay clickable;
+                        everything else in the row opens the song. */}
+                    {!isCurrent ? (
+                      <Link
+                        to="/songs/$songId"
+                        params={{ songId: String(member.songId) }}
+                        data-tooltip={t('versions.open')}
+                        aria-label={member.title}
+                        className="absolute inset-0 rounded-lg"
+                      />
+                    ) : null}
+                    {/* Title + badges + author/hymn line. For other members
+                        the stretched Link above makes the whole row a click
+                        target. */}
+                    <div className="min-w-0 flex-1">
+                      <VersionRowInfo
+                        title={member.title}
+                        hymnNumber={member.hymnNumber}
+                        author={member.author}
+                        keyLine={member.keyLine}
+                        categoryName={member.categoryName}
+                        isPrimary={member.isPrimary}
+                        isCurrent={isCurrent}
+                      />
+                    </div>
 
-                      <div className="relative z-10 flex shrink-0 items-center gap-1">
-                        {canEdit && !member.isPrimary ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPrimary.mutate({
-                                groupId: group.id,
-                                songId: member.songId,
-                              })
+                    <div className="relative z-10 flex shrink-0 items-center gap-1">
+                      {canEdit && !member.isPrimary ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPrimary.mutate({
+                              groupId: group.id,
+                              songId: member.songId,
+                            })
+                          }
+                          disabled={setPrimary.isPending}
+                          aria-label={t('versions.setAsPrimary')}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
+                        >
+                          <Crown size={16} strokeWidth={1.5} />
+                        </button>
+                      ) : null}
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(t('versions.unlinkConfirm'))) {
+                              unlink.mutate(member.songId)
                             }
-                            disabled={setPrimary.isPending}
-                            aria-label={t('versions.setAsPrimary')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
-                          >
-                            <Crown size={16} strokeWidth={1.5} />
-                          </button>
-                        ) : null}
-                        {canDelete ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm(t('versions.unlinkConfirm'))) {
-                                unlink.mutate(member.songId)
-                              }
-                            }}
-                            disabled={unlink.isPending}
-                            aria-label={t('versions.unlink')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
-                          >
-                            <Unlink size={16} strokeWidth={1.5} />
-                          </button>
-                        ) : null}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-              <SuggestionsSection songId={songId} canAdd={canAdd} />
-            </>
-          )}
-        </div>
-      )}
+                          }}
+                          disabled={unlink.isPending}
+                          aria-label={t('versions.unlink')}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
+                        >
+                          <Unlink size={16} strokeWidth={1.5} />
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <SuggestionsSection songId={songId} canAdd={canAdd} />
+          </>
+        )}
+      </div>
 
       <LinkVersionsModal
         isOpen={isLinkModalOpen}

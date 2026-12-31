@@ -4,7 +4,7 @@ import {
   useRouter,
   useSearch,
 } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Bookmark, CalendarDays, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -43,14 +43,18 @@ import { useSongsPhoneMenu } from '~/features/songs/hooks/useSongsPhoneMenu'
 import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
+import {
+  SONGS_SHOWN_PANEL_ID,
+  useSongsShownWorkspacePanel,
+} from '~/features/songs-shown'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   SIDE_PANEL_MAX_WIDTH,
   useEditLayoutAction,
+  useWorkspaceSection,
   Workspace,
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
-import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
@@ -59,15 +63,22 @@ import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
- * The songs page opens as the list beside the Marcaje / Propuneri / Programe
- * stack. From
- * there the operator can drag either panel anywhere — under the list, into its
+ * The songs page opens as the list beside the Marcaje / Istoric / Propuneri /
+ * Programe stack. From there the operator can drag either panel anywhere — under the list, into its
  * own column, or above the other.
  */
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
+    {
+      id: 'col-2',
+      panelIds: [
+        'bookmarks',
+        SONGS_SHOWN_PANEL_ID,
+        PROPOSALS_PANEL_ID,
+        'schedules',
+      ],
+    },
   ],
 }
 
@@ -136,14 +147,16 @@ function SongsPage() {
   const [showAddToScheduleModal, setShowAddToScheduleModal] = useState(false)
   const [bookmarkSongIds, setBookmarkSongIds] = useState<number[]>([])
   const [focusTrigger, setFocusTrigger] = useState(0)
-  // Both side panels are collapsible here, exactly as on the song page, and
-  // remember their state across visits.
-  const [bookmarksOpen, setBookmarksOpen] = usePersistedBoolean(
+  // The bar beside the page shows and hides each section; the device keeps
+  // which are shown.
+  const bookmarksSection = useWorkspaceSection(
     'songs-list:bookmarks-open',
+    Bookmark,
     true,
   )
-  const [schedulesOpen, setSchedulesOpen] = usePersistedBoolean(
+  const schedulesSection = useWorkspaceSection(
     'songs-list:schedules-open',
+    CalendarDays,
     false,
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
@@ -381,8 +394,14 @@ function SongsPage() {
 
   const songOnScreen = getSongOnScreen(presentationState)
   const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
+  const songsShownPanel = useSongsShownWorkspacePanel({
+    workspaceId: 'songs-list',
+    isLargeScreen,
+    startsShown: true,
+    onOpenSong: handleScheduleSongClick,
+  })
 
-  // Marcaje, Propuneri and Programe sit beside the list on a computer; on a
+  // Marcaje, Istoric, Propuneri and Programe sit beside the list on a computer; on a
   // phone each is a tab next to it, in that order, always open (the tab is
   // the toggle).
   const workspacePanels: WorkspacePanel[] = [
@@ -413,26 +432,26 @@ function SongsPage() {
       id: 'bookmarks',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
-      collapsed: !bookmarksOpen,
+      section: bookmarksSection,
       render: () => (
         <SongBookmarksPanel
           onSelectSong={handleBookmarkSongClick}
           onSongPresented={handleScheduleSongClick}
           onAddAllToSchedule={handleAddAllToSchedule}
           acceptsSongDrop
-          isCollapsed={isLargeScreen && !bookmarksOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setBookmarksOpen(!bookmarksOpen) : undefined
+          onHide={
+            isLargeScreen ? () => bookmarksSection.setShown(false) : undefined
           }
         />
       ),
     },
+    songsShownPanel,
     proposalsPanel,
     {
       id: 'schedules',
       maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
-      collapsed: !schedulesOpen,
+      section: schedulesSection,
       render: () => (
         <SchedulePanel
           onSelectSong={handleScheduleSongClick}
@@ -445,9 +464,8 @@ function SongsPage() {
               ? () => handleAddAllToSchedule(bookmarks.map((b) => b.songId))
               : undefined
           }
-          isCollapsed={isLargeScreen && !schedulesOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setSchedulesOpen(!schedulesOpen) : undefined
+          onHide={
+            isLargeScreen ? () => schedulesSection.setShown(false) : undefined
           }
         />
       ),

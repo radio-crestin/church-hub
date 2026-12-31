@@ -19,7 +19,6 @@ import {
   BookmarkPlus,
   CalendarDays,
   CalendarPlus,
-  ChevronDown,
   ExternalLink,
   ListPlus,
   Pencil,
@@ -35,6 +34,7 @@ import { useTranslation } from 'react-i18next'
 import { useOpenWebPageItem } from '~/features/presentation/web-page'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
+import { HideSectionButton } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -111,8 +111,7 @@ interface SchedulePanelProps {
    * Marcaje header because it is a program action, not a bookmark one.
    */
   onAddAllBookmarks?: () => void
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
+  onHide?: () => void
 }
 
 /**
@@ -139,8 +138,7 @@ export function SchedulePanel({
   onOpenSchedule,
   acceptsSongDrop = false,
   onAddAllBookmarks,
-  isCollapsed = false,
-  onToggleCollapse,
+  onHide,
 }: SchedulePanelProps) {
   const { t } = useTranslation('schedules')
   const { t: tCommon } = useTranslation('common')
@@ -785,34 +783,13 @@ export function SchedulePanel({
       data-testid="schedule-songs-panel"
     >
       {/* Header — same shape as Marcaje/Versiuni so the column reads as one
-          stack of accordion sections. */}
-      <div
-        data-panel-header
-        className="flex items-center px-3 py-1.5 border-b border-line flex-shrink-0"
-      >
+          stack of sections. */}
+      <div className="flex items-center gap-1 px-3 py-1.5 border-b border-line flex-shrink-0">
         <OverflowActions
           testId="schedule-header-more"
           actions={headerActions}
           leading={
             <>
-              {onToggleCollapse ? (
-                <button
-                  type="button"
-                  data-testid="schedule-collapse-toggle"
-                  onClick={onToggleCollapse}
-                  aria-expanded={!isCollapsed}
-                  aria-label={
-                    isCollapsed ? t('panel.expand') : t('panel.collapse')
-                  }
-                  className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-                >
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                    strokeWidth={1.75}
-                  />
-                </button>
-              ) : null}
               <CalendarDays
                 className="w-4 h-4 shrink-0 text-fg-label"
                 strokeWidth={1.5}
@@ -831,102 +808,101 @@ export function SchedulePanel({
             </>
           }
         />
+        {onHide && (
+          <HideSectionButton
+            title={t('panel.title')}
+            onHide={onHide}
+            testId="schedule-hide"
+          />
+        )}
       </div>
 
-      {isCollapsed ? null : (
-        <>
-          {/* Program picker — searchable, because a church accumulates a lot
-              of past programs. */}
-          <div className="px-3 py-2 border-b border-line flex-shrink-0">
-            <SchedulePanelPicker
-              options={scheduleOptions}
-              value={selectedScheduleId}
-              onChange={writeSelectedScheduleId}
-              onNewProgram={
-                canCreateProgram ? () => setIsCreatingSchedule(true) : undefined
-              }
+      {/* Program picker — searchable, because a church accumulates a lot
+            of past programs. */}
+      <div className="px-3 py-2 border-b border-line flex-shrink-0">
+        <SchedulePanelPicker
+          options={scheduleOptions}
+          value={selectedScheduleId}
+          onChange={writeSelectedScheduleId}
+          onNewProgram={
+            canCreateProgram ? () => setIsCreatingSchedule(true) : undefined
+          }
+        />
+      </div>
+
+      {isSearchOpen && (
+        <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
+          <div className="relative">
+            <Search
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
+              strokeWidth={1.75}
             />
-          </div>
-
-          {isSearchOpen && (
-            <div className="px-3 py-1.5 border-b border-line flex-shrink-0">
-              <div className="relative">
-                <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-hint"
-                  strokeWidth={1.75}
-                />
-                <input
-                  ref={searchInputRef}
-                  data-slide-navigation=""
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      e.stopPropagation()
-                      setSearchQuery('')
-                      setIsSearchOpen(false)
-                    }
-                  }}
-                  placeholder={t('panel.searchPlaceholder')}
-                  data-testid="schedule-search-input"
-                  className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
-                />
-                {searchQuery && (
-                  <ClearSearchButton
-                    inputRef={searchInputRef}
-                    onClear={() => setSearchQuery('')}
-                    size={14}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
-                  />
-                )}
-              </div>
-            </div>
-          )}
-
-          <div
-            ref={listRef}
-            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
-          >
-            {isLoading ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                ...
-              </div>
-            ) : schedules.length === 0 ? (
-              <SchedulePanelNoPrograms canCreate={canCreateProgram} />
-            ) : displayItems.length === 0 ? (
-              isSearching ? (
-                <EmptyState icon={SearchX} title={t('panel.noResults')} />
-              ) : (
-                <EmptyState
-                  icon={CalendarDays}
-                  title={t('panel.emptySchedule')}
-                  hint={
-                    canEditProgram ? t('panel.emptyScheduleHint') : undefined
-                  }
-                  testId="schedule-panel-empty-program"
-                />
-              )
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                modifiers={[restrictToVerticalAxis]}
-                onDragEnd={handleDragEnd}
-              >
-                <SortableContext
-                  items={displayItems.map((item) => item.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="p-1.5 flex flex-col gap-0.5">
-                    {displayItems.map((item) => renderItem(item, !isSearching))}
-                  </div>
-                </SortableContext>
-              </DndContext>
+            <input
+              ref={searchInputRef}
+              data-slide-navigation=""
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setSearchQuery('')
+                  setIsSearchOpen(false)
+                }
+              }}
+              placeholder={t('panel.searchPlaceholder')}
+              data-testid="schedule-search-input"
+              className="w-full h-8 pl-8 pr-7 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+            />
+            {searchQuery && (
+              <ClearSearchButton
+                inputRef={searchInputRef}
+                onClear={() => setSearchQuery('')}
+                size={14}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg-label"
+              />
             )}
           </div>
-        </>
+        </div>
       )}
+
+      <div
+        ref={listRef}
+        className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
+      >
+        {isLoading ? (
+          <div className="px-4 py-6 text-center text-sm text-fg-hint">...</div>
+        ) : schedules.length === 0 ? (
+          <SchedulePanelNoPrograms canCreate={canCreateProgram} />
+        ) : displayItems.length === 0 ? (
+          isSearching ? (
+            <EmptyState icon={SearchX} title={t('panel.noResults')} />
+          ) : (
+            <EmptyState
+              icon={CalendarDays}
+              title={t('panel.emptySchedule')}
+              hint={canEditProgram ? t('panel.emptyScheduleHint') : undefined}
+              testId="schedule-panel-empty-program"
+            />
+          )
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={displayItems.map((item) => item.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="p-1.5 flex flex-col gap-0.5">
+                {displayItems.map((item) => renderItem(item, !isSearching))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
 
       {/* Deleting a program takes every song, passage and slide in it with
           it, so the confirmation names the program and says so plainly. */}
