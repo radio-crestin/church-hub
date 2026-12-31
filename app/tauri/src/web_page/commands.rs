@@ -20,7 +20,7 @@ pub async fn web_page_show(
     if webview.window().label() != host.window().label() {
         return Ok(false);
     }
-    place::uncover(&webview, &host, area)?;
+    place::uncover(&webview, &page, &host, area)?;
     Ok(true)
 }
 

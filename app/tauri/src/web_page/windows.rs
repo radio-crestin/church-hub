@@ -6,6 +6,7 @@
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
+use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
@@ -26,8 +27,9 @@ use webview2_com::{
 };
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows::Win32::UI::WindowsAndMessaging::{
-    SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
 };
 
 /// Runs `act` with the page's controller, on the main thread. A browser that
@@ -69,6 +71,66 @@ pub fn cover(page: &Webview) -> tauri::Result<()> {
 
 pub fn uncover(page: &Webview) -> tauri::Result<()> {
     order(page, false)
+}
+
+/// Lays the page at `rect` and at `zoom` in one step: a site that would look
+/// otherwise at another width never sees one.
+pub fn put_zoomed(page: &Webview, rect: LogicalRect, zoom: f64) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    let position = rect.position().to_physical::<i32>(scale);
+    let size = rect.size().to_physical::<i32>(scale);
+    with_page(page, move |controller| {
+        let mut window = HWND::default();
+        let bounds = RECT {
+            left: 0,
+            top: 0,
+            right: size.width,
+            bottom: size.height,
+        };
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe {
+            controller.SetBoundsAndZoomFactor(bounds, zoom)?;
+            controller.ParentWindow(&mut window)?;
+            SetWindowPos(
+                window,
+                None,
+                position.x,
+                position.y,
+                size.width,
+                size.height,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        }
+    })
+}
+
+/// Only `seen` of the page is drawn, from its own corner; None: all of it.
+pub fn show_part(page: &Webview, seen: Option<LogicalRect>) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    with_page(page, move |controller| {
+        let mut window = HWND::default();
+        // Inwards: not a line of what is beside it.
+        let region = seen.map(|seen| {
+            let from = |at: f64| (at * scale).ceil() as i32;
+            let to = |at: f64| (at * scale).floor() as i32;
+            // SAFETY: plain numbers.
+            unsafe {
+                CreateRectRgn(
+                    from(seen.x),
+                    from(seen.y),
+                    to(seen.x + seen.width),
+                    to(seen.y + seen.height),
+                )
+            }
+        });
+        // SAFETY: a live controller, on the thread that made it; the window
+        // keeps the region.
+        unsafe {
+            controller.ParentWindow(&mut window)?;
+            SetWindowRgn(window, region, true);
+        }
+        Ok(())
+    })
 }
 
 fn mute(controller: &ICoreWebView2Controller, muted: bool) -> windows::core::Result<()> {
@@ -239,6 +301,7 @@ fn ask(
 pub fn take_picture(
     page: &Webview,
     width: u32,
+    _anew: bool,
     take: impl FnOnce(Option<Taken>) + Send + 'static,
 ) -> tauri::Result<()> {
     with_page(page, move |controller| {

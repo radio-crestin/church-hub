@@ -25,6 +25,7 @@ const PAGE: &str = r#"<!doctype html><title>Check</title>
   button.ondblclick = () => say('dblclick')
   field.oninput = () => say(`field ${field.value}`)
   onkeydown = (event) => say(`key ${event.key}`)
+  onresize = () => say(`laid out ${innerWidth}x${innerHeight}`)
   onscroll = () => scrollY > 100 && say('scrolled')
   let frames = 0
   const draw = () => (++frames % 60 ? 0 : say(`drew ${frames}`), requestAnimationFrame(draw))
@@ -238,6 +239,19 @@ impl Site {
 
     pub fn has_heard(&self, what: &str) -> bool {
         self.said.lock().iter().any(|said| said == what)
+    }
+
+    /// All that the page said with these first words, and how often.
+    pub fn said_after(&self, words: &str) -> Vec<String> {
+        let said = self.said.lock();
+        said.iter()
+            .filter(|said| said.starts_with(words))
+            .cloned()
+            .collect()
+    }
+
+    pub fn count(&self, words: &str) -> usize {
+        self.said_after(words).len()
     }
 
     /// What the page said after `word`, once it did.

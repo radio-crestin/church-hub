@@ -5,6 +5,7 @@ use super::harden::page_view;
 use super::messages::{Command, Report, Trouble};
 use super::page_proxy::{self, PageProxy};
 use super::picture::Picture;
+use super::section::View;
 use super::{input, label, place, system};
 use crate::domain::AppState;
 use crate::webview::CHROME_USER_AGENT;
@@ -14,9 +15,11 @@ use std::sync::mpsc::Sender;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, Manager, Url, Webview};
 
-/// An open page: its picture's stream, and the windows it may lie in.
+/// An open page: its picture's streams, how it is shown, and the windows it may
+/// lie in.
 struct OpenPage {
     picture: Picture,
+    view: View,
     windows: Vec<String>,
 }
 
@@ -53,6 +56,21 @@ impl WebPages {
         Ok(proxy.insert(started).clone())
     }
 
+    /// How a page is to be shown.
+    pub fn view(&self, page: &str) -> Option<View> {
+        self.open.lock().get(page).map(|page| page.view)
+    }
+
+    /// Changes how a page is to be shown; answers how it was, and is now.
+    pub fn change_view(&self, page: &str, change: impl FnOnce(&mut View)) -> Option<(View, View)> {
+        let mut open = self.open.lock();
+        let page = open.get_mut(page)?;
+        let before = page.view;
+        change(&mut page.view);
+        page.picture.show_section(page.view.section);
+        Some((before, page.view))
+    }
+
     /// The open pages that may lie in the window `window`.
     pub fn for_window(&self, window: &str) -> Vec<String> {
         let open = self.open.lock();
@@ -81,7 +99,12 @@ pub fn run(app: &AppHandle, command: Command) -> Result<(), String> {
             let url: Url = url.parse().map_err(text)?;
             find(&page)?.navigate(url).map_err(text)
         }
-        Command::Zoom { page, percent } => find(&page)?.set_zoom(percent / 100.0).map_err(text),
+        Command::Zoom { page, percent } => {
+            place::change(&find(&page)?, &page, |view| view.zoom = percent / 100.0)
+        }
+        Command::Section { page, section } => {
+            place::change(&find(&page)?, &page, |view| view.section = section)
+        }
         Command::Sound { page, on } => system::set_sound(&find(&page)?, on).map_err(text),
         Command::Input { page, input } => input::send(&find(&page)?, input),
     }
@@ -110,7 +133,7 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
     }
     #[cfg(windows)]
     let frame_hosts = own_hosts.clone();
-    let webview = place::add_covered(
+    let (webview, place) = place::add_covered(
         app,
         builder(app, &page, url, own_hosts)?,
         &windows,
@@ -130,6 +153,11 @@ fn open(app: &AppHandle, command: Command) -> Result<(), String> {
         page,
         OpenPage {
             picture,
+            view: View {
+                place,
+                zoom: 1.0,
+                section: None,
+            },
             windows: windows.clone(),
         },
     );

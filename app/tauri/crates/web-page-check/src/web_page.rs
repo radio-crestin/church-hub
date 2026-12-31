@@ -20,6 +20,8 @@ pub mod picture {
         pub pixels: crate::screen_capture::frame::Pixels,
     }
 }
+#[path = "../../../src/web_page/section.rs"]
+pub mod section;
 #[cfg_attr(target_os = "linux", path = "../../../src/web_page/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "../../../src/web_page/macos.rs")]
 #[cfg_attr(windows, path = "../../../src/web_page/windows.rs")]

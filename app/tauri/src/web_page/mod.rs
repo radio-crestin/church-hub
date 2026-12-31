@@ -17,6 +17,7 @@ mod page_proxy;
 mod picture;
 mod place;
 mod projector_windows;
+mod section;
 #[cfg(target_os = "linux")]
 #[path = "linux.rs"]
 mod system;

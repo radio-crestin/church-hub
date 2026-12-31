@@ -3,8 +3,8 @@
 //! keyboard: a page lies under the app's, and is pictured, clicked, typed in
 //! and scrolled there. Says what worked; ends with 1 when something did not.
 
-#[cfg(target_os = "linux")]
 mod on_window;
+mod sections;
 mod site;
 mod web_page;
 
@@ -44,6 +44,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use web_page::messages::{Input, Key, Trouble};
+use web_page::section::View;
 use web_page::{harden::page_view, layers, page_proxy, system};
 
 const SIZE: LogicalRect = LogicalRect {
@@ -57,6 +58,12 @@ const SCREEN: LogicalRect = LogicalRect {
     width: 1600.0,
     height: 900.0,
     ..SIZE
+};
+/// The page as it is, in all of its window.
+const WHOLE: View = View {
+    place: SIZE,
+    zoom: 1.0,
+    section: None,
 };
 /// Where no screen is, so nobody at this computer sees the check. A Linux desk of
 /// its own has no such place; and on Windows, where nobody sits at a test
@@ -223,12 +230,13 @@ fn check(app: &AppHandle) -> Result<(), String> {
     site.hears("scrolled")?;
     println!("ok: the wheel scrolls it");
 
-    layers::uncover(&page, SIZE)?;
+    layers::uncover(&page, &WHOLE, &WHOLE, || true)?;
     system::set_sound(&page, true).map_err(text)?;
     shows_green(&page)?;
     #[cfg(target_os = "linux")]
     on_window::waits_for(&other, true)?;
     system::set_sound(&page, false).map_err(text)?;
+    sections::check(&page, &other, &site)?;
     layers::cover(&page)?;
     #[cfg(target_os = "linux")]
     draws_unseen(&page, &site, &other, 3)?;
@@ -370,7 +378,7 @@ fn move_then(
     let (page, to) = (page.clone(), window.as_ref().window());
     window
         .run_on_main_thread(move || {
-            let done = layers::move_covered(&page, &to, SIZE).and_then(|()| then(&page));
+            let done = layers::move_covered(&page, &to, &WHOLE, || true).and_then(|()| then(&page));
             let _ = sender.send(done);
         })
         .map_err(text)?;
@@ -446,7 +454,7 @@ fn shows_green(page: &Webview) -> Result<(), String> {
     let mut seen = String::from("nothing");
     for _ in 0..40 {
         let (sender, taken) = mpsc::channel();
-        system::take_picture(page, 480, move |picture| {
+        system::take_picture(page, 480, false, move |picture| {
             let _ = sender.send(picture);
         })
         .map_err(text)?;

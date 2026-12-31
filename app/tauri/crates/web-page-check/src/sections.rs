@@ -1,0 +1,154 @@
+//! A section of the page alone on the screens: sharp, where it was chosen, and
+//! never a line of what is beside it, not while it changes either.
+
+use crate::site::Site;
+use crate::web_page::section::{Section, View};
+use crate::web_page::{layers, system};
+use crate::{click_at, on_window, shows_green, text, SIZE};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tauri::{Webview, WebviewWindow};
+
+/// Both on the page's green button, beside its name: a fifth of the page, as
+/// small as one can be, and one wider than the window is.
+const SMALL: Section = Section {
+    x: 0.02,
+    y: 0.02,
+    width: 0.2,
+    height: 0.2,
+};
+const WIDE: Section = Section {
+    x: 0.03,
+    y: 0.3,
+    width: 0.4,
+    height: 0.15,
+};
+
+/// How the page is shown, as the app keeps it (src/web_page/open_page.rs).
+struct Shown {
+    view: View,
+    changes: Arc<AtomicUsize>,
+}
+
+impl Shown {
+    fn change(&mut self, page: &Webview, change: impl FnOnce(&mut View)) -> Result<(), String> {
+        let before = self.view;
+        change(&mut self.view);
+        let number = self.changes.fetch_add(1, Ordering::SeqCst) + 1;
+        let changes = self.changes.clone();
+        let is_last = move || changes.load(Ordering::SeqCst) == number;
+        layers::change(page, &before, &self.view, is_last).map_err(text)
+    }
+}
+
+/// The part of the window a section takes of it, across and down.
+fn part_of(section: Section, window: &WebviewWindow) -> Result<(f64, f64), String> {
+    let scale = window.scale_factor().map_err(text)?;
+    let size = window.inner_size().map_err(text)?.to_logical::<f64>(scale);
+    let larger = (1.0 / section.width).min(1.0 / section.height).min(5.0);
+    Ok((
+        section.width * larger * SIZE.width / size.width,
+        section.height * larger * SIZE.height / size.height,
+    ))
+}
+
+/// Waits until only `section` is seen; nothing of the page beside it may be, at
+/// any time.
+fn sees_only(window: &WebviewWindow, section: Section) -> Result<(), String> {
+    let (across, down) = part_of(section, window)?;
+    let mut held = 0;
+    let mut seen = String::from("nothing");
+    let until = Instant::now() + Duration::from_secs(20);
+    while Instant::now() < until {
+        let looks = on_window::parts_of(window)?;
+        if looks.beside > 0.0 {
+            return Err(format!("what is beside the section is seen: {looks:?}"));
+        }
+        let is_right = (looks.green - across * down).abs() < 0.02;
+        held = if is_right { held + 1 } else { 0 };
+        if held == 4 {
+            return Ok(());
+        }
+        seen = format!("{looks:?}, not {across:.2} by {down:.2}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Err(format!("the section is not alone in its window: {seen}"))
+}
+
+/// `window` holds the page, seen in it whole.
+pub fn check(page: &Webview, window: &WebviewWindow, site: &Site) -> Result<(), String> {
+    let mut shown = Shown {
+        view: View {
+            place: SIZE,
+            zoom: 1.0,
+            section: None,
+        },
+        changes: Arc::default(),
+    };
+    layers::cover(page)?;
+    let laid_out = site.count("laid out");
+    page.eval("scrollTo(0, 4400), say(`at ${Math.round(scrollY)}`)")
+        .map_err(text)?;
+    site.hears("at 4400")?;
+
+    // Chosen while only the operator sees the page.
+    shown.change(page, |view| view.section = Some(SMALL))?;
+    shows_green(page)?;
+    println!("ok: the operator's picture stays the whole page's");
+    system::uncover(page).map_err(text)?;
+    if on_window::can_look() {
+        sees_only(window, SMALL)?;
+        println!("ok: the screens show the section alone");
+    }
+    let clicks = site.count("click true 1");
+    click_at(page, 0.25, 0.25)?;
+    site.hears_again("click true 1", clicks + 1)?;
+    println!("ok: a click lands where it was made");
+
+    shown.change(page, |view| view.section = Some(WIDE))?;
+    if on_window::can_look() {
+        sees_only(window, WIDE)?;
+        // One change after the other, faster than the page draws.
+        for _ in 0..3 {
+            shown.change(page, |view| view.section = Some(SMALL))?;
+            shown.change(page, |view| view.section = Some(WIDE))?;
+        }
+        sees_only(window, WIDE)?;
+        println!("ok: it changes on the screens, and nothing beside it is seen");
+    }
+    // Never narrower, which many a site draws as for a phone. On Linux a smaller
+    // enlargement may leave it wider for a moment, unseen (web_page/linux.rs).
+    let sizes = site.said_after("laid out").split_off(laid_out);
+    let is_as_it_was = |size: &String| {
+        let width = size
+            .split([' ', 'x'])
+            .nth(2)
+            .and_then(|width| width.parse().ok());
+        width.is_some_and(|width: f64| {
+            width == SIZE.width || (cfg!(target_os = "linux") && width > SIZE.width)
+        })
+    };
+    if !sizes.iter().all(is_as_it_was) {
+        return Err(format!("the page laid itself out anew: {sizes:?}"));
+    }
+    stands_where_it_was(page, site, 2)?;
+    println!("ok: the page is laid out as it was");
+
+    shown.change(page, |view| view.section = None)?;
+    if on_window::can_look() {
+        on_window::waits_for_beside(window)?;
+        println!("ok: the whole page comes back");
+    }
+    shows_green(page)?;
+    stands_where_it_was(page, site, 3)?;
+    println!("ok: it is scrolled as far down as it was");
+    Ok(())
+}
+
+/// Scrolled as far down as it was before its first section.
+fn stands_where_it_was(page: &Webview, site: &Site, times: usize) -> Result<(), String> {
+    page.eval("say(`at ${Math.round(scrollY / 2) * 2}`)")
+        .map_err(text)?;
+    site.hears_again("at 4400", times)
+}

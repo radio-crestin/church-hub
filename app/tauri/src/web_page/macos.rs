@@ -6,17 +6,18 @@
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
+use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use block2::RcBlock;
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, NSObjectProtocol};
-use objc2::{msg_send, sel, ClassType, MainThreadMarker, MainThreadOnly};
+use objc2::{class, msg_send, sel, ClassType, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSScreen, NSWindowOrderingMode,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{
-    CGBitmapContextCreate, CGColorSpace, CGContext, CGEvent, CGImage, CGImageAlphaInfo,
+    CGBitmapContextCreate, CGColor, CGColorSpace, CGContext, CGEvent, CGImage, CGImageAlphaInfo,
     CGImageByteOrderInfo, CGScrollEventUnit,
 };
 use objc2_foundation::{
@@ -262,6 +263,70 @@ pub fn uncover(page: &Webview) -> tauri::Result<()> {
     with_view(page, |view| order(view, NSWindowOrderingMode::Above))
 }
 
+/// Lays the page at `rect` and at `zoom`, one right after the other. First what
+/// makes it longer, or it would forget how far down it was scrolled.
+pub fn put_zoomed(page: &Webview, rect: LogicalRect, zoom: f64) -> tauri::Result<()> {
+    with_view(page, move |view| {
+        // SAFETY: on the main thread (with_view), with a live view.
+        unsafe {
+            let Some(parent) = view.superview() else {
+                return;
+            };
+            let y = if parent.isFlipped() {
+                rect.y
+            } else {
+                parent.frame().size.height - rect.y - rect.height
+            };
+            let is_larger = zoom > view.pageZoom();
+            if is_larger {
+                view.setPageZoom(zoom);
+            }
+            view.setFrame(CGRect::new(
+                CGPoint::new(rect.x, y),
+                CGSize::new(rect.width, rect.height),
+            ));
+            if !is_larger {
+                view.setPageZoom(zoom);
+            }
+        }
+    })
+}
+
+/// Only `seen` of the page is drawn, from its top left corner; None: all of it.
+pub fn show_part(page: &Webview, seen: Option<LogicalRect>) -> tauri::Result<()> {
+    with_view(page, move |view| {
+        let seen = seen.map(|seen| {
+            let y = if view.isFlipped() {
+                seen.y
+            } else {
+                view.bounds().size.height - seen.y - seen.height
+            };
+            CGRect::new(
+                CGPoint::new(seen.x, y),
+                CGSize::new(seen.width, seen.height),
+            )
+        });
+        view.setWantsLayer(true);
+        // SAFETY: on the main thread; a layer of its own cuts the view's, as
+        // Core Animation has it, without its fade.
+        unsafe {
+            let layer: Option<Retained<AnyObject>> = msg_send![view, layer];
+            let Some(layer) = layer else { return };
+            let mask: Option<Retained<AnyObject>> = seen.map(|seen| {
+                let mask: Retained<AnyObject> = msg_send![class!(CALayer), layer];
+                let black = CGColor::new_generic_gray(0.0, 1.0);
+                let _: () = msg_send![&*mask, setBackgroundColor: &*black];
+                let _: () = msg_send![&*mask, setFrame: view.convertRectToLayer(seen)];
+                mask
+            });
+            let _: () = msg_send![class!(CATransaction), begin];
+            let _: () = msg_send![class!(CATransaction), setDisableActions: true];
+            let _: () = msg_send![&*layer, setMask: mask.as_deref()];
+            let _: () = msg_send![class!(CATransaction), commit];
+        }
+    })
+}
+
 pub fn set_sound(page: &Webview, on: bool) -> tauri::Result<()> {
     with_view(page, move |view| mute(view, !on))
 }
@@ -315,6 +380,7 @@ pub fn can_go_back(page: &Webview, tell: impl FnOnce(bool) + Send + 'static) -> 
 pub fn take_picture(
     page: &Webview,
     width: u32,
+    anew: bool,
     take: impl FnOnce(Option<Taken>) + Send + 'static,
 ) -> tauri::Result<()> {
     with_view(page, move |view| {
@@ -324,7 +390,7 @@ pub fn take_picture(
         // SAFETY: on the main thread, which the block comes back to as well.
         unsafe {
             let how = WKSnapshotConfiguration::new(main_thread);
-            how.setAfterScreenUpdates(false);
+            how.setAfterScreenUpdates(anew);
             if width > 0 {
                 // In points; the picture has as many pixels as the screen gives them.
                 let scale = view
