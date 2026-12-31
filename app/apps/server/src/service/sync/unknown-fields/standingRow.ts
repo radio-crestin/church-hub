@@ -3,7 +3,7 @@ import { KNOWN_FIELDS } from './knownNames'
 import { leftOutNames } from './leftOutNames'
 import { type Fields, SHAPES } from './shapes'
 import { withoutUnknown } from './withoutUnknown'
-import { saysSomethingAt, withoutUnread } from './withoutUnread'
+import { isThereAt, withoutUnread } from './withoutUnread'
 import type { SyncEntityType } from '../../../db/schema/sync'
 import { sameValue } from '../join-edits/sameValue'
 import type { LibraryAggregate } from '../types'
@@ -17,6 +17,15 @@ export const knownPart = (
   row: LibraryAggregate,
 ): LibraryAggregate => asRow(withoutUnknown(SHAPES[type], asFields(row)))
 
+/** What versions have added since the first that syncs. */
+export const LATER_FIELDS: ReadonlySet<string> = new Set(
+  KNOWN_FIELDS.filter(({ isLater }) => isLater).map(({ name }) => name),
+)
+
+/** The row with only those later fields it has something in. */
+const heldPart = (type: SyncEntityType, row: LibraryAggregate): Fields =>
+  withoutUnread(type, SHAPES[type], asFields(row), LATER_FIELDS)
+
 /**
  * The row without its empty fields named in `unread`, which its writer or
  * the church's row doesn't know: one that held something before the edit
@@ -28,24 +37,17 @@ export function writtenPart(
   unread: ReadonlySet<string>,
   base?: LibraryAggregate,
 ): LibraryAggregate {
-  const neverHeld = base
+  const held = base && heldPart(type, base)
+  const neverHeld = held
     ? new Set(
         [...unread].filter((name) => {
           const [kind, ...path] = name.split('.')
-          return kind === type && !saysSomethingAt(base, path)
+          return kind === type && !isThereAt(held, path)
         }),
       )
     : unread
   return asRow(withoutUnread(type, SHAPES[type], asFields(row), neverHeld))
 }
-
-const LATER_FIELDS: ReadonlySet<string> = new Set(
-  KNOWN_FIELDS.filter(({ isLater }) => isLater).map(({ name }) => name),
-)
-
-/** The row with only those later fields it has something in. */
-const heldPart = (type: SyncEntityType, row: LibraryAggregate): Fields =>
-  withoutUnread(type, SHAPES[type], asFields(row), LATER_FIELDS)
 
 /** The row with what `from`, another copy of it, has and it leaves out. */
 export const filledFrom = (

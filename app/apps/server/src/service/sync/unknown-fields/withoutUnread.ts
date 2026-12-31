@@ -1,7 +1,7 @@
 import { asHeld, type Fields, partsIn, partsOf, type Shape } from './shapes'
 
-/** Holds nothing anyone wrote: a column's default, an empty list. */
-export function isEmpty(value: unknown): boolean {
+/** Holds nothing anyone wrote: no text, 0, an empty list. */
+function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true
   if (value === '' || value === 0 || value === false) return true
   if (Array.isArray(value)) return value.length === 0
@@ -13,15 +13,19 @@ const COLUMN_DEFAULTS: Readonly<Record<string, unknown>> = {
   'schedule.playback.autoplayByText': 1,
 }
 
-/** Whether the row has something in the field at `path`, in any of its parts. */
-export function saysSomethingAt(row: unknown, path: string[]): boolean {
-  if (Array.isArray(row)) return row.some((part) => saysSomethingAt(part, path))
+/** The field at `path` as a version that doesn't know it leaves its column. */
+const isAsUnread = (path: string, value: unknown): boolean =>
+  Object.hasOwn(COLUMN_DEFAULTS, path)
+    ? value === COLUMN_DEFAULTS[path]
+    : isEmpty(value)
+
+/** Whether the row, or a part of it, has the field at `path`, empty too. */
+export function isThereAt(row: unknown, path: string[]): boolean {
+  if (Array.isArray(row)) return row.some((part) => isThereAt(part, path))
   const [name, ...inner] = path
-  if (name === undefined) return !isEmpty(row)
+  if (name === undefined) return true
   if (typeof row !== 'object' || row === null) return false
-  return Object.hasOwn(row, name)
-    ? saysSomethingAt((row as Fields)[name], inner)
-    : false
+  return Object.hasOwn(row, name) && isThereAt((row as Fields)[name], inner)
 }
 
 /**
@@ -41,14 +45,11 @@ export function withoutUnread(
   const entries: [string, unknown][] = []
   for (const [name, value] of Object.entries(row)) {
     const at = `${path}.${name}`
-    if (unread.has(at) && (isEmpty(value) || value === COLUMN_DEFAULTS[at])) {
-      isSame = false
-      continue
-    }
     const field = Object.hasOwn(shape, name) ? partsOf(shape[name]) : null
     const parts = field && partsIn(field, value)
-    if (!field || !parts) {
-      entries.push([name, value])
+    if (!field || !parts || parts.length === 0) {
+      if (unread.has(at) && isAsUnread(at, value)) isSame = false
+      else entries.push([name, value])
       continue
     }
     const read = parts.map((part) =>
@@ -56,7 +57,12 @@ export function withoutUnread(
     )
     const isUnchanged = read.every((part, index) => part === parts[index])
     if (!isUnchanged) isSame = false
-    entries.push([name, isUnchanged ? value : asHeld(field, read)])
+    // One object with nothing left in it says nothing either.
+    const isGone =
+      !field.list &&
+      unread.has(at) &&
+      read.every((part) => Object.keys(part).length === 0)
+    if (!isGone) entries.push([name, isUnchanged ? value : asHeld(field, read)])
   }
   return isSame ? row : Object.fromEntries(entries)
 }

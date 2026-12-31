@@ -198,6 +198,24 @@ const updatedFromOlder = (also = '') =>
       .run(also),
   )
 
+/**
+ * As the computer stood before its first start on this version (stopped):
+ * no list of what it had read, on data synced first by v0.1.102 or by
+ * v0.1.127, which makes `seeded_defaults` before the sync's own tables.
+ */
+const beforeItsUpdate = (firstSyncedBy: '0.1.102' | '0.1.127') =>
+  inDatabase((db) => {
+    db.exec('DROP TABLE sync_known_names')
+    if (firstSyncedBy === '0.1.127') return
+    const { sql } = db
+      .prepare("SELECT sql FROM sqlite_master WHERE name = 'seeded_defaults'")
+      .get() as { sql: string }
+    db.exec('ALTER TABLE seeded_defaults RENAME TO seeded_before')
+    db.exec(sql)
+    db.exec('INSERT INTO seeded_defaults SELECT * FROM seeded_before')
+    db.exec('DROP TABLE seeded_before')
+  })
+
 async function startComputer() {
   await computer.start()
   api = await computer.adminRequest()
@@ -460,6 +478,107 @@ test.describe
       await synced()
       expect(filesRead()).toBe(afterOnce)
     })
+
+    test('what an older version once skipped is taken from the church’s same edit, and what this one holds stays', async () => {
+      const song = await newSong('Song read by halves', ['one'])
+      const program = await newProgram('Program read by halves', ['welcome'])
+      const made = await api.post('/api/users', {
+        data: {
+          name: 'Half read',
+          email: 'half@example.com',
+          permissions: ['songs.view'],
+        },
+      })
+      const { id: userId } = (await made.json()).data.user as { id: number }
+      inDatabase((db) => {
+        db.prepare(
+          `UPDATE songs SET alternate_titles = '["Other name"]' WHERE id = ?`,
+        ).run(song.id)
+        db.prepare('UPDATE schedules SET loop = 1 WHERE id = ?').run(program.id)
+      })
+      await synced()
+
+      // As a version that knows these fields leaves them, on data an older
+      // one read without them: the same edits, with nothing there.
+      await computer.stop()
+      updatedFromOlder()
+      inDatabase((db) => {
+        db.exec('UPDATE sync_state SET applying = 1')
+        db.prepare('UPDATE songs SET alternate_titles = NULL WHERE id = ?').run(
+          song.id,
+        )
+        db.prepare(
+          'UPDATE schedules SET loop = 0, autoplay_by_text = 0 WHERE id = ?',
+        ).run(program.id)
+        db.prepare('UPDATE users SET email = NULL WHERE id = ?').run(userId)
+        db.exec('UPDATE sync_state SET applying = 0')
+      })
+      await startComputer()
+      await synced()
+      await rename('/api/songs', song.id, 'Song read whole')
+      await rename('/api/schedules', program.id, 'Program read whole')
+      const renamed = await api.put(`/api/users/${userId}`, {
+        data: { name: 'Whole' },
+      })
+      expect(renamed.ok(), await renamed.text()).toBe(true)
+      await synced()
+
+      expect((await inChurch(song.uuid)).data).toMatchObject({
+        title: 'Song read whole',
+        alternateTitles: '["Other name"]',
+      })
+      expect((await inChurch(program.uuid)).data).toMatchObject({
+        title: 'Program read whole',
+        // 0 is what someone chose here: a new program has 1.
+        playback: { loop: 1, autoplayByText: 0 },
+      })
+      expect((await inChurch(uuidOf('users', userId))).data).toMatchObject({
+        name: 'Whole',
+        email: 'half@example.com',
+      })
+    })
+
+    for (const { firstSyncedBy, title, names } of [
+      {
+        firstSyncedBy: '0.1.127',
+        title: 'an edit that waited clears what v0.1.127 had read here',
+        names: null,
+      },
+      // Last: from here on this computer's data is one v0.1.102 synced first.
+      {
+        firstSyncedBy: '0.1.102',
+        title: 'an edit that waited removes nothing v0.1.102 had skipped here',
+        names: '["Other name"]',
+      },
+    ] as const) {
+      test(`${title}, without a record of the row before it`, async () => {
+        const song = await newSong('Edited while refused', ['one'])
+        inDatabase((db) =>
+          db
+            .prepare(
+              `UPDATE songs SET alternate_titles = '["Other name"]' WHERE id = ?`,
+            )
+            .run(song.id),
+        )
+        await synced()
+        await computer.stop()
+        beforeItsUpdate(firstSyncedBy)
+        inDatabase((db) => {
+          db.prepare(
+            `UPDATE songs SET title = 'Edited, then updated', alternate_titles = NULL,
+                    updated_at = unixepoch() + 5 WHERE id = ?`,
+          ).run(song.id)
+          // With Google Drive none is kept.
+          db.exec('DELETE FROM sync_edit_bases')
+        })
+        await startComputer()
+        await synced()
+        expect((await inChurch(song.uuid)).data).toMatchObject({
+          title: 'Edited, then updated',
+          alternateTitles: names,
+        })
+      })
+    }
 
     test('what was cleared on the version before the update, and still waited, stays cleared', async () => {
       const saved = await api.post('/api/songs', {
