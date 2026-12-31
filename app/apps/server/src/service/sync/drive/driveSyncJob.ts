@@ -95,7 +95,7 @@ async function syncWithDrive(
   await saveInBackground(() => {
     const db = getRawDatabase()
     updateRemoteFileRef(newRef?.fileId ?? null, newRef?.version ?? null)
-    if (unread.size > 0) rememberKnownNames('drive')
+    rememberKnownNames('drive')
     db.query('DELETE FROM sync_pending WHERE seq <= ?').run(sentUpTo)
     db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
       startedAtSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
