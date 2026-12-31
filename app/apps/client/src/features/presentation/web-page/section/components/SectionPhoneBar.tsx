@@ -11,20 +11,25 @@ const WIDE = 'h-12 w-full text-base'
 export function SectionPhoneBar({
   draft,
   hasSection,
+  isOnScreens,
 }: {
   draft: SectionDraft
   hasSection: boolean
+  isOnScreens: boolean
 }) {
   const { t } = useTranslation('presentation')
   useCloseOnEscape(draft.isSelecting, draft.cancel)
   return (
     <div className="flex flex-col gap-3" data-testid="web-page-section-bar">
       <p className="py-1 text-center text-sm text-fg">
-        {draft.section
-          ? t('webPage.section.adjust')
-          : t('webPage.section.draw')}
+        {t(`webPage.section.${draft.hint}`)}
       </p>
       <SectionUseButton draft={draft} className={WIDE} />
+      {isOnScreens && (
+        <p className="text-center text-xs text-fg-hint">
+          {t('webPage.section.waits')}
+        </p>
+      )}
       {hasSection && (
         <Button
           variant="raised"

@@ -778,10 +778,11 @@
       "title": "Secțiune",
       "draw": "Trage peste partea pe care vrei s-o arăți",
       "adjust": "Mut-o sau trage de colțuri",
+      "smallest": "Secțiunea nu poate fi mai mică de atât",
       "use": "Folosește secțiunea",
       "cancel": "Renunță",
       "clear": "Toată pagina",
-      "waits": "Pe ecrane nu se schimbă nimic până apeși „Folosește secțiunea”. Esc renunță.",
+      "waits": "Pe ecrane nu se schimbă nimic până apeși „Folosește secțiunea”.",
       "keys": "Partea din pagină care apare pe ecrane. Săgețile o mută, Shift și săgețile îi schimbă mărimea, Enter o folosește."
     },
     "errors": {

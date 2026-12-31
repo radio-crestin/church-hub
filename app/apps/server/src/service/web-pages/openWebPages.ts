@@ -8,6 +8,7 @@ import {
   type PageNames,
   titleOf,
 } from './pageNames'
+import { LARGEST_ZOOM, sectionAtLeast } from './sectionAtLeast'
 import { toShell } from './shellLink'
 import type { ShellReport } from './shellMessages'
 import type {
@@ -43,6 +44,8 @@ export interface OpenWebPage {
   stream: PageStream
   /** Its section's alone. */
   sectionStream: PageStream
+  /** Its section as it was chosen (`fillingSection`). */
+  chosenSection: WebPageSection | null
   usedAt: number
   /** The desktop app was asked for it: there may be none yet, or none at all. */
   asked: boolean
@@ -224,6 +227,7 @@ export function openWebPage(
     token: crypto.randomUUID(),
     stream: createPageStream(),
     sectionStream: createPageStream(),
+    chosenSection: null,
     usedAt: Date.now(),
     asked: false,
     siteAnswers: false,
@@ -337,19 +341,32 @@ export function moveWebPage(
   toShell({ ...command, page: id })
 }
 
+/**
+ * What the screens show of a page for the section chosen of it: a page zoomed in
+ * is enlarged less for its section, which then takes in more, to fill them still.
+ */
+const fillingSection = (chosen: WebPageSection | null, zoom: number) =>
+  chosen && sectionAtLeast(chosen, zoom / LARGEST_ZOOM)
+
 export function setWebPageZoom(id: string, percent: number) {
   const entry = open.get(id)
   if (!entry) return
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(percent)))
+  const section = fillingSection(entry.chosenSection, zoom)
+  if (section?.width !== entry.page.section?.width) {
+    toShell({ type: 'section', page: id, section })
+  }
   toShell({ type: 'zoom', page: id, percent: zoom })
-  update(entry, { zoom })
+  update(entry, { zoom, section })
 }
 
 /** Chooses the part of a page the screens show, or (null) the whole of it. */
-export function setWebPageSection(id: string, section: WebPageSection | null) {
+export function setWebPageSection(id: string, chosen: WebPageSection | null) {
   const entry = open.get(id)
   if (!entry) return
   const before = streamForScreens(entry)
+  const section = fillingSection(chosen, entry.page.zoom)
+  entry.chosenSection = chosen
   toShell({ type: 'section', page: id, section })
   forgetPictures(entry)
   update(entry, { section })

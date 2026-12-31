@@ -173,10 +173,14 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         <WhenToShow key={page.id} page={page} />
       </div>
       {draft.isSelecting && (
-        <SectionPhoneBar draft={draft} hasSection={page.section !== null} />
+        <SectionPhoneBar
+          draft={draft}
+          hasSection={page.section !== null}
+          isOnScreens={page.isOnScreens}
+        />
       )}
       <div
-        className={`flex shrink-0 flex-wrap items-center justify-between gap-2 ${draft.isSelecting ? 'hidden' : ''}`}
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-2 ${draft.isSelecting ? 'hidden' : ''}`}
       >
         <button
           type="button"

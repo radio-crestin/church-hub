@@ -1,5 +1,5 @@
-/** The most a browser enlarges a page: with a zoom of its own, it has less left. */
-const LARGEST_ZOOM = 500
+import { LARGEST_ZOOM } from '../../../../../../../server/src/service/web-pages/sectionAtLeast'
+
 /** The widest the desktop app draws a page (app/tauri/src/web_page/section.rs). */
 const WIDEST = 9600
 

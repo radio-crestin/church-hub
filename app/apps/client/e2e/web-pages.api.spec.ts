@@ -366,6 +366,17 @@ test.describe
       }
       expect(await read(page.id)).toMatchObject({ section })
 
+      // Zoomed in, the page is enlarged less for its section: that takes in more
+      // around it, and still fills the screens. It is as chosen again after.
+      const zoom = `/api/web-pages/${page.id}/zoom`
+      const zoomedIn = await post<ClientPage>(zoom, { percent: 300 })
+      expect(zoomedIn.section?.x).toBeCloseTo(0.05)
+      expect(zoomedIn.section?.y).toBeCloseTo(0.175)
+      expect(zoomedIn.section?.width).toBeCloseTo(0.6)
+      expect(zoomedIn.section?.height).toBeCloseTo(0.3)
+      await app.waitFor(page.id, { type: 'section', section: zoomedIn.section })
+      expect(await post(zoom, { percent: 100 })).toMatchObject({ section })
+
       await post(`/api/web-pages/${page.id}/show`)
       expect(await pageOnScreens()).toBe(page.id)
       expect(await read(page.id)).toMatchObject({ section })

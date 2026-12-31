@@ -891,6 +891,7 @@ async function drag(
   page: Page,
   [fromX, fromY]: [number, number],
   [toX, toY]: [number, number],
+  beforeLettingGo?: () => Promise<void>,
 ) {
   const { x, y, width, height } = await boxOf(
     page.getByTestId('web-page-stage'),
@@ -898,6 +899,7 @@ async function drag(
   await page.mouse.move(x + fromX * width, y + fromY * height)
   await page.mouse.down()
   await page.mouse.move(x + toX * width, y + toY * height, { steps: 5 })
+  await beforeLettingGo?.()
   await page.mouse.up()
 }
 
@@ -931,13 +933,18 @@ test('the section drawn on the preview is what the screens are to show, once it 
 
   await choose.click()
   await expect(use).toBeDisabled()
+  // Text selected in the app is not what a drag takes along.
+  await page.keyboard.press('ControlOrMeta+a')
   await drag(page, [0.1, 0.2], [0.6, 0.7])
   // Moved by its middle, and pulled by a corner and a side.
   await drag(page, [0.3, 0.4], [0.4, 0.4])
   await drag(page, [0.7, 0.7], [0.8, 0.9])
   await drag(page, [0.2, 0.5], [0.1, 0.6])
-  // The arrow keys move it, not the slides.
-  await page.keyboard.press('ArrowRight')
+  // The arrow keys move it, wherever was clicked last, and no key moves the slides.
+  await panel.getByText('Move it or pull its corners').click()
+  for (const key of ['ArrowRight', 'PageDown', 'Space']) {
+    await page.keyboard.press(key)
+  }
   await expect(use).toBeEnabled()
   expect(askedSections()).toEqual([])
   await use.click()
@@ -967,14 +974,21 @@ test('the section drawn on the preview is what the screens are to show, once it 
   await expect.poll(() => onScreens(request)).toBe('web_page')
   app.commands.length = 0
   await choose.click()
-  await drag(page, [0.95, 0.95], [0.02, 0.05])
-  await page.keyboard.press('Escape')
-  await expect(use).toBeHidden()
+  await drag(page, [0.95, 0.95], [0.02, 0.05], async () => {
+    await page.keyboard.press('Escape')
+    await expect(use).toBeHidden()
+  })
   await expect(drawn).toBeVisible()
   await choose.click()
-  // A drag of a few pixels, at the page's edge: as small as a section can be.
-  await drag(page, [0.97, 0.05], [0.99, 0.08])
-  expect(askedSections()).toEqual([])
+  // A drag of a few pixels, at the page's edge: as small as a section can be,
+  // before the hand lets go too, and it says so.
+  let held = {}
+  await drag(page, [0.97, 0.05], [0.99, 0.08], async () => {
+    await expect(panel.getByText("can't be smaller")).toBeVisible()
+    held = await boxOf(drawn)
+  })
+  expect(await boxOf(drawn)).toEqual(held)
+  expect(app.commands).toEqual([])
   expect(await onScreens(request)).toBe('web_page')
   await use.click()
   await expect.poll(() => askedSections().length).toBe(1)

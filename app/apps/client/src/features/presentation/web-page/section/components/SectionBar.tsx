@@ -25,9 +25,7 @@ export function SectionBar({ draft }: { draft: SectionDraft }) {
           className="shrink-0 text-fg-label"
           aria-hidden
         />
-        {draft.section
-          ? t('webPage.section.adjust')
-          : t('webPage.section.draw')}
+        {t(`webPage.section.${draft.hint}`)}
       </p>
       <Button variant="raised" onClick={draft.cancel}>
         {t('webPage.section.cancel')}

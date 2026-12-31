@@ -115,10 +115,13 @@ export function WebPageStage({
     send({ kind: 'wheel', ...part, dx: dx * scale, dy: dy * scale })
   }
   const release = (event: PointerEvent) => {
-    const part = at(event) ?? heldRef.current
+    const held = heldRef.current
+    const part = at(event) ?? held
     const drag = dragRef.current
     dragRef.current = null
     heldRef.current = null
+    // Pressed before the page took presses, as over the section tool: none of its.
+    if (!held && !drag) return
     if (!part || drag?.moved) return
     if (drag) send({ kind: 'down', ...part, clicks: 1 })
     send({

@@ -11,6 +11,8 @@ export interface SectionDraft {
   /** As drawn so far; null: nothing yet. */
   section: WebPageSection | null
   smallest: number
+  /** What the operator is told to do next. */
+  hint: 'draw' | 'adjust' | 'smallest'
   isSaving: boolean
   start: () => void
   draw: (section: WebPageSection) => void
@@ -39,6 +41,7 @@ export function useSectionDraft(
   } | null>(null)
   const isSelecting = draft?.pageId === id && page.status === 'ready'
   const section = isSelecting ? draft.section : null
+  const smallest = smallestSection(screenWidth, page.zoom)
   const cancel = () => setDraft(null)
   const save = (chosen: WebPageSection | null, next?: () => void) =>
     act.mutate(
@@ -53,7 +56,8 @@ export function useSectionDraft(
   return {
     isSelecting,
     section,
-    smallest: smallestSection(screenWidth, page.zoom),
+    smallest,
+    hint: hintFor(section, smallest),
     isSaving: act.isPending,
     start: () => {
       if (page.isUndecided) decideWhenToShow()
@@ -71,4 +75,11 @@ export function useSectionDraft(
       next()
     },
   }
+}
+
+/** A frame that no longer follows the hand says why. */
+function hintFor(section: WebPageSection | null, smallest: number) {
+  if (!section) return 'draw'
+  const longer = Math.max(section.width, section.height)
+  return longer > smallest + 0.001 ? 'adjust' : 'smallest'
 }

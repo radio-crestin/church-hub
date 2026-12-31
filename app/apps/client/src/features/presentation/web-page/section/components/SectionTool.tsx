@@ -1,19 +1,16 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type PointerEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  KEYBOARD_PRIORITY,
+  useKeyboardNavigationHandler,
+} from '~/features/keyboard-shortcuts'
 import { SectionShade } from './SectionShade'
 import type { PictureBox } from '../../hooks/usePictureBox'
 import type { WebPageSection } from '../../types'
 import type { SectionDraft } from '../hooks/useSectionDraft'
 import { gripAt } from '../utils/gripAt'
 import {
-  atLeast,
   type Grip,
   moveSection,
   resizeSection,
@@ -31,6 +28,8 @@ const ARROWS: Record<string, { x: number; y: number }> = {
   ArrowUp: { x: 0, y: -STEP },
   ArrowDown: { x: 0, y: STEP },
 }
+/** What else moves the slides: not while a section is chosen. */
+const SLIDE_KEYS = [' ', 'PageUp', 'PageDown']
 const CORNERS = ['-left-1.5 -top-1.5', '-right-1.5 -top-1.5']
   .concat(['-bottom-1.5 -left-1.5', '-bottom-1.5 -right-1.5'])
   .map((at) => `${at} block`)
@@ -57,7 +56,8 @@ interface Hand {
 
 /**
  * Over the page's picture while its section is chosen: a drag draws one, or
- * moves it, or pulls its edges; the arrow keys do too. Nothing reaches the page.
+ * moves it, or pulls its edges; the arrow keys do too. Nothing reaches the page,
+ * or moves the slides.
  */
 export function SectionTool({
   box,
@@ -87,6 +87,7 @@ export function SectionTool({
 
   const down = (event: PointerEvent) => {
     if (event.button !== 0 || handRef.current) return
+    toolRef.current?.focus({ preventScroll: true })
     event.currentTarget.setPointerCapture(event.pointerId)
     handRef.current = {
       pointerId: event.pointerId,
@@ -104,10 +105,9 @@ export function SectionTool({
     const by = { x: at.x - from.x, y: at.y - from.y }
     if (!grip || !before) {
       const drawn = Math.hypot(by.x * box.width, by.y * box.height)
-      if (drawn >= DRAWN_PX) draw(sectionBetween(from, at))
+      if (drawn >= DRAWN_PX) draw(sectionBetween(from, at, smallest))
     } else if (grip.x || grip.y) {
-      const next = resizeSection(before, grip, by)
-      if (Math.max(next.width, next.height) >= smallest) draw(next)
+      draw(resizeSection(before, grip, by, smallest))
     } else {
       draw(moveSection(before, by))
     }
@@ -115,7 +115,6 @@ export function SectionTool({
   const release = (event: PointerEvent) => {
     if (handRef.current?.pointerId !== event.pointerId) return
     handRef.current = null
-    if (section) draw(atLeast(section, smallest))
   }
   const letGo = (event: PointerEvent) => {
     if (handRef.current?.pointerId !== event.pointerId) return
@@ -125,22 +124,31 @@ export function SectionTool({
   }
 
   const press = (event: KeyboardEvent) => {
+    // The Next and Previous someone set up for the slides move them from anywhere.
+    if (!event.isTrusted) return false
     const by = ARROWS[event.key]
     if (by) {
       const from = section ?? MIDDLE
-      const next = event.shiftKey
-        ? resizeSection(from, { x: 1, y: 1 }, by)
-        : moveSection(from, by)
-      if (Math.max(next.width, next.height) >= smallest) draw(next)
+      draw(
+        event.shiftKey
+          ? resizeSection(from, { x: 1, y: 1 }, by, smallest)
+          : moveSection(from, by),
+      )
     } else if (event.key === 'Enter' && section) {
       draft.use()
-    } else {
-      return
+    } else if (!SLIDE_KEYS.includes(event.key)) {
+      return false
+    } else if (event.target instanceof HTMLButtonElement) {
+      return true
     }
-    // The app's own arrows move the slides.
     event.preventDefault()
-    event.stopPropagation()
+    return true
   }
+  useKeyboardNavigationHandler(
+    'web-page-section',
+    KEYBOARD_PRIORITY.MODAL,
+    press,
+  )
 
   return (
     <div
@@ -151,11 +159,12 @@ export function SectionTool({
       data-testid="web-page-section-tool"
       className="absolute inset-0 touch-none select-none overflow-hidden rounded-lg outline-none"
       style={{ cursor }}
+      // Text selected in the app would be dragged along, and end the drag.
+      onMouseDown={(event) => event.preventDefault()}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={release}
       onPointerCancel={letGo}
-      onKeyDown={press}
     >
       <SectionShade box={box} section={section} isSelecting>
         {[...CORNERS, ...SIDES].map((at) => (
