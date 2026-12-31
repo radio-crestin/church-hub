@@ -9,11 +9,14 @@ import type { OpenWebPage } from '../types'
 export function ShowOnScreensButton({
   page,
   className,
+  isHeld = false,
   ref,
 }: {
   page: OpenWebPage
   /** Its height, sides, corners and letters. */
   className: string
+  /** It takes no press for now. */
+  isHeld?: boolean
   ref?: Ref<HTMLButtonElement>
 }) {
   const { t } = useTranslation('presentation')
@@ -24,9 +27,9 @@ export function ShowOnScreensButton({
       ref={ref}
       type="button"
       data-testid="web-page-show"
-      disabled={isBusy || page.status === 'failed'}
+      disabled={isBusy || isHeld || page.status === 'failed'}
       onClick={() => act.mutate({ id: page.id, action: 'show' })}
-      className={`flex shrink-0 items-center justify-center gap-2 bg-primary font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
+      className={`flex shrink-0 items-center justify-center gap-2 bg-primary font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${isBusy || page.status === 'failed' ? 'opacity-50' : ''} ${className}`}
     >
       {isBusy ? (
         <Loader2 strokeWidth={1.5} className="size-[1.25em] animate-spin" />

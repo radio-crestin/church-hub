@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { CornerShowButton } from './CornerShowButton'
 import { ContentTypeButton } from '../../components/ContentTypeButton'
 import { HideButton } from '../../components/HideButton'
 import { ScreenThumbnail } from '../../components/ScreenThumbnail'
@@ -9,7 +8,6 @@ import { usePresentationState } from '../../hooks/usePresentationState'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { hasScreenContent } from '../../utils/hasScreenContent'
 import { workOnWebPage } from '../store/workedWebPage'
-import type { WorkedWebPage } from '../types'
 
 export interface OnScreensControls {
   onHide: () => void
@@ -25,17 +23,15 @@ const STEP =
 /**
  * Under a page that only the operator sees: what the church sees now, outlined
  * as live, with its own Hide, previous and next, as at the bottom of a phone.
- * A click on the picture gives the preview back to it. At its right end, the
- * page's own Show while it is set up: under the page, so it covers none of it.
+ * A click on the picture gives the preview back to it.
  */
 export function OnScreensStrip({
-  page,
   onHide,
   isHiding,
   onPrev,
   onNext,
   canMove,
-}: OnScreensControls & { page: WorkedWebPage }) {
+}: OnScreensControls) {
   const { t } = useTranslation(['presentation', 'bible'])
   const { data: state } = usePresentationState()
   const { previewScreen } = usePreviewScreen()
@@ -67,7 +63,7 @@ export function OnScreensStrip({
           </div>
           <HideButton onHide={onHide} isHiding={isHiding} />
           {canMove && (
-            <div className="flex gap-2">
+            <div className="ml-auto flex gap-2">
               <button type="button" onClick={onPrev} className={STEP}>
                 <ChevronLeft size={16} strokeWidth={1.5} />
                 {t('bible:controls.prev')}
@@ -86,12 +82,6 @@ export function OnScreensStrip({
           </p>
           <p className="text-xs text-fg-hint">{t('webPage.waitsHere')}</p>
         </div>
-      )}
-      {!page.isUndecided && (
-        <CornerShowButton
-          page={page}
-          className="ml-auto h-11 rounded-lg px-5 text-sm"
-        />
       )}
     </div>
   )

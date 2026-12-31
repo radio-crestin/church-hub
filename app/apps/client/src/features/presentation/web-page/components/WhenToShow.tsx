@@ -3,19 +3,17 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ShowOnScreensButton } from './ShowOnScreensButton'
-import { useStaysFor } from '../hooks/useStaysFor'
+import { useJustChanged } from '../hooks/useJustChanged'
 import { decideWhenToShow } from '../store/workedWebPage'
 import type { WorkedWebPage } from '../types'
+import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { glideFrom } from '../utils/glide'
-
-/** A press this soon after one that closed this is the same hurried hand's. */
-const DOUBLE_PRESS_MS = 500
 
 const SIZE = 'h-14 px-6 @2xl:h-16'
 
 /**
  * Over a page just opened to be shown, where it can't be missed: show it, or
- * set it up first, which leaves Show in the corner under the page. Gone from
+ * set it up first, which moves Show to the top right. Gone from
  * sight, it still takes a second press for a moment: that one is not for the
  * page, which the church may see by then.
  */
@@ -23,8 +21,8 @@ export function WhenToShow({ page }: { page: WorkedWebPage }) {
   const { t } = useTranslation('presentation')
   const showRef = useRef<HTMLButtonElement>(null)
   const isAsked = page.isUndecided
-  const isHere = useStaysFor(isAsked, DOUBLE_PRESS_MS)
-  if (!isHere) return null
+  const justChanged = useJustChanged(isAsked, DOUBLE_PRESS_MS)
+  if (!isAsked && !justChanged) return null
   const isLoading = page.status === 'loading'
   return (
     <div

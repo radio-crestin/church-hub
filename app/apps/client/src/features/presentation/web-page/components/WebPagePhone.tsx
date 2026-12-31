@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { BackButton } from '~/ui/button'
 import { ActionMenu } from '~/ui/menu'
 import { PageHeader } from '~/ui/page'
+import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPagePhoneBar } from './WebPagePhoneBar'
 import { WebPageStage } from './WebPageStage'
 import { WebPageStatus } from './WebPageStatus'
@@ -23,6 +24,7 @@ import { IconButton } from './WebPageToolbar'
 import { type PagePoint, WebPageTouchpad } from './WebPageTouchpad'
 import { WebPageTypingField } from './WebPageTypingField'
 import { WhenToShow } from './WhenToShow'
+import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
@@ -42,9 +44,9 @@ interface WebPagePhoneProps {
 }
 
 /**
- * A web page worked from a phone: its picture on top, a touchpad below it (a
- * finger on the picture works too), the phone's keyboard when asked for, and
- * the live row at the bottom.
+ * A web page worked from a phone: its Show and Hide, its picture, a touchpad
+ * below it (a finger on the picture works too), the phone's keyboard when asked
+ * for, and the live row at the bottom.
  */
 export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const { t } = useTranslation('presentation')
@@ -79,7 +81,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             onClick={() => workOnWebPage(null)}
           />
         }
-        meta={page.isOnScreens ? address : t('webPage.onlyYou')}
+        meta={address}
         actions={
           <>
             <IconButton
@@ -114,6 +116,22 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           </>
         }
       />
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2">
+        {page.isOnScreens ? (
+          <LiveLamp isLive />
+        ) : (
+          <span className="text-sm text-fg-label">{t('webPage.onlyYou')}</span>
+        )}
+        {!page.isUndecided && (
+          <PageOnScreensButton
+            key={page.id}
+            page={page}
+            onHide={onHide}
+            isHiding={isHiding}
+            className="h-11 px-4"
+          />
+        )}
+      </div>
       <div
         className="relative w-full shrink-0"
         style={{ aspectRatio: size.width / size.height }}

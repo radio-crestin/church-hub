@@ -73,10 +73,30 @@ const openedPage = () =>
 const rowOf = (page: Page, { title } = CAMP) =>
   page.getByTestId('schedule-item').filter({ hasText: title })
 
-/** The operator's second choice: the page is theirs to work, Show waits in the corner. */
+/** The operator's second choice: the page is theirs to work, Show waits at the top right. */
 async function setUpFirst(page: Page) {
   await page.getByTestId('web-page-set-up').click()
   await expect(page.getByTestId('web-page-when')).toBeHidden()
+}
+
+/** As a hurried hand: the second press comes the moment the first one worked. */
+async function pressTwice(page: Page, button: Locator) {
+  const at = await centreOf(button)
+  const second = button.evaluate(
+    (first, { x, y }) =>
+      new Promise<void>((resolve) => {
+        const watch = new MutationObserver(() => {
+          if (first.isConnected) return
+          watch.disconnect()
+          ;(document.elementFromPoint(x, y) as HTMLElement).click()
+          resolve()
+        })
+        watch.observe(document.body, { subtree: true, childList: true })
+      }),
+    at,
+  )
+  await page.mouse.click(at.x, at.y)
+  await second
 }
 
 async function boxOf(locator: Locator) {
@@ -343,6 +363,7 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
 
   // A click lands where it was made, and what is typed goes to the page.
   await setUpFirst(page)
+  const opened = openedPage()
   const stage = panel.getByTestId('web-page-stage')
   await expect(stage.getByTestId('web-page-view')).toBeVisible()
 
@@ -386,14 +407,27 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
     .toEqual(['h', 'i', 'key'])
   expect(await onScreens(request)).toBe('announcement')
 
-  // Pressed twice in a hurry, Show does not take it off again.
-  const show = panel.getByTestId('web-page-show')
-  const showAt = await centreOf(show)
-  await page.mouse.dblclick(showAt.x, showAt.y)
+  // One button shows and hides it. Pressed twice in a hurry, it doesn't undo
+  // itself, either way.
+  const show = panel.getByRole('button', { name: 'Show the web page' })
+  const hide = panel.getByRole('button', { name: 'Hide the web page' })
+  await pressTwice(page, show)
+  await expect(hide).toBeEnabled()
+  expect(await onScreens(request)).toBe('web_page')
+  await expect(show).toHaveCount(0)
+  await pressTwice(page, hide)
+  await expect(show).toBeEnabled()
+  expect(await onScreens(request)).toBeNull()
+  await expect(hide).toHaveCount(0)
+
+  // The page is as it was left: the same one, never opened or sent anywhere again.
+  expect(
+    app
+      .of(opened)
+      .filter(({ type }) => /open|close|navigate|reload/.test(type)),
+  ).toEqual([])
+  await show.click()
   await expect.poll(() => onScreens(request)).toBe('web_page')
-  const hide = panel.getByRole('button', { name: 'Hide' })
-  await expect(hide).toBeVisible()
-  expect(await covers(hide, showAt)).toBe(false)
   await expect(page.getByTestId('control-room-live')).toBeVisible()
 
   // Even while the page has the keyboard, Escape takes it off at once.
@@ -403,7 +437,7 @@ test('the operator gets a page ready alone, then shows it and takes it off', asy
   await expect(panel.getByText('Only you see this page')).toBeVisible()
 })
 
-test('a page opened to be shown asks over it: now, or set up first, with Show in the corner', async ({
+test('a page opened to be shown asks over it: now, or set up first, with Show at the top right', async ({
   page,
   request,
 }) => {
@@ -440,18 +474,17 @@ test('a page opened to be shown asks over it: now, or set up first, with Show in
   await rowOf(page).click()
   await setUpFirst(page)
 
-  // In the corner it covers nothing of the page, which is free to use.
+  // There is one Show, at the top right, over nothing of the page.
   await expect(show).toHaveCount(1)
   await expect
     .poll(async () => {
       const [frame, box] = [await boxOf(panel), await boxOf(show)]
       const right = frame.x + frame.width - (box.x + box.width)
-      const bottom = frame.y + frame.height - (box.y + box.height)
-      return Math.max(right, bottom) < 32
+      return Math.max(right, box.y - frame.y) < 32
     })
     .toBe(true)
-  const free = await boxOf(stage)
-  expect((await boxOf(show)).y).toBeGreaterThanOrEqual(free.y + free.height)
+  const { y, height } = await boxOf(show)
+  expect(y + height).toBeLessThanOrEqual((await boxOf(stage)).y)
   await expect(async () => {
     await page.mouse.click(beside.x, beside.y)
     expect(app.inputsOf(openedPage()).length).toBeGreaterThan(0)
@@ -462,11 +495,16 @@ test('a page opened to be shown asks over it: now, or set up first, with Show in
   await expect.poll(() => onScreens(request)).toBe('web_page')
   await expect(show).toHaveCount(0)
 
-  // Taken off, it was set up already: Show is in the corner at once.
-  await panel.getByRole('button', { name: 'Hide' }).click()
+  // Taken off and put back by another device, the button says so.
+  const hide = panel.getByRole('button', { name: 'Hide the web page' })
+  await expect(hide).toBeVisible()
+  await request.post('/api/presentation/clear')
   await expect(show).toBeVisible()
+  await expect(hide).toHaveCount(0)
   await expect(setUp).toHaveCount(0)
-  expect(await covers(stage, await centreOf(show))).toBe(false)
+  await request.post('/api/presentation/show')
+  await expect(hide).toBeVisible()
+  await expect(show).toHaveCount(0)
 })
 
 test('the second press of a hurried Show never reaches the page the church sees', async ({
@@ -505,8 +543,8 @@ test('the second press of a hurried Show never reaches the page the church sees'
     expect(app.inputsOf(openedPage()).length).toBeGreaterThan(0)
   }).toPass()
 
-  // Shown and taken off, it asks no more: Show waits in the corner.
-  await panel.getByRole('button', { name: 'Hide' }).click()
+  // Shown and taken off, it asks no more: Show waits at the top right.
+  await panel.getByRole('button', { name: 'Hide the web page' }).click()
   await expect(show).toBeVisible()
   await expect(panel.getByTestId('web-page-set-up')).toHaveCount(0)
 })
@@ -791,16 +829,13 @@ test.describe('on a phone', () => {
     await expect(phone.getByTestId('web-page-view')).toBeVisible()
 
     // Asked over the picture first, as on a computer.
-    const bar = page.getByTestId('web-page-controls')
-    const show = page.getByTestId('web-page-show')
-    const picture = await boxOf(phone.getByTestId('web-page-stage'))
-    expect(
-      await covers(phone.getByTestId('web-page-stage'), await centreOf(show)),
-    ).toBe(true)
-    await expect(bar.getByTestId('web-page-show')).toHaveCount(0)
+    const show = phone.getByTestId('web-page-show')
+    const stage = phone.getByTestId('web-page-stage')
+    expect(await covers(stage, await centreOf(show))).toBe(true)
     await setUpFirst(page)
-    await expect(bar.getByTestId('web-page-show')).toBeVisible()
     await expect(show).toHaveCount(1)
+    expect(await covers(stage, await centreOf(show))).toBe(false)
+    const picture = await boxOf(stage)
 
     // A slide moves the pointer to the right, a tap clicks where it is.
     const pad = phone.getByTestId('web-page-touchpad')
@@ -869,13 +904,18 @@ test.describe('on a phone', () => {
       .poll(() => app.inputsOf(openedOn(app)).map(({ kind }) => kind))
       .toEqual(['down', 'up', 'text'])
 
-    const showAt = await centreOf(bar.getByTestId('web-page-show'))
-    await page.mouse.dblclick(showAt.x, showAt.y)
-    await expect.poll(() => onScreens(request)).toBe('web_page')
-    const stop = bar.getByTestId('web-page-hide')
-    expect(await covers(stop, showAt)).toBe(false)
-    await stop.click()
-    await expect.poll(() => onScreens(request)).toBeNull()
+    // The bar's Stop is for what else is on the screens; the page has one of its own.
+    const stopOther = page.getByTestId('web-page-stop-other')
+    await expect(stopOther).toBeVisible()
+    const hide = phone.getByRole('button', { name: 'Hide the web page' })
+    await pressTwice(page, show)
+    await expect(hide).toBeEnabled()
+    expect(await onScreens(request)).toBe('web_page')
+    await expect(stopOther).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Hide' })).toHaveCount(1)
+    await pressTwice(page, hide)
+    await expect(show).toBeEnabled()
+    expect(await onScreens(request)).toBeNull()
   })
 })
 

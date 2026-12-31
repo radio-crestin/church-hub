@@ -741,6 +741,7 @@
   "webPage": {
     "title": "Pagină web",
     "show": "Afișează pagina web",
+    "hide": "Ascunde pagina web",
     "setUpFirst": "Pregătesc întâi ecranul",
     "onlyYou": "Doar tu vezi pagina",
     "control": "Control",

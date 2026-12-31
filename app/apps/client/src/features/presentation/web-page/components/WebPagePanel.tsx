@@ -3,12 +3,12 @@ import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type OnScreensControls, OnScreensStrip } from './OnScreensStrip'
+import { PageOnScreensButton } from './PageOnScreensButton'
 import { WebPageStage } from './WebPageStage'
 import { WebPageStatus } from './WebPageStatus'
 import { WebPageToolbar } from './WebPageToolbar'
 import { WhenToShow } from './WhenToShow'
 import { ControlRoomClock } from '../../components/ControlRoomClock'
-import { HideButton } from '../../components/HideButton'
 import { LiveLamp } from '../../components/LiveLamp'
 import { usePreviewScreen } from '../../hooks/usePreviewScreen'
 import { useScreenSize } from '../../hooks/useScreenSize'
@@ -27,8 +27,8 @@ interface WebPagePanelProps {
 /**
  * The control room's preview while the operator works on a web page: the page
  * large, a browser's row above it, and, until it is on the screens, what they
- * show under it. Show lies over a page just opened, then at the bottom right,
- * and Hide at the top right: where one was pressed the other never appears.
+ * show under it. Show lies over a page just opened, then at the top right,
+ * where the same button hides it.
  */
 export function WebPagePanel({
   page,
@@ -52,7 +52,7 @@ export function WebPagePanel({
       onMouseDown={keepKeyboard}
       className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
     >
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+      <div className="mb-3 flex min-h-9 shrink-0 flex-wrap items-center gap-3">
         <button
           type="button"
           aria-label={
@@ -81,11 +81,15 @@ export function WebPagePanel({
             </span>
           )}
           <ControlRoomClock />
-          {isOnScreens && (
-            <>
-              <LiveLamp isLive />
-              <HideButton onHide={onHide} isHiding={isHiding} />
-            </>
+          {isOnScreens && <LiveLamp isLive />}
+          {!page.isUndecided && (
+            <PageOnScreensButton
+              key={page.id}
+              page={page}
+              onHide={onHide}
+              isHiding={isHiding}
+              className="h-9 px-4"
+            />
           )}
         </div>
       </div>
@@ -118,7 +122,7 @@ export function WebPagePanel({
           {canControl ? t('webPage.keysHint') : t('webPage.viewHint')}
         </p>
       ) : (
-        <OnScreensStrip page={page} {...controls} />
+        <OnScreensStrip {...controls} />
       )}
     </div>
   )

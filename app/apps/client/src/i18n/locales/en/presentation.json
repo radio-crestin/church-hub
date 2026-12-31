@@ -737,6 +737,7 @@
   "webPage": {
     "title": "Web page",
     "show": "Show the web page",
+    "hide": "Hide the web page",
     "setUpFirst": "Let me set up the screen first",
     "onlyYou": "Only you see this page",
     "control": "Control",
