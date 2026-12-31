@@ -184,7 +184,7 @@ test('only who edits or runs presentations gets the notes, also of a presentatio
   const readBy = async (permissions: readonly string[]) => {
     const created = await send(request, 'post', '/api/users', {
       name: `E2E notes ${uniq()}`,
-      permissions,
+      permissions: [...new Set(permissions)],
     })
     users.push(created.user.id)
     const person = await playwright.request.newContext({
