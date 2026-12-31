@@ -188,4 +188,63 @@ test.describe
         }
       })
     }
+
+    test('a computer updated one version at a time has what the first one skipped, and its edit removes none of it', async () => {
+      const old = new ChurchComputer(601, () => ({}))
+      const kept = (computer: ChurchComputer) =>
+        computer.all(
+          `SELECT versions ->> '$[0].id' AS id FROM sync_other_versions WHERE entity_uuid = ?`,
+          songUuid,
+        )
+      const song = await now.save('/api/songs', {
+        title: 'Song with a kept version',
+        slides: slides('one'),
+      })
+      const songUuid = now.uuid('songs', song.id)
+      now.change((db) =>
+        db
+          .prepare(
+            `INSERT INTO sync_other_versions (entity_type, entity_uuid, versions)
+             VALUES ('song', ?, ?)`,
+          )
+          .run(
+            songUuid,
+            JSON.stringify([
+              {
+                id: 'kept-in-steps',
+                device: 'A phone',
+                savedAt: 1,
+                shown: { device: 'A computer', savedAt: 2 },
+                fields: { title: 'Its other title' },
+              },
+            ]),
+          ),
+      )
+      await now.save('/api/songs', { id: song.id, title: 'Song kept twice' })
+      await now.synced()
+      try {
+        // v0.1.118 skips the kept version, and v0.1.127 doesn't read it again.
+        await join(old, '0.1.118')
+        for (const version of ['0.1.127', undefined]) {
+          await old.server.crash()
+          await old.start(version)
+          await old.synced()
+        }
+        expect(kept(old)).toEqual([{ id: 'kept-in-steps' }])
+
+        await now.aSecondAfter('songs', songUuid)
+        await old.save('/api/songs', {
+          id: old.id('songs', songUuid),
+          title: 'Edited once updated',
+        })
+        await old.synced()
+        await now.synced()
+        expect(songRow(now, songUuid)?.title).toBe('Edited once updated')
+        for (const computer of [old, now]) {
+          expect(kept(computer)).toEqual([{ id: 'kept-in-steps' }])
+        }
+      } finally {
+        await old.server.dispose()
+      }
+    })
   })
