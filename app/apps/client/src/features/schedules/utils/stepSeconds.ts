@@ -78,6 +78,7 @@ function stepText({ item, type, index }: ScheduleFlatItem): string {
       return slide ? deckSlideText(slide) : ''
     }
     case 'scene':
+    case 'blank':
     case 'video':
     case 'countdown':
     case 'web_page':

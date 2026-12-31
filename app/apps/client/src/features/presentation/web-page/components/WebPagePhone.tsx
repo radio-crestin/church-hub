@@ -1,12 +1,13 @@
 import {
   ArrowLeft,
+  Crop,
   Eye,
   Keyboard,
-  Minus,
   MousePointer2,
-  Plus,
   RotateCw,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,6 +32,8 @@ import { useJustChanged } from '../hooks/useJustChanged'
 import { useNotLoadedWarning } from '../hooks/useNotLoadedWarning'
 import { useWebPageActions } from '../hooks/useWebPageActions'
 import { useWebPageInput } from '../hooks/useWebPageInput'
+import { SectionPhoneBar } from '../section/components/SectionPhoneBar'
+import { useSectionDraft } from '../section/hooks/useSectionDraft'
 import { workOnWebPage } from '../store/workedWebPage'
 import type { WebPageInput, WorkedWebPage } from '../types'
 import { DOUBLE_PRESS_MS } from '../utils/doublePress'
@@ -58,7 +61,10 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
   const [isTyping, setIsTyping] = useState(false)
   const [pointer, setPointer] = useState<PagePoint>({ x: 0.5, y: 0.5 })
   const isReady = page.status === 'ready' && !page.isUndecided
-  const controls = canControl && isReady
+  const { previewScreen } = usePreviewScreen()
+  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
+  const draft = useSectionDraft(page, size.width)
+  const controls = canControl && isReady && !draft.isSelecting
   const sendToPage = useWebPageInput(page.id, controls)
   const [clicks, setClicks] = useState(0)
   const send = useCallback(
@@ -68,8 +74,6 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
     },
     [sendToPage],
   )
-  const { previewScreen } = usePreviewScreen()
-  const size = useScreenSize(previewScreen) ?? { width: 1920, height: 1080 }
   const isHeld = useJustChanged(
     `${page.isOnScreens} ${page.isUndecided}`,
     DOUBLE_PRESS_MS,
@@ -139,6 +143,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             onHide={onHide}
             isHiding={isHiding}
             isHeld={isHeld}
+            draft={draft}
             className="h-11 px-4"
           />
         )}
@@ -152,6 +157,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           pageWidth={size.width}
           canControl={canControl}
           send={send}
+          draft={draft}
         />
         {controls && (
           <MousePointer2
@@ -165,7 +171,16 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
         {!page.isUndecided && <WebPageStatus page={page} />}
         <WhenToShow key={page.id} page={page} />
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-2">
+      {draft.isSelecting && (
+        <SectionPhoneBar
+          draft={draft}
+          hasSection={page.section !== null}
+          isOnScreens={page.isOnScreens}
+        />
+      )}
+      <div
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-2 ${draft.isSelecting ? 'hidden' : ''}`}
+      >
         <button
           type="button"
           aria-label={t('webPage.back')}
@@ -184,9 +199,9 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             }
             className="flex h-12 w-11 items-center justify-center text-fg-label"
           >
-            <Minus size={20} strokeWidth={1.5} />
+            <ZoomOut size={20} strokeWidth={1.5} />
           </button>
-          <span className="hidden w-11 text-center text-sm font-medium tabular-nums text-fg min-[350px]:inline">
+          <span className="hidden w-11 text-center text-sm font-medium tabular-nums text-fg min-[430px]:inline">
             {zoom}%
           </span>
           <button
@@ -197,7 +212,7 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
             }
             className="flex h-12 w-11 items-center justify-center text-fg-label"
           >
-            <Plus size={20} strokeWidth={1.5} />
+            <ZoomIn size={20} strokeWidth={1.5} />
           </button>
         </div>
         <WebPageSound
@@ -207,6 +222,17 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           className="flex h-12 items-center rounded-[10px] bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]"
           buttonClassName="flex h-12 w-11 items-center justify-center rounded-[10px] text-fg-label focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
+        <button
+          type="button"
+          data-testid="web-page-section-start"
+          aria-label={t('webPage.section.title')}
+          aria-pressed={page.section !== null}
+          disabled={page.status !== 'ready'}
+          onClick={draft.start}
+          className={`${TOOL} aria-pressed:bg-selected aria-pressed:text-fg`}
+        >
+          <Crop size={20} strokeWidth={1.5} />
+        </button>
         <button
           type="button"
           aria-label={t('webPage.keyboard')}
@@ -226,7 +252,8 @@ export function WebPagePhone({ page, onHide, isHiding }: WebPagePhoneProps) {
           small={isTyping}
         />
       ) : (
-        isReady && (
+        isReady &&
+        !draft.isSelecting && (
           <p className="text-center text-sm text-fg-hint">
             {t('webPage.viewHint')}
           </p>

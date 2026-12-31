@@ -15,7 +15,13 @@ const NEXT_PART = encoder.encode(
   `\r\n--${MJPEG_BOUNDARY}\r\nContent-Type: image/jpeg\r\n\r\n`,
 )
 
-type Viewer = ReadableStreamDefaultController<Uint8Array>
+interface Viewer {
+  controller: ReadableStreamDefaultController<Uint8Array>
+  guest: boolean
+  stopWatching: () => void
+  /** Out of the stream it watches now. */
+  leave: () => void
+}
 
 interface MjpegViewerOptions {
   /** It may see the picture only while that is on the screens. */
@@ -26,10 +32,7 @@ interface MjpegViewerOptions {
 
 /** One picture stream (a screen share, a web page) for viewers of MJPEG. */
 export function createMjpegStream() {
-  const viewers = new Map<
-    Viewer,
-    { guest: boolean; stopWatching: () => void }
-  >()
+  const viewers = new Set<Viewer>()
   let latestFrame: Uint8Array | null = null
   let viewersChanged: () => void = () => {}
   let jpegPublished: (jpeg: Uint8Array) => void = () => {}
@@ -52,29 +55,46 @@ export function createMjpegStream() {
   /** The share's latest frame, for a viewer that joins between frames. */
   const latestJpeg = () => latestFrame
 
-  function forget(viewer: Viewer) {
-    viewers.get(viewer)?.stopWatching()
-    viewers.delete(viewer)
-  }
-
   function send(viewer: Viewer, jpeg: Uint8Array) {
+    const { controller } = viewer
     // A viewer still reading the previous frame skips this one: only the
     // newest frame matters on a projector, never a backlog.
-    if ((viewer.desiredSize ?? 1) <= 0) return
+    if ((controller.desiredSize ?? 1) <= 0) return
     try {
-      viewer.enqueue(jpeg)
-      viewer.enqueue(NEXT_PART)
+      controller.enqueue(jpeg)
+      controller.enqueue(NEXT_PART)
     } catch (error) {
       logger.debug(`Dropping a closed viewer: ${error}`)
-      forget(viewer)
+      viewer.leave()
+      viewer.stopWatching()
+    }
+  }
+
+  /** A viewer watches this from now on, from its latest frame. */
+  function takeMjpegViewer(viewer: Viewer) {
+    viewers.add(viewer)
+    viewer.leave = () => {
+      viewers.delete(viewer)
       viewersChanged()
+    }
+    if (latestFrame) send(viewer, latestFrame)
+    viewersChanged()
+  }
+
+  function close(viewer: Viewer) {
+    viewer.leave()
+    viewer.stopWatching()
+    try {
+      viewer.controller.close()
+    } catch {
+      // Already closed by the viewer.
     }
   }
 
   /** Sends a frame to every open stream, and keeps it for streams opened later. */
   function publishFrame(jpeg: Uint8Array) {
     latestFrame = jpeg
-    for (const viewer of viewers.keys()) send(viewer, jpeg)
+    for (const viewer of viewers) send(viewer, jpeg)
     jpegPublished(jpeg)
   }
 
@@ -83,25 +103,28 @@ export function createMjpegStream() {
     guest = false,
     watch,
   }: MjpegViewerOptions = {}): Response {
-    let controller: Viewer
+    let viewer: Viewer
     const stream = new ReadableStream<Uint8Array>(
       {
-        start(c) {
-          controller = c
-          const end = () => closeWhere((viewer) => viewer === c)
-          viewers.set(c, { guest, stopWatching: watch?.(end) ?? (() => {}) })
+        start(controller) {
+          viewer = {
+            controller,
+            guest,
+            stopWatching: () => {},
+            leave: () => {},
+          }
+          viewer.stopWatching = watch?.(() => close(viewer)) ?? (() => {})
           // Bun sends the response headers only with the first chunk: opening
           // the first part flushes them now, so a viewer opened before the
           // share's first frame is connected and shows it the moment it lands.
-          c.enqueue(NEXT_PART)
+          controller.enqueue(NEXT_PART)
+          takeMjpegViewer(viewer)
           logger.debug(`Viewer joined (${viewers.size} watching)`)
-          if (latestFrame) send(c, latestFrame)
-          viewersChanged()
         },
         cancel() {
-          forget(controller)
+          viewer.leave()
+          viewer.stopWatching()
           logger.debug(`Viewer left (${viewers.size} watching)`)
-          viewersChanged()
         },
       },
       // One frame's two chunks may queue; more means the viewer is behind.
@@ -120,7 +143,7 @@ export function createMjpegStream() {
   /** Ends every open stream and forgets the last frame (the share stopped). */
   function closeMjpegStreams() {
     latestFrame = null
-    closeWhere(() => true)
+    for (const viewer of [...viewers]) close(viewer)
   }
 
   /**
@@ -133,21 +156,21 @@ export function createMjpegStream() {
 
   /** Ends the streams of those who may see it only while it is on the screens. */
   function closeMjpegGuests() {
-    closeWhere((_, guest) => guest)
+    for (const viewer of guests()) close(viewer)
   }
 
-  function closeWhere(matches: (viewer: Viewer, guest: boolean) => boolean) {
-    for (const [viewer, { guest }] of viewers) {
-      if (!matches(viewer, guest)) continue
-      forget(viewer)
-      try {
-        viewer.close()
-      } catch {
-        // Already closed by the viewer.
-      }
+  /**
+   * Those same viewers watch another picture from now on, in the stream they
+   * have open: a browser never says that such a picture ended.
+   */
+  function moveMjpegGuests(to: Pick<MjpegStream, 'takeMjpegViewer'>) {
+    for (const viewer of guests()) {
+      viewer.leave()
+      to.takeMjpegViewer(viewer)
     }
-    viewersChanged()
   }
+
+  const guests = () => [...viewers].filter(({ guest }) => guest)
 
   return {
     mjpegViewerCount,
@@ -158,6 +181,8 @@ export function createMjpegStream() {
     openMjpegStream,
     closeMjpegStreams,
     closeMjpegGuests,
+    moveMjpegGuests,
+    takeMjpegViewer,
     forgetFrame,
   }
 }

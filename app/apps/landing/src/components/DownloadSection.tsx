@@ -5,6 +5,7 @@ import { installerVersion } from '../release/describeInstaller'
 import { formatReleaseDate } from '../release/formatReleaseDate'
 import { installerHref } from '../release/installerHref'
 import { isOffered } from '../release/isOffered'
+import { lacksLinux } from '../release/lacksLinux'
 import { PLATFORMS, type Platform } from '../release/pickDownloads'
 
 function DownloadRow({ platform }: { platform: Platform }) {
@@ -51,6 +52,7 @@ export function DownloadSection() {
   const { locale, strings, downloads } = usePage()
   const { download } = strings
   const latest = downloads.latest
+  const noLinux = lacksLinux(downloads)
   return (
     <section
       id="download"
@@ -92,9 +94,14 @@ export function DownloadSection() {
               <DownloadRow key={platform} platform={platform} />
             ))}
           </ul>
-          <p className="border-t border-line px-5 py-5 text-sm text-fg-label">
-            {download.linuxNote}
-          </p>
+          <div className="border-t border-line px-5 py-5 text-sm text-fg-label">
+            <p data-linux-note="file" hidden={noLinux}>
+              {download.linuxNote}
+            </p>
+            <p data-linux-note="none" hidden={!noLinux}>
+              {strings.cta.notes.linuxNone}
+            </p>
+          </div>
         </div>
       </div>
     </section>

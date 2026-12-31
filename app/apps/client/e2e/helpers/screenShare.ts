@@ -1,24 +1,31 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 /** A 640x360 JPEG of one colour, encoded by the page's own canvas. */
-export async function makeJpeg(page: Page, color: string): Promise<Buffer> {
-  const base64 = await page.evaluate(async (fill) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 640
-    canvas.height = 360
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('no 2d context')
-    context.fillStyle = fill
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.9),
-    )
-    if (!blob) throw new Error('JPEG encode failed')
-    const bytes = new Uint8Array(await blob.arrayBuffer())
-    let binary = ''
-    for (const byte of bytes) binary += String.fromCharCode(byte)
-    return btoa(binary)
-  }, color)
+export async function makeJpeg(
+  page: Page,
+  color: string,
+  { height = 360 } = {},
+): Promise<Buffer> {
+  const base64 = await page.evaluate(
+    async ({ fill, height }) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 640
+      canvas.height = height
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('no 2d context')
+      context.fillStyle = fill
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.9),
+      )
+      if (!blob) throw new Error('JPEG encode failed')
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      let binary = ''
+      for (const byte of bytes) binary += String.fromCharCode(byte)
+      return btoa(binary)
+    },
+    { fill: color, height },
+  )
   return Buffer.from(base64, 'base64')
 }
 

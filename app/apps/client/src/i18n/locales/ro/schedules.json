@@ -143,7 +143,8 @@
   "slideTemplates": {
     "announcement": "Anunț",
     "versete_tineri": "Versete biblice",
-    "scene": "Scenă OBS"
+    "scene": "Scenă OBS",
+    "blank": "Ecran gol"
   },
   "scenePicker": {
     "title": "Alege scena",
@@ -258,6 +259,8 @@
   },
   "contextMenu": {
     "edit": "Editează",
+    "addNote": "Adaugă notiță",
+    "editNote": "Editează notița",
     "delete": "Scoate",
     "changeSong": "Schimbă cântarea",
     "editKeyLine": "Editează gama",
@@ -270,10 +273,20 @@
       "delete": "Propune scoaterea"
     }
   },
+  "notes": {
+    "title": "Notiță",
+    "titleOf": "Notiță: {{name}}",
+    "add": "Adaugă",
+    "placeholder": "Ce e de ținut minte aici",
+    "hint": "O văd doar cei care conduc prezentarea. Nu apare pe niciun ecran.",
+    "blankPlaceholder": "De exemplu: Rugăciune",
+    "blankHint": "Textul e opțional. Îl văd doar cei care conduc prezentarea. Nu apare pe niciun ecran.",
+    "editOf": "Editează notița: {{note}}"
+  },
   "editAsText": {
     "title": "Editează prezentarea ca text",
-    "description": "Scrie un cod ca [TIP] la sfârșitul fiecărui element. Rândurile care încep cu # sunt comentarii.",
-    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (lectură biblică; numele e opțional)",
+    "description": "Încheie fiecare rând cu un cod, de exemplu [C] pentru o cântare. Un rând fără cod este un ecran gol, iar unul care începe cu // este o notiță pentru elementul de deasupra. Rândurile care încep cu # sunt comentarii.",
+    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (lectură biblică; numele e opțional)\n# Rugăciune (fără cod: ecran gol, textul îl vezi doar tu)\n# // Pianul începe singur (notiță pentru elementul de deasupra)",
     "formatHelpLines": {
       "title": "Exemple de format:",
       "songSuffix": "C",
@@ -284,21 +297,35 @@
       "youthVersesComment": "Lecturi biblice (numele cititorului e opțional):",
       "youthVerses": "Ioan 3:16, Nume - Ioan 3:17 [VT]",
       "sceneComment": "Schimbare scenă OBS:",
-      "scene": "Numele scenei [SC]"
+      "scene": "Numele scenei [SC]",
+      "blankComment": "Ecran gol, de exemplu la rugăciune (textul îl vezi doar tu):",
+      "blank": "Rugăciune",
+      "blankSuffix": "G",
+      "noteComment": "Notiță pentru elementul de deasupra, nu apare pe niciun ecran:",
+      "note": "// Pianul începe singur"
     },
     "preview": "Elemente găsite: {{count}}",
     "preview_one": "{{count}} element găsit",
     "preview_few": "{{count}} elemente găsite",
     "preview_other": "{{count}} de elemente găsite",
+    "previewWithBlank_one": "{{items}}, din care un ecran gol",
+    "previewWithBlank_few": "{{items}}, din care {{count}} ecrane goale",
+    "previewWithBlank_other": "{{items}}, din care {{count}} de ecrane goale",
     "errors": {
       "noBibleTranslation": "Nu e stabilită nicio traducere a Bibliei. Alege una în setările Bibliei.",
       "invalidBibleReference": "Referință biblică greșită. Verifică numele cărții, capitolul și versetul.",
       "invalidVtFormat": "Verifică referința biblică, de exemplu „Ioan 3:16” sau „Ana - Ioan 3:16”.",
-      "versesNotFound": "Nu s-au găsit versetele. Verifică referința."
+      "versesNotFound": "Nu s-au găsit versetele. Verifică referința.",
+      "itemNotFound": "Elementul nu este în această prezentare sau apare și pe alt rând."
     },
-    "errors_one": "{{count}} eroare",
-    "errors_few": "{{count}} erori",
-    "errors_other": "{{count}} de erori",
+    "becomesBlank": "„{{text}}” va fi un ecran gol.",
+    "looksLikeVerse": "„{{text}}” pare un verset biblic, dar va fi un ecran gol.",
+    "looksLikeSong": "„{{text}}” este o cântare din bibliotecă, dar va fi un ecran gol.",
+    "makeVerse": "Fă-l verset",
+    "makeSong": "Fă-l cântare",
+    "fixAll": "Adaugă codurile lipsă",
+    "makeBlank": "Fă-l ecran gol",
+    "updateComputer": "Actualizează Church Hub pe calculatorul bisericii ca să poți edita prezentarea ca text.",
     "save": "Salvează",
     "cancel": "Anulează",
     "copy": "Copiază",
@@ -311,21 +338,21 @@
       "description": "Aceste cântări lipsesc din biblioteca ta de cântări.",
       "searchAndSelect": "Caută",
       "createNew": "Creează",
+      "blank": "Ecran gol",
+      "linked": "Cântare aleasă",
+      "willCreate": "Va fi creată",
+      "willBeBlank": "Va fi un ecran gol",
       "continue": "Continuă",
       "skip": "Omite"
     },
     "messages": {
       "applied": "Prezentare actualizată",
       "error": "Nu s-a putut actualiza prezentarea. Încearcă din nou.",
-      "songCreated": "Cântarea „{{title}}” a fost creată",
-      "partialSuccess": "Elemente omise din lipsă de versete: {{count}}",
-      "partialSuccess_one": "{{count}} element omis din cauza versetelor lipsă",
-      "partialSuccess_few": "{{count}} elemente omise din cauza versetelor lipsă",
-      "partialSuccess_other": "{{count}} de elemente omise din cauza versetelor lipsă"
+      "songCreated": "Cântarea „{{title}}” a fost creată"
     },
     "lineError": "Rândul {{line}}: {{message}}",
     "quotedLine": "„{{text}}”",
-    "validationErrors": "Corectează rândurile de mai jos."
+    "validationErrors": "Încă nu s-a salvat. Corectează rândurile sau fă-le ecrane goale."
   },
   "today": {
     "button": "Azi",
@@ -763,11 +790,6 @@
     "noItems": "Nu sunt elemente de importat. Verifică fișierul și încearcă din nou.",
     "createSong": "Nu s-a putut adăuga cântarea „{{title}}”. Încearcă să o imporți din nou.",
     "exportFailed": "Nu s-a putut crea arhiva. Încearcă să exporți din nou prezentarea."
-  },
-  "textErrors": {
-    "format": "Încheie fiecare rând cu [C], [A], [V], [VT] sau [SC].",
-    "unknown": "Verifică acest cod de la sfârșitul rândului.",
-    "empty": "Scrie textul înaintea codului."
   },
   "songMatch": {
     "done": "Toate cântările au fost găsite sau omise."

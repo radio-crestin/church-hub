@@ -79,6 +79,10 @@ export function generateChurchProgramJson(
 
     return exportedItem
   })
+  // Notes and blank screens' text go with the file, as the entries do.
+  for (const [index, { note }] of schedule.items.entries()) {
+    if (note) items[index].note = note
+  }
 
   return {
     version: 1,

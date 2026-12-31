@@ -1,99 +1,51 @@
-import { openCampSite } from './campSite'
-import type { VideoScript } from './types'
-import { json } from '../screenshot-demo'
+import type { Page } from '@playwright/test'
 
-/** Verses shown at the last services, the newest last. */
-const VERSES = [
-  {
-    book: 'Psalmi',
-    chapter: 23,
-    verse: 1,
-    text: 'Domnul este Păstorul meu: nu voi duce lipsă de nimic.',
-  },
-  {
-    book: 'Romani',
-    chapter: 8,
-    verse: 28,
-    text: 'De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu.',
-  },
-  {
-    book: 'Ioan',
-    chapter: 3,
-    verse: 16,
-    text: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu.',
-  },
-]
+import { openCampSite } from './campSite'
+import type { Hand } from './hand'
+import type { InBoth, Language, VideoScript } from './types'
+import { json, present } from '../screenshot-demo'
+
+const items = (page: Page) => page.getByTestId('schedule-item')
+
+const PIANO: InBoth = {
+  en: 'The piano starts alone',
+  ro: 'Pianul începe singur',
+}
+const PRAYER: InBoth = { en: 'Prayer', ro: 'Rugăciune' }
+
+/** Written in the window of a note, and kept. */
+async function writeNote(
+  page: Page,
+  hand: Hand,
+  text: InBoth,
+  language: Language,
+) {
+  await page.getByTestId('item-note-text').waitFor()
+  await hand.rest(500)
+  await hand.type(text[language])
+  await hand.rest(600)
+  await hand.click(page.getByTestId('item-note-save'))
+}
 
 /**
- * v0.1.130's video. Each scene is filmed in both languages: what it presses is
+ * v0.1.131's video. Each scene is filmed in both languages: what it presses is
  * found by its test id, never by its words.
  */
 export const videoScript: VideoScript = {
-  version: '0.1.130',
+  version: '0.1.131',
   intro: {
     en: "Here is what's new in Church Hub.",
     ro: 'Iată ce e nou în Church Hub.',
   },
   scenes: [
     {
-      id: 'section-bar',
+      id: 'web-page-section',
       highlight: 0,
-      isPoster: true,
       say: {
-        en: 'A slim bar at the right shows or hides each section with one click. Hidden sections take no space, and the last button hides them all, then brings them back.',
-        ro: 'Din bara îngustă din dreapta, arăți sau ascunzi fiecare secțiune cu un clic. Secțiunile ascunse nu ocupă loc, iar cu ultimul buton le ascunzi pe toate, apoi le arăți din nou.',
+        en: 'You can now show just a part of a web page. Press Section, draw a frame over the part you want, and use it. The screens show only that part, as large as it fits.',
+        ro: 'Acum poți afișa doar o parte dintr-o pagină web. Apasă Secțiune, încadrează partea dorită și apasă Folosește secțiunea. Pe ecrane apare doar acea parte, mărită cât încape.',
       },
-      film: async ({ page, hand, start }) => {
-        await page.goto('/songs')
-        const section = (id: string) =>
-          page.getByTestId(`workspace-section-${id}`)
-        const all = page.getByTestId('workspace-sections-toggle')
-        await section('bookmarks').waitFor()
-        await hand.rest(1500)
-        start()
-        await hand.click(section('bookmarks'))
-        await hand.rest(1200)
-        await hand.click(section('bookmarks'))
-        await hand.rest(1200)
-        await hand.click(all)
-        await hand.rest(2200)
-        await hand.click(all)
-        await hand.rest(3000)
-      },
-    },
-    {
-      id: 'songs-history',
-      highlight: 1,
-      say: {
-        en: 'Songs now have a history. You see every song shown on the screens, with its day and time. Search it, open a song, or show it again.',
-        ro: 'Acum ai un istoric și pentru cântări. Vezi fiecare cântare afișată pe ecrane, cu ziua și ora afișării. Poți căuta în istoric, deschide o cântare sau o poți afișa din nou.',
-      },
-      film: async ({ page, hand, start }) => {
-        await page.goto('/songs')
-        const button = page.getByTestId('workspace-section-history')
-        const panel = page.getByTestId('songs-shown-panel')
-        await button.waitFor()
-        if (!(await panel.isVisible())) await button.click()
-        const rows = panel.getByTestId('song-shown')
-        await rows.first().waitFor()
-        await hand.rest(1200)
-        start()
-        await hand.move(rows.first())
-        await hand.rest(2200)
-        await hand.move(rows.nth(1))
-        await hand.rest(1500)
-        await hand.move(rows.nth(1).getByTestId('song-shown-present'))
-        await hand.rest(3500)
-      },
-    },
-    {
-      id: 'web-page',
-      highlight: 2,
-      say: {
-        en: 'When you open a web page, a large button over it puts it on the screens. Or set up the screen first: the button moves to the top right. And when you rest the mouse on the sound button, you choose how loud the page plays.',
-        ro: 'Când deschizi o pagină web, peste ea apare un buton mare cu care o afișezi pe ecrane. Poți și să pregătești mai întâi ecranul. Atunci butonul se mută în dreapta sus. Iar dacă ții cursorul pe butonul de sunet, poți regla volumul paginii.',
-      },
-      film: async ({ page, demo, language, hand, start }) => {
+      film: async ({ page, api, demo, language, hand, start, stop }) => {
         await page.goto(`/schedules/${demo.scheduleId}`)
         const add = page.getByTestId('schedule-add-item').first()
         await add.waitFor()
@@ -104,68 +56,118 @@ export const videoScript: VideoScript = {
           // The first match is the one Enter takes: it is there once it is chosen.
           await page.getByRole('option', { selected: true }).waitFor()
           await page.keyboard.press('Enter')
-          const row = page
-            .getByTestId('schedule-item')
-            .filter({ hasText: site.title })
+          const row = items(page).filter({ hasText: site.title })
           await row.waitFor()
-          await hand.rest(1000)
-          start()
-          await hand.click(row)
+          await row.click()
           await page.getByTestId('web-page-view').waitFor()
-          await hand.move(page.getByTestId('web-page-show'))
-          await hand.rest(1800)
-          await hand.click(page.getByTestId('web-page-set-up'))
-          await hand.rest(1800)
-          await hand.move(page.getByTestId('web-page-sound'))
-          const volume = page.getByTestId('web-page-volume').getByRole('slider')
-          await volume.waitFor()
-          await hand.rest(800)
-          await hand.click(volume)
           await hand.rest(1500)
+          start()
+          await hand.rest(600)
+          await hand.click(page.getByTestId('web-page-section-start'))
+          await hand.rest(700)
+          await hand.drag(
+            page.getByTestId('web-page-section-tool'),
+            { x: 0.05, y: 0.18 },
+            { x: 0.8, y: 0.56 },
+          )
+          await hand.rest(900)
+          await hand.click(page.getByTestId('web-page-section-use'))
+          await hand.rest(1200)
           await hand.click(page.getByTestId('web-page-show'))
-          await hand.rest(3000)
+          await hand.rest(1500)
+          // What the projector shows.
+          const [screen] = await json<{ id: number }[]>(
+            await api.get('/api/screens'),
+          )
+          await page.goto(`/screen/${screen!.id}`)
+          await hand.rest(3500)
+          stop()
         } finally {
           await site.close()
         }
       },
     },
     {
-      id: 'bible-history',
-      highlight: 3,
+      id: 'web-page-button',
+      highlight: 1,
+      isPoster: true,
       say: {
-        en: 'And the Bible history stays. Closing Church Hub, or updating it, no longer empties the verses you have shown.',
-        ro: 'Și istoricul versetelor se păstrează. Când închizi sau actualizezi Church Hub, versetele pe care le-ai afișat nu se mai șterg din istoric.',
+        en: 'The new web page button, beside Share, opens a page that only you see. Type what you are looking for, and Google finds it. When the page is ready, show it on the screens.',
+        ro: 'Noul buton Pagină web, de lângă Invită, deschide o pagină pe care o vezi doar tu. Scrie ce cauți și Google găsește pentru tine. Când pagina e gata, afișeaz-o pe ecrane.',
       },
-      film: async ({ page, api, hand, start }) => {
-        for (const [i, { book, chapter, verse, text }] of VERSES.entries())
-          await json(
-            await api.post('/api/bible-history', {
-              data: {
-                verseId: 900_001 + i,
-                reference: `${book} ${chapter}:${verse} - VDCC`,
-                text,
-                translationAbbreviation: 'VDCC',
-                bookName: book,
-                translationId: 1,
-                bookId: 1 + i,
-                chapter,
-                verse,
-              },
-            }),
-          )
-        await page.goto('/bible')
-        const button = page.getByTestId('workspace-section-history')
-        const panel = page.getByTestId('workspace-panel-history')
-        await button.waitFor()
-        if (!(await panel.isVisible())) await button.click()
-        const verse = panel.getByText(VERSES[0].text)
-        await verse.waitFor()
+      film: async ({ page, language, hand, start, stop }) => {
+        await page.goto('/present')
+        // The button is there once the desktop app is.
+        const site = await openCampSite(page, language)
+        try {
+          const button = page.getByTestId('control-room-web-page')
+          await button.waitFor()
+          await hand.rest(1200)
+          start()
+          await hand.rest(500)
+          await hand.click(button)
+          await page.getByTestId('web-page-address').waitFor()
+          await hand.rest(900)
+          await hand.type(site.title)
+          await hand.rest(300)
+          await page.keyboard.press('Enter')
+          await hand.rest(1500)
+          await hand.click(page.getByTestId('web-page-stage'))
+          await hand.rest(1800)
+          await hand.click(page.getByTestId('web-page-show'))
+          await hand.rest(3500)
+          stop()
+        } finally {
+          await site.close()
+        }
+      },
+    },
+    {
+      id: 'notes',
+      highlight: 2,
+      say: {
+        en: 'Any item in a presentation can have a note, for example how a song starts. You see it in the list, and it never shows on a screen.',
+        ro: 'Poți adăuga o notiță la orice element din prezentare. De exemplu, poți scrie cum începe o cântare. Vezi notița în listă, dar pe ecrane nu apare niciodată.',
+      },
+      film: async ({ page, demo, language, hand, start }) => {
+        await page.goto(`/schedules/${demo.scheduleId}`)
+        const song = items(page).nth(1)
+        await song.waitFor()
         await hand.rest(1200)
         start()
-        await hand.move(panel.getByText(VERSES[2].text))
-        await hand.rest(2000)
-        await hand.move(verse)
-        await hand.rest(5000)
+        await hand.click(song.getByTestId('schedule-item-options'))
+        await hand.rest(500)
+        await hand.click(page.getByTestId('schedule-item-menu-note'))
+        await writeNote(page, hand, PIANO, language)
+        await hand.move(song.getByTestId('schedule-item-note'))
+        await hand.rest(3500)
+      },
+    },
+    {
+      id: 'blank-screen',
+      highlight: 3,
+      say: {
+        en: 'And between two items you can add a blank screen, for example for a prayer. The presentation stops there, and the screens show nothing until you go on.',
+        ro: 'Iar între două elemente poți adăuga un ecran gol, de exemplu pentru o rugăciune. Prezentarea se oprește acolo și pe ecrane nu se vede nimic până când treci mai departe.',
+      },
+      film: async ({ page, api, demo, language, hand, start }) => {
+        await present(api, demo.songIds[4]!)
+        await page.goto(`/schedules/${demo.scheduleId}`)
+        // Before the announcement, the program's sixth.
+        const before = page.getByTestId('schedule-quick-insert-bar').nth(4)
+        await before.waitFor()
+        await hand.rest(1500)
+        start()
+        await hand.click(before.getByTestId('schedule-quick-insert'))
+        await hand.rest(700)
+        await hand.click(page.getByTestId('add-schedule-item-blank'))
+        await writeNote(page, hand, PRAYER, language)
+        await hand.rest(900)
+        const blank = items(page).nth(5)
+        await hand.click(blank)
+        await hand.rest(500)
+        await hand.click(blank.locator('[data-testid^=schedule-sub-item-]'))
+        await hand.rest(4500)
       },
     },
   ],

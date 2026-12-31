@@ -13,6 +13,8 @@ import { isRandomItem } from '../media-items/isRandomItem'
 import { MusicPlayRow } from '../media-items/MusicPlayRow'
 import { RepickButton } from '../media-items/RepickButton'
 import { VideoStepRow } from '../media-items/VideoStepRow'
+import { BlankScreenRow } from '../notes/components/BlankScreenRow'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 import type { PresentedScheduleInfo } from '../utils/presentedScheduleInfo'
 import { countScheduleItemSteps } from '../utils/scheduleFlatItems'
@@ -110,6 +112,18 @@ function ItemSteps({
         itemStartFlatIndex={itemStartFlatIndex}
         highlightedRef={highlightedRef}
         onSceneClick={onSceneClick}
+      />
+    )
+  }
+
+  if (isBlankScreen(item)) {
+    return (
+      <BlankScreenRow
+        item={item}
+        presentedInfo={presentedInfo}
+        itemStartFlatIndex={itemStartFlatIndex}
+        highlightedRef={highlightedRef}
+        onClick={onSingleStepClick}
       />
     )
   }

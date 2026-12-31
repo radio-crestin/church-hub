@@ -15,6 +15,8 @@ interface QueueItemsProps {
    * are only followed and presented (a running program).
    */
   onEditItem?: (item: ScheduleItem) => void
+  /** Opens an item's note; without it, notes are only read. */
+  onEditNote?: (item: ScheduleItem) => void
 }
 
 /**
@@ -22,7 +24,11 @@ interface QueueItemsProps {
  * slides, passages with their verses, presentations inside it as groups), the
  * live step lit; a click puts that step on the screens.
  */
-export function QueueItems({ scheduleId, onEditItem }: QueueItemsProps) {
+export function QueueItems({
+  scheduleId,
+  onEditItem,
+  onEditNote,
+}: QueueItemsProps) {
   const nav = useScheduleFlatNavigation({ scheduleId })
   const reorder = useReorderScheduleItems()
   const remove = useRemoveItemFromSchedule()
@@ -41,6 +47,7 @@ export function QueueItems({ scheduleId, onEditItem }: QueueItemsProps) {
       onSingleStepClick={nav.presentSingleStep}
       onDeckStepClick={nav.presentDeckStep}
       onEditItem={onEditItem}
+      onEditNote={onEditNote}
       onReorder={
         editable
           ? (from, to) =>

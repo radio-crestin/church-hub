@@ -4,7 +4,6 @@ export { getNextScheduleItemPreview } from './nextScheduleItemPreview'
 export type {
   ParsedItemType,
   ParsedScheduleItem,
-  ParseScheduleTextResult,
 } from './parseScheduleText'
 export { parseScheduleText } from './parseScheduleText'
 export type { PresentedScheduleInfo } from './presentedScheduleInfo'

@@ -3,17 +3,25 @@
 //! which reaches that page alone: no window comes forward, nothing touches the
 //! computer's pointer or keyboard.
 
+use super::layers::Drawn;
 use super::messages::{Input, Key, Trouble};
 use super::page_proxy::PageProxy;
 use super::picture::Taken;
+use super::section::Lies;
+use crate::page_area::LogicalRect;
 use crate::screen_capture::frame::{PixelFormat, Pixels};
 use base64::Engine;
 use serde_json::{json, Value};
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::time::Duration;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Url, Webview, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2NavigationCompletedEventArgs2,
-    ICoreWebView2Settings4, ICoreWebView2_10, ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2Controller3,
+    ICoreWebView2NavigationCompletedEventArgs2, ICoreWebView2Settings4, ICoreWebView2_10,
+    ICoreWebView2_8, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
     COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
@@ -21,13 +29,15 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use webview2_com::{
     take_pwstr, BasicAuthenticationRequestedEventHandler,
-    CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler,
-    NavigationStartingEventHandler, ProcessFailedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, DevToolsProtocolEventReceivedEventHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler, ProcessFailedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows::Win32::UI::WindowsAndMessaging::{
-    SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    GetClientRect, GetParent, SetWindowPos, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER,
 };
 
 /// Runs `act` with the page's controller, on the main thread. A browser that
@@ -69,6 +79,95 @@ pub fn cover(page: &Webview) -> tauri::Result<()> {
 
 pub fn uncover(page: &Webview) -> tauri::Result<()> {
     order(page, false)
+}
+
+/// Lays the page at `rect` and at `zoom` in one step: a site that would look
+/// otherwise at another width never sees one.
+pub fn put_zoomed(page: &Webview, rect: LogicalRect, zoom: f64) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    let position = rect.position().to_physical::<i32>(scale);
+    let size = rect.size().to_physical::<i32>(scale);
+    with_page(page, move |controller| {
+        let mut window = HWND::default();
+        let bounds = RECT {
+            left: 0,
+            top: 0,
+            right: size.width,
+            bottom: size.height,
+        };
+        // SAFETY: a live controller, on the thread that made it.
+        unsafe {
+            controller.SetBoundsAndZoomFactor(bounds, zoom)?;
+            controller.ParentWindow(&mut window)?;
+            SetWindowPos(
+                window,
+                None,
+                position.x,
+                position.y,
+                size.width,
+                size.height,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        }
+    })
+}
+
+/// How many of the screen's pixels one of the page's is, before its zoom. More than
+/// its window's scale where the system's text is set larger.
+fn raster_scale(controller: &ICoreWebView2Controller) -> windows::core::Result<f64> {
+    let mut scale = 1.0;
+    // SAFETY: a live controller, on the thread that made it.
+    unsafe {
+        controller
+            .cast::<ICoreWebView2Controller3>()?
+            .RasterizationScale(&mut scale)?;
+    }
+    Ok(scale)
+}
+
+/// Whether a page drew itself where it lies. Its zoom and its size reach it apart.
+pub fn lies_so(page: &Webview, lies: Lies, drawn: Drawn) -> bool {
+    let (sender, read) = mpsc::channel();
+    let asked = with_page(page, move |controller| {
+        let _ = sender.send(raster_scale(controller)?);
+        Ok(())
+    });
+    let scale = asked.and_then(|()| page.window().scale_factor());
+    let (Ok(scale), Ok(raster)) = (scale, read.recv_timeout(Duration::from_secs(2))) else {
+        return false;
+    };
+    let ratio = raster * lies.zoom;
+    let width = lies.page.width * scale / ratio;
+    (drawn.ratio / ratio - 1.0).abs() < 0.001 && (drawn.width - width).abs() < 1.5
+}
+
+/// Only `seen` of the page is drawn, from its own corner; None: all of it.
+pub fn show_part(page: &Webview, seen: Option<LogicalRect>) -> tauri::Result<()> {
+    let scale = page.window().scale_factor()?;
+    with_page(page, move |controller| {
+        let mut window = HWND::default();
+        // Inwards: not a line of what is beside it.
+        let region = seen.map(|seen| {
+            let from = |at: f64| (at * scale).ceil() as i32;
+            let to = |at: f64| (at * scale).floor() as i32;
+            // SAFETY: plain numbers.
+            unsafe {
+                CreateRectRgn(
+                    from(seen.x),
+                    from(seen.y),
+                    to(seen.x + seen.width),
+                    to(seen.y + seen.height),
+                )
+            }
+        });
+        // SAFETY: a live controller, on the thread that made it; the window
+        // keeps the region.
+        unsafe {
+            controller.ParentWindow(&mut window)?;
+            SetWindowRgn(window, region, true);
+        }
+        Ok(())
+    })
 }
 
 fn mute(controller: &ICoreWebView2Controller, muted: bool) -> windows::core::Result<()> {
@@ -239,6 +338,7 @@ fn ask(
 pub fn take_picture(
     page: &Webview,
     width: u32,
+    _anew: bool,
     take: impl FnOnce(Option<Taken>) + Send + 'static,
 ) -> tauri::Result<()> {
     with_page(page, move |controller| {
@@ -248,10 +348,14 @@ pub fn take_picture(
             controller.Bounds(&mut bounds)?;
             controller.CoreWebView2()?
         };
+        let wide = (bounds.right - bounds.left).max(1);
+        if width > 0 && is_enlarged(controller, wide)? && casts_answer() {
+            return take_scaled(&browser, width.min(wide as u32), take);
+        }
         let scale = if width == 0 {
             1.0
         } else {
-            (f64::from(width) / f64::from((bounds.right - bounds.left).max(1))).min(1.0)
+            (f64::from(width) / f64::from(wide)).min(1.0)
         };
         let how = json!({ "format": "jpeg", "quality": 80, "optimizeForSpeed": true });
         ask(&browser, "Page.captureScreenshot", &how, move |answer| {
@@ -261,11 +365,98 @@ pub fn take_picture(
     })
 }
 
-fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
-    let jpeg = base64::engine::general_purpose::STANDARD
+/// A page laid larger than its window, for its section.
+fn is_enlarged(controller: &ICoreWebView2Controller, width: i32) -> windows::core::Result<bool> {
+    let mut window = HWND::default();
+    let mut place = RECT::default();
+    // SAFETY: a live controller, on the thread that made it.
+    unsafe {
+        controller.ParentWindow(&mut window)?;
+        GetClientRect(GetParent(window)?, &mut place)?;
+    }
+    Ok(width > place.right - place.left)
+}
+
+thread_local! {
+    /// The screencasts asked for since the last one that came.
+    static CASTS_ASKED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// A browser that sent none of the last few sends none.
+fn casts_answer() -> bool {
+    CASTS_ASKED.get() < 5
+}
+
+/// The page as it is drawn now, no wider than `width`: a screencast of one frame.
+/// A screenshot of an enlarged page would take several times as long. `tell`
+/// gets the frame, as the browser says it.
+fn cast(
+    page: &ICoreWebView2,
+    width: u32,
+    tell: impl FnOnce(&str) + 'static,
+) -> windows::core::Result<()> {
+    CASTS_ASKED.set(CASTS_ASKED.get() + 1);
+    let tell = Cell::new(Some(tell));
+    // SAFETY: a live page, on the thread that made it, which its events come to.
+    unsafe {
+        let frames =
+            page.GetDevToolsProtocolEventReceiver(&HSTRING::from("Page.screencastFrame"))?;
+        let token = Rc::new(Cell::new(0));
+        let (browser, receiver, own) = (page.clone(), frames.clone(), token.clone());
+        let handler =
+            DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, frame| {
+                let Some(tell) = tell.take() else {
+                    return Ok(());
+                };
+                CASTS_ASKED.set(0);
+                receiver.remove_DevToolsProtocolEventReceived(own.get())?;
+                ask(&browser, "Page.stopScreencast", &json!({}), |_| {})?;
+                let mut said = PWSTR::null();
+                if let Some(frame) = frame {
+                    frame.ParameterObjectAsJson(&mut said)?;
+                }
+                tell(&take_pwstr(said));
+                Ok(())
+            }));
+        let mut given = 0;
+        frames.add_DevToolsProtocolEventReceived(&handler, &mut given)?;
+        token.set(given);
+    }
+    let how = json!({
+        "format": "jpeg",
+        "quality": 80,
+        "maxWidth": width,
+        // Its width is what counts: a page is never this tall.
+        "maxHeight": width * 4,
+        "everyNthFrame": 1,
+    });
+    ask(page, "Page.startScreencast", &how, |_| {})
+}
+
+/// The picture of an enlarged page, `width` wide, made smaller by the browser.
+fn take_scaled(
+    page: &ICoreWebView2,
+    width: u32,
+    take: impl FnOnce(Option<Taken>) + Send + 'static,
+) -> windows::core::Result<()> {
+    cast(page, width, move |said| {
+        let said = said.to_string();
+        std::thread::spawn(move || {
+            let frame = serde_json::from_str(&said).ok();
+            let picture = frame.and_then(|frame| to_picture(&frame, 1.0));
+            take(picture);
+        });
+    })
+}
+
+fn jpeg_of(answer: &Value) -> Option<Vec<u8>> {
+    base64::engine::general_purpose::STANDARD
         .decode(answer.get("data")?.as_str()?)
-        .ok()?;
-    let picture = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+        .ok()
+}
+
+fn to_picture(answer: &Value, scale: f64) -> Option<Taken> {
+    let picture = image::load_from_memory_with_format(&jpeg_of(answer)?, image::ImageFormat::Jpeg)
         .ok()?
         .to_rgba8();
     let picture = if scale < 1.0 {
@@ -290,14 +481,11 @@ pub fn send_input(page: &Webview, input: Input) -> tauri::Result<()> {
     with_page(page, move |controller| {
         let mut bounds = RECT::default();
         let mut zoom = 1.0;
-        let mut scale = 1.0;
+        let scale = raster_scale(controller)?;
         // SAFETY: a live controller, on the thread that made it.
         let browser = unsafe {
             controller.Bounds(&mut bounds)?;
             controller.ZoomFactor(&mut zoom)?;
-            controller
-                .cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3>()?
-                .RasterizationScale(&mut scale)?;
             controller.CoreWebView2()?
         };
         // DevTools count in the page's own pixels, before its zoom.

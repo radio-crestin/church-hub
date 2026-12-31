@@ -1,86 +1,101 @@
 import { decodeHtmlEntities } from '~/utils/decodeHtmlEntities'
 import { removeHtmlTags } from '~/utils/removeHtmlTags'
+import { blankScreenLines } from './blankScreenLines'
+import { noteLines } from './noteLines'
+import type { KnownLines } from './parseScheduleText'
+import { scheduleItemName } from './scheduleItemName'
 import { expandSongSlidesWithChoruses } from '../../songs/utils/expandSongSlides'
+import { isBlankScreen } from '../notes/utils/isBlankScreen'
 import type { ScheduleItem } from '../types'
 
-interface GenerateScheduleTextOptions {
-  formatHelpLines?: string[]
-  songSuffix?: string // e.g., 'S' for English, 'C' for Romanian (Cantec)
+/** The codes a line ends with that differ by language: [S] or [C], [B] or [G]. */
+export interface TextCodes {
+  song: string
+  blank: string
+}
+
+const ENGLISH_CODES: TextCodes = { song: 'S', blank: 'B' }
+
+/**
+ * The line that stands for an entry. One that can't be said in text (music, a
+ * video, slides, …) is named by its id, so saving the text keeps it.
+ */
+function itemLine(item: ScheduleItem, codes: TextCodes): string {
+  if (item.itemType === 'song' && item.song) {
+    return `${item.song.title} #${item.song.id} {${item.keyLine ?? ''}} [${codes.song}]`
+  }
+  const coded =
+    item.itemType === 'bible_passage'
+      ? passageLine(item)
+      : item.itemType === 'slide'
+        ? slideLine(item)
+        : null
+  return coded ?? `${scheduleItemName(item)} [#${item.id}]`.trim()
+}
+
+function passageLine(item: ScheduleItem): string | null {
+  // Without the translation ("Ioan 3:16 - VDCC" -> "Ioan 3:16")
+  const reference = item.biblePassageReference
+    ?.replace(/\s*-\s*[A-Z]+$/, '')
+    .trim()
+  return reference ? `${reference} [V]` : null
+}
+
+function slideLine(item: ScheduleItem): string | null {
+  if (item.slideType === 'scene') {
+    return item.obsSceneName ? `${item.obsSceneName} [SC]` : null
+  }
+  const plainText = stripHtml(item.slideContent || '')
+  if (item.slideType === 'versete_tineri') {
+    if (item.verseteTineriEntries.length > 0) {
+      return `${item.verseteTineriEntries.map(readingLine).join(', ')} [VT]`
+    }
+    // Readings kept as a slide's text (an old format).
+    const vtData = extractVerseteTineriData(item.slideContent || '')
+    if (vtData) return `${vtData.personName} - ${vtData.reference} [VT]`
+    const reference = extractBibleReference(item.slideContent || '')
+    if (reference) return `${reference} [V]`
+  }
+  return plainText ? `${plainText} [A]` : null
+}
+
+const linesOf = (item: ScheduleItem, codes: TextCodes): string[] =>
+  isBlankScreen(item)
+    ? blankScreenLines(item.note, codes.blank)
+    : [itemLine(item, codes), ...noteLines(item.note)]
+
+/** The presentation's entries by their lines, to tell one that stays as it is. */
+export function knownLines(
+  items: ScheduleItem[],
+  codes: TextCodes,
+): KnownLines {
+  const known = new Map<string, ScheduleItem[]>()
+  for (const item of items) {
+    const [line] = linesOf(item, codes)
+    known.set(line, [...(known.get(line) ?? []), item])
+  }
+  return known
 }
 
 /**
- * Convert schedule items back to text format for editing
+ * A presentation as text to edit: a line for each entry, its note under it.
+ * An empty one shows `formatHelpLines` instead, as comments.
  */
 export function generateScheduleText(
   items: ScheduleItem[],
-  options?: GenerateScheduleTextOptions,
+  {
+    formatHelpLines = [],
+    codes = ENGLISH_CODES,
+  }: { formatHelpLines?: string[]; codes?: TextCodes } = {},
 ): string {
   const lines: string[] = []
 
   // Only show format help when the schedule is empty
-  if (items.length === 0 && options?.formatHelpLines) {
-    for (const line of options.formatHelpLines) {
-      lines.push(`# ${line}`)
-    }
-    lines.push('')
+  if (items.length === 0 && formatHelpLines.length > 0) {
+    lines.push(...formatHelpLines.map((line) => `# ${line}`), '')
   }
 
-  const songSuffix = options?.songSuffix || 'S'
-
-  for (const item of items) {
-    if (item.itemType === 'song' && item.song) {
-      lines.push(
-        `${item.song.title} #${item.song.id} {${item.keyLine ?? ''}} [${songSuffix}]`,
-      )
-    } else if (item.itemType === 'bible_passage') {
-      // Bible passage item - use the reference directly
-      if (item.biblePassageReference) {
-        // Remove translation suffix if present (e.g., "Ioan 3:16 - VDCC" -> "Ioan 3:16")
-        const refWithoutTranslation = item.biblePassageReference
-          .replace(/\s*-\s*[A-Z]+$/, '')
-          .trim()
-        lines.push(`${refWithoutTranslation} [V]`)
-      }
-    } else if (item.itemType === 'slide') {
-      if (item.slideType === 'announcement') {
-        // Strip HTML tags to get plain text
-        const plainText = stripHtml(item.slideContent || '')
-        if (plainText) {
-          lines.push(`${plainText} [A]`)
-        }
-      } else if (item.slideType === 'versete_tineri') {
-        // Check if we have structured entries
-        if (item.verseteTineriEntries && item.verseteTineriEntries.length > 0) {
-          // Format all entries on one line, comma-separated
-          const entriesText = item.verseteTineriEntries
-            .map(readingLine)
-            .join(', ')
-          lines.push(`${entriesText} [VT]`)
-        } else {
-          // Fallback: try to extract from HTML content (legacy format)
-          const vtData = extractVerseteTineriData(item.slideContent || '')
-          if (vtData) {
-            lines.push(`${vtData.personName} - ${vtData.reference} [VT]`)
-          } else {
-            // Fallback: try to extract just Bible reference as V:
-            const reference = extractBibleReference(item.slideContent || '')
-            if (reference) {
-              lines.push(`${reference} [V]`)
-            } else {
-              // Last fallback: show as announcement
-              const plainText = stripHtml(item.slideContent || '')
-              if (plainText) {
-                lines.push(`${plainText} [A]`)
-              }
-            }
-          }
-        }
-      } else if (item.slideType === 'scene' && item.obsSceneName) {
-        // Scene item - output the OBS scene name
-        lines.push(`${item.obsSceneName} [SC]`)
-      }
-    }
-  }
+  for (const item of items) lines.push(...linesOf(item, codes))
 
   // Add reference section with full content (ignored by parser)
   if (items.length > 0) {

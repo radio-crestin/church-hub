@@ -8,6 +8,7 @@ import { ScheduleKeyLineChip } from './ScheduleKeyLineChip'
 import { ScheduleRowNumber } from './ScheduleRowNumber'
 import { ScheduleSungToggle } from './ScheduleSungToggle'
 import { scheduleRowClass } from './scheduleRowClass'
+import { ScheduleItemNote } from '../notes/components/ScheduleItemNote'
 import type { ScheduleItem } from '../types'
 
 interface ScheduleSongRowProps {
@@ -31,6 +32,8 @@ interface ScheduleSongRowProps {
   onSelect: () => void
   /** Opens the program page's editor for this item. */
   onEdit?: () => void
+  /** Opens its note; without it, the note is only read. */
+  onEditNote?: (item: ScheduleItem) => void
   /** Opens the gama editor for this song. */
   onEditKeyLine?: () => void
   /** Absent without permission to edit the program. */
@@ -61,6 +64,7 @@ export function ScheduleSongRow({
   onPresent,
   onSelect,
   onEdit,
+  onEditNote,
   onEditKeyLine,
   onRemove,
   onToggleSung,
@@ -95,7 +99,7 @@ export function ScheduleSongRow({
       }}
       style={style}
       data-testid="schedule-song-item"
-      className={`flex items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive, isActive })}`}
+      className={`flex flex-wrap items-center gap-1 rounded-lg transition-colors ${scheduleRowClass({ isDragging, isLive, isActive })}`}
     >
       {isSortable ? (
         <div
@@ -199,6 +203,12 @@ export function ScheduleSongRow({
           <XIcon size={14} strokeWidth={1.75} />
         </button>
       ) : null}
+
+      <ScheduleItemNote
+        item={item}
+        onEdit={onEditNote}
+        className="px-2.5 pb-1.5"
+      />
     </div>
   )
 }

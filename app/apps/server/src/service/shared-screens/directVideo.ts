@@ -6,7 +6,7 @@ import { onPresentationStateBroadcast } from '../../websocket'
 import { getPresentationState } from '../presentation'
 import { type StreamSink, shareRelay } from '../screen-share/relay'
 import { isScreenShareActive } from '../screen-share/session'
-import { findOpenWebPage } from '../web-pages'
+import { findOpenWebPage, streamForScreens } from '../web-pages'
 
 type Relay = Pick<
   typeof shareRelay,
@@ -54,7 +54,8 @@ function relayOnScreens(): Relay | null {
   const { isHidden, temporaryContent } = getPresentationState()
   if (isHidden) return null
   if (temporaryContent?.type === 'web_page') {
-    return findOpenWebPage(temporaryContent.data.pageId)?.stream ?? null
+    const page = findOpenWebPage(temporaryContent.data.pageId)
+    return page && streamForScreens(page)
   }
   const showsShare = temporaryContent?.type === 'screen_share'
   return showsShare && isScreenShareActive() ? shareRelay : null

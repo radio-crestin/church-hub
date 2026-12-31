@@ -1,3 +1,4 @@
+import { lacksLinux } from './lacksLinux'
 import type { Downloads, Platform } from './pickDownloads'
 
 export type Os = 'macos' | 'windows' | 'linux'
@@ -11,9 +12,10 @@ export type VisitorSystem = { os: 'phone' } | { os: Os; arch: Arch }
  * - `macIntel`: Safari and Firefox cannot tell Apple Silicon from Intel, so
  *   Apple Silicon is offered with a link to the Intel build;
  * - `windowsArm`: no ARM build yet; Windows 11 on ARM runs the x64 one;
- * - `linuxArm`: no build for this computer at all.
+ * - `linuxArm`: no build for this computer at all;
+ * - `linuxNone`: no version for Linux that passed its full tests.
  */
-export type InstallerNote = 'macIntel' | 'windowsArm' | 'linuxArm'
+export type InstallerNote = 'macIntel' | 'windowsArm' | 'linuxArm' | 'linuxNone'
 
 export interface InstallerChoice {
   /** The installer the button downloads; none when there is no build for it. */
@@ -24,12 +26,16 @@ export interface InstallerChoice {
 /** The installer for the visitor's computer, from those the release has. */
 export function chooseInstaller(
   system: VisitorSystem | null,
-  byPlatform: Downloads['byPlatform'],
+  downloads: Downloads,
 ): InstallerChoice | null {
   if (!system || system.os === 'phone') return null
+  const { byPlatform } = downloads
   const choice = pick(system.os, system.arch, byPlatform)
-  if (choice.platform && !byPlatform[choice.platform]) return null
-  return choice
+  if (!choice.platform || byPlatform[choice.platform]) return choice
+  if (system.os === 'linux' && lacksLinux(downloads)) {
+    return { note: 'linuxNone' }
+  }
+  return null
 }
 
 function pick(

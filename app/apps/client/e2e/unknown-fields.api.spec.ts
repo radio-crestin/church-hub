@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
-import { gunzipSync } from 'node:zlib'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { churchRow } from './helpers/church-row'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { SyncService } from './helpers/sync-service'
@@ -22,11 +22,6 @@ interface Row extends Fields {
   slides: Fields[]
   items: Fields[]
 }
-interface Change {
-  type: string
-  version: number
-  data: Row
-}
 
 const s3 = new FakeS3()
 const service = new SyncService()
@@ -36,29 +31,8 @@ let api: APIRequestContext
 let church: { churchId: string; readUrl: string }
 let token = ''
 
-const readJson = async <T>(path: string): Promise<T> => {
-  const response = await fetch(`${church.readUrl}/${path}`)
-  const bytes = Buffer.from(await response.arrayBuffer())
-  return JSON.parse(
-    (path.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8'),
-  )
-}
-
 /** The row as the church has it now. */
-async function inChurch(uuid: string): Promise<Change> {
-  const { segments } = await readJson<{ segments: { key: string }[] }>(
-    'head.json',
-  )
-  let found: Change | undefined
-  for (const { key } of segments) {
-    const { changes } = await readJson<{
-      changes: (Change & { uuid: string })[]
-    }>(key)
-    found = changes.find((change) => change.uuid === uuid) ?? found
-  }
-  if (!found) throw new Error(`${uuid} is not in the church's data`)
-  return found
-}
+const inChurch = (uuid: string) => churchRow<Row>(church.readUrl, uuid)
 
 /** Another device writes a row: `edit` on what the church has of it. */
 async function elsewhere(
@@ -566,7 +540,12 @@ test.describe
     ] as const) {
       test(`an edit that waited ${title}, without a record of the row before it`, async () => {
         const song = await newSong('Edited while refused', ['one'])
+        const program = await newProgram('Noted while refused', ['timer'])
         await synced()
+        await elsewhere('schedule', program.uuid, (row) => ({
+          ...row,
+          items: row.items.map((item) => ({ ...item, note: 'Ana reads' })),
+        }))
         await elsewhere('song', song.uuid, (row) => ({
           ...row,
           alternateTitles: '["Other name"]',
@@ -588,6 +567,14 @@ test.describe
             `UPDATE songs SET title = 'Edited, then updated', alternate_titles = NULL,
                     updated_at = unixepoch() + 5 WHERE id = ?`,
           ).run(song.id)
+          // None of these versions knew a note.
+          db.prepare(
+            'UPDATE schedule_items SET note = NULL WHERE schedule_id = ?',
+          ).run(program.id)
+          db.prepare(
+            `UPDATE schedules SET title = 'Program edited, then updated',
+                    updated_at = unixepoch() + 5 WHERE id = ?`,
+          ).run(program.id)
           db.exec('DELETE FROM sync_other_versions')
           // With Google Drive none is kept.
           db.exec('DELETE FROM sync_edit_bases')
@@ -597,6 +584,10 @@ test.describe
         expect((await inChurch(song.uuid)).data).toMatchObject({
           title: 'Edited, then updated',
           ...after,
+        })
+        expect((await inChurch(program.uuid)).data).toMatchObject({
+          title: 'Program edited, then updated',
+          items: [{ note: 'Ana reads' }],
         })
       })
     }

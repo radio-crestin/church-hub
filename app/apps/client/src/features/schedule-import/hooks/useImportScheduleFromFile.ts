@@ -93,6 +93,7 @@ async function processScheduleItem(
     await addItemToSchedule(scheduleId, {
       slideType: item.slideType,
       slideContent: item.slideContent,
+      note: item.note,
     })
     return
   }
@@ -139,5 +140,5 @@ async function processScheduleItem(
   }
 
   // Add song to schedule
-  await addItemToSchedule(scheduleId, { songId })
+  await addItemToSchedule(scheduleId, { songId, note: item.note })
 }

@@ -266,6 +266,105 @@ test.describe
       expect(moves().at(-1)).toMatchObject({ url: `https://${SLOW}/` })
     })
 
+    test('what is typed above a page goes there when it is an address, else to Google', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const goTo = async (address: string) => {
+        app.commands.length = 0
+        const answer = await api.post(`/api/web-pages/${page.id}/navigate`, {
+          data: { address },
+        })
+        const { error } = (await answer.json()) as { error?: string }
+        if (error) return error
+        const move = () =>
+          app.of(page.id).find((command) => command.type === 'navigate')
+        await expect.poll(move, address).toBeTruthy()
+        return (move() as { url: string }).url
+      }
+      const words = [
+        'Cât de mare ești',
+        'camp',
+        'camp.',
+        'Ioan 3:16',
+        '3:16',
+        '3.16',
+        '127.1',
+        'Q&A #1 50%+',
+        'what is 5/3?',
+      ]
+      for (const text of words) {
+        const url = new URL(await goTo(`  ${text} `))
+        expect(`${url.origin}${url.pathname}`, text).toBe(
+          'https://www.google.com/search',
+        )
+        expect([...url.searchParams], text).toEqual([['q', text]])
+      }
+      for (const [address, url] of [
+        ['songs.test', 'https://songs.test/'],
+        ['http://songs.test/a b?q=1', 'http://songs.test/a%20b?q=1'],
+        ['192.0.2.7:8080/camera', 'https://192.0.2.7:8080/camera'],
+      ] as const) {
+        expect(await goTo(address), address).toBe(url)
+      }
+      // This computer's pages and files stay out, and are nothing to search for.
+      for (const own of [
+        'localhost:3000',
+        '127.0.0.1:3000/api/songs',
+        'http://127.1/',
+        'http://app.localhost/',
+        'here.test',
+      ]) {
+        expect(await goTo(own), own).toBe('own')
+      }
+      for (const none of ['', ' ', 'file:///etc/hosts', 'http://camp']) {
+        expect(await goTo(none), none).toBe('address')
+      }
+    })
+
+    test('the page of the control room’s button waits as it was left, however many others open', async () => {
+      const quick = () => post<ClientPage>('/api/web-pages/quick')
+      const page = await quick()
+      expect(page).toMatchObject({
+        isQuick: true,
+        url: 'https://www.google.com/',
+      })
+      expect(await pageOnScreens()).toBeNull()
+      await waitUntilReady(page.id)
+      const url = 'https://songs.test/psalms'
+      app.report({ page: page.id, url, title: 'Psalms', loaded: true })
+      await expect.poll(() => read(page.id)).toMatchObject({ url })
+
+      // Only three stay open: any other goes before it.
+      const others: string[] = []
+      for (const address of ['one.test', 'two.test', 'three.test']) {
+        others.push((await open(address)).id)
+      }
+      expect((await openPages()).map(({ id }) => id)).toEqual([
+        page.id,
+        ...others.slice(1),
+      ])
+      expect(await quick()).toMatchObject({ id: page.id, url })
+
+      // Shown, it stays on the screens while the next one is got ready.
+      await post(`/api/web-pages/${page.id}/show`)
+      const next = await quick()
+      expect(next.id).not.toBe(page.id)
+      expect(next.url).toBe('https://www.google.com/')
+      expect(await pageOnScreens()).toBe(page.id)
+      expect(await quick()).toMatchObject({ id: next.id })
+
+      // One that stopped opens again where it was.
+      app.report({ page: next.id, url, loaded: true })
+      await expect.poll(() => read(next.id)).toMatchObject({ url })
+      app.report({ page: next.id, gone: true })
+      await expect
+        .poll(async () => (await read(next.id))?.status)
+        .toBe('failed')
+      const again = await quick()
+      expect(again).toMatchObject({ url, isQuick: true, status: 'loading' })
+      expect(await read(next.id)).toBeUndefined()
+    })
+
     test('a page used before is offered by its own name, and by the address it had', async () => {
       const usedLast = async () => {
         await post(`/api/web-pages/${page.id}/show`)
@@ -383,6 +482,113 @@ test.describe
         await app.waitFor(page.id, { type: 'close' })
       })
     }
+
+    test('a section is chosen without putting the page on the screens', async () => {
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const section = { x: 0.1, y: 0.2, width: 0.5, height: 0.25 }
+      const path = `/api/web-pages/${page.id}/section`
+      expect(await post<ClientPage>(path, { section })).toMatchObject({
+        section,
+      })
+      await app.waitFor(page.id, { type: 'section', section })
+      expect((await screens()).temporaryContent?.type).toBe('song')
+
+      // Nothing but a part of the page is one: what was chosen stays.
+      for (const wrong of [
+        undefined,
+        {},
+        { ...section, x: 0.6 },
+        { ...section, y: -0.1 },
+        { ...section, width: 0 },
+        { ...section, height: '0.25' },
+      ]) {
+        const answer = await api.post(path, { data: { section: wrong } })
+        expect(answer.status(), JSON.stringify(wrong)).toBe(400)
+      }
+      expect(await read(page.id)).toMatchObject({ section })
+
+      // Zoomed in, the page is enlarged less for its section: that takes in more
+      // around it, and still fills the screens. It is as chosen again after.
+      const zoom = `/api/web-pages/${page.id}/zoom`
+      const zoomedIn = await post<ClientPage>(zoom, { percent: 300 })
+      expect(zoomedIn.section?.x).toBeCloseTo(0.05)
+      expect(zoomedIn.section?.y).toBeCloseTo(0.175)
+      expect(zoomedIn.section?.width).toBeCloseTo(0.6)
+      expect(zoomedIn.section?.height).toBeCloseTo(0.3)
+      await app.waitFor(page.id, { type: 'section', section: zoomedIn.section })
+      expect(await post(zoom, { percent: 100 })).toMatchObject({ section })
+
+      await post(`/api/web-pages/${page.id}/show`)
+      expect(await pageOnScreens()).toBe(page.id)
+      expect(await read(page.id)).toMatchObject({ section })
+      await post(path, { section: null })
+      await app.waitFor(page.id, { type: 'section', section: null })
+      expect(await read(page.id)).toMatchObject({ section: null })
+      expect(await pageOnScreens()).toBe(page.id)
+    })
+
+    test('no screen is ever sent what is beside the section, only who works the page', async ({
+      baseURL,
+    }) => {
+      app.picture = Buffer.from('all of the page')
+      app.sectionPicture = Buffer.from('its section')
+      const asViewer = await addUser(baseURL as string, ['displays.view'])
+      const asOperator = await addUser(baseURL as string, [
+        'control_room.control',
+      ])
+      const page = await open(CAMP)
+      await waitUntilReady(page.id)
+      const picture = `${baseURL}/api/web-pages/${page.id}/stream.mjpg`
+      const sees = async (url: string, who: RequestInit) => {
+        const seen = watch(await fetch(url, who))
+        await expect.poll(() => seen.text).toMatch(/all of|section/)
+        return seen
+      }
+      await post(`/api/web-pages/${page.id}/show`)
+      const screen = await sees(picture, asViewer)
+      expect(screen.text).toContain('all of the page')
+
+      // Chosen while screens watch: from then on they get the section alone.
+      const video = new WebSocket(
+        `${picture.replace('http', 'ws').replace('.mjpg', '')}?as=screen`,
+        { headers: asOperator.headers } as never,
+      )
+      await new Promise((resolve) => {
+        video.onopen = resolve
+      })
+      const section = { x: 0, y: 0, width: 0.5, height: 0.5 }
+      await post(`/api/web-pages/${page.id}/section`, { section })
+      await expect.poll(() => video.readyState).toBe(WebSocket.CLOSED)
+      await expect.poll(() => screen.text).toContain('its section')
+      const ofSection = [
+        await sees(picture, asViewer),
+        // A screen on the operator's own computer is one too.
+        await sees(`${picture}?as=screen`, asOperator),
+      ]
+      const preview = await sees(picture, asOperator)
+      expect(preview.text).toContain('all of the page')
+      const frames = preview.text.length
+      await expect.poll(() => preview.text.length).toBeGreaterThan(2 * frames)
+      for (const { text } of ofSection) expect(text).not.toContain('all of')
+      expect(screen.text.split('its section').slice(1).join()).not.toContain(
+        'all of',
+      )
+
+      await post(`/api/web-pages/${page.id}/section`, { section: null })
+      for (const seen of [screen, ...ofSection]) {
+        await expect.poll(() => seen.text).toMatch(/section[^]*all of/)
+      }
+      // Taken off the screens, the page is the operator's alone again.
+      await showSong()
+      for (const seen of [screen, ...ofSection]) {
+        await expect.poll(() => seen.hasEnded).toBe(true)
+      }
+      expect(preview.hasEnded).toBe(false)
+      preview.stop()
+      app.picture = null
+      app.sectionPicture = null
+    })
 
     test('only who may present uses a page, and only as a person can', async ({
       baseURL,
@@ -716,6 +922,29 @@ test.describe
       return id
     }
   })
+
+/** Reads a stream of pictures as it comes, until it ends or is let go of. */
+function watch(answer: Response) {
+  const reader = (answer.body as ReadableStream<Uint8Array>).getReader()
+  const seen = {
+    text: '',
+    hasEnded: false,
+    stop: () => void reader.cancel(),
+  }
+  const read = async () => {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      seen.text += Buffer.from(value).toString('latin1')
+    }
+  }
+  void read()
+    .catch(() => {})
+    .finally(() => {
+      seen.hasEnded = true
+    })
+  return seen
+}
 
 test('a web view of the desktop app holds nothing of the computer or the app', () => {
   const read = (file: string) =>

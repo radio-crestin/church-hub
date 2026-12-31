@@ -1,4 +1,4 @@
-import { Loader2, MonitorPlay, Share2, Timer } from 'lucide-react'
+import { Globe, Loader2, MonitorPlay, Share2, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,9 +11,10 @@ import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { useCanPresent } from '../hooks/useCanPresent'
 import { ScreenShareButton, useScreenShare } from '../screen-share'
 import { ScreenShareSourcePicker } from '../screen-share/components/ScreenShareSourcePicker'
+import { useQuickWebPage } from '../web-page'
 
 /**
- * The Control Room's countdown, Share and "Project my screen", under ⋯ in a
+ * The Control Room's countdown, Share, web page and "Project my screen", under ⋯ in a
  * phone's top bar. While a screen is projected, its red Stop stands beside the menu.
  */
 export function ControlRoomPhoneMenu() {
@@ -26,6 +27,7 @@ export function ControlRoomPhoneMenu() {
   const canShowCountdown = useCanShowCountdown()
   const mayShare = useShareKinds().length > 0 && hasPcTools()
   const canProject = useCanPresent() && hasPcTools()
+  const quickPage = useQuickWebPage()
   const { isLive, isSharingHere, isStarting, requestStart } = useScreenShare()
   const [isCountdownOpen, setIsCountdownOpen] = useState(false)
   const [isShareOpen, setIsShareOpen] = useState(false)
@@ -51,6 +53,22 @@ export function ControlRoomPhoneMenu() {
             icon: <Share2 strokeWidth={1.5} />,
             onSelect: () => setIsShareOpen(true),
             testId: 'control-room-share-live',
+          },
+        ]
+      : []),
+    ...(quickPage
+      ? [
+          {
+            id: 'web-page',
+            label: quickPage.waitingTitle ?? t('webPage.openNew'),
+            icon: quickPage.isOpening ? (
+              <Loader2 strokeWidth={1.5} className="animate-spin" />
+            ) : (
+              <Globe strokeWidth={1.5} />
+            ),
+            onSelect: quickPage.open,
+            disabled: quickPage.isOpening,
+            testId: 'control-room-web-page',
           },
         ]
       : []),
