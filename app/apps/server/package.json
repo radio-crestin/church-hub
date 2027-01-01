@@ -43,7 +43,7 @@
     "google-auth-library": "^10.6.2",
     "googleapis": "^169.0.0",
     "jszip": "^3.10.1",
-    "music-metadata": "^11.12.3",
+    "music-metadata": "^11.16.0",
     "posthog-node": "^4.5.0",
     "ppt-to-text": "^1.0.1",
     "preact": "^10.29.1",
@@ -51,7 +51,7 @@
     "spessasynth_core": "^4.4.12",
     "tailwindcss": "^4.2.2",
     "werift": "^0.22.9",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bun": "latest",

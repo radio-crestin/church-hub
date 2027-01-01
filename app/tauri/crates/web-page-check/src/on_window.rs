@@ -290,3 +290,45 @@ pub fn waits_for(window: &WebviewWindow, page_seen: bool) -> Result<(), String> 
         rows.len()
     ))
 }
+
+#[cfg(target_os = "linux")]
+/// The app's page is as large as its window, also once that is made smaller: a
+/// page larger than its window no longer draws what changes.
+pub fn page_follows_its_window(window: &WebviewWindow) -> Result<(), String> {
+    let whole = window.inner_size().map_err(|e| e.to_string())?;
+    let smaller = tauri::PhysicalSize::new(whole.width * 3 / 4, whole.height * 3 / 4);
+    for size in [smaller, whole] {
+        window.set_size(size).map_err(|e| e.to_string())?;
+        let asked = (size.width as i32, size.height as i32);
+        let mut has = (0, 0);
+        for _ in 0..50 {
+            has = page_size(window)?;
+            if has == asked {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if has != asked {
+            return Err(format!("its window is {asked:?}, the app's page {has:?}"));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn page_size(window: &WebviewWindow) -> Result<(i32, i32), String> {
+    use gtk::prelude::*;
+    let (sender, size) = std::sync::mpsc::channel();
+    window
+        .with_webview(move |page| {
+            let page = page.inner();
+            let scale = page.scale_factor();
+            let _ = sender.send((
+                page.allocated_width() * scale,
+                page.allocated_height() * scale,
+            ));
+        })
+        .map_err(|e| e.to_string())?;
+    size.recv_timeout(Duration::from_secs(10))
+        .map_err(|e| e.to_string())
+}

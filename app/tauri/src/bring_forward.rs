@@ -32,7 +32,7 @@ fn x11_time(window: &gtk::ApplicationWindow) -> u32 {
     let x11 = window
         .window()
         .and_then(|w| w.downcast::<gdkx11::X11Window>().ok());
-    x11.map_or(0, |w| gdkx11::functions::x11_get_server_time(&w))
+    x11.map_or(0, |w| gdkx11::x11_get_server_time(&w))
 }
 
 /// For the app's pages, whose own `unminimize` and `setFocus` meet the same.

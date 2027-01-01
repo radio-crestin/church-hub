@@ -20,14 +20,9 @@ base64 = "0.22"
 ebur128 = "0.1"
 # Speech AGC (BSD-3).
 sonora = { version = "0.2", default-features = false }
-# Speech denoise: DeepFilterNet 3 (MIT/Apache-2.0), run by tract on the CPU, its model compiled in. Pinned: its
-# tract 0.21.4 uses ndarray 0.15 (later tract moved to ndarray 0.16, which it doesn't build with).
-deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", rev = "d375b2d8309e0935d165700c91da9de862a99c31", default-features = false, features = ["tract", "default-model"] }
-ndarray = "0.15"
-tract-core = "=0.21.4"
-tract-onnx = "=0.21.4"
-tract-pulse = "=0.21.4"
-tract-hir = "=0.21.4"
+# Speech denoise: DeepFilterNet 3 (MIT/Apache-2.0), run by tract on the CPU, its model compiled in.
+deep_filter = { path = "../deep-filter" }
+ndarray = "0.16"
 # Voice isolator: ONNX Runtime loaded from the library the server downloaded (ortLibPath), DirectML on Windows,
 # CoreML on macOS. The 1.24 C API: Microsoft's last DirectML build.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24", "directml", "coreml"] }
