@@ -38,6 +38,9 @@ tract-hir = "0.22.7"
 flate2 = "1.0.24"
 tar = "0.4.38"
 
+[dev-dependencies]
+rand = "0.8"
+
 # The code stays as the original has it: its own features, which this copy leaves out, and its older style.
 [lints.rust]
 unexpected_cfgs = "allow"

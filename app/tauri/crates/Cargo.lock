@@ -601,6 +601,7 @@ dependencies = [
  "log",
  "ndarray 0.16.1",
  "num-complex",
+ "rand",
  "realfft",
  "rubato",
  "rust-ini",
