@@ -11,6 +11,7 @@ CVE-2026-55832).
 What differs from the original:
 - `Cargo.toml`: tract 0.22 and ndarray 0.16, and only the features the speech denoise needs.
 - `src/`: only `lib.rs`, `tract.rs` and `transforms.rs`; in `tract.rs`, the model's path and
-  tract 0.22's name for a graph's symbols (`symbols`, once `symbol_table`).
+  tract 0.22's name for a graph's symbols (`symbols`, once `symbol_table`). In `transforms.rs`, without
+  the three tests that read a recording through helpers the copy leaves out.
 
 Once the original builds with a tract without known holes, depend on it again and remove this copy.
