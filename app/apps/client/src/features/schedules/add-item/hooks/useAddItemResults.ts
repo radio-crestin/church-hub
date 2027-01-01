@@ -46,14 +46,15 @@ export function useAddItemResults(
  * everything the church has by that name.
  */
 function useResultsSoFar(
-  typed: string,
+  query: string,
   scheduleId: number,
   windows: AddItemWindows,
   onOpenLibrary: (typed: string) => void,
 ): AddItemResults & { isSettled: boolean } {
   const { t } = useTranslation('common')
+  const typed = query.trim()
   const kinds = useAddItemKinds(windows, () => onOpenLibrary(''))
-  const { songs, isSettled: areSongsSettled } = useSongMatches(typed)
+  const { songs, isSettled: areSongsSettled } = useSongMatches(typed && query)
   const { passage, isSettled: isPassageSettled } = usePassageMatch(typed)
   const { typedPage, usedPages } = useWebPageMatches(
     typed,
@@ -82,7 +83,7 @@ function useResultsSoFar(
     key: 'allSongs',
     icon: Search,
     title: t('addMenu.allSongs', { count: songs.length }),
-    opens: () => onOpenLibrary(typed),
+    opens: () => onOpenLibrary(query),
     staysHere: true,
   }
 

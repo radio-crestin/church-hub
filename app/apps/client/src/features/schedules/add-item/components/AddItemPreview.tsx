@@ -30,9 +30,12 @@ export function AddItemPreview({
         <h3 className="text-base font-semibold text-fg [overflow-wrap:anywhere]">
           {match.title}
         </h3>
-        {match.detail && (
-          <p className="text-xs text-fg-hint [overflow-wrap:anywhere]">
-            {match.detail}
+        {(match.detail || match.keyLine) && (
+          <p className="flex flex-wrap gap-x-2 text-xs text-fg-hint [overflow-wrap:anywhere]">
+            {match.detail && <span>{match.detail}</span>}
+            {match.keyLine && (
+              <span className="font-medium text-key">{match.keyLine}</span>
+            )}
           </p>
         )}
         {/* Another one is another preview, its own page and pictures included. */}

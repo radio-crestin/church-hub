@@ -41,8 +41,11 @@ export function LateAddFinder({
   const settle = useEffectEvent((found: typeof input) => {
     if (isOver.current) return
     isOver.current = true
-    if (!found) showToast(t('messages.notAdded', { name: late.typed }), 'error')
-    late.settle(found && { input: found, name: result?.title ?? late.typed })
+    if (!found)
+      showToast(t('messages.notAdded', { name: late.typed.trim() }), 'error')
+    late.settle(
+      found && { input: found, name: result?.title ?? late.typed.trim() },
+    )
   })
   useEffect(() => {
     if (isFound) settle(input)

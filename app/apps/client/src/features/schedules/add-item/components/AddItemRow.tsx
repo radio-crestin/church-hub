@@ -27,6 +27,7 @@ export function AddItemRow({
 }: AddItemRowProps) {
   const { icon: Icon, title, detail } = result
   const isKind = 'opens' in result
+  const keyLine = isKind ? null : result.keyLine
 
   return (
     <button
@@ -55,11 +56,19 @@ export function AddItemRow({
         >
           {title}
         </span>
-        {detail && (
-          <span
-            className={`text-xs text-fg-hint ${isWide ? 'line-clamp-2 md:line-clamp-1' : 'block truncate'}`}
-          >
+        {isWide && detail && (
+          <span className="line-clamp-2 text-xs text-fg-hint md:line-clamp-1">
             {detail}
+          </span>
+        )}
+        {!isWide && (detail || keyLine) && (
+          <span className="flex items-center gap-2 text-xs">
+            {detail && <span className="truncate text-fg-hint">{detail}</span>}
+            {keyLine && (
+              <span className="max-w-full shrink-0 truncate font-medium text-key">
+                {keyLine}
+              </span>
+            )}
           </span>
         )}
       </span>

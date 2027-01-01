@@ -91,7 +91,7 @@ export function AddItemDialog({
   }
 
   const { groups, foundFor, isSettled } = useAddItemResults(
-    query.trim(),
+    query,
     scheduleId,
     windows,
     (typed) => {
@@ -137,7 +137,7 @@ export function AddItemDialog({
         if (shortcutFromKeyboardEvent(event) === ADD_ITEM_SHORTCUT) {
           event.preventDefault()
           // A fresh search; what Enter waits for goes on being looked for.
-          if (isEnterWaiting) onAddLater(query.trim(), stepsAhead)
+          if (isEnterWaiting) onAddLater(query, stepsAhead)
           search('')
           setStep('search')
           return
