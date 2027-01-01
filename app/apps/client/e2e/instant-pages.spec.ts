@@ -356,21 +356,23 @@ async function openOnDataAlone(page: Page) {
 /** The app loads every sidebar page once it is idle, Settings the last. */
 async function pagesLoadedAhead(page: Page) {
   await page.waitForFunction(() => {
-    const { cachedMatchesSnapshot } = (
+    const { cachedMatches } = (
       window as unknown as {
         __TSR_ROUTER__: {
           stores: {
-            cachedMatchesSnapshot: {
-              state: { routeId: string; status: string }[]
+            cachedMatches: {
+              get: () => { routeId: string; status: string }[]
             }
           }
         }
       }
     ).__TSR_ROUTER__.stores
-    return cachedMatchesSnapshot.state.some(
-      ({ routeId, status }) =>
-        routeId === '/settings/appearance' && status === 'success',
-    )
+    return cachedMatches
+      .get()
+      .some(
+        ({ routeId, status }) =>
+          routeId === '/settings/appearance' && status === 'success',
+      )
   })
 }
 
