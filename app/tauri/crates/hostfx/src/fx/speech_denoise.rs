@@ -132,32 +132,58 @@ impl Effect for SpeechDenoise {
 mod tests {
     use super::*;
 
-    /// The delay it reports is the delay it has: a voiced, noisy signal lines up best at it.
-    #[test]
-    fn its_reported_latency_is_where_its_output_lines_up_with_its_input() {
+    const RATE: usize = 48_000;
+
+    /// What comes out for `input`, and the delay it comes with.
+    fn denoised(input: &[f32], reduction: f32) -> (Vec<f32>, usize) {
         let mut dn = SpeechDenoise::default();
         let params = Params::new(&PARAMS);
-        params.set(REDUCTION, 6.0);
-        dn.prepare(48_000.0, 480, 1);
-        let latency = dn.latency() as usize;
-        assert!(latency > 0);
-        let n = 48_000 * 3;
-        let input: Vec<f32> = (0..n)
-            .map(|i| {
-                let t = i as f32 / 48_000.0;
-                let syllable = (std::f32::consts::PI * 3.0 * t).sin().abs();
-                let buzz: f32 = (1..10).map(|h| (2.0 * std::f32::consts::PI * 150.0 * h as f32 * t).sin() / h as f32).sum();
-                0.1 * syllable * buzz + 0.003 * (((i * 7919) % 2000) as f32 / 1000.0 - 1.0)
-            })
-            .collect();
+        params.set(REDUCTION, reduction);
+        dn.prepare(RATE as f32, 480, 1);
         let mut out = Vec::new();
         for block in input.chunks(480) {
             let mut data = block.to_vec();
             dn.process(&mut AudioBlock::new(&mut data, 480, 480, 1), &params);
             out.extend(data);
         }
+        (out, dn.latency() as usize)
+    }
+
+    /// The delay it reports is the delay it has: a voiced, noisy signal lines up best at it.
+    #[test]
+    fn its_reported_latency_is_where_its_output_lines_up_with_its_input() {
+        let n = RATE * 3;
+        let input: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f32 / RATE as f32;
+                let syllable = (std::f32::consts::PI * 3.0 * t).sin().abs();
+                let buzz: f32 = (1..10).map(|h| (2.0 * std::f32::consts::PI * 150.0 * h as f32 * t).sin() / h as f32).sum();
+                0.1 * syllable * buzz + 0.003 * (((i * 7919) % 2000) as f32 / 1000.0 - 1.0)
+            })
+            .collect();
+        let (out, latency) = denoised(&input, 6.0);
+        assert!(latency > 0);
         let correlation = |lag: usize| -> f64 { (lag..n).map(|i| out[i] as f64 * input[i - lag] as f64).sum() };
         let best = (0..latency * 2).max_by(|&a, &b| correlation(a).total_cmp(&correlation(b))).unwrap();
         assert!((best as i64 - latency as i64).abs() <= 2, "lines up at {best}, reports {latency}");
+    }
+
+    /// A reading voice stays as it is, and noise alone nearly goes: the model hears which is which.
+    #[test]
+    fn it_takes_the_noise_and_leaves_the_voice() {
+        let recording = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/speech-librispeech-2277.wav");
+        let speech: Vec<f32> = hound::WavReader::open(recording).unwrap().into_samples::<i16>().map(|s| s.unwrap() as f32 / 32768.0).collect();
+        let mut rng = crate::dsp::random::Rng::new(5);
+        let noise: Vec<f32> = (0..speech.len()).map(|_| 0.02 * rng.next_bipolar()).collect();
+        // Once the model has settled, a second in.
+        let change_db = |input: &[f32]| {
+            let (out, _) = denoised(input, 40.0);
+            let power = |x: &[f32]| x[RATE..].iter().map(|v| v * v).sum::<f32>();
+            10.0 * (power(&out) / power(input)).log10()
+        };
+        let (of_noise, of_speech) = (change_db(&noise), change_db(&speech));
+        println!("noise {of_noise:.3} dB, speech {of_speech:.3} dB");
+        assert!(of_noise < -25.0, "the noise changed by {of_noise:.1} dB");
+        assert!(of_speech.abs() < 1.0, "the speech changed by {of_speech:.1} dB");
     }
 }
