@@ -1,5 +1,63 @@
 [
   {
+    "version": "0.1.132",
+    "date": "2027-01-01T00:25:14+00:00",
+    "features": [],
+    "bugFixes": [],
+    "changes": [
+      {
+        "scope": null,
+        "message": "what's new in v0.1.132, in English and Romanian, with its video"
+      },
+      {
+        "scope": null,
+        "message": "T-496 Adding a song to a presentation: same order and yellow key as in the songs search"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "Songs in the order you know",
+            "text": "Adding a song to a presentation lists them just like the Songs page."
+          },
+          {
+            "title": "The song's key, in yellow",
+            "text": "You see it beside each song, before you add it to the presentation."
+          }
+        ],
+        "features": [
+          "When you add a song to a presentation, the songs come in the same order as on the Songs page, for the same words. “See all songs found” keeps that order too. Enter adds the song marked in the list, so look at it before you press.",
+          "A song's key now shows in yellow in the “Add” window, both in the list and in the preview, just like on the Songs page."
+        ],
+        "bugFixes": [
+          "A space after the last word, which phone keyboards often add, no longer makes the “Add” window find other songs than the Songs page."
+        ],
+        "videoSeconds": 23
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Cântările în ordinea pe care-o știi",
+            "text": "Când adaugi o cântare în prezentare, vezi aceeași ordine ca pe pagina „Cântări”."
+          },
+          {
+            "title": "Gama cântării, cu galben",
+            "text": "O vezi lângă fiecare cântare, înainte să o adaugi în prezentare."
+          }
+        ],
+        "features": [
+          "Când adaugi o cântare în prezentare și cauți după aceleași cuvinte, găsești cântările în aceeași ordine ca pe pagina „Cântări”. Ordinea se păstrează și când apeși pe „Vezi toate cântările găsite”. Cu Enter adaugi cântarea selectată în listă, așa că uită-te care e înainte să apeși.",
+          "În fereastra „Adaugă”, vezi acum gama cântării cu galben, atât în listă, cât și în previzualizare, la fel ca pe pagina „Cântări”."
+        ],
+        "bugFixes": [
+          "Chiar dacă rămâne un spațiu după ultimul cuvânt, cum se întâmplă adesea când scrii pe telefon, în fereastra „Adaugă” găsești acum aceleași cântări ca pe pagina „Cântări”."
+        ],
+        "videoSeconds": 24
+      }
+    }
+  },
+  {
     "version": "0.1.131",
     "date": "2027-01-01T00:09:30+02:00",
     "features": [],
