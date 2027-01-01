@@ -1,0 +1,14 @@
+{
+  "productName": "Church Hub T-498 try",
+  "identifier": "com.church-hub.review.t498",
+  "build": {
+    "features": ["review-shell"],
+    "beforeBuildCommand": "npx cross-env VITE_API_PORT=4598 VITE_SERVER_PORT=4598 npm run build:apps",
+    "beforeBundleCommand": "bun scripts/windows-try/try.ts"
+  },
+  "bundle": {
+    "resources": { "try-results": "try-results" },
+    "fileAssociations": null,
+    "windows": { "nsis": { "installerHooks": null } }
+  }
+}

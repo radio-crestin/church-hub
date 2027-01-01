@@ -168,9 +168,13 @@ pub fn run() {
     #[cfg(target_os = "windows")]
     {
         let t = Instant::now();
+        // T-498's try on Windows only: lets its script look inside the windows.
+        let debug = std::env::var("CHURCH_HUB_TRY_DEBUG_PORT")
+            .map(|port| format!(" --remote-debugging-port={port}"))
+            .unwrap_or_default();
         std::env::set_var(
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-            "--ignore-gpu-blocklist --enable-gpu-rasterization --enable-accelerated-video-decode",
+            format!("--ignore-gpu-blocklist --enable-gpu-rasterization --enable-accelerated-video-decode{debug}"),
         );
         println!("[startup] gpu_config: {:?}", t.elapsed());
     }
