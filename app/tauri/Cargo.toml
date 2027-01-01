@@ -75,7 +75,7 @@ tungstenite = "0.28"
 uuid = { version = "1", features = ["v4"] }
 
 # "Open Church Hub when the computer starts" (Settings); desktop only.
-# ~2.5: 2.6+ needs tauri 2.12, the app is on 2.11.
+# ~2.5, as its npm half: the two move together.
 tauri-plugin-autostart = "~2.5.1"
 
 # wgpu draws the shared screen on the projector windows (pollster blocks on its
