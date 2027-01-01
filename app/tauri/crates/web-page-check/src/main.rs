@@ -185,7 +185,11 @@ fn check(app: &AppHandle) -> Result<(), String> {
     // The app's own window: larger than the page, and still by then.
     let other = open_window(app, &site, "other", SIZE.height + 80.0, true)?;
     #[cfg(target_os = "linux")]
-    on_window::waits_for(&other, false)?;
+    {
+        on_window::waits_for(&other, false)?;
+        on_window::page_follows_its_window(&other)?;
+        println!("ok: the app's page follows its window's size");
+    }
     // On Linux typed in at once, before it is laid out there.
     #[cfg(target_os = "linux")]
     move_then(&page, &other, |page| {

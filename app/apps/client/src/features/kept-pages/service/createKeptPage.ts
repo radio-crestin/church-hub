@@ -13,12 +13,11 @@ export function createKeptPage(router: AnyRouter, open: OpenPage): KeptPage {
   let { item } = open
   // Two of a kind may be kept (a song with unsaved text, and another one).
   const isOpen = () => {
-    const { activeMatchesSnapshot, pendingMatchesSnapshot } = router.stores
-    const matches = activeMatchesSnapshot.state
+    const matches = router.stores.matches.get()
     const now = openPageOf(matches)
     if (now?.key !== open.key || areLoading(matches)) return false
     // The address is already the next page's while that one loads.
-    const next = openPageOf(pendingMatchesSnapshot.state)
+    const next = openPageOf(router.stores.pendingMatches.get())
     if (next && next.key !== open.key) return false
     if (page.isShown) item = now.item
     return now.item === item

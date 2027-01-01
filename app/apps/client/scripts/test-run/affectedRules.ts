@@ -336,7 +336,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   // What the desktop app does with it, in this system's own web view.
   {
-    files: /^app\/tauri\/(src\/web_page|crates\/web-page-check)\//,
+    files:
+      /^app\/tauri\/(src\/(web_page\/|page_overlay\.rs)|crates\/web-page-check\/|Cargo\.(toml|lock)$)/,
     specs: /^web-page-(native|volume)\./,
   },
   // The countdown before the service, in presentations that run by themselves.

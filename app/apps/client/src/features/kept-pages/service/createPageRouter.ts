@@ -2,28 +2,27 @@ import type { AnyRouteMatch, AnyRouter } from '@tanstack/react-router'
 
 /** What the router's stores offer their readers (@tanstack/store). */
 interface ReadableStore<T> {
-  readonly state: T
   get: () => T
   subscribe: (listener: () => void) => { unsubscribe: () => void }
 }
 
 type PageStores = Record<string, unknown> & {
   __store: ReadableStore<unknown>
-  activeMatchStoresById: Map<string, ReadableStore<AnyRouteMatch>>
-  getMatchStoreByRouteId: (
+  matchStores: Map<string, ReadableStore<AnyRouteMatch>>
+  getRouteMatchStore: (
     routeId: string,
   ) => ReadableStore<AnyRouteMatch | undefined>
 }
 
-/** The stores a page's router hooks read (@tanstack/react-router 1.168). */
+/** The stores a page's router hooks read (@tanstack/react-router 1.170). */
 const PAGE_STORES = [
   'location',
   'resolvedLocation',
   'matchesId',
-  'firstMatchId',
-  'hasPendingMatches',
-  'matchRouteReactivity',
-  'activeMatchesSnapshot',
+  'firstId',
+  'hasPending',
+  'matchRouteDeps',
+  'matches',
   'loadedAt',
   'status',
   'statusCode',
@@ -44,15 +43,11 @@ export function createPageRouter(
 
   function heldWhileHidden<T>(read: () => T): ReadableStore<T> {
     let last = read()
-    const get = () => {
-      if (isShown()) last = read()
-      return last
-    }
     return {
-      get state() {
-        return get()
+      get: () => {
+        if (isShown()) last = read()
+        return last
       },
-      get,
       subscribe: (listener) => stores.__store.subscribe(listener),
     }
   }
@@ -69,18 +64,18 @@ export function createPageRouter(
   for (const name of PAGE_STORES) {
     define(
       name,
-      heldWhileHidden(() => (stores[name] as ReadableStore<unknown>).state),
+      heldWhileHidden(() => (stores[name] as ReadableStore<unknown>).get()),
     )
   }
-  define('activeMatchStoresById', {
+  define('matchStores', {
     get(id: string) {
-      const open = stores.activeMatchStoresById.get(id)
+      const open = stores.matchStores.get(id)
       if (!matchesById.has(id) && open) {
-        let last = open.state
+        let last = open.get()
         matchesById.set(
           id,
           heldWhileHidden(() => {
-            last = stores.activeMatchStoresById.get(id)?.state ?? last
+            last = stores.matchStores.get(id)?.get() ?? last
             return last
           }),
         )
@@ -88,12 +83,10 @@ export function createPageRouter(
       return matchesById.get(id)
     },
   })
-  define('getMatchStoreByRouteId', (routeId: string) => {
+  define('getRouteMatchStore', (routeId: string) => {
     let match = matchesByRoute.get(routeId)
     if (!match) {
-      match = heldWhileHidden(
-        () => stores.getMatchStoreByRouteId(routeId).state,
-      )
+      match = heldWhileHidden(() => stores.getRouteMatchStore(routeId).get())
       matchesByRoute.set(routeId, match)
     }
     return match

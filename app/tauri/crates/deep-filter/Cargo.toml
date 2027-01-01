@@ -1,0 +1,48 @@
+# DeepFilterNet's library (libDF), copied from https://github.com/Rikorose/DeepFilterNet at d375b2d: the parts that
+# run the model, and the model. A copy, because the original only builds with ndarray 0.15 and so with a tract that has
+# known security holes (CVE-2026-55093, CVE-2026-55832). What differs from the original is in README.md.
+[package]
+name = "deep_filter"
+version = "0.5.7-pre"
+authors = ["Hendrik Schröter"]
+edition = "2021"
+description = "Noise supression using deep filtering"
+repository = "https://github.com/Rikorose/DeepFilterNet"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "df"
+
+[features]
+default = ["transforms", "tract", "default-model"]
+transforms = []
+tract = []
+default-model = []
+
+[dependencies]
+rustfft = "6.1"
+realfft = "3.1"
+itertools = "0.12"
+num-complex = { version = "0.4", features = ["serde"] }
+log = { version = "0.4", features = ["std"] }
+rubato = "0.14"
+thiserror = "1"
+anyhow = { version = "1", features = ["backtrace"] }
+ndarray = { version = "0.16", features = ["serde"] }
+rust-ini = "0.21"
+tract-core = "0.22.7"
+tract-onnx = "0.22.7"
+tract-pulse = "0.22.7"
+tract-hir = "0.22.7"
+flate2 = "1.0.24"
+tar = "0.4.38"
+
+[dev-dependencies]
+rand = "0.8"
+
+# The code stays as the original has it: its own features, which this copy leaves out, and its older style.
+[lints.rust]
+unexpected_cfgs = "allow"
+deprecated = "allow"
+mismatched_lifetime_syntaxes = "allow"

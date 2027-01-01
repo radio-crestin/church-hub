@@ -16,7 +16,7 @@
     "@hono/node-server": "^2.1.11",
     "aws4fetch": "^1.0.20",
     "better-auth": "1.7.30",
-    "hono": "^4.13.24",
+    "hono": "^4.13.28",
     "jose": "^6.3.1",
     "redis": "^5.12.5"
   },
@@ -26,5 +26,8 @@
     "esbuild": "^0.28.2",
     "typescript": "^5.7.0",
     "wrangler": "^4.160.1"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }

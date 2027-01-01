@@ -16,14 +16,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dev-dependencies]
 # Builds the app on a mock runtime in tests (save_file.rs).
-tauri = { version = "2.11.1", features = ["test"] }
+tauri = { version = "2.13.1", features = ["test"] }
 tokio = { version = "1.48.0", features = ["macros"] }
 
 [build-dependencies]
 tauri-build = { version = "2.5.1", features = [] }
 
 [dependencies]
-tauri = { version = "2.11.1", features = ["unstable", "devtools"] }
+tauri = { version = "2.13.1", features = ["unstable", "devtools"] }
 tauri-plugin-opener = "2.5.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -75,7 +75,7 @@ tungstenite = "0.28"
 uuid = { version = "1", features = ["v4"] }
 
 # "Open Church Hub when the computer starts" (Settings); desktop only.
-# ~2.5: 2.6+ needs tauri 2.12, the app is on 2.11.
+# ~2.5, as its npm half: the two move together.
 tauri-plugin-autostart = "~2.5.1"
 
 # wgpu draws the shared screen on the projector windows (pollster blocks on its
@@ -89,10 +89,10 @@ bytemuck = { version = "1.25.2", features = ["derive"] }
 # (src/page_overlay.rs). The version tauri builds.
 # libc: the updater asks whether it may replace the AppImage (src/updater.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
-gdkx11 = "0.18"
+gtk = "0.19"
+gdkx11 = "0.19"
 # Web pages on the projector (src/web_page/linux.rs): the version wry builds.
-webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
+webkit2gtk = { version = "3", features = ["v2_38"] }
 libc = "0.2"
 # On a Wayland desktop: keys that work from any program (src/linux_desktop/
 # system_keys/), a shared screen or window and its stream (src/screen_capture/

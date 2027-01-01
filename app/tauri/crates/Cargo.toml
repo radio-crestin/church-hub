@@ -10,6 +10,8 @@
 # - system-volume: the computer's own volume (Windows), which the app's music
 #   player follows; linked into the app itself, not into church-hub-audio.
 # - hostfx: the Host FX engine, church-hub-audio's `fx` module.
+# - deep-filter: DeepFilterNet's library and model (speech denoise), a copy
+#   kept on a tract without known security holes.
 # - plugin-protocol: the protocol hostfx shares with the plug-in host.
 # - plugin-host: church-hub-plugin-host, one user plug-in per process, and
 #   its test plug-ins.
@@ -20,6 +22,7 @@ members = [
     "church-hub-audio",
     "room-acoustics",
     "hostfx",
+    "deep-filter",
     "system-volume",
     "plugin-protocol",
     "plugin-host",
