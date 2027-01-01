@@ -1,9 +1,9 @@
 //! Linux: in-app pages lie over the app's page, where it left room for them.
-//! Tauri packs every webview of a window into its vertical GTK box, which would
-//! share the window's height between them and ignore their position. So the box
-//! holds one overlay: the app's page fills it, and the others are placed on it,
-//! or under it (a web page the screens don't show yet). GTK's overlay keeps its
-//! first child below the rest, so that is an empty one.
+//! Tauri puts every webview of a window on one GtkFixed in its vertical GTK box,
+//! in the order they came, at whole sizes of its own. So the box holds an overlay
+//! in its place: the app's page fills it, and the others are placed on it, or
+//! under it (a web page the screens don't show yet). GTK's overlay keeps its first
+//! child below the rest, so that is an empty one.
 //! Open this when an embedded page sits in the wrong place on Linux.
 
 use gtk::gdk::ffi as gdk_ffi;
@@ -21,8 +21,7 @@ const SEEN: &str = "church-hub-seen";
 pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tauri::Result<()> {
     window.with_webview(|webview| {
         let page = webview.inner().upcast::<gtk::Widget>();
-        let window_box = page.parent().and_then(|p| p.downcast::<gtk::Box>().ok());
-        let Some(window_box) = window_box else {
+        let (Some(tauris), Some(window_box)) = (container_of(&page), window_box_of(&page)) else {
             return eprintln!("[webview] the app's page is not in its window's box");
         };
         let overlay = gtk::Overlay::new();
@@ -43,7 +42,11 @@ pub fn hold_app_page<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tau
             }
             glib::Propagation::Proceed
         });
-        window_box.remove(&page);
+        take_from(&tauris, &page);
+        // Tauri still adds each new page to it (lies_on_overlay takes it from there),
+        // but it has no room of its own, also not once the window shows all it has.
+        tauris.set_no_show_all(true);
+        tauris.hide();
         overlay.add(&gtk::DrawingArea::new());
         overlay.add_overlay(&page);
         window_box.pack_start(&overlay, true, true, 0);
@@ -266,23 +269,39 @@ fn draw_only(page: &gtk::Widget, picture: &cairo::Context, seen: LogicalRect) ->
     glib::Propagation::Stop
 }
 
-/// Moves a page Tauri has just packed into the window's box onto the overlay
-/// there. False when there is none.
+/// What holds a page directly: Tauri's GtkFixed, or the overlay.
+fn container_of(page: &gtk::Widget) -> Option<gtk::Container> {
+    page.parent()?.downcast().ok()
+}
+
+/// Takes a page off Tauri's GtkFixed, and the size it was given there as its
+/// least: larger than its window, a page no longer draws what changes.
+fn take_from(tauris: &gtk::Container, page: &gtk::Widget) {
+    tauris.remove(page);
+    page.set_size_request(-1, -1);
+}
+
+fn window_box_of(page: &gtk::Widget) -> Option<gtk::Box> {
+    page.ancestor(gtk::Box::static_type())?.downcast().ok()
+}
+
+/// Moves a page Tauri has just added to the window onto the overlay there. False
+/// when there is none.
 fn lies_on_overlay(page: &gtk::Widget) -> bool {
-    let Some(parent) = page.parent() else {
+    let Some(container) = container_of(page) else {
         return false;
     };
-    let Ok(window_box) = parent.downcast::<gtk::Box>() else {
+    if container.is::<gtk::Overlay>() {
         return true;
-    };
-    let overlay = window_box
-        .children()
-        .into_iter()
-        .find_map(|child| child.downcast::<gtk::Overlay>().ok());
+    }
+    let overlay = window_box_of(page).and_then(|window_box| {
+        let mut children = window_box.children().into_iter();
+        children.find_map(|child| child.downcast::<gtk::Overlay>().ok())
+    });
     let Some(overlay) = overlay else {
         return false;
     };
-    window_box.remove(page);
+    take_from(&container, page);
     overlay.add_overlay(page);
     // GTK shows the page's place at the next layout: until then a click or a key
     // sent to the page would be lost.
