@@ -2,6 +2,24 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
+## v0.1.133 — 2027-01-01
+
+### What's new
+
+**New**
+
+- More than 30 of the parts Church Hub is built from were updated, because security holes had become known in their old versions. Everything looks and works as before.
+- The desktop app runs on a newer version of the part that opens its windows, on the computer and on the projector. After the update, look once at your screens before the service.
+
+### Ce e nou
+
+**Noutăți**
+
+- Am actualizat peste 30 de componente din Church Hub fiindcă în versiunile vechi s-au descoperit probleme de securitate. Totul arată și funcționează ca înainte.
+- Am actualizat componenta care deschide ferestrele aplicației pe calculator și pe proiector. După actualizare, aruncă o privire pe ecrane înainte de slujbă.
+
+<!-- church-hub-notes {"en":{"highlights":[{"title":"Safer on the inside","text":"More than 30 of its parts were updated, to close security holes found in them."},{"title":"Nothing new to learn","text":"Songs, Bible and screens work as before. Check your screens once before the service."}],"features":["More than 30 of the parts Church Hub is built from were updated, because security holes had become known in their old versions. Everything looks and works as before.","The desktop app runs on a newer version of the part that opens its windows, on the computer and on the projector. After the update, look once at your screens before the service."],"bugFixes":[],"videoSeconds":26},"ro":{"highlights":[{"title":"Church Hub e mai sigur","text":"Am actualizat peste 30 de componente pentru a remedia problemele de securitate descoperite în ele."},{"title":"Nimic nou de învățat","text":"Cântările, Biblia și ecranele funcționează ca înainte. Verifică ecranele o dată înainte de slujbă."}],"features":["Am actualizat peste 30 de componente din Church Hub fiindcă în versiunile vechi s-au descoperit probleme de securitate. Totul arată și funcționează ca înainte.","Am actualizat componenta care deschide ferestrele aplicației pe calculator și pe proiector. După actualizare, aruncă o privire pe ecrane înainte de slujbă."],"bugFixes":[],"videoSeconds":27}} -->
+
 ## v0.1.132 — 2027-01-01
 
 ### What's new
