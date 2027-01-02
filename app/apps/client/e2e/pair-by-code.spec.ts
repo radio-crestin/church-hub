@@ -264,6 +264,51 @@ test('signed out, it stays signed out; signed in by password, it stays signed in
   }
 })
 
+test('signed out while the computer doesn’t answer, the page shows nobody signed in', async ({
+  page: computer,
+  browser,
+  request,
+}) => {
+  const { data: users } = await (await request.get('/api/users')).json()
+  const { name } = (users as { id: number; name: string }[]).find(
+    ({ id }) => id === userId,
+  ) as { name: string }
+  const code = await codeOnComputer(computer)
+  const context = await browser.newContext({
+    locale: 'en-US',
+    storageState: { cookies: [], origins: [] },
+  })
+  const page = await context.newPage()
+  try {
+    await openCode(page, code)
+    await expect.poll(() => signedInAs(page), { timeout: 60_000 }).toBe(userId)
+    // From the next load on the computer is found, and never answers.
+    await page.addInitScript(() => {
+      RTCPeerConnection.prototype.setRemoteDescription = () =>
+        new Promise(() => {})
+    })
+    await page.reload()
+    // Open all the same, as the person it knew last.
+    await expect(page.getByTestId('church-pc-away')).toBeVisible({
+      timeout: 60_000,
+    })
+    const account = page.getByRole('button', { name: 'Account' })
+    await expect(account).toContainText(name)
+    await account.click()
+    await page
+      .getByRole('menu')
+      .getByRole('button', { name: 'Sign out' })
+      .click()
+    await expect(page.getByText(name)).toHaveCount(0)
+    // Opened again, it asks the computer who it is, as nobody.
+    await page.reload()
+    await expect(page.locator('#loading-screen')).toBeVisible()
+    await expect(page.getByText(name)).toHaveCount(0)
+  } finally {
+    await context.close()
+  }
+})
+
 test('a link to a computer it never connected to asks first; “Not now” leaves the browser with its own church', async ({
   page: computer,
   browser,
