@@ -419,6 +419,9 @@ test.describe
         !process.env.E2E_START_TIMES,
         'A measurement: run it with E2E_START_TIMES=1',
       )
+      await pc.stop()
+      await expectRuntime(app, 'browser')
+      await expectRuntime(webPage, 'browser')
       await slowLikeAPhone(app)
       await slowLikeAPhone(webPage)
       await recordStarts('phone, computer off', app)
