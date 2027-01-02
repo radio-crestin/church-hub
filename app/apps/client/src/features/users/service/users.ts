@@ -261,11 +261,17 @@ export async function login(
   }
 }
 
+/** The computer may be away: signing out here doesn't wait longer for it. */
+const SIGN_OUT_MS = 5000
+
 /**
  * Logs out, clearing the session cookie.
  */
 export async function logout(): Promise<void> {
-  await fetcher('/api/auth/logout', { method: 'POST' })
+  await fetcher('/api/auth/logout', {
+    method: 'POST',
+    timeout: SIGN_OUT_MS,
+  })
 }
 
 /**
