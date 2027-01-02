@@ -354,6 +354,8 @@ test.describe
       browser,
       baseURL,
     }) => {
+      await pc.stop()
+      await pc.start(pcEnv)
       const api = await pc.adminRequest()
       const room = await api.put('/api/remote-access', {
         data: { enabled: true },
@@ -372,6 +374,7 @@ test.describe
             pairing: { relay, room: secret },
             computer: AWAY_COMPUTER,
           },
+          videoDir: process.env.E2E_FILM,
         },
         baseURL,
       )
