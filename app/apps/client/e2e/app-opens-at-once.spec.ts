@@ -52,6 +52,23 @@ const stamp = Date.now()
 const SONG = `E2E At Once ${stamp}`
 const RENAMED = `E2E Changed Before The Move ${stamp}`
 
+const GIVEN_UP = `E2E Given Up Waiting ${stamp}`
+const ADDED_LATER = `E2E Added Once Connected ${stamp}`
+
+/** How many songs with the title the computer has. */
+async function onComputer(title: string): Promise<number> {
+  const api = await pc.adminRequest()
+  try {
+    const found = await api.get(
+      `/api/songs/search?q=${encodeURIComponent(title)}`,
+    )
+    const { data } = (await found.json()) as { data: { title: string }[] }
+    return data.filter((song) => song.title === title).length
+  } finally {
+    await api.dispose()
+  }
+}
+
 /** How the computer answers a device's start: at once, or not until let. */
 const HOLD_KEY = 'e2e-hold-computer'
 
@@ -315,23 +332,16 @@ test.describe
       await expect(app.getByTestId('church-pc-off')).toHaveCount(0)
 
       // What was changed just before is on the computer, once.
-      const titles = async (title: string) => {
-        const found = await api.get(
-          `/api/songs/search?q=${encodeURIComponent(title)}`,
-        )
-        const { data } = (await found.json()) as { data: { title: string }[] }
-        return data.filter((song) => song.title === title).length
-      }
       await expect
         .poll(
           async () => {
             await api.post('/api/sync/now', { maxRetries: 2 })
-            return titles(RENAMED)
+            return onComputer(RENAMED)
           },
           { timeout: 90_000, intervals: [500, 1000, 2000] },
         )
         .toBe(1)
-      expect(await titles(SONG)).toBe(0)
+      expect(await onComputer(SONG)).toBe(0)
       await api.dispose()
     })
 
@@ -362,7 +372,10 @@ test.describe
       })
       const { relay, secret } = (await room.json()).data
       const created = await api.post('/api/users', {
-        data: { name: 'E2E Paired', permissions: ['songs.view'] },
+        data: {
+          name: 'E2E Paired',
+          permissions: ['songs.view', 'songs.create'],
+        },
       })
       const { token } = (await created.json()).data
       await api.dispose()
@@ -383,6 +396,24 @@ test.describe
       await holdableComputer(pairedPhone)
       await paired.reload()
       const songs = paired.getByTestId('song-card')
+      /** Adds a song as the phone's page does: the answer, or that it failed within `ms`. */
+      const addSong = (title: string, ms = 15_000) =>
+        paired.evaluate(
+          ({ api, title, ms }) =>
+            fetch(`${api}/api/songs`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title,
+                slides: [{ content: '<p>Given up</p>', sortOrder: 0 }],
+              }),
+              signal: AbortSignal.timeout(ms),
+            }).then(
+              ({ status }) => status,
+              () => 'failed' as const,
+            ),
+          { api: AWAY_COMPUTER, title, ms },
+        )
       const startScreen = paired.locator('#loading-screen')
       // Its first connection is the start screen's.
       await expect(songs.first()).toBeVisible({ timeout: 60_000 })
@@ -394,8 +425,13 @@ test.describe
         await expect(startScreen).toHaveCount(0)
         await expect(songs).toHaveCount(0)
         await mark(paired)
+        // Given up before the computer answers: said to have failed, so never made.
+        expect(await addSong(GIVEN_UP, 300)).toBe('failed')
         await letComputerAnswer(paired)
         await expect(songs.first()).toBeVisible()
+        expect(await addSong(ADDED_LATER)).toBe(201)
+        expect(await onComputer(ADDED_LATER)).toBe(1)
+        expect(await onComputer(GIVEN_UP)).toBe(0)
         await expect(paired.getByTestId('church-pc-looking')).toHaveCount(0)
         expect(await isSamePage(paired)).toBe(true)
       })

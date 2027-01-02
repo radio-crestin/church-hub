@@ -9,13 +9,16 @@ type Response = Awaited<ReturnType<Tunnel['request']>>
  */
 const REQUEST_MS = 120_000
 
+const noAnswer = (): Response => ({
+  status: 504,
+  headers: [],
+  body: new Uint8Array(),
+})
+
 /** `answer`, or a 504 once REQUEST_MS pass first. */
 function withinTime(answer: Promise<Response>): Promise<Response> {
   return new Promise((resolve) => {
-    const timer = setTimeout(
-      () => resolve({ status: 504, headers: [], body: new Uint8Array() }),
-      REQUEST_MS,
-    )
+    const timer = setTimeout(() => resolve(noAnswer()), REQUEST_MS)
     void answer.then((response) => {
       clearTimeout(timer)
       resolve(response)
@@ -29,7 +32,8 @@ function withinTime(answer: Promise<Response>): Promise<Response> {
  * use now (`use`), and while there is none (`detach`: the server's tab
  * went, or handed it over) waits for the next. What was in flight on a
  * detached tunnel ends as it closes; the app's WebSockets open again, on
- * the next. A request unanswered past REQUEST_MS ends (504).
+ * the next. A request unanswered past REQUEST_MS ends (504); one given up
+ * while it waits (its `signal`) is never sent.
  */
 export function createHandoverTunnel() {
   let current: Tunnel | null = null
@@ -58,8 +62,12 @@ export function createHandoverTunnel() {
   }
 
   const tunnel: Tunnel = {
-    request: (message) =>
-      withinTime(next().then((inUse) => inUse.request(message))),
+    request: (message, signal) =>
+      withinTime(
+        next().then((inUse) =>
+          signal?.aborted ? noAnswer() : inUse.request(message),
+        ),
+      ),
     // It may change tunnels half way through one.
     takesUploads: () => false,
     openSocket: (path, events) =>
