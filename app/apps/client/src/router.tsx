@@ -1,6 +1,5 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import React from 'react'
-import ReactDOM from 'react-dom/client'
 import './styles.css'
 import './features/presentation/utils/bundledFonts'
 
@@ -8,6 +7,7 @@ import { isStandalonePage } from './features/app-links/service/isStandalonePage'
 import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
+import { connectBehindApp } from './features/app-runtime/service/connectBehindApp'
 import { restorePlace } from './features/app-runtime/service/keepPlace'
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
@@ -22,7 +22,13 @@ import { followPageTrail } from './features/history-navigation/service/pageTrail
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
 import { getLeftChurchIds } from './features/public-app/service/churchBinding'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
-import { reachComputer, waitBeforeRetry } from './features/remote-access'
+import {
+  mayOpenBeforeComputer,
+  openKnownComputer,
+  reachComputer,
+  useTunnel,
+  waitBeforeRetry,
+} from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
@@ -75,12 +81,14 @@ import {
   setLoadingError,
   updateLoadingMessage,
 } from './features/startup/loadingScreen'
+import { isAppMounted, mountApp } from './features/startup/mountedApp'
 import {
   pollServerHealth,
   type StartupResult,
 } from './features/startup/pollServerHealth'
 import { startupLang, startupText } from './features/startup/startupText'
 import { i18nReady } from './i18n/config'
+import { recallUser } from './provider/rememberedUser'
 import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
@@ -247,18 +255,12 @@ function App() {
   )
 }
 
-let reactMounted = false
-
 /** Mount React once the server is ready (idempotent). */
 function mountReact() {
-  const rootElement = document.getElementById('app')
-  if (!rootElement || reactMounted || rootElement.innerHTML) return
-  reactMounted = true
+  if (isAppMounted()) return
   logClientTiming('before_react_mount')
   installTooltips()
-  const root = ReactDOM.createRoot(rootElement)
-  logClientTiming('react_root_created')
-  root.render(<App />)
+  mountApp(<App />)
   logClientTiming('react_render_called')
 }
 
@@ -276,10 +278,13 @@ function firstPageCode(): (Promise<void> | undefined)[] {
  * beside them; the loading screen until then. A page's code that failed
  * here fails again in the router's own load, which shows its error.
  */
-async function showApp(pageCode = Promise.allSettled(firstPageCode())) {
+async function showApp(
+  pageCode = Promise.allSettled(firstPageCode()),
+  { atOnce = false } = {},
+) {
   await Promise.all([i18nReady, pageCode])
   hideConnectingActions()
-  hideLoadingScreen()
+  hideLoadingScreen({ atOnce })
   mountReact()
 }
 
@@ -404,12 +409,22 @@ async function runMobileStartup(): Promise<void> {
   // Remembered among the phone's accounts, with a way out from the start:
   // Cancel, or another account (features/phone-accounts).
   rememberPhoneAccount()
-  showConnectingActions()
-  // Joined by an invite: on the church computer, or without it.
   const device = joinedDevice(apiUrl)
+  // Paired by code, and connected before: the computer is reached behind it.
+  if (!device && mayOpenBeforeComputer(apiUrl) && recallUser()) {
+    void connectBehindApp({
+      apiOrigin: new URL(apiUrl).origin,
+      connect: () => openKnownComputer(apiUrl),
+      use: (tunnel) => useTunnel(tunnel, apiUrl),
+    })
+    return showApp(undefined, { atOnce: true })
+  }
+  showConnectingActions()
+  // Joined by an invite: on its own copy, the church computer behind it.
   const church =
     churchOfDevice(device) ?? (device && (await findJoinedChurch(device)))
   if (church) {
+    updateLoadingMessage(startupText('starting'))
     const { startPhoneChurch } = await import(
       './features/phone-join/service/startPhoneChurch'
     )
@@ -481,7 +496,7 @@ async function runMobileStartup(): Promise<void> {
 function goToAppAddress(address: string): void {
   const { pathname } = new URL(address, window.location.origin)
   const inPlace =
-    reactMounted &&
+    isAppMounted() &&
     !needsApiUrlConfiguration() &&
     !isPhoneDemo() &&
     !isStandalonePage(window.location.pathname) &&

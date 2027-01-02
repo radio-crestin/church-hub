@@ -3,13 +3,19 @@ export { RemoteAccessTurnsOnNote } from './components/RemoteAccessTurnsOnNote'
 export { useRemoteAccess } from './hooks/useRemoteAccess'
 export { useRemoteAccessByDefault } from './hooks/useRemoteAccessByDefault'
 export { useRemoteAccessForLinks } from './hooks/useRemoteAccessForLinks'
-export { reachComputer } from './service/reachComputer'
+export {
+  mayOpenBeforeComputer,
+  openKnownComputer,
+  reachComputer,
+  useTunnel,
+} from './service/reachComputer'
 export type { RemotePairing } from './service/remotePairing'
+export { requireReady } from './service/requireReady'
 export { waitBeforeRetry } from './service/waitBeforeRetry'
 export type { Tunnel } from './tunnel/createTunnel'
 export { fetchIceServers } from './tunnel/fetchIceServers'
 export { iceGathered } from './tunnel/iceGathered'
-export { installTunnel } from './tunnel/installTunnel'
+export { installTunnel, isTunnelInUse } from './tunnel/installTunnel'
 export { openTunnel } from './tunnel/openTunnel'
 export { relayFetch } from './tunnel/relayFetch'
 export { roomAnnounced } from './tunnel/roomAnnounced'

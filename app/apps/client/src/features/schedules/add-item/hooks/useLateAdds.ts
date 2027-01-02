@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import { createLogger } from '~/utils/logger'
 import type { AddToScheduleInput } from '../../types'
 
@@ -28,6 +29,7 @@ export interface LateAdd {
 
 let lastId = 0
 let turn: Promise<void> = Promise.resolve()
+onServerChange({ settled: () => turn })
 
 /**
  * Runs it once all that was asked for before it is saved: two at once could

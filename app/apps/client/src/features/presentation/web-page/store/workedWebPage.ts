@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
+
 /**
  * The web page this device's operator is working on in the control room, by
  * its id: the one got ready, or the one on the screens. Each device has its
@@ -13,6 +15,16 @@ let undecided: string | null = null
 /** The page whose address the operator is to type now. */
 let toAddress: string | null = null
 const listeners = new Set<() => void>()
+
+onServerChange({
+  forget: () => {
+    worked = null
+    presented = null
+    undecided = null
+    toAddress = null
+    notify()
+  },
+})
 
 export function workOnWebPage(id: string | null) {
   if (id === worked) return

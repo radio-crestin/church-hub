@@ -1,6 +1,8 @@
 import { isAdministrator } from '@church-hub/permissions'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
+import { pcSearchNow } from '~/features/app-runtime/service/pcSearch'
+import { recallUser, rememberUser } from './rememberedUser'
 import { rememberSignedInUser } from './signedInUser'
 import { getCurrentUser } from '../features/users/service'
 import type {
@@ -60,17 +62,26 @@ export function PermissionsProvider({
 }: {
   children: React.ReactNode
 }) {
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // The app is open before its computer is reached: as the user it knew last.
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(() =>
+    pcSearchNow() === 'found' ? null : recallUser(),
+  )
+  const [isLoading, setIsLoading] = useState(currentUser === null)
   const [isConnectionError, setIsConnectionError] = useState(false)
+
+  const isGone = useRef(false)
 
   const loadPermissions = async () => {
     try {
       const user = await getCurrentUser()
+      if (isGone.current) return
       rememberSignedInUser(user)
+      rememberUser(user)
       setCurrentUser(user)
       setIsConnectionError(false)
     } catch (error) {
+      // Not reached yet: asked again once it is, the app drawn anew.
+      if (isGone.current || (currentUser && pcSearchNow() !== 'found')) return
       rememberSignedInUser(null)
       setCurrentUser(null)
       setIsConnectionError(isNetworkError(error))
@@ -80,7 +91,12 @@ export function PermissionsProvider({
   }
 
   useEffect(() => {
+    isGone.current = false
+    rememberSignedInUser(currentUser)
     loadPermissions()
+    return () => {
+      isGone.current = true
+    }
   }, [])
 
   const permissions = currentUser?.permissions ?? []

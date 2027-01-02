@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ReconnectToPc } from './ReconnectToPc'
 import { isGuestRuntime } from '../service/appRuntime'
+import { usePcSearch } from '../service/pcSearch'
 
 interface ChurchPcPageStateProps {
   /** Why the page needs the church computer, in one sentence. */
@@ -16,6 +17,8 @@ interface ChurchPcPageStateProps {
 export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
   const { t } = useTranslation('common')
   const isGuest = isGuestRuntime()
+  const isLooking = usePcSearch() === 'looking'
+  const hint = isGuest ? 'guestHint' : isLooking ? 'looking.page' : 'offHint'
 
   return (
     <div
@@ -26,10 +29,10 @@ export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
         <Monitor className="h-8 w-8 text-fg-label" strokeWidth={1.5} />
         <h1 className="text-base font-medium text-fg">{t('churchPc.title')}</h1>
         <p className="text-sm text-fg-body">{reason}</p>
-        <p className="text-sm text-fg-hint">
-          {t(isGuest ? 'churchPc.guestHint' : 'churchPc.offHint')}
+        <p role="status" className="text-sm text-fg-hint">
+          {t(`churchPc.${hint}`)}
         </p>
-        {!isGuest && <ReconnectToPc size="lg" className="mt-2" />}
+        {!isGuest && !isLooking && <ReconnectToPc size="lg" className="mt-2" />}
       </div>
     </div>
   )

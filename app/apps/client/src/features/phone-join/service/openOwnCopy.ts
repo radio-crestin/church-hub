@@ -1,27 +1,32 @@
-import { WEB_APP_API_ORIGIN } from '~/config'
-import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
-import { followChurchPc } from '~/features/app-runtime/service/followChurchPc'
-import { type BrowserServer, openSharedServer } from '~/features/browser-server'
+import { takeMoveToChurchPc } from '~/features/app-runtime/service/startOver'
 import type { ChurchBinding } from '~/features/public-app/service/churchBinding'
-import {
-  churchServerRole,
-  churchStart,
-} from '~/features/public-app/service/churchServer'
+import { churchStart } from '~/features/public-app/service/churchServer'
+import type { PcConnection } from '~/features/public-app/service/connectToPc'
 import { fetchDevice } from '~/features/public-app/service/fetchDevice'
 import { DeviceRefusedError } from '~/features/public-app/service/fetchReadUrl'
+import {
+  enterChurchPc,
+  openChurchHere,
+} from '~/features/public-app/service/openChurchHere'
 import { showBootStep } from '~/features/public-app/service/showBootStep'
-import { installTunnel } from '~/features/remote-access'
-import { hostScreensInBrowser } from '~/features/screen-links/service/screenHost'
-import { setStoredUserToken } from '~/service/api-url'
+import { updateLoadingMessage } from '~/features/startup/loadingScreen'
+import { startupText } from '~/features/startup/startupText'
 import { captureError } from '~/utils/error-handler'
 import { createLogger } from '~/utils/logger'
+import { settleWithin } from '~/utils/settleWithin'
 import { churchInCloud } from './churchInCloud'
 import { leaveRemovedChurch } from './leaveRemovedChurch'
 import { hasOwnCopy, keepOwnCopy } from './ownCopies'
+import { runOnChurchPc } from './runOnChurchPc'
 import { showNoChurch } from './showNoChurch'
 import { waitForChurchPc } from './waitForChurchPc'
 
 const logger = createLogger('phone-join')
+
+/** With no copy to open here, the church computer gets this long to answer… */
+const PC_ANSWERS_MS = 8000
+/** …and a phone that just heard it answer waits longer for it. */
+const PC_ANSWERED_MS = 30_000
 
 /** The sync service refused the device's token: the invite was taken back? */
 async function leaveIfRefused(church: ChurchBinding): Promise<void> {
@@ -35,45 +40,57 @@ async function leaveIfRefused(church: ChurchBinding): Promise<void> {
 }
 
 /**
- * Runs the church on this phone, the church computer off: its own server
- * and copy of the church, synced through Church Hub Cloud, until the
- * computer is on again (followChurchPc). Opened before, the copy needs no
- * internet. False: there is none to open yet, and the loading page says why.
+ * The church on its computer, the only place this phone can open it from
+ * now; false: it doesn't answer in time.
  */
-export async function openOwnCopy(church: ChurchBinding): Promise<boolean> {
+async function openOnChurchPc(
+  church: ChurchBinding,
+  firstLook: Promise<PcConnection | null>,
+): Promise<boolean> {
+  updateLoadingMessage(startupText('reachingChurchPc'))
+  const within = takeMoveToChurchPc() ? PC_ANSWERED_MS : PC_ANSWERS_MS
+  const pc = await settleWithin(firstLook, within, null)
+  if (pc) {
+    await enterChurchPc(pc, church, runOnChurchPc)
+    return true
+  }
+  void firstLook.then((late) => late?.tunnel.close())
+  return false
+}
+
+/**
+ * Opens the church on this phone: its own server and copy of the church,
+ * synced through Church Hub Cloud, and the church computer once it answers
+ * (`firstLook`, openChurchHere). Opened before, the copy needs no internet.
+ * False: there is none to open yet, nor the computer, and the loading page
+ * says why.
+ */
+export async function openOwnCopy(
+  church: ChurchBinding,
+  firstLook: Promise<PcConnection | null>,
+): Promise<boolean> {
   const start = churchStart(church)
-  if (!start) return waitForChurchPc(church)
-  if (!hasOwnCopy(church)) {
-    const answer = await churchInCloud(church)
-    if (answer === 'worksOnlyWithPc') return waitForChurchPc(church)
-    if (answer !== 'found') return showNoChurch(answer)
+  const inCloud =
+    start && !hasOwnCopy(church) ? await churchInCloud(church) : 'found'
+  if (!start || inCloud !== 'found') {
+    if (await openOnChurchPc(church, firstLook)) return true
+    return inCloud === 'noInternet'
+      ? showNoChurch(inCloud)
+      : waitForChurchPc(church)
   }
-  setAppRuntime('browser')
-  const { onLead, onStepDown } = churchServerRole(church)
-  let running: BrowserServer | null = null
-  const sendUnsent = async () => {
-    const sent = (await running?.sendUnsent()) ?? false
-    if (sent) keepOwnCopy(church, false)
-    return sent
-  }
-  const pc = followChurchPc(church, sendUnsent)
   try {
-    const server = await openSharedServer(start, {
-      onStep: showBootStep,
-      onRevoked: () => void leaveIfRefused(church),
-      onPcLive: pc.lookNow,
-      onWaiting: () => {},
-      onLead: (leading) => {
-        running = leading
-        onLead(leading)
+    await openChurchHere({
+      church,
+      start,
+      firstLook,
+      events: {
+        onStep: showBootStep,
+        onRevoked: () => void leaveIfRefused(church),
+        onWaiting: () => {},
       },
-      onStepDown,
+      useComputer: runOnChurchPc,
+      onOwnCopy: () => keepOwnCopy(church),
     })
-    setStoredUserToken(server.userToken)
-    installTunnel(server.tunnel, WEB_APP_API_ORIGIN)
-    server.tunnel.onClose(() => window.location.reload())
-    hostScreensInBrowser()
-    keepOwnCopy(church, true)
     return true
   } catch (error) {
     captureError(error, { source: 'startup', component: 'phone-own-copy' })

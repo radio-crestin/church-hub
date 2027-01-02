@@ -1,5 +1,9 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
-import { installTunnel, type Tunnel } from '~/features/remote-access'
+import {
+  installTunnel,
+  isTunnelInUse,
+  type Tunnel,
+} from '~/features/remote-access'
 import { holdAppStart, releaseAppStart } from '~/features/startup/appStartGate'
 import { setStoredUserToken } from '~/service/api-url'
 import { markStep } from '../utils/markStep'
@@ -18,9 +22,18 @@ export function loadApp(): Promise<typeof import('~/router')> {
 }
 
 /** A server gone (the PC turned off): the next start finds the way again. */
-function startOverOnClose(tunnel: Tunnel): void {
+export function startOverOnClose(tunnel: Tunnel): void {
   installTunnel(tunnel, WEB_APP_API_ORIGIN)
-  tunnel.onClose(() => window.location.reload())
+  tunnel.onClose(() => {
+    if (isTunnelInUse(tunnel)) window.location.reload()
+  })
+}
+
+/** The app goes on, on its server, and mounts once it is loaded. */
+export async function showLoadedApp(app: Promise<unknown>): Promise<void> {
+  releaseAppStart()
+  await app
+  markStep('app-loaded')
 }
 
 /** The full app, on the server the tunnel reaches (the router mounts it). */
@@ -32,7 +45,5 @@ export async function runApp(
 ): Promise<void> {
   if (userToken) setStoredUserToken(userToken)
   useTunnel(tunnel)
-  releaseAppStart()
-  await app
-  markStep('app-loaded')
+  await showLoadedApp(app)
 }

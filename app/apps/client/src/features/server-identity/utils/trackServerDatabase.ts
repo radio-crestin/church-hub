@@ -1,3 +1,4 @@
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import { clearLastVisitedState } from '~/features/navigation'
 import { appPath, appRouteOf } from '~/utils/appBasepath'
 import { createLogger } from '~/utils/logger'
@@ -9,6 +10,14 @@ export const DATABASE_ID_HEADER = 'X-Church-Hub-Database'
 const SERVER_CHANGED_KEY = 'church-hub:server-changed'
 
 let knownDatabaseId: string | null = null
+/** The church's other server, which the app moved from by itself: what it still answers is no change. */
+let leftDatabaseId: string | null = null
+onServerChange({
+  forget: () => {
+    leftDatabaseId = knownDatabaseId
+    knownDatabaseId = null
+  },
+})
 
 /**
  * Remembers which database answers this window and reports a change.
@@ -25,7 +34,7 @@ let knownDatabaseId: string | null = null
  */
 export function trackServerDatabase(response: Response): boolean {
   const databaseId = response.headers.get(DATABASE_ID_HEADER)
-  if (!databaseId) return false
+  if (!databaseId || databaseId === leftDatabaseId) return false
   knownDatabaseId ??= databaseId
   if (databaseId === knownDatabaseId) return false
 

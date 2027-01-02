@@ -173,6 +173,12 @@
     "reconnect": "Reconectează-te",
     "connecting": "Se conectează…",
     "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
+    "looking": {
+      "title": "Căutăm calculatorul bisericii",
+      "body": "Poți lucra deja. Aplicația se conectează singură când îl găsește.",
+      "waits": "Aplicația e deschisă. Totul apare de îndată ce se conectează.",
+      "page": "Căutăm calculatorul bisericii. Pagina se deschide singură când îl găsim."
+    },
     "off": {
       "title": "Calculatorul bisericii e oprit",
       "body": "Poți lucra mai departe: ce schimbi ajunge la toți. Proiecția, mixerul și muzica așteaptă calculatorul."
@@ -181,6 +187,10 @@
       "title": "Calculatorul bisericii s-a oprit",
       "body": "Ce ai scris aici se poate salva când calculatorul e din nou pornit.",
       "goOn": "Continuă fără să salvezi"
+    },
+    "away": {
+      "title": "Nu ne putem conecta acum la calculatorul bisericii",
+      "body": "Aplicația încearcă singură din nou. Prin Wi-Fi-ul bisericii se conectează direct."
     },
     "reasons": {
       "present": "Din pagina Proiecție controlezi proiectorul legat la calculatorul bisericii.",

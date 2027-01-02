@@ -1,10 +1,12 @@
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import {
+  type BootStep,
   OtherTabError,
   openSharedServer,
-  type StartMessage,
+  type SharedServer,
 } from '~/features/browser-server'
-import { hostScreensInBrowser } from '~/features/screen-links/service/screenHost'
+import type { PresentationState } from '~/features/presentation/types'
+import { tunnelFetch } from '~/features/remote-access'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { startScreenDisplay } from '~/features/screen-links/service/startScreenDisplay'
 import {
@@ -15,14 +17,14 @@ import {
 import { startupText } from '~/features/startup/startupText'
 import { captureError } from '~/utils/error-handler'
 import { activateChurch, type ChurchBinding } from './churchBinding'
-import { churchServerRole, churchStart, type ServerRole } from './churchServer'
-import { connectToPc } from './connectToPc'
-import { moveToChurchPc } from './moveToChurchPc'
+import { churchStart } from './churchServer'
+import { type PcConnection, reachPc } from './connectToPc'
+import { enterChurchPc, openChurchHere } from './openChurchHere'
 import { type ChurchSession, openChurchSession } from './openChurchSession'
 import { setPageChurch } from './pageChurch'
 import { placeApp } from './placeApp'
 import { reloadIfRemoved } from './reloadIfRemoved'
-import { loadApp, runApp } from './runApp'
+import { loadApp, runApp, showLoadedApp, startOverOnClose } from './runApp'
 import { showBootStep } from './showBootStep'
 import { markStep } from '../utils/markStep'
 
@@ -44,39 +46,22 @@ function failed(message: string, hint: string, error?: unknown): void {
   )
 }
 
-const NO_ROLE: ServerRole = { onLead: () => {}, onStepDown: () => {} }
+/** What the loading page says while this browser's own server starts. */
+const WHILE_STARTING = {
+  onStep: (step: BootStep) => {
+    markStep(`server-${step}`)
+    showBootStep(step)
+  },
+  onWaiting: () => {
+    updateLoadingMessage(startupText('waitingForTab'))
+    updateLoadingHint(startupText('waitingForTabHint'))
+  },
+}
 
-/**
- * Runs the church server in this browser, a church's or a guest's, shared
- * by every tab (and display window) of this browser on the same database:
- * one runs it, the others use it, and another takes it over when that one
- * goes.
- */
-async function runBrowserServer(
-  start: StartMessage,
-  app: Promise<unknown>,
-  role: ServerRole = NO_ROLE,
-  onRevoked: () => void = () => {},
-  onStarted: () => void = () => {},
-): Promise<void> {
-  setAppRuntime(start.mode === 'guest' ? 'guest' : 'browser')
+/** Opens a church or a guest's library here; a failure is said on the loading page. */
+async function openOrSayWhy(open: () => Promise<void>): Promise<void> {
   try {
-    const server = await openSharedServer(start, {
-      onStep: (step) => {
-        markStep(`server-${step}`)
-        showBootStep(step)
-      },
-      onRevoked,
-      onPcLive: moveToChurchPc,
-      onWaiting: () => {
-        updateLoadingMessage(startupText('waitingForTab'))
-        updateLoadingHint(startupText('waitingForTabHint'))
-      },
-      ...role,
-    })
-    markStep('server-ready')
-    onStarted()
-    await runApp(app, server.tunnel, server.userToken)
+    await open()
   } catch (error) {
     if (error instanceof OtherTabError) {
       failed(startupText('otherTab'), startupText('otherTabHint'))
@@ -87,40 +72,74 @@ async function runBrowserServer(
 }
 
 /**
- * A joined device: the church PC when it answers (over WebRTC, T-174),
- * else the church's server in this browser, synced through the cloud.
+ * Whether the browser presents by itself now, the church computer on but
+ * silent: the app stays where its screens are.
+ */
+async function presentsHere({ tunnel, userToken }: SharedServer) {
+  const response = await tunnelFetch(
+    tunnel,
+    new Request('http://church-pc.invalid/api/presentation/state'),
+    userToken,
+  )
+  if (!response.ok) return false
+  const { data } = (await response.json()) as { data?: PresentationState }
+  return (
+    !!data?.isPresenting &&
+    !data.isHidden &&
+    Boolean(data.currentSongSlideId || data.temporaryContent)
+  )
+}
+
+/** A device whose user the service never named: only the church PC opens its church. */
+async function startOnChurchPc(
+  binding: ChurchBinding,
+  app: Promise<unknown>,
+  firstLook: Promise<PcConnection | null>,
+): Promise<void> {
+  updateLoadingMessage(startupText('reachingChurchPc'))
+  const pc = await firstLook
+  if (!pc) {
+    failed(startupText('needsOnlineOnce'), startupText('retryHint'))
+    return
+  }
+  activateChurch(binding.churchId)
+  await enterChurchPc(pc, binding, startOverOnClose)
+  return showLoadedApp(app)
+}
+
+/**
+ * A joined device: the church's server in this browser, synced through the
+ * cloud, at once; the church PC is reached behind the app (over WebRTC,
+ * T-174), which goes on there once it answers (openChurchHere).
  */
 async function startChurch(binding: ChurchBinding): Promise<void> {
   placeApp(binding)
   setPageChurch(binding.churchId)
-  // Beside the PC's connection, not after it: both take seconds on 4G.
+  // Beside each other, not one after the other: each takes seconds on 4G.
   const app = loadApp()
-  updateLoadingMessage(startupText('reachingChurchPc'))
-  const tunnel = await connectToPc(binding)
-  markStep('pc-tried')
-  if (tunnel) {
-    // On the PC, no database here: it can be the browser's church at once.
-    activateChurch(binding.churchId)
-    setAppRuntime('churchPc')
-    return runApp(app, tunnel)
-  }
-
+  const firstLook = reachPc(binding)
+  void firstLook.then(() => markStep('pc-tried'))
   const start = churchStart(binding)
-  if (!start) {
-    failed(startupText('needsOnlineOnce'), startupText('retryHint'))
-    return
-  }
-  return runBrowserServer(
-    start,
-    app,
-    churchServerRole(binding),
-    () => void reloadIfRemoved(binding),
-    () => {
-      // The church runs in this browser now: it becomes the browser's active one.
-      activateChurch(binding.churchId)
-      hostScreensInBrowser()
-    },
-  )
+  if (!start) return startOnChurchPc(binding, app, firstLook)
+  return openOrSayWhy(async () => {
+    await openChurchHere({
+      church: binding,
+      start,
+      firstLook,
+      events: {
+        ...WHILE_STARTING,
+        onRevoked: () => void reloadIfRemoved(binding),
+      },
+      onReady: () => {
+        markStep('server-ready')
+        // The church runs in this browser now: it becomes its active one.
+        activateChurch(binding.churchId)
+      },
+      useComputer: startOverOnClose,
+      staysHere: presentsHere,
+    })
+    await showLoadedApp(app)
+  })
 }
 
 /**
@@ -149,5 +168,20 @@ export async function startWebApp(): Promise<WebAppNotice | null> {
 /** No church: a guest on the library a new PC starts with. */
 export function startGuest(): Promise<void> {
   placeApp(null)
-  return runBrowserServer({ type: 'start', mode: 'guest' }, loadApp())
+  const app = loadApp()
+  setAppRuntime('guest')
+  return openOrSayWhy(async () => {
+    const server = await openSharedServer(
+      { type: 'start', mode: 'guest' },
+      {
+        ...WHILE_STARTING,
+        onRevoked: () => {},
+        onPcLive: () => {},
+        onLead: () => {},
+        onStepDown: () => {},
+      },
+    )
+    markStep('server-ready')
+    await runApp(app, server.tunnel, server.userToken)
+  })
 }

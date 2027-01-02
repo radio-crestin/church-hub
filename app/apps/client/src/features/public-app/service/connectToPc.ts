@@ -67,34 +67,25 @@ export async function connectToPc(
   binding: PcBinding,
   withinMs = CONNECT_MS,
 ): Promise<Tunnel | null> {
-  const connected = await signInOnPc(binding, withinMs)
+  const connected = await reachPc(binding, withinMs)
   if (!connected) return null
   setStoredUserToken(connected.userToken)
   return connected.tunnel
 }
 
-/**
- * Whether the church's PC lets this phone in, asked while the app runs on
- * the phone's own copy: nothing of it changes.
- */
-export async function pcLetsIn(
-  binding: PcBinding,
-  withinMs = CONNECT_MS,
-): Promise<boolean> {
-  const connected = await signInOnPc(binding, withinMs)
-  connected?.tunnel.close()
-  return connected !== null
-}
-
 /** A tunnel to the PC, and whom it signs this device in as (X-User-Auth). */
-interface PcConnection {
+export interface PcConnection {
   tunnel: Tunnel
   userToken: string
 }
 
-async function signInOnPc(
+/**
+ * connectToPc, for an app that may run on this device's own copy of the
+ * church meanwhile: nothing of it changes, the caller says when it moves.
+ */
+export async function reachPc(
   binding: PcBinding,
-  withinMs: number,
+  withinMs = CONNECT_MS,
 ): Promise<PcConnection | null> {
   if (!binding.pcSignalId) return null
   const connecting = openAndSignIn(binding.pcSignalId, binding)

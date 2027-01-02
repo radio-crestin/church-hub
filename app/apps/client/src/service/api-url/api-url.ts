@@ -27,7 +27,7 @@ import {
   getStoredApiUrl,
   toSafeBaseUrl,
 } from './getStoredApiUrl'
-import { USER_AUTH_STORAGE_KEY } from './userToken'
+import { SIGNED_IN_USER_STORAGE_KEY, USER_AUTH_STORAGE_KEY } from './userToken'
 
 export { getStoredApiUrl }
 
@@ -109,6 +109,7 @@ export function setApiUrl(pasted: string): void {
 export function forgetComputer(): void {
   localStorage.removeItem(API_URL_STORAGE_KEY)
   localStorage.removeItem(USER_AUTH_STORAGE_KEY)
+  localStorage.removeItem(SIGNED_IN_USER_STORAGE_KEY)
   forgetRemotePairing()
   storeLink(null)
   forgetJoinedDevice()

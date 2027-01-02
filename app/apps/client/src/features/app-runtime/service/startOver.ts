@@ -1,5 +1,4 @@
 import { keepPlace } from './keepPlace'
-import { untilNothingUnsaved } from './unsavedText'
 
 /** Set while the page starts over because the church computer answers. */
 const MOVING_KEY = 'church-hub-moving-to-pc'
@@ -13,22 +12,7 @@ export function startOverWithoutPc(): void {
 /** Starts the page again on the church computer, given longer to answer. */
 export function startAgainOnPc(): void {
   sessionStorage.setItem(MOVING_KEY, '1')
-  keepPlace()
   window.location.reload()
-}
-
-/**
- * Starts the page again on the church computer, which answers now, where
- * the user is: once they saved what they wrote here, and `sendUnsent` sent
- * it. False: something can't be sent yet, so the page stays.
- */
-export async function startOverOnPc(
-  sendUnsent: () => Promise<boolean>,
-): Promise<boolean> {
-  await untilNothingUnsaved()
-  if (!(await sendUnsent())) return false
-  startAgainOnPc()
-  return true
 }
 
 /** Whether this start waits longer for the church computer (startAgainOnPc). */
