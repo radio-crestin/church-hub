@@ -118,7 +118,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/(client\/src\/features\/(phone-(join|accounts|start)|app-runtime|public-app)|server\/src\/service\/cloud-bibles)\//,
-    specs: /^(phone-without-pc|phone-accounts|app-join-by-invite)\./,
+    specs:
+      /^(phone-without-pc|phone-accounts|app-join-by-invite|app-opens-at-once)\./,
     addsToNames: true,
   },
   {
@@ -274,7 +275,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
-    specs: /web-app-|instant-pages|phone-without-pc/,
+    specs: /web-app-|instant-pages|phone-without-pc|app-opens-at-once/,
   },
   { files: /^app\/apps\/landing\//, specs: /landing-/ },
   {

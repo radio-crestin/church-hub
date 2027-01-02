@@ -14,6 +14,10 @@ let current: { tunnel: Tunnel; apiOrigin: string } | null = null
  */
 export const goesThroughTunnel = (): boolean => current !== null
 
+/** Whether the page's traffic goes through `tunnel`, not one that came after it. */
+export const isTunnelInUse = (tunnel: Tunnel): boolean =>
+  current?.tunnel === tunnel
+
 /** How long a request waits for a tunnel that dropped to be back. */
 const BACK_WITHIN_MS = 10_000
 

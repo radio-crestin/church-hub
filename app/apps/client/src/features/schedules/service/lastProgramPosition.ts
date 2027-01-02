@@ -1,9 +1,12 @@
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
+
 /**
  * The step each program was last seen live at, by program id. Kept in memory
  * only: a position means something during the service it was reached in, not
  * after a restart.
  */
 const lastPositions = new Map<number, number>()
+onServerChange({ forget: () => lastPositions.clear() })
 
 /** Notes the step a program is live at. */
 export function rememberProgramPosition(

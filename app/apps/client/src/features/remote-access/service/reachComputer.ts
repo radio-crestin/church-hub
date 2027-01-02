@@ -18,6 +18,7 @@ import {
 } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { getRemotePairing } from './remotePairing'
+import { requireReady } from './requireReady'
 import { waitBeforeRetry } from './waitBeforeRetry'
 import type { Tunnel } from '../tunnel/createTunnel'
 import { installTunnel } from '../tunnel/installTunnel'
@@ -49,7 +50,11 @@ const waysNow = (): ComputerWays => ({
  * background (onPhoneSleep), the phone closes it, and opens a new one once
  * shown: no WebRTC keeping the radio awake in a pocket.
  */
-function useTunnel(tunnel: Tunnel, apiUrl: string, startOverOnClose = false) {
+export function useTunnel(
+  tunnel: Tunnel,
+  apiUrl: string,
+  startOverOnClose = false,
+) {
   installTunnel(tunnel, new URL(apiUrl).origin)
   let asleep = false
   const stopWatching = onPhoneSleep({
@@ -144,6 +149,29 @@ async function settleIn(tunnel: Tunnel): Promise<void> {
   if (!renew && !isShortLived(token)) return
   const renewed = await renewSignIn(tunnel, token)
   if (renewed) setStoredUserToken(renewed)
+}
+
+/**
+ * Whether the app may open before it reaches the computer: one this phone
+ * talked to encrypted before, with a sign-in that lasts.
+ */
+export function mayOpenBeforeComputer(apiUrl: string): boolean {
+  const token = getStoredUserToken()
+  const isKnown = getStoredLink() !== null || isTunnelAddress(apiUrl)
+  return isKnown && token !== null && !isShortLived(token)
+}
+
+/** One try to reach the computer this phone knows, ready to answer; it fails when it isn't. */
+export async function openKnownComputer(apiUrl: string): Promise<Tunnel> {
+  const tunnel = await openComputerTunnel(waysNow())
+  try {
+    await requireReady(tunnel, apiUrl)
+    await settleIn(tunnel)
+    return tunnel
+  } catch (error) {
+    tunnel.close()
+    throw error
+  }
 }
 
 /**

@@ -573,3 +573,10 @@ button {
     display: none;
   }
 }
+
+/* The app goes on, on the church computer (changeServer): the page as it
+   was stays in view until the new one is drawn, with no fade between. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}

@@ -1,3 +1,4 @@
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import {
   type DeviceChatKeyRing,
   readDeviceChatKeys,
@@ -25,7 +26,7 @@ interface ChatMessageList {
   more: boolean
 }
 
-const state = {
+const blank = () => ({
   status: 'none' as CloudChatStatus,
   target: null as CloudChatTarget | null,
   ring: null as DeviceChatKeyRing | null,
@@ -43,7 +44,8 @@ const state = {
   staleKey: null as string | null,
   cursor: 0,
   version: 0,
-}
+})
+const state = blank()
 const listeners = new Set<() => void>()
 let wake: (() => void) | null = null
 /** The read under way, cut short when a message is written. */
@@ -135,7 +137,7 @@ async function read(
 async function run(target: CloudChatTarget): Promise<void> {
   let backoff = FIRST_BACKOFF_MS
   let waitSeconds = 0
-  for (;;) {
+  while (state.target === target) {
     // A new generation may have come with the last PC sync: read the ring each round.
     const ring = await readDeviceChatKeys(target.churchId)
     if (!ring) return setStatus('none')
@@ -154,6 +156,7 @@ async function run(target: CloudChatTarget): Promise<void> {
         ring,
         flushed ? waitSeconds : 0,
       )
+      if (state.target !== target) return
       if (status === 403 && code === 'chat_not_enabled') {
         setStatus('off')
         await sleep(OFF_RECHECK_MS)
@@ -165,6 +168,7 @@ async function run(target: CloudChatTarget): Promise<void> {
       backoff = FIRST_BACKOFF_MS
       waitSeconds = WAIT_SECONDS
     } catch (error) {
+      if (state.target !== target) return
       // Cut short for a message to send: go again now, once. Left set, a send
       // failing offline would find it still aborted and retry with no pause.
       if (poll?.signal.aborted) {
@@ -181,8 +185,8 @@ async function run(target: CloudChatTarget): Promise<void> {
 }
 
 /**
- * Follows the church's cloud chat log for as long as the page lives, on a
- * device that chats through it (the PC is off): reads it (a long poll),
+ * Follows the church's cloud chat log for as long as the app runs without
+ * the PC, on a device that chats through it: reads it (a long poll),
  * decrypts it with the device's keys, and sends the outbox. Once only.
  */
 export function startCloudChat(target: CloudChatTarget): void {
@@ -195,6 +199,20 @@ export function startCloudChat(target: CloudChatTarget): void {
   window.addEventListener('online', wakeCloudChat)
   void run(target)
 }
+
+/**
+ * Lets the log go: the app runs on the church computer, whose chat it is.
+ * What is still in the outbox goes from there (CloudChatSync).
+ */
+function stopCloudChat(): void {
+  if (!state.target) return
+  window.removeEventListener('online', wakeCloudChat)
+  const { version } = state
+  Object.assign(state, blank(), { version })
+  wakeCloudChat()
+  changed()
+}
+onServerChange({ forget: stopCloudChat })
 
 /** A message was written: send it now rather than after the current wait. */
 export function wakeCloudChat(): void {

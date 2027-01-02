@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { reconnectToChurchPc } from '../service/reconnectToChurchPc'
+import { lookForPc } from '../service/pcSearch'
 
 type Attempt = 'idle' | 'connecting' | 'failed'
 
@@ -12,14 +12,14 @@ interface ReconnectToPcProps {
   className?: string
 }
 
-/** Looks for the church computer when pressed: the app starts over on it, or this says it is still off. */
+/** Looks for the church computer when pressed: the app goes on there, or this says it is still off. */
 export function ReconnectToPc({ size, className = '' }: ReconnectToPcProps) {
   const { t } = useTranslation('common')
   const [attempt, setAttempt] = useState<Attempt>('idle')
 
   const reconnect = async () => {
     setAttempt('connecting')
-    if (!(await reconnectToChurchPc())) setAttempt('failed')
+    if (!(await lookForPc())) setAttempt('failed')
   }
 
   return (

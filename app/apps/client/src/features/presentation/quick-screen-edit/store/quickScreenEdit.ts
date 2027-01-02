@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import type { QuickScreenEditRequest } from '../types'
 
 /**
@@ -19,6 +20,7 @@ export const openQuickScreenEdit = (request: QuickScreenEditRequest) =>
   set(request)
 
 export const closeQuickScreenEdit = () => set(null)
+onServerChange({ forget: closeQuickScreenEdit })
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

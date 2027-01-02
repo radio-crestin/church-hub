@@ -1,5 +1,6 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
 import { setAppRuntime } from '~/features/app-runtime/service/appRuntime'
+import { connectBehindApp } from '~/features/app-runtime/service/connectBehindApp'
 import { askToPair } from '~/features/direct-link/service/askToPair'
 import { keepTunnelOpen } from '~/features/direct-link/service/keepTunnelOpen'
 import { openComputerTunnel } from '~/features/direct-link/service/openComputerTunnel'
@@ -8,13 +9,22 @@ import {
   parsePairingUrl,
 } from '~/features/direct-link/service/pairingUrl'
 import { readLinkNow } from '~/features/direct-link/service/readLinkNow'
-import { type Tunnel, waitBeforeRetry } from '~/features/remote-access'
 import {
+  requireReady,
+  type Tunnel,
+  waitBeforeRetry,
+} from '~/features/remote-access'
+import {
+  hideLoadingScreen,
   setLoadingError,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
 import { startupText } from '~/features/startup/startupText'
-import { onUserTokenStored } from '~/service/api-url/userToken'
+import { recallUser } from '~/provider/rememberedUser'
+import {
+  onUserTokenStored,
+  setStoredUserToken,
+} from '~/service/api-url/userToken'
 import { setAppBasepath } from '~/utils/appBasepath'
 import { createLogger } from '~/utils/logger'
 import { keepEveryPage } from './keepEveryPage'
@@ -26,7 +36,7 @@ import {
   type PairedComputer,
   savePairedComputer,
 } from './pairedComputer'
-import { loadApp, runApp } from './runApp'
+import { loadApp, showLoadedApp } from './runApp'
 
 const logger = createLogger('public-app')
 const RETRY_MS = 5000
@@ -110,20 +120,36 @@ export async function startPairedComputer(): Promise<void> {
   setAppBasepath(computerBase(computer.id))
   const app = loadApp()
   if (code) await keep(computer)
-  const tunnel = await reach(computer)
   setAppRuntime('churchPc')
   // Signing out here, or in as someone else, holds the next time it opens.
   onUserTokenStored((token) =>
     savePairedComputer({ ...(computerOfPage() ?? computer), token }),
   )
-  await runApp(app, tunnel, computer.token ?? undefined, (first) =>
-    keepTunnelOpen(first, WEB_APP_API_ORIGIN, () =>
-      // Read again: its network addresses may be newer by then.
-      openComputerTunnel(computerOfPage() ?? computer),
-    ),
-  )
-  rememberLink(computer, tunnel).catch((error) =>
-    logger.info('The church computer gave no direct way', error),
-  )
+  // Read again each time: its network addresses may be newer by then.
+  const open = () => openComputerTunnel(computerOfPage() ?? computer)
+  const use = (tunnel: Tunnel) => {
+    keepTunnelOpen(tunnel, WEB_APP_API_ORIGIN, open)
+    rememberLink(computer, tunnel).catch((error) =>
+      logger.info('The church computer gave no direct way', error),
+    )
+  }
+  if (computer.token) setStoredUserToken(computer.token)
+  if (!code && recallUser()) {
+    // Opened here before: the computer is reached behind the app.
+    void connectBehindApp({
+      apiOrigin: WEB_APP_API_ORIGIN,
+      connect: async () => {
+        const tunnel = await open()
+        await requireReady(tunnel, WEB_APP_API_ORIGIN)
+        return tunnel
+      },
+      use,
+    })
+    await showLoadedApp(app)
+    hideLoadingScreen({ atOnce: true })
+  } else {
+    use(await reach(computer))
+    await showLoadedApp(app)
+  }
   void keepEveryPage((await app).router)
 }

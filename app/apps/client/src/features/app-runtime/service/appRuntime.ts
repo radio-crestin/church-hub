@@ -12,13 +12,14 @@ import { setStorageOnOwnCopy } from '~/utils/storageScope'
  *   the church computer's music player and live stream (simulated: the
  *   hymns play in the page, no OBS), so a visitor can try those pages
  *
- * Fixed for the page's life: a change of server reloads the page.
+ * Set as the app starts; the app goes from `browser` to `churchPc` by
+ * itself once the church computer answers, drawn anew (changeServer).
  */
 export type AppRuntime = 'churchPc' | 'browser' | 'guest' | 'demo'
 
 let runtime: AppRuntime = 'churchPc'
 
-/** Set once by the web app's start, before the app loads. */
+/** Set before the app is drawn: by its start, and as it changes servers. */
 export function setAppRuntime(next: AppRuntime): void {
   runtime = next
   setStorageOnOwnCopy(next === 'browser')

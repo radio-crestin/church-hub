@@ -172,6 +172,12 @@
     "reconnect": "Reconnect",
     "connecting": "Connecting…",
     "stillOff": "The church computer still isn't responding. Check that it's on and Church Hub is open.",
+    "looking": {
+      "title": "Looking for the church computer",
+      "body": "You can already work here. The app connects by itself once it finds the computer.",
+      "waits": "The app is open. Everything appears as soon as it connects.",
+      "page": "Looking for the church computer. This page opens by itself once the app finds it."
+    },
     "off": {
       "title": "Church computer is off",
       "body": "You can keep working: your changes reach everyone. The projector, Mixer and music wait for the computer."
@@ -180,6 +186,10 @@
       "title": "The church computer went off",
       "body": "What you wrote here can be saved once the computer is on again.",
       "goOn": "Continue without saving"
+    },
+    "away": {
+      "title": "Can’t connect to the church computer right now",
+      "body": "The app keeps trying by itself. It connects directly on the church Wi-Fi."
     },
     "reasons": {
       "present": "From the control room, you control the projector connected to the church computer.",

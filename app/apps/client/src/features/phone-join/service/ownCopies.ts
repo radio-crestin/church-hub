@@ -6,8 +6,6 @@ const STORAGE_KEY = 'church-hub-own-copies'
 interface OwnCopy {
   churchId: string
   deviceId: string | undefined
-  /** Whether something changed on it may not have been sent to the church yet. */
-  unsent: boolean
 }
 
 const copies = (): OwnCopy[] =>
@@ -16,27 +14,19 @@ const copies = (): OwnCopy[] =>
 const keepCopies = (kept: OwnCopy[]) =>
   localStorage.setItem(STORAGE_KEY, JSON.stringify(kept))
 
-const copyOf = ({ churchId, deviceId }: ChurchBinding) =>
-  copies().find(
-    (copy) => copy.churchId === churchId && copy.deviceId === deviceId,
-  )
+const isCopyOf =
+  ({ churchId, deviceId }: ChurchBinding) =>
+  (copy: OwnCopy) =>
+    copy.churchId === churchId && copy.deviceId === deviceId
 
 /** Whether this phone ran the church by itself before: it opens without internet. */
 export const hasOwnCopy = (church: ChurchBinding): boolean =>
-  copyOf(church) !== undefined
+  copies().some(isCopyOf(church))
 
-/** Whether the phone's own copy may hold changes the church hasn't got. */
-export const hasUnsent = (church: ChurchBinding): boolean =>
-  copyOf(church)?.unsent ?? false
-
-export function keepOwnCopy(
-  { churchId, deviceId }: ChurchBinding,
-  unsent: boolean,
-): void {
-  const others = copies().filter(
-    (copy) => copy.churchId !== churchId || copy.deviceId !== deviceId,
-  )
-  keepCopies([...others, { churchId, deviceId, unsent }])
+export function keepOwnCopy(church: ChurchBinding): void {
+  if (hasOwnCopy(church)) return
+  const { churchId, deviceId } = church
+  keepCopies([...copies(), { churchId, deviceId }])
 }
 
 /** The phone left the church: its copies go with its database. */

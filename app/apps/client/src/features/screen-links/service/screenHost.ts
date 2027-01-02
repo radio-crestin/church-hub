@@ -1,3 +1,4 @@
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import {
   answerForTabs,
   askServerTab,
@@ -49,6 +50,12 @@ interface Host {
 let host: Host | null = null
 /** The church's server runs in this browser: its tab hosts the links. */
 let hostedInBrowser = false
+// The app is on the church computer now: it hosts them.
+onServerChange({
+  forget: () => {
+    hostedInBrowser = false
+  },
+})
 
 /** This phone's host key for its church, kept so a reload keeps its room. */
 function hostKey(churchId: string): string {

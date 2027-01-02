@@ -277,20 +277,23 @@ function appIsDrawn(app: HTMLElement): boolean {
 /**
  * Takes the loading page away once the app under it drew its page, so a
  * wait of the app's own (signing in, a spinner) never shows between the
- * two: the loading page goes straight to the page.
+ * two: the loading page goes straight to the page. `atOnce`: the app opens
+ * before its computer is reached, its pages waiting under no cover.
  */
-export function hideLoadingScreen() {
+export function hideLoadingScreen({ atOnce = false } = {}) {
   const loadingEl = byId('loading-screen')
   const app = byId('app')
   if (!loadingEl) return
-  if (!app || appIsDrawn(app)) return fadeOut(loadingEl)
+  const isDrawn = () =>
+    app !== null && (atOnce ? app.firstElementChild !== null : appIsDrawn(app))
+  if (!app || isDrawn()) return fadeOut(loadingEl)
   const done = () => {
     observer.disconnect()
     clearTimeout(cap)
     fadeOut(loadingEl)
   }
   const observer = new MutationObserver(() => {
-    if (appIsDrawn(app)) done()
+    if (isDrawn()) done()
   })
   // A wait ends by a new page drawn, or by its marker dropped in place.
   observer.observe(app, {

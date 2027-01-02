@@ -38,6 +38,11 @@ export interface SharedServer {
   tunnel: Tunnel
   /** Whom the page signs in as (X-User-Auth). */
   userToken: string
+  /**
+   * This tab goes on without it (the app moved to the church computer): a
+   * server it runs stops, and another tab that uses it takes it over.
+   */
+  leave: () => Promise<void>
 }
 
 export interface SharedServerEvents {
@@ -84,7 +89,11 @@ async function runAlone(
   )
   setServerTabAsker(answerHere)
   events.onLead(server)
-  return { tunnel: server.tunnel, userToken: server.userToken }
+  const leave = () => {
+    events.onStepDown()
+    return server.stop()
+  }
+  return { tunnel: server.tunnel, userToken: server.userToken, leave }
 }
 
 /**
@@ -120,7 +129,7 @@ async function shareWithTabs(
   const channelName = tabsChannelName(key)
   const tab = crypto.randomUUID()
   // Held for the page's life: the server ends this tab's session once it goes.
-  await requestLock(tabLockName(tab))
+  const tabLock = await requestLock(tabLockName(tab))
   const channel: TabChannel = openTabChannel(channelName)
   const handover = createHandoverTunnel()
   const sleeps = hiddenTabsSleep()
@@ -130,12 +139,13 @@ async function shareWithTabs(
   let opened = false
   let heard = false
   let handingOver = false
+  let left = false
   let queued: AbortController | null = null
 
   const open = (userToken: string) => {
     if (opened) return
     opened = true
-    resolve({ tunnel: handover.tunnel, userToken })
+    resolve({ tunnel: handover.tunnel, userToken, leave })
   }
 
   const sayHello = () => channel.post({ type: 'hello', tab })
@@ -155,6 +165,7 @@ async function shareWithTabs(
    * notice, never a second sync as the same device.
    */
   const lead = async (lock: HeldLock) => {
+    if (left) return lock.release()
     queued?.abort()
     queued = null
     leaveLeader()
@@ -171,6 +182,11 @@ async function shareWithTabs(
         events.onRevoked,
         events.onPcLive,
       )
+      if (left) {
+        await server.stop()
+        for (const held of locks) held.release()
+        return
+      }
       state = { role: 'leader', leader, server, locks }
       handover.use(server.tunnel)
       // The worker failed under the page: it starts again.
@@ -192,6 +208,7 @@ async function shareWithTabs(
 
   /** Waits its turn to run the server: the tab running it goes, or lets it go. */
   const queueToLead = () => {
+    if (left) return
     queued = new AbortController()
     void requestLock(lockName, { signal: queued.signal }).then(
       (lock) => lock && lead(lock),
@@ -235,6 +252,23 @@ async function shareWithTabs(
     if (!stolen) serverLock.release()
     handingOver = false
     queueToLead()
+  }
+
+  const leave = async () => {
+    left = true
+    queued?.abort()
+    document.removeEventListener('visibilitychange', claimIfVisible)
+    leaveLeader()
+    if (state.role === 'leader') {
+      const { server, locks } = state
+      state = { role: 'none' }
+      handover.detach()
+      events.onStepDown()
+      await server.stop()
+      for (const held of locks) held.release()
+    }
+    channel.close()
+    tabLock?.release()
   }
 
   channel.on('welcome', ({ leader, tab: to, session, userToken }) => {
@@ -299,7 +333,7 @@ async function shareWithTabs(
   document.addEventListener('visibilitychange', claimIfVisible)
   // Back from the back/forward cache, its server gone: it starts again.
   window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return
+    if (!event.persisted || left) return
     logger.warn('Back from the back/forward cache: starting again')
     window.location.reload()
   })

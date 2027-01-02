@@ -1,6 +1,8 @@
 import { isAdministrator } from '@church-hub/permissions'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
+import { pcSearchNow } from '~/features/app-runtime/service/pcSearch'
+import { recallUser, rememberUser } from './rememberedUser'
 import { rememberSignedInUser } from './signedInUser'
 import { getCurrentUser } from '../features/users/service'
 import type {
@@ -10,6 +12,7 @@ import type {
 } from '../features/users/types'
 import { ALL_PERMISSIONS } from '../features/users/types'
 import { userHasPermission } from '../features/users/utils/userHasPermission'
+import { getStoredUserToken } from '../service/api-url/userToken'
 
 /** What the app itself (the church's computer) may do: everything. */
 const EVERY_PERMISSION: Permission[] = [...ALL_PERMISSIONS]
@@ -33,6 +36,10 @@ interface PermissionsContextType {
   needsNewCode: boolean
   refresh: () => Promise<void>
 }
+
+/** While the app waits for its computer: the user it knew last, null once signed out. */
+const waitingUser = (): CurrentUser | null =>
+  pcSearchNow() === 'found' ? null : recallUser()
 
 const PermissionsContext = createContext<PermissionsContextType | undefined>(
   undefined,
@@ -60,17 +67,28 @@ export function PermissionsProvider({
 }: {
   children: React.ReactNode
 }) {
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // The app is open before its computer is reached: as the user it knew last.
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(
+    waitingUser,
+  )
+  const [isLoading, setIsLoading] = useState(currentUser === null)
   const [isConnectionError, setIsConnectionError] = useState(false)
 
+  const isGone = useRef(false)
+
   const loadPermissions = async () => {
+    // Signed out while the computer is away: nobody is, before it answers.
+    if (pcSearchNow() !== 'found' && !getStoredUserToken()) setCurrentUser(null)
     try {
       const user = await getCurrentUser()
+      if (isGone.current) return
       rememberSignedInUser(user)
+      rememberUser(user)
       setCurrentUser(user)
       setIsConnectionError(false)
     } catch (error) {
+      // Not reached yet: asked again once it is, the app drawn anew.
+      if (isGone.current || waitingUser()) return
       rememberSignedInUser(null)
       setCurrentUser(null)
       setIsConnectionError(isNetworkError(error))
@@ -80,7 +98,12 @@ export function PermissionsProvider({
   }
 
   useEffect(() => {
+    isGone.current = false
+    rememberSignedInUser(currentUser)
     loadPermissions()
+    return () => {
+      isGone.current = true
+    }
   }, [])
 
   const permissions = currentUser?.permissions ?? []

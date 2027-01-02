@@ -38,7 +38,10 @@ export function MobileConnectionGuard({
   // Wait for initial auth check, with the ways out of it
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-app px-4">
+      <div
+        data-app-pending
+        className="min-h-dvh flex items-center justify-center bg-app px-4"
+      >
         <div className="flex w-full max-w-sm flex-col items-center gap-6">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-label" />
           <div className="w-full">

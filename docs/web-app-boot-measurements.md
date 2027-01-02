@@ -26,6 +26,14 @@ CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_BOOT_TIMELINE=1 \
 - Columns: ms from the navigation to FCP, `shell-painted` and `content`; KB and requests over the link before `content`; `files`, the page's own requests before it (Resource Timing, its workers' left out); the heavy files among them (the browser server's worker, sqlite-wasm, the seed fixtures, the church's library).
 - `e2e/web-app-boot-timeline.spec.ts` (same switch) follows a church the size of a real one through sign-in, first sync and reloads.
 
+## Measure the start with the church computer on, off or slow
+The last test of `app/apps/client/e2e/app-opens-at-once.spec.ts`, opt-in (about five minutes): how long a phone and a browser of a church take from opening `/songs` until its songs are there, at a phone's speed (the CPU held to a quarter), five starts each. From `app/apps/client`:
+
+```sh
+CI=1 E2E_WORKERS=1 TEST_PORT=<port> E2E_START_TIMES=1 \
+  bunx playwright test e2e/app-opens-at-once.spec.ts --retries=0 --trace=off
+```
+
 ## Measure the bundle
 ```sh
 bun run build:public && bun run size:public            # report
@@ -74,3 +82,11 @@ Over HTTP/2 the members start 2–3 s sooner; over HTTP/1.1 the two are level, P
 **Guest library in memory** (2026-12-14, `fix/guest-library-fill`): a guest's song library past its first songs (26,461 songs, the browser server alone: app answered to the whole library in, polled through the page's API as `waitForLibrary` does) now goes in on the database moved into memory and is saved in one write, like a church's first sync. MacBook: 16.7–17.0 → 8.5 s; V8 held to its baseline tiers (`--js-flags=--max-opt=1 --liftoff --no-wasm-tier-up`): 19.2–21.1 → 10.5–12.5 s. The commit before #478 measured the same as #478/#480 (16.6–16.9 s; 20.8–22.9 s slowed): those changes did not slow the guest path, which never took the first-sync path.
 
 **Mixing's screens out of the core** (2026-12-26, CH-390): the router chunk had grown to 296 KB gz (979 KB raw), a third of it every section of Mixing: the lists that name the sections in an address (`?section=`, `?part=`) also held their pages. The names are files of their own now (`setupSectionKeys.ts`, `routingFxParts.ts`): 214 KB gz (687 KB raw), and Mixing's texts (152 KB raw) no longer load with every page. `e2e/landing-page-weight.spec.ts` keeps the chunk under 0.8 MB raw.
+
+**The computer looked for behind the app** (2027-01-02, CH-503): a phone or a browser that holds its church opens on its own copy and no longer waits for the church computer. Median of five starts on iosif-linux-pc, v0.1.133 → CH-503, in seconds to the songs:
+
+| Church computer | Phone | Browser |
+|---|---|---|
+| off | 5.6 → 2.6 | 5.4 → 2.6 |
+| on, slow to answer | 12.0 → 3.7 | 48.6 → 4.6 |
+| on | 2.4 → 2.2 | 2.2 → 2.2 |

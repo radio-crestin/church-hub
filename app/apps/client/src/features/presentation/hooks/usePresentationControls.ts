@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import { createLogger } from '~/utils/logger'
 import { presentationStateQueryKey } from './usePresentationState'
 import { usePresentProblemToast } from './usePresentProblemToast'
@@ -51,6 +52,14 @@ let navigationQueue: Promise<unknown> = Promise.resolve()
  * Shared between HTTP responses and WebSocket to ensure consistent ordering.
  */
 let lastAppliedUpdatedAt = 0
+
+onServerChange({
+  settled: () => navigationQueue,
+  forget: () => {
+    resetNavigationTracking()
+    lastAppliedUpdatedAt = 0
+  },
+})
 
 /**
  * Helper to update presentation state only if the new state is newer.

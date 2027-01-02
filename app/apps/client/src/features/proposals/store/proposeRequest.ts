@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
 import type { ProposeRequest } from '../types'
 
 /**
@@ -22,6 +23,7 @@ export function closeProposeDialog(): void {
   current = null
   emit()
 }
+onServerChange({ forget: closeProposeDialog })
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

@@ -1,3 +1,4 @@
+import { onServerChange } from '../features/app-runtime/service/serverChange'
 import type { CurrentUser, Permission } from '../features/users/types'
 import { userHasPermission } from '../features/users/utils/userHasPermission'
 
@@ -7,6 +8,7 @@ let signedInUser: CurrentUser | null = null
 export function rememberSignedInUser(user: CurrentUser | null): void {
   signedInUser = user
 }
+onServerChange({ forget: () => rememberSignedInUser(null) })
 
 /**
  * For code outside React (a page's route loader): whether the signed-in user

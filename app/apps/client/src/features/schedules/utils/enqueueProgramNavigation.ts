@@ -1,5 +1,8 @@
+import { onServerChange } from '~/features/app-runtime/service/serverChange'
+
 /** The program step running or waiting last; every window has one queue. */
 let queue: Promise<unknown> = Promise.resolve()
+onServerChange({ settled: () => queue })
 
 /**
  * Runs a program step once every step asked for before it has landed.

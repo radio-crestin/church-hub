@@ -4,6 +4,8 @@
  * (api-url.ts) so the web app's entry reads it without that code.
  */
 export const USER_AUTH_STORAGE_KEY = 'church-hub-user-auth'
+/** Who this device's sign-in is, as the church computer last said (rememberedUser.ts). */
+export const SIGNED_IN_USER_STORAGE_KEY = 'church-hub-signed-in-user'
 
 /**
  * The web app keeps its session in memory only: a phone stores no login,
